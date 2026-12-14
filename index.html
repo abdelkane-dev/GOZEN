@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GOZEN — Maquette interactive</title>
+<meta name="description" content="Maquette interactive de GOZEN : application Client, application Partenaire et plateforme GOZEN Control. Données, paiements et GPS simulés.">
+<meta name="theme-color" content="#941F32">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://gozen-maquette.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="GOZEN — Mobilité et livraison à la demande à Bamako (maquette)">
+<meta property="og:description" content="Maquette interactive de GOZEN : application Client, application Partenaire et plateforme GOZEN Control. Données, paiements et GPS simulés.">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="https://gozen-maquette.vercel.app/">
+<meta property="og:image" content="https://gozen-maquette.vercel.app/og-image.svg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GOZEN">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "GOZEN",
+  "description": "Maquette interactive (non publiée) de GOZEN : mobilité et livraison à la demande à Bamako.",
+  "applicationCategory": "TravelApplication",
+  "operatingSystem": "iOS, Android, Web",
+  "areaServed": { "@type": "Place", "name": "Bamako, Mali" },
+  "inLanguage": "fr",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "XOF" }
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/gozen.css">
+<link rel="stylesheet" href="css/platform.css">
+</head>
+<body>
+<header class="studio-bar">
+  <div class="studio-brand" id="studio-brand"></div>
+  <nav class="studio-tabs" id="studio-tabs" aria-label="Choisir une application"></nav>
+  <div class="studio-tools">
+    <span class="demo-flag" title="Aucun paiement, SMS ou GPS réel n'est utilisé">Maquette · données simulées</span>
+    <button class="btn-ghost-light" data-a="resetDemo">Réinitialiser</button>
+  </div>
+</header>
+<main class="stage" id="stage"></main>
+<noscript><p style="padding:2rem">La maquette GOZEN a besoin de JavaScript pour simuler les parcours.</p></noscript>
+<script src="js/core.js"></script>
+<script src="js/data.js"></script>
+<script src="js/ops.js"></script>
+<script src="js/sec.js"></script>
+<script src="js/client.js"></script>
+<script src="js/partner.js"></script>
+<script src="js/control.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

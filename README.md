@@ -1,0 +1,66 @@
+# GOZEN — Maquette interactive
+
+Maquette front-end de **GOZEN**, plateforme de mobilité et de livraison à Bamako. Elle montre trois applications :
+
+- **GOZEN Client** (mobile) : commander un trajet, une livraison ou des courses.
+- **GOZEN Partner** (mobile) : application des « Partenaires GOZEN » (terrain).
+- **GOZEN Control** (web) : espace Agence et Administration centrale.
+
+> Données simulées. Aucun paiement (Orange Money, Moov Money), SMS, empreinte/Face ID ni GPS réel n'est utilisé. Tout tourne dans le navigateur.
+
+## Lancer la maquette
+
+Option 1 : ouvrir `index.html` dans un navigateur.
+
+Option 2 (recommandée) :
+
+```bash
+python3 -m http.server
+```
+
+puis ouvrir http://localhost:8000.
+
+Pas de dépendance, pas d'installation. Il faut une connexion internet seulement pour charger les polices (Google Fonts).
+
+## Comptes de démo
+
+| Application | Compte | Remarque |
+|---|---|---|
+| Client | `76 12 34 56` (Aminata) | Tout autre numéro crée un compte séparé |
+| Partner | `76 45 12 08` (Moussa, vérifié) | |
+| Partner | `76 90 14 38` (Hawa, en vérification) | Autre numéro = inscription en 9 étapes |
+| Control | `awa.traore@gozen.ml` (agente ACI 2000) | Mot de passe `Gozen#2026` |
+| Control | `k.keita@gozen.ml` (admin) | Mot de passe `Gozen#2026` |
+
+- Code SMS : `2580` partout.
+- Control : le code TOTP est affiché à l'écran, puis la clé d'accès est demandée.
+- Bouton **Réinitialiser** (barre du haut) : efface l'état enregistré.
+
+## Fonctionnalités
+
+- Parcours complets Client, Partenaire et Control, reliés par un même état.
+- Missions : commande, acceptation, étapes, fin, annulation, recharge.
+- **Zen** (crédits internes des partenaires) : 1 Zen = 50 FCFA. Réservé à l'acceptation d'une mission, consommé à la fin, rendu en cas d'annulation. Jamais de solde négatif.
+- Simulation GPS et carte SVG de Bamako.
+- Sécurité simulée : OTP SMS, biométrie, verrouillage de session, droits par rôle et par agence, journal d'audit, blocage après 3 échecs.
+
+## Structure
+
+```
+index.html        Point d'entrée (studio de présentation)
+css/gozen.css     Design system (palette, composants)
+js/core.js        État partagé, actions, icônes, carte, graphiques
+js/data.js        Données de démo (fictives) et règles tarifaires
+js/ops.js         « Backend » simulé : opérations atomiques
+js/sec.js         Sécurité simulée : biométrie, verrouillage, droits, TOTP
+js/client.js      GOZEN Client
+js/partner.js     GOZEN Partner
+js/control.js     GOZEN Control
+js/main.js        Studio : choix de l'application affichée
+```
+
+Voir `CLAUDE.md` pour les conventions de code et `docs/decisions.md` pour les choix techniques.
+
+## Statut
+
+Maquette v1 complète. La suite (backend Django, Orange Money / Moov, cartographie réelle, applications natives) est dans `PROGRESS.md`.
