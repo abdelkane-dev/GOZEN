@@ -51,7 +51,7 @@ function lockScreen(app, name, dark) {
 /* Contrôle d'accès GOZEN Control : rôle + périmètre agence */
 const ROLE_PERMS = {
   admin: ['*'],
-  agent: ['a_home', 'a_dossiers', 'a_zen', 'a_motos', 'a_ops', 'a_tickets', 'a_audit_self'],
+  agent: ['a_home', 'a_desk', 'a_onboard', 'a_dossiers', 'a_zen', 'a_cash', 'a_disputes', 'a_motos', 'a_ops', 'a_tickets', 'a_audit_self'],
 };
 function canAccess(page) { const r = S.ui.control.role; return ROLE_PERMS[r].includes('*') || ROLE_PERMS[r].includes(page); }
 function inScope(agencyId) { return S.ui.control.role === 'admin' || agencyId === S.ui.control.agency; }

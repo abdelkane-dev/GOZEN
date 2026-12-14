@@ -1,83 +1,329 @@
-/* GOZEN Control — plateforme web : espace Agence et Administration centrale. Desktop d'abord. */
+/* GOZEN Control — plateforme web : espace Agence (guichet) et Administration centrale.
+   Desktop d'abord, thème clair par défaut, thème sombre « salle de commande » en option.
+   Toutes les données affichées sont simulées. */
 'use strict';
 
 const K = () => S.ui.control;
-const AGENT_NAV = [['a_home', 'grid', 'Tableau agence'], ['a_dossiers', 'idcard', 'Inscriptions'], ['a_zen', 'wallet', 'Vente de Zen'], ['a_motos', 'moto', 'Motos et locations'], ['a_ops', 'navi', 'Opérations'], ['a_tickets', 'help', 'Réclamations']];
-const ADMIN_NAV = [['d_home', 'grid', 'Tableau de bord'], ['d_fleet', 'map', 'Flotte en temps réel'], ['d_users', 'users', 'Utilisateurs'], ['d_agencies', 'building', 'Agences'], ['d_missions', 'list', 'Missions'], ['d_finance', 'cash', 'Finances'], ['d_pricing', 'tag', 'Tarifs et offres'], ['d_analytics', 'chart', 'Analytics'], ['d_security', 'shield', 'Sécurité et audit'], ['d_notifs', 'bell', 'Notifications']];
+Object.assign(ICONS, {
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  minus: '<path d="M5 12h14"/>',
+  target: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+  sidebar: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
+  scale: '<path d="M12 3v18M6 7h12M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0zM8 21h8"/>',
+  printer: '<path d="M6 9V3h12v6M6 18H4v-7h16v7h-2"/><rect x="6" y="14" width="12" height="7"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  scan: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/>',
+  desk: '<path d="M3 10h18M5 10v10M19 10v10"/><circle cx="12" cy="5.5" r="2.5"/>',
+  register: '<rect x="3" y="12" width="18" height="8" rx="1.5"/><path d="M6 12V5h12v7M9 8h6M7 16h.01M11 16h.01M15 16h2"/>',
+  userplus: '<circle cx="10" cy="8" r="4"/><path d="M3 21c1.4-4 4-6 7-6s5.6 2 7 6M19 8v6M16 11h6"/>',
+});
+
+/* navigation groupée (les identifiants de page sont inchangés) */
+const AGENT_GROUPS = [['Guichet', [['a_home', 'grid', 'Tableau agence'], ['a_desk', 'desk', 'Accueil clients'], ['a_onboard', 'userplus', 'Inscription partenaire'], ['a_dossiers', 'idcard', 'Vérification des dossiers']]],
+  ['Caisse', [['a_zen', 'wallet', 'Vente de Zen'], ['a_cash', 'register', 'Caisse du jour']]],
+  ['Terrain', [['a_ops', 'navi', 'Opérations'], ['a_motos', 'moto', 'Motos et locations']]],
+  ['Service client', [['a_disputes', 'scale', 'Litiges'], ['a_tickets', 'help', 'Réclamations']]]];
+const ADMIN_GROUPS = [['Pilotage', [['d_home', 'grid', 'Vue d’ensemble'], ['d_fleet', 'map', 'Flotte en temps réel'], ['d_missions', 'list', 'Missions'], ['d_analytics', 'chart', 'Analytics']]],
+  ['Réseau', [['d_users', 'users', 'Utilisateurs'], ['d_agencies', 'building', 'Agences']]],
+  ['Finances', [['d_finance', 'cash', 'Finances'], ['d_pricing', 'tag', 'Tarifs et offres']]],
+  ['Contrôle', [['d_security', 'shield', 'Sécurité et audit'], ['d_notifs', 'bell', 'Notifications']]]];
+const AGENT_NAV = AGENT_GROUPS.flatMap(g => g[1]);
+const ADMIN_NAV = ADMIN_GROUPS.flatMap(g => g[1]);
 const ACCOUNTS = { 'awa.traore@gozen.ml': { role: 'agent', agency: 'AG-ACI', name: 'Awa Traoré' }, 'k.keita@gozen.ml': { role: 'admin', agency: null, name: 'Kadiatou Keïta' } };
 const chipStatus = { active: ['Actif', 'ok'], pending: ['À vérifier', 'warn'], suspended: ['Suspendu', 'bad'] };
-const mChip = s => `<span class="chip ${s === 'done' ? 'ok' : s === 'cancelled' ? 'bad' : s === 'open' ? 'warn' : 'info'}">${STAGE_LABEL[s]}</span>`;
-
-R.control = function () {
-  const k = K();
-  if (!k.authed) return ctlLogin();
-  let page = k.page;
-  const blocked = !canAccess(page);
-  const nav = (k.role === 'admin' && k.space === 'admin') || (k.role === 'admin' && page.startsWith('d_')) ? ADMIN_NAV : AGENT_NAV;
-  const pending = S.partners.filter(p => p.status === 'pending' && inScope(p.agency)).length;
-  const counts = { a_dossiers: pending, a_zen: S.rechargeReq.filter(r => r.status === 'pending' && inScope(r.agency)).length, a_tickets: S.tickets.filter(t => t.status !== 'closed').length, d_security: S.sec.alerts.length };
-  const space = page.startsWith('d_') ? 'admin' : 'agency';
-  const side = `<aside class="ctl-side"><div class="brandline">${logoMark(34)}<div><b>GOZEN Control</b><div class="tiny" style="color:#8F99A8">Centre opérationnel</div></div></div>
-  <div class="space"><div class="seg dark"><button data-a="k_space" data-v="agency" aria-pressed="${space === 'agency'}">Agence</button><button data-a="k_space" data-v="admin" aria-pressed="${space === 'admin'}">${k.role !== 'admin' ? ic('lock', 'sm') + ' ' : ''}Administration</button></div></div>
-  ${(space === 'admin' ? ADMIN_NAV : AGENT_NAV).map(([id, i, l]) => `<button class="nav" data-a="k_page" data-p="${id}" ${page === id ? 'aria-current="page"' : ''}>${ic(i)}${l}${counts[id] ? `<span class="cnt">${counts[id]}</span>` : ''}</button>`).join('')}
-  <div class="who"><div class="row"><div class="avatar sm">${initials(currentActor().name)}</div><div class="grow"><b style="color:#fff">${currentActor().name}</b><div class="tiny" style="color:#8F99A8">${currentActor().role}</div></div></div><div class="row" style="margin-top:10px;gap:6px"><button class="btn xs" style="background:var(--navy-3);color:#fff;flex:1" data-a="k_lock">${ic('lock', 'sm')}Verrouiller</button><button class="btn xs" style="background:var(--navy-3);color:#fff;flex:1" data-a="k_logout">${ic('logout', 'sm')}Quitter</button></div><div class="tiny" style="color:#8F99A8;margin-top:8px">Session expire dans 14 min · TOTP + clé d’accès</div></div></aside>`;
-  let main;
-  if (k.locked) main = `<div class="empty" style="padding:120px 20px">${logoMark(60)}<h1 class="h1" style="margin:16px 0 6px">Session verrouillée</h1><p>Confirmez votre identité avec votre clé d’accès pour reprendre.</p><button class="btn dark" data-a="k_unlock">Déverrouiller</button></div>`;
-  else if (blocked) main = `<div class="empty" style="padding:120px 20px"><span class="ico" style="background:var(--bad-50);color:var(--bad)">${ic('lock', 'lg')}</span><h1 class="h1">Accès refusé</h1><p>Votre rôle « ${currentActor().role} » ne permet pas d’ouvrir cette section. La tentative a été enregistrée dans le journal d’audit.</p><button class="btn dark" data-a="k_page" data-p="a_home">Retour au tableau agence</button></div>`;
-  else main = (PAGES[page] || PAGES.a_home)();
-  return `<div class="ctl">${side}<section class="ctl-main">${main}</section></div>${k.sheet ? ctlDrawer(k.sheet) : ''}`;
-};
-const head = (t, sub, right = '') => `<div class="ctl-head"><div><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div><div class="row wrap">${right}</div></div>`;
-const kpi = (lbl, val, delta, ico) => `<div class="kpi"><div class="row between"><span class="lbl">${lbl}</span>${ico ? `<span class="ico" style="width:34px;height:34px;border-radius:10px">${ic(ico, 'sm')}</span>` : ''}</div><b>${val}</b>${delta ? `<span class="delta ${String(delta).startsWith('−') ? 'down' : ''}">${delta}</span>` : ''}</div>`;
-const demoNote = '<span class="chip champ">Données de démonstration</span>';
+const mTone = s => s === 'done' ? 'off' : s === 'cancelled' ? 'bad' : s === 'open' ? 'warn' : 'ok';
+const mChip = s => `<span class="chip ${mTone(s)}">${STAGE_LABEL[s]}</span>`;
 const agencyName = id => byId(S.agencies, id)?.name || '—';
+const isDark = () => K().theme === 'dark';
+const bkoTime = () => new Date().toLocaleTimeString('fr-FR', { timeZone: 'Africa/Bamako' });
+const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return +d; };
+const isToday = ts => ts >= today0();
+const hashStr = s => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7);
+const myAgency = () => K().role === 'admin' ? (K().cashAg || 'AG-ACI') : K().agency;
+
+/* ---------- données de démonstration propres au guichet (simulées) ---------- */
+function cxInit() {
+  if (S.cxv === 1) return;
+  S.cxv = 1; const t0 = now(), ago = m => t0 - m * 60000;
+  const at = (h, m) => { const d = new Date(); d.setHours(h, m, 0, 0); return +d; };
+  const done = S.missions.filter(m => m.status === 'done');
+  const mid = i => (done[i] || S.missions[i] || {}).id || 'GZ-1036';
+  S.disputes ||= [
+    { id: 'LT-121', kind: 'damaged', from: 'client', clientId: 'C-03', partnerId: 'P-03', missionId: mid(0), agency: 'AG-ACI', amount: 6500, status: 'open', ts: ago(35), desc: 'Carton reçu écrasé, deux verres cassés à l’ouverture.', msgs: [{ from: 'client', who: 'Fatoumata Diallo', text: 'Le colis était abîmé à la livraison, j’ai des photos.', ts: ago(34) }] },
+    { id: 'LT-119', kind: 'amount', from: 'client', clientId: 'C-05', partnerId: 'P-01', missionId: mid(1), agency: 'AG-ACI', amount: 1750, status: 'review', ts: ago(130), desc: 'Débitée deux fois pour la même course (Orange Money).', msgs: [{ from: 'client', who: 'Mariam Sangaré', text: 'Je vois deux débits de 1 750 FCFA à 14 h 02.', ts: ago(129) }, { from: 'agent', who: 'Awa Traoré', text: 'Nous vérifions avec le relevé marchand Orange Money.', ts: ago(110) }] },
+    { id: 'LT-117', kind: 'late', from: 'client', clientId: 'C-02', partnerId: 'P-02', missionId: mid(2), agency: 'AG-HAM', amount: 1500, status: 'open', ts: ago(210), desc: 'Pli livré 40 minutes après l’heure annoncée, rendez-vous manqué.', msgs: [] },
+    { id: 'LT-114', kind: 'behavior', from: 'partner', clientId: 'C-06', partnerId: 'P-03', missionId: mid(0), agency: 'AG-BAD', amount: 0, status: 'escalated', ts: ago(1500), desc: 'Client agressif à la remise, refus de payer en espèces.', msgs: [{ from: 'partner', who: 'Adama Konaté', text: 'Le client a refusé de payer et m’a menacé.', ts: ago(1490) }] },
+    { id: 'LT-112', kind: 'lost', from: 'client', clientId: 'C-07', partnerId: 'P-04', missionId: mid(1), agency: 'AG-FAL', amount: 12000, status: 'decided', ts: ago(2900), desc: 'Sac de courses non remis, partenaire affirme l’avoir déposé.', msgs: [], decision: { type: 'refund_part', amount: 6000, channel: 'Orange Money', note: 'Preuve de dépôt incomplète : remboursement de 50 %.', by: 'Rokia Samaké', ts: ago(2700) } },
+  ];
+  S.parcels ||= [
+    { id: 'DP-2041', ts: ago(50), agency: 'AG-ACI', clientId: 'C-01', rec: { name: 'Awa Diallo', phone: '+223 76 00 11 22' }, to: 'badalabougou', desc: 'Sac de vêtements', weight: 3, status: 'stored', missionId: null },
+    { id: 'DP-2038', ts: ago(200), agency: 'AG-ACI', clientId: 'C-02', rec: { name: 'Bintou Sow', phone: '+223 66 18 40 02' }, to: 'faladie', desc: 'Enveloppe A4', weight: 0.2, status: 'picked', missionId: null },
+  ];
+  S.appts ||= [
+    { id: 'RV-301', ts: at(9, 0), agency: 'AG-ACI', who: 'Karim Diabaté', partnerId: null, kind: 'Vérification des originaux', status: 'done' },
+    { id: 'RV-302', ts: at(10, 30), agency: 'AG-ACI', who: 'Hawa Touré', partnerId: 'P-08', kind: 'Vérification des originaux', status: 'planned' },
+    { id: 'RV-303', ts: at(11, 15), agency: 'AG-HAM', who: 'Lassina Kouyaté', partnerId: 'P-09', kind: 'Nouveau permis à présenter', status: 'planned' },
+    { id: 'RV-304', ts: at(15, 0), agency: 'AG-ACI', who: 'Oumar Sidibé', partnerId: 'P-02', kind: 'Remise de moto en location', status: 'planned' },
+  ];
+  S.cashOps ||= [
+    { id: 'CA-501', ts: ago(30), agency: 'AG-ACI', dir: 'in', label: 'Vente de 110 Zen · Issa Maïga', amount: 5000, method: 'Espèces', by: 'Awa Traoré', ref: 'AG-55160' },
+    { id: 'CA-498', ts: ago(95), agency: 'AG-ACI', dir: 'in', label: 'Vente de 240 Zen · Karim Diabaté', amount: 10000, method: 'Orange Money', by: 'Awa Traoré', ref: 'AG-55151' },
+    { id: 'CA-495', ts: ago(140), agency: 'AG-ACI', dir: 'in', label: 'Commande payée au guichet · Aminata Coulibaly', amount: 2350, method: 'Espèces', by: 'Awa Traoré', ref: 'GZ-1031' },
+    { id: 'CA-490', ts: ago(170), agency: 'AG-ACI', dir: 'out', label: 'Remboursement partiel · litige LT-109', amount: 1500, method: 'Espèces', by: 'Awa Traoré', ref: 'LT-109' },
+    { id: 'CA-488', ts: ago(60), agency: 'AG-FAL', dir: 'in', label: 'Vente de 110 Zen · Kadiatou Dembélé', amount: 5000, method: 'Espèces', by: 'Rokia Samaké', ref: 'AG-55140' },
+  ];
+  S.cashClosures ||= [];
+}
+
+/* ---------- petits composants ---------- */
+function serie(seed, n = 16, base = 50, vol = .2, trend = .02) { const r = mapRng(Math.abs(seed)); let v = base; const out = []; for (let i = 0; i < n; i++) { v = Math.max(1, v * (1 + trend + (r() - .5) * vol)); out.push(v); } return out; }
+function spark(vals, tone = 'accent', w = 84, h = 26) {
+  const max = Math.max(...vals), min = Math.min(...vals), X = i => 1 + i * (w - 2) / (vals.length - 1), Y = v => h - 3 - (h - 6) * ((v - min) / ((max - min) || 1));
+  const d = vals.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join('');
+  return `<svg class="cx-spark t-${tone}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path class="a" d="${d}L${w - 1},${h}L1,${h}Z"/><path class="l" d="${d}"/><circle cx="${X(vals.length - 1)}" cy="${Y(vals[vals.length - 1])}" r="2.2"/></svg>`;
+}
+function ring(p, tone, sz = 44, label) {
+  const r = sz / 2 - 4, C = 2 * Math.PI * r;
+  return `<svg class="cx-ring t-${tone}" width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" class="tr"/><circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" class="v" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${sz / 2} ${sz / 2})"/><text x="50%" y="52%" text-anchor="middle" dominant-baseline="middle">${label ?? Math.round(p * 100)}</text></svg>`;
+}
+const head = (t, sub, right = '') => `<header class="cx-head"><div class="cx-head-t"><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div><div class="cx-head-r">${right}</div></header>`;
+const demoNote = '<span class="cx-demo" title="Aucun paiement, SMS ni GPS réel">Maquette · données simulées</span>';
+const kc = (l, v, o = {}) => `<div class="cx-kpi${o.tone ? ' t-' + o.tone : ''}"><div class="cx-kpi-l">${o.ico ? ic(o.ico, 'sm') : ''}<span>${l}</span></div><div class="cx-kpi-v num">${v}</div><div class="cx-kpi-f">${o.d ? `<span class="cx-delta ${String(o.d).startsWith('−') ? (o.goodDown ? 'up' : 'down') : 'up'}">${o.d}</span>` : ''}${o.sub ? `<span class="cx-kpi-s">${o.sub}</span>` : ''}${o.spark ? spark(o.spark, o.sparkTone || 'accent') : ''}</div></div>`;
+const kpis = cells => `<div class="cx-kpis" style="--n:${cells.length}">${cells.join('')}</div>`;
+const kpi = (lbl, val, delta, ico) => kc(lbl, val, { d: delta, ico });
+const panel = (title, body, o = {}) => `<section class="cx-panel ${o.cls || ''}"${o.style ? ` style="${o.style}"` : ''}>${title ? `<div class="cx-ph"><h2>${title}</h2>${o.right ? `<div class="cx-ph-r">${o.right}</div>` : ''}</div>` : ''}<div class="cx-pb${o.flush ? ' flush' : ''}">${body}</div></section>`;
+const emptyRow = (cols, txt) => `<tr><td colspan="${cols}"><div class="cx-empty">${txt}</div></td></tr>`;
+const routeTxt = (a, b) => `<span class="cx-route">${esc(zoneName(a))}${ic('chev', 'sm')}${esc(zoneName(b))}</span>`;
+const dayLong = () => new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+function mProg(m) { switch (m.status) { case 'open': return 0; case 'accepted': return .08; case 'to_pickup': return .08 + .32 * (m.progress || 0); case 'at_pickup': return .42; case 'picked': return .5; case 'delivering': return .5 + .45 * (m.progress || 0); case 'at_dest': return .96; case 'done': return 1; default: return 0; } }
+
+/* ---------- état de flotte ---------- */
+const FLEET_COL = { light: { mission: '#23875C', free: '#B7791F', off: '#7C8798', alert: '#C8343F' }, dark: { mission: '#3DBE8B', free: '#E2A93B', off: '#5E6B80', alert: '#E5484D' } };
+const FLEET_LBL = { mission: 'En mission', free: 'Disponible', off: 'Hors ligne', alert: 'Alerte' };
+const FLEET_ALERTS = [['P-05', 'Arrêt prolongé', 'Bakary Sanogo, 18 min à Sogoniko sans mission', 'warn'], ['', 'Déviation de trajet', 'Mission GZ-1036, +1,4 km par rapport à l’itinéraire', 'warn'], ['P-07', 'GPS muet', 'Salif Coulibaly, aucune position depuis 6 min', 'bad']];
+function fleetState(p) { if (activeOf(p.id)) return 'mission'; if (p.id === 'P-07') return 'alert'; if (!p.online) return 'off'; return 'free'; }
+const fleetPool = () => S.partners.filter(p => p.status === 'active');
+function fleetMarkers(sel, scopeAgency) {
+  const f = K().f; const col = FLEET_COL[isDark() ? 'dark' : 'light'];
+  return fleetPool().filter(p => (f.agency === 'all' || p.agency === f.agency) && (f.vtype === 'all' || p.vehicle.type === f.vtype) && (!scopeAgency || p.agency === scopeAgency))
+    .map(p => { const m = activeOf(p.id); const st = fleetState(p); if ((f.fst || 'all') !== 'all' && f.fst !== st) return null; const pos = m ? posOf(m) : p.pos; return { id: m ? m.id : p.id, x: pos.x, y: pos.y, color: col[st], action: 'k_fleetSel', selected: sel === p.id }; }).filter(Boolean);
+}
+function fleetCounts() { const c = { mission: 0, free: 0, off: 0, alert: 0 }; fleetPool().forEach(p => c[fleetState(p)]++); return c; }
+
+/* ---------- coquille ---------- */
+R.control = function () {
+  cxInit();
+  const k = K();
+  if (!k.theme) k.theme = 'light';
+  if (!k.authed) return `<div class="cx cx-auth" data-theme="${k.theme}">${ctlLogin()}</div>`;
+  const page = k.page;
+  const blocked = !canAccess(page);
+  const space = page.startsWith('d_') ? 'admin' : 'agency';
+  const groups = space === 'admin' ? ADMIN_GROUPS : AGENT_GROUPS;
+  const lockedNav = k.role !== 'admin' && space === 'admin';
+  const pend = S.partners.filter(p => p.status === 'pending' && inScope(p.agency)).length;
+  const counts = { a_dossiers: pend, a_zen: S.rechargeReq.filter(r => r.status === 'pending' && inScope(r.agency)).length, a_tickets: S.tickets.filter(t => t.status !== 'closed').length, a_disputes: S.disputes.filter(d => ['open', 'review'].includes(d.status) && inScope(d.agency)).length, d_security: S.sec.alerts.length };
+  const me = currentActor();
+  const label = (groups.flatMap(g => g[1]).find(n => n[0] === page) || [, , 'Tableau'])[2];
+  const side = `<aside class="cx-side" aria-label="Navigation GOZEN Control">
+    <div class="cx-brand">${logoMark(30)}<div class="cx-brand-t"><b>GOZEN Control</b><span>Centre des opérations · Bamako</span></div></div>
+    <div class="cx-space" role="group" aria-label="Espace de travail"><button data-a="k_space" data-v="agency" aria-pressed="${space === 'agency'}">${ic('building', 'sm')}<span>Agence</span></button><button data-a="k_space" data-v="admin" aria-pressed="${space === 'admin'}">${ic(k.role !== 'admin' ? 'lock' : 'shield', 'sm')}<span>Administration</span></button></div>
+    <nav class="cx-nav">${groups.map(([g, items]) => `<div class="cx-navg">${g}</div>${items.map(([id, i, l]) => `<button class="cx-navi${lockedNav ? ' is-locked' : ''}" data-a="k_page" data-p="${id}" ${page === id ? 'aria-current="page"' : ''} title="${l}">${ic(i)}<span class="t">${l}</span>${lockedNav ? ic('lock', 'sm') : counts[id] ? `<span class="cnt num">${counts[id]}</span>` : ''}</button>`).join('')}`).join('')}</nav>
+    <div class="cx-side-foot"><div class="cx-sess">${ic('shield', 'sm')}<span class="t">Session 3 facteurs · expire dans 14 min</span></div><span class="cx-demo t">Maquette · données simulées</span></div></aside>`;
+  const top = `<header class="cx-top">
+    <button class="cx-ib" data-a="k_nav" aria-label="${k.navMini ? 'Déplier' : 'Replier'} le menu">${ic('sidebar')}</button>
+    <div class="cx-crumb"><span>${space === 'admin' ? 'Administration' : esc(agencyName(k.role === 'admin' ? 'AG-ACI' : k.agency))}</span>${ic('chev', 'sm')}<b>${label}</b></div>
+    ${globalSearch()}
+    <div class="cx-top-r">
+      <span class="cx-live" title="Flux simulé"><i></i>Temps réel</span>
+      <div class="cx-clock"><b class="num" data-clock>${bkoTime()}</b><span>Bamako · GMT</span></div>
+      <button class="cx-ib" data-a="k_theme" aria-label="${isDark() ? 'Passer en thème clair' : 'Passer en thème sombre'}" title="${isDark() ? 'Thème clair' : 'Thème sombre'}">${ic(isDark() ? 'sun' : 'moon')}</button>
+      <button class="cx-ib" data-a="k_bell" aria-label="Notifications" aria-expanded="${!!k.bell}">${ic('bell')}${bellCount() ? `<i class="cx-badge num">${bellCount()}</i>` : ''}</button>
+      <div class="cx-me"><div class="avatar sm">${initials(me.name)}</div><div class="t"><b>${esc(me.name)}</b><span>${esc(me.role)}</span></div></div>
+      <button class="cx-ib" data-a="k_lock" aria-label="Verrouiller la session" title="Verrouiller">${ic('lock')}</button>
+      <button class="cx-ib" data-a="k_logout" aria-label="Se déconnecter" title="Se déconnecter">${ic('logout')}</button>
+    </div>${k.bell ? bellPop() : ''}</header>`;
+  let main;
+  if (k.locked) main = `<div class="cx-state">${logoMark(56)}<h1>Session verrouillée</h1><p>Confirmez votre identité avec votre clé d’accès pour reprendre là où vous en étiez.</p><button class="btn dark" data-a="k_unlock">${ic('shield', 'sm')}Déverrouiller</button></div>`;
+  else if (blocked) { const last = S.audit.find(a => a.action.startsWith('Tentative d’accès refusée')); main = `<div class="cx-state"><span class="cx-state-ic bad">${ic('lock', 'lg')}</span><h1>Accès refusé</h1><p>Votre rôle « ${esc(me.role)} » ne permet pas d’ouvrir l’Administration centrale. La tentative a été enregistrée dans le journal d’audit${last ? ` (${last.id}, ${hhmm(last.ts)})` : ''} et signalée aux administrateurs.</p><button class="btn dark" data-a="k_page" data-p="a_home">Retour au tableau agence</button></div>`; }
+  else main = (PAGES[page] || PAGES.a_home)();
+  return `<div class="cx" data-theme="${k.theme}" data-nav="${k.navMini ? 'mini' : 'full'}">${side}<div class="cx-body">${top}<main class="cx-main${page === 'd_fleet' && !blocked && !k.locked ? ' is-bleed' : ''}" data-key="cx-main" id="cx-main">${main}</main></div>${k.sheet ? ctlDrawer(k.sheet) : ''}</div>`;
+};
+function globalSearch() {
+  const q = (K().gq || '').trim().toLowerCase();
+  let res = '';
+  if (q.length > 1) {
+    const ps = S.partners.filter(p => inScope(p.agency) && (p.name.toLowerCase().includes(q) || p.phone.replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§'))).slice(0, 4).map(p => ['partner', p.id, p.name, 'Partenaire · ' + agencyName(p.agency), 'idcard']);
+    const cs = S.clients.filter(c => c.name.toLowerCase().includes(q) || c.phone.replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§')).slice(0, 4).map(c => ['client', c.id, c.name, 'Client · ' + zoneName(c.zone), 'user']);
+    const ms = S.missions.filter(m => m.id.toLowerCase().includes(q)).slice(0, 4).map(m => ['mission', m.id, m.id, SERVICES[m.service].short + ' · ' + zoneName(m.from) + ' vers ' + zoneName(m.to), 'box']);
+    const all = [...ps, ...cs, ...ms];
+    res = `<div class="cx-sres" role="listbox">${all.map(([t, id, n, s, i]) => `<button class="cx-sri" data-a="k_gopen" data-t="${t}" data-id="${id}">${ic(i, 'sm')}<span class="grow"><b>${esc(n)}</b><span>${esc(s)}</span></span></button>`).join('') || `<div class="cx-sri muted">Aucun résultat pour « ${esc(K().gq)} »</div>`}</div>`;
+  }
+  return `<div class="cx-search">${ic('search', 'sm')}<input type="search" data-bind="ui.control.gq" data-live value="${esc(K().gq || '')}" placeholder="Rechercher un partenaire, un client, une mission" aria-label="Recherche globale">${res}</div>`;
+}
+function bellItems() {
+  const k = K(); const items = [];
+  if (k.role === 'admin') S.sec.alerts.slice(0, 4).forEach(a => items.push([a.level === 'bad' ? 'bad' : 'warn', 'Alerte de sécurité', a.text, a.ts, 'd_security']));
+  S.partners.filter(p => p.status === 'pending' && inScope(p.agency)).forEach(p => items.push(['info', 'Dossier à vérifier', p.name + ' · ' + agencyName(p.agency), p.joined, 'a_dossiers']));
+  S.rechargeReq.filter(r => r.status === 'pending' && inScope(r.agency)).forEach(r => items.push(['info', 'Recharge à encaisser', r.id + ' · ' + byId(S.partners, r.partnerId).name, r.ts, 'a_zen']));
+  S.disputes.filter(d => d.status === 'open' && inScope(d.agency)).forEach(d => items.push(['warn', 'Nouveau litige', d.id + ' · ' + d.desc, d.ts, 'a_disputes']));
+  return items.sort((a, b) => b[3] - a[3]);
+}
+const bellCount = () => bellItems().length;
+function bellPop() {
+  return `<div class="cx-pop" role="dialog" aria-label="Notifications"><div class="cx-pop-h"><b>Notifications</b><span class="muted small">${bellCount()} à traiter</span></div>${bellItems().slice(0, 7).map(([t, h, b, ts, p]) => `<button class="cx-pop-i" data-a="k_page" data-p="${p}"><i class="cx-sev ${t}"></i><span class="grow"><b>${esc(h)}</b><span>${esc(b)}</span></span><span class="tiny muted">${when(ts)}</span></button>`).join('') || '<div class="cx-empty">Rien à traiter pour l’instant.</div>'}</div>`;
+}
 
 /* ---------- connexion forte : mot de passe + TOTP + clé d'accès ---------- */
 function ctlLogin() {
-  const l = K().login;
-  const step = l.step;
+  const l = K().login; const step = l.step;
+  const left = 30 - Math.floor(Date.now() / 1000) % 30;
   const body = step === 1 ? `<div class="field"><label for="k-em">Adresse professionnelle</label><input id="k-em" class="input" type="email" autocomplete="username" data-bind="ui.control.login.email" value="${esc(l.email)}" placeholder="prenom.nom@gozen.ml"></div>
     <div class="field"><label for="k-pw">Mot de passe</label><input id="k-pw" class="input" type="password" autocomplete="current-password" data-bind="ui.control.login.pass" value="${esc(l.pass)}"></div>
     <button class="btn dark block" data-a="k_login1">Continuer</button>
-    <div class="hint" style="margin-top:14px">${ic('info', 'sm')}<span>Comptes de démo, mot de passe <b>Gozen#2026</b> :<br><button class="small" style="color:var(--burgundy);font-weight:600" data-a="k_fill" data-e="awa.traore@gozen.ml">awa.traore@gozen.ml</button> agente, Agence ACI 2000<br><button class="small" style="color:var(--burgundy);font-weight:600" data-a="k_fill" data-e="k.keita@gozen.ml">k.keita@gozen.ml</button> administratrice centrale</span></div>`
-    : step === 2 ? `<p class="muted small" style="margin-top:0">Ouvrez votre application d’authentification et saisissez le code à 6 chiffres.</p><div class="field"><label for="k-totp">Code de vérification</label><input id="k-totp" class="input num" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="font-size:24px;letter-spacing:.4em;text-align:center" data-bind="ui.control.login.totp" value="${esc(l.totp)}"></div><button class="btn dark block" data-a="k_login2">Vérifier</button>
-    <div class="hint" style="margin-top:14px">${ic('clock', 'sm')}<span>Application d’authentification simulée : <b class="num">${totpNow()}</b> (change toutes les 30 s).</span></div>`
-      : `<div style="text-align:center"><div style="width:88px;height:88px;border-radius:26px;background:var(--navy);color:var(--champ);display:grid;place-items:center;margin:4px auto 14px;${K().bioScan ? 'animation:pulseBio 1s infinite' : ''}">${ic('shield', 'lg')}</div><p class="muted small">Dernier facteur : clé d’accès liée à cet ordinateur (Windows Hello, Touch ID ou clé de sécurité).</p><button class="btn dark block" data-a="k_login3" ${K().bioScan ? 'disabled' : ''}>${K().bioScan ? 'Vérification…' : 'Utiliser ma clé d’accès'}</button></div>`;
-  return `<div style="min-height:calc(100vh - 60px);display:grid;grid-template-columns:1fr 1fr;background:var(--ivory)" class="ctl-login">
-  <div style="background:var(--navy);color:#fff;padding:56px;display:flex;flex-direction:column;justify-content:space-between">
-    <div class="row">${logoMark(46)}<div><b style="font-family:var(--f-display);font-size:24px;letter-spacing:-.02em">GOZEN Control</b><div class="small" style="color:#AEB7C4">Agences et administration</div></div></div>
-    <div><h1 class="h-display" style="font-size:48px;margin:0 0 16px">Chaque opération sensible porte un nom.</h1><p style="color:#C9D0DB;max-width:440px">Accès réservé au personnel GOZEN. Trois facteurs à chaque connexion, droits limités au rôle et à l’agence, journal d’audit non modifiable.</p></div>
-    <div class="row wrap small" style="color:#AEB7C4;gap:18px"><span class="row">${ic('lock', 'sm')}Chiffrement TLS 1.3</span><span class="row">${ic('shield', 'sm')}3 facteurs</span><span class="row">${ic('eye', 'sm')}Actions journalisées</span></div></div>
-  <div style="display:grid;place-items:center;padding:40px"><div style="width:100%;max-width:400px">
-    <div class="row" style="gap:6px;margin-bottom:18px">${[1, 2, 3].map(i => `<i style="flex:1;height:4px;border-radius:9px;background:${i <= step ? 'var(--burgundy)' : 'var(--line)'}"></i>`).join('')}</div>
-    <div class="small muted">Étape ${step} sur 3</div><h2 class="h1" style="margin:4px 0 18px">${['Connexion', 'Double authentification', 'Clé d’accès'][step - 1]}</h2>
-    ${l.err ? `<div class="err" style="margin-bottom:12px">${ic('alert', 'sm')}${esc(l.err)}</div>` : ''}${body}</div></div></div>`;
+    <div class="cx-demo-acc"><div class="cx-demo-h">${ic('info', 'sm')}Comptes de démonstration · mot de passe <b>Gozen#2026</b></div>
+      <button data-a="k_fill" data-e="awa.traore@gozen.ml"><span class="avatar sm">AT</span><span class="grow"><b>awa.traore@gozen.ml</b><span>Agente · Agence ACI 2000</span></span>${ic('chev', 'sm')}</button>
+      <button data-a="k_fill" data-e="k.keita@gozen.ml"><span class="avatar sm">KK</span><span class="grow"><b>k.keita@gozen.ml</b><span>Administratrice centrale</span></span>${ic('chev', 'sm')}</button></div>`
+    : step === 2 ? `<p class="cx-lead">Ouvrez votre application d’authentification et saisissez le code à 6 chiffres associé à GOZEN Control.</p><div class="field"><label for="k-totp">Code de vérification</label><input id="k-totp" class="input num cx-otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" data-bind="ui.control.login.totp" value="${esc(l.totp)}" placeholder="000000"></div><button class="btn dark block" data-a="k_login2">Vérifier le code</button>
+    <div class="cx-authapp">${ring(left / 30, 'champ', 40, '<tspan data-totp-left>' + left + '</tspan>')}<div class="grow"><span>Application d’authentification simulée</span><b class="num">${totpNow().replace(/(\d{3})(\d{3})/, '$1 $2')}</b></div></div>`
+      : `<div class="cx-passkey${K().bioScan ? ' is-scan' : ''}">${ic('shield', 'lg')}</div><p class="cx-lead" style="text-align:center">Dernier facteur : la clé d’accès liée à cet ordinateur (Windows Hello, Touch ID ou clé de sécurité).</p><button class="btn dark block" data-a="k_login3" ${K().bioScan ? 'disabled' : ''}>${K().bioScan ? 'Vérification…' : 'Utiliser ma clé d’accès'}</button>`;
+  const live = S.missions.filter(m => ACTIVE.includes(m.status));
+  const steps = ['Mot de passe', 'Code à usage unique', 'Clé d’accès'];
+  return `<div class="cx-login">
+  <section class="cx-login-art" aria-hidden="true">
+    <div class="cx-login-map">${mapSVG({ theme: 'dark', fleet: fleetPool().filter(p => p.online || activeOf(p.id)).map(p => { const m = activeOf(p.id); const pos = m ? posOf(m) : p.pos; return { id: m ? m.id : p.id, x: pos.x, y: pos.y, color: m ? '#3DBE8B' : '#E2A93B' }; }), routes: live, agencies: true, aspect: 0.95, zoom: 1.25, center: { x: 520, y: 390 }, pxWidth: 700 })}</div>
+    <div class="cx-login-veil"></div>
+    <div class="cx-login-top">${logoMark(38)}<div><b>GOZEN Control</b><span>Agences et administration centrale</span></div></div>
+    <div class="cx-login-copy"><h1>La ville en mouvement, sous contrôle.</h1><p>Accès réservé au personnel GOZEN. Trois facteurs à chaque connexion, droits limités au rôle et à l’agence, journal d’audit non modifiable.</p>
+      <div class="cx-login-stats"><div><b class="num">${live.length}</b><span>missions en cours</span></div><div><b class="num">${fleetPool().filter(p => p.online).length}</b><span>partenaires en ligne</span></div><div><b class="num">${S.agencies.length}</b><span>agences à Bamako</span></div></div></div>
+    <div class="cx-login-foot"><span>${ic('lock', 'sm')}Chiffrement TLS 1.3</span><span>${ic('shield', 'sm')}Authentification à 3 facteurs</span><span>${ic('eye', 'sm')}Actions journalisées</span></div>
+  </section>
+  <section class="cx-login-form"><div class="cx-login-box">
+    <ol class="cx-steps">${steps.map((s, i) => `<li class="${i + 1 < step ? 'done' : i + 1 === step ? 'cur' : ''}"><i>${i + 1 < step ? ic('check', 'sm') : i + 1}</i><span>${s}</span></li>`).join('')}</ol>
+    <h2>${['Connexion', 'Double authentification', 'Clé d’accès'][step - 1]}</h2>
+    ${l.err ? `<div class="err" role="alert">${ic('alert', 'sm')}${esc(l.err)}</div>` : ''}${body}
+    <p class="cx-login-legal">Maquette · données simulées. Aucun mot de passe, SMS ni identifiant réel n’est transmis.</p></div></section></div>`;
 }
 
 /* ---------- pages ---------- */
 const PAGES = {};
 
 PAGES.a_home = () => {
-  const ag = byId(S.agencies, K().role === 'admin' ? 'AG-ACI' : K().agency);
+  const agId = K().role === 'admin' ? 'AG-ACI' : K().agency; const ag = byId(S.agencies, agId);
   const sales = S.tx.filter(t => t.type === 'zen_buy' && t.by && now() - t.ts < 86400000);
   const pend = S.partners.filter(p => p.status === 'pending' && inScope(p.agency));
   const live = S.missions.filter(m => ACTIVE.includes(m.status));
-  return head(ag.name, `Bonjour ${currentActor().name.split(' ')[0]} · ${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}`, `<button class="btn primary sm" data-a="k_page" data-p="a_zen">${ic('wallet', 'sm')}Vendre des Zen</button><button class="btn light sm" data-a="k_page" data-p="a_dossiers">${ic('idcard', 'sm')}Vérifier un dossier</button>`) +
-    `<div class="kpis">${kpi('Dossiers à vérifier', pend.length, '', 'idcard')}${kpi('Ventes de Zen aujourd’hui', fcfa(sales.reduce((s, t) => s + t.fcfa, 0)), sales.length + ' opérations', 'wallet')}${kpi('Missions en cours (ville)', live.length, '', 'navi')}${kpi('Motos disponibles', S.motos.filter(m => m.status === 'available' && inScope(m.agency)).length + ' / ' + S.motos.filter(m => inScope(m.agency)).length, '', 'moto')}</div>
-  <div class="grid2"><div class="panel"><div class="panel-h"><h2 class="h2">File d’attente du guichet</h2></div>${queueTable()}</div>
-  <div class="panel"><div class="panel-h"><h2 class="h2">Mes dernières opérations</h2></div>${S.audit.filter(a => a.who === currentActor().name).slice(0, 6).map(a => `<div class="li" style="padding:10px 0"><span class="ico navy" style="width:32px;height:32px">${ic('check', 'sm')}</span><span class="grow small"><b>${esc(a.action)}</b><br><span class="muted">${esc(a.target)} · ${when(a.ts)}</span></span></div>`).join('') || '<p class="small muted">Aucune opération aujourd’hui.</p>'}</div></div>`;
+  const motos = S.motos.filter(m => inScope(m.agency));
+  const appts = S.appts.filter(a => inScope(a.agency) && isToday(a.ts)).sort((a, b) => a.ts - b.ts);
+  const disp = S.disputes.filter(d => ['open', 'review'].includes(d.status) && inScope(d.agency));
+  return head(esc(ag.name), `Bonjour ${currentActor().name.split(' ')[0]}, ${dayLong()}`, `${demoNote}<button class="btn light sm" data-a="k_page" data-p="a_desk">${ic('desk', 'sm')}Accueillir un client</button><button class="btn primary sm" data-a="k_page" data-p="a_zen">${ic('wallet', 'sm')}Vendre des Zen</button>`) +
+    kpis([kc('Dossiers à vérifier', pend.length, { ico: 'idcard', sub: 'dans votre périmètre', tone: pend.length ? 'warn' : '' }),
+      kc('Ventes de Zen aujourd’hui', fcfa(sales.reduce((s, t) => s + t.fcfa, 0)), { ico: 'wallet', sub: sales.length + ' opérations', spark: serie(11, 14, 40), sparkTone: 'champ' }),
+      kc('Litiges ouverts', disp.length, { ico: 'scale', sub: 'à traiter au guichet', tone: disp.length ? 'bad' : '' }),
+      kc('Missions en cours (ville)', live.length, { ico: 'navi', spark: serie(5, 14, 30), sparkTone: 'ok' }),
+      kc('Motos disponibles', `${motos.filter(m => m.status === 'available').length}<small> / ${motos.length}</small>`, { ico: 'moto', sub: motos.filter(m => m.status === 'maintenance').length + ' en maintenance' })]) +
+    `<div class="cx-grid g-21">
+      <div class="cx-col">${panel('File d’attente du guichet', queueTable(), { flush: true, right: `<span class="chip off num">${queueRows().length} demandes</span>` })}
+      ${panel('Agenda du jour', appts.length ? `<div class="cx-agenda">${appts.map(a => `<div class="cx-ag-i ${a.status}"><b class="num">${hhmm(a.ts)}</b><i></i><div class="grow"><b>${esc(a.who)}</b><span>${esc(a.kind)} · ${agencyName(a.agency)}</span></div>${a.status === 'planned' ? `<button class="btn xs light" data-a="k_apptDone" data-id="${a.id}">Marquer reçu</button>` : `<span class="chip ${a.status === 'done' ? 'ok' : 'bad'}">${a.status === 'done' ? 'Reçu' : 'Absent'}</span>`}</div>`).join('')}</div>` : '<div class="cx-empty">Aucun rendez-vous aujourd’hui.</div>', { right: `<button class="cx-link" data-a="k_page" data-p="a_onboard">Planifier</button>` })}</div>
+      <div class="cx-col">${panel('Votre secteur', `<div class="cx-mapbox" style="height:230px">${mapSVG({ theme: isDark() ? 'dark' : 'light', fleet: fleetMarkers(null), focus: [ZONES[ag.zone]], aspect: 1.55, pxWidth: 420, agencies: true })}</div>`, { flush: true, right: `<span class="cx-live"><i></i>${fleetPool().filter(p => p.online).length} en ligne</span>` })}
+      ${panel('Mes dernières opérations', timeline(S.audit.filter(a => a.who === currentActor().name).slice(0, 6).map(a => ({ ts: a.ts, t: a.action, s: a.target, tone: 'ok' }))) || '<div class="cx-empty">Aucune opération aujourd’hui.</div>')}</div></div>`;
 };
+function timeline(items) { return items.length ? `<ol class="cx-tl">${items.map(i => `<li class="t-${i.tone || 'off'}"><i></i><div class="grow"><b>${esc(i.t)}</b><span>${esc(i.s)}</span></div><time class="num">${hhmm(i.ts)}</time></li>`).join('')}</ol>` : ''; }
+function queueRows() {
+  return [...S.partners.filter(p => p.status === 'pending' && inScope(p.agency)).map(p => ({ t: 'Activation', tone: 'info', who: p.name, ref: p.id, ts: p.joined, a: `<button class="btn xs dark" data-a="k_open" data-t="dossier" data-id="${p.id}">Vérifier</button>` })),
+  ...S.rechargeReq.filter(r => r.status === 'pending' && inScope(r.agency)).map(r => ({ t: 'Recharge Zen', tone: 'champ', who: byId(S.partners, r.partnerId).name, ref: r.id, ts: r.ts, a: `<button class="btn xs primary" data-a="k_page" data-p="a_zen">Encaisser</button>` })),
+  ...S.rentals.filter(r => r.status === 'pending').map(r => ({ t: 'Location moto', tone: 'off', who: byId(S.partners, r.partnerId).name, ref: r.id, ts: r.start, a: `<button class="btn xs dark" data-a="k_page" data-p="a_motos">Traiter</button>` })),
+  ...S.disputes.filter(d => d.status === 'open' && inScope(d.agency)).map(d => ({ t: 'Litige', tone: 'bad', who: byId(S.clients, d.clientId)?.name || '—', ref: d.id, ts: d.ts, a: `<button class="btn xs dark" data-a="k_open" data-t="dispute" data-id="${d.id}">Instruire</button>` })),
+  ...S.parcels.filter(p => p.status === 'stored' && inScope(p.agency)).map(p => ({ t: 'Colis déposé', tone: 'warn', who: byId(S.clients, p.clientId)?.name || '—', ref: p.id, ts: p.ts, a: `<button class="btn xs light" data-a="k_page" data-p="a_desk">Expédier</button>` }))].sort((a, b) => b.ts - a.ts);
+}
 function queueTable() {
-  const rows = [...S.partners.filter(p => p.status === 'pending' && inScope(p.agency)).map(p => ({ t: 'Activation', who: p.name, ref: p.id, ts: p.joined, a: `<button class="btn xs dark" data-a="k_open" data-t="dossier" data-id="${p.id}">Vérifier</button>` })),
-  ...S.rechargeReq.filter(r => r.status === 'pending' && inScope(r.agency)).map(r => ({ t: 'Recharge Zen', who: byId(S.partners, r.partnerId).name, ref: r.id, ts: r.ts, a: `<button class="btn xs primary" data-a="k_page" data-p="a_zen">Encaisser</button>` })),
-  ...S.rentals.filter(r => r.status === 'pending').map(r => ({ t: 'Location moto', who: byId(S.partners, r.partnerId).name, ref: r.id, ts: r.start, a: `<button class="btn xs dark" data-a="k_page" data-p="a_motos">Traiter</button>` }))];
-  return rows.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Demande</th><th>Partenaire</th><th>Référence</th><th>Reçue</th><th></th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.t}</td><td><b>${esc(r.who)}</b></td><td class="num">${r.ref}</td><td>${when(r.ts)}</td><td class="r">${r.a}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty small">Aucune demande en attente. Les nouveaux dossiers et références de recharge arrivent ici.</div>`;
+  const rows = queueRows();
+  return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Demande</th><th>Personne</th><th>Référence</th><th>Reçue</th><th></th></tr></thead><tbody>${rows.map(r => `<tr><td><span class="chip ${r.tone}">${r.t}</span></td><td><b>${esc(r.who)}</b></td><td class="num muted">${r.ref}</td><td class="muted">${when(r.ts)}</td><td class="r">${r.a}</td></tr>`).join('') || emptyRow(5, 'Aucune demande en attente. Les nouveaux dossiers, recharges et litiges arrivent ici.')}</tbody></table></div>`;
+}
+
+/* ----- accueil guichet : clients, commandes, accès, dépôt de colis ----- */
+PAGES.a_desk = () => {
+  const k = K(); const tab = k.deskTab || 'client'; const q = (k.deskQ || '').toLowerCase().trim();
+  const cl = k.deskClient && byId(S.clients, k.deskClient);
+  const found = q.length > 1 ? S.clients.filter(c => c.name.toLowerCase().includes(q) || c.phone.replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§')).slice(0, 6) : [];
+  const tabs = `<div class="seg"><button data-a="k_deskTab" data-v="client" aria-pressed="${tab === 'client'}">Client au guichet</button><button data-a="k_deskTab" data-v="parcel" aria-pressed="${tab === 'parcel'}">Dépôt de colis</button></div>`;
+  let body = '';
+  if (tab === 'client') {
+    const o = k.order || (k.order = { svc: 'colis', from: byId(S.agencies, myAgency())?.zone || 'aci', to: '', pay: 'cash', note: '' });
+    const qt = o.to && o.to !== o.from ? quote(o.svc, o.from, o.to) : null;
+    const orders = cl ? S.missions.filter(m => m.clientId === cl.id).slice(0, 6) : [];
+    body = `<div class="cx-grid g-12">
+      <div class="cx-col">${panel('Identifier le client', `<div class="field"><label for="k-dq">Nom ou numéro de téléphone</label><input id="k-dq" class="input" data-bind="ui.control.deskQ" data-live value="${esc(k.deskQ || '')}" placeholder="Ex. Aminata ou 76 12"></div>
+        ${found.length && !cl ? `<div class="cx-list">${found.map(c => `<button class="cx-li" data-a="k_deskSel" data-id="${c.id}"><span class="avatar sm">${initials(c.name)}</span><span class="grow"><b>${esc(c.name)}</b><span>${esc(c.phone)} · ${zoneName(c.zone)}</span></span><span class="chip ${chipStatus[c.status][1]}">${chipStatus[c.status][0]}</span></button>`).join('')}</div>` : ''}
+        ${cl ? `<div class="cx-idcard"><span class="avatar">${initials(cl.name)}</span><div class="grow"><b>${esc(cl.name)}</b><span>${esc(cl.phone)} · ${zoneName(cl.zone)}</span><span>${cl.orders} commandes · niveau ${tierOf(cl.points).n}</span></div><span class="chip ${chipStatus[cl.status][1]}">${chipStatus[cl.status][0]}</span></div>
+          <div class="cx-actions"><button class="btn xs light" data-a="k_open" data-t="client" data-id="${cl.id}">Fiche complète</button><button class="btn xs light" data-a="k_deskSel" data-id="">Changer de client</button></div>` : !found.length ? '<div class="cx-empty">Recherchez le client présent au guichet pour consulter ses commandes, en créer une ou réinitialiser son accès.</div>' : ''}`)}
+        ${cl ? panel('Réinitialiser l’accès', `<p class="cx-note">Le client a perdu l’accès à son compte (téléphone changé, code oublié). Vérifiez une pièce d’identité originale avant de réinitialiser.</p>
+          <div class="field"><label for="k-dpid">Pièce présentée</label><select id="k-dpid" class="input" data-bind="ui.control.deskPiece">${['Carte nationale d’identité', 'Passeport', 'Carte NINA', 'Permis de conduire'].map(x => `<option ${k.deskPiece === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+          <label class="cx-check"><input type="checkbox" data-bind="ui.control.deskIdOk" ${k.deskIdOk ? 'checked' : ''}> J’ai comparé la photo et le nom de la pièce avec le compte</label>
+          <button class="btn dark sm" data-a="k_deskReset" data-id="${cl.id}" style="margin-top:12px">${ic('refresh', 'sm')}Réinitialiser et envoyer un code par SMS</button>`) : ''}</div>
+      <div class="cx-col">${panel('Créer une commande au guichet', `${!cl ? '<div class="cx-hint">' + ic('info', 'sm') + '<span>Identifiez d’abord le client : la commande sera rattachée à son compte et visible dans son application.</span></div>' : ''}
+        <div class="cx-form2"><div class="field"><label for="k-osvc">Service</label><select id="k-osvc" class="input" data-bind="ui.control.order.svc">${Object.entries(SERVICES).filter(([s]) => s !== 'perso').map(([s, v]) => `<option value="${s}" ${o.svc === s ? 'selected' : ''}>${v.name}</option>`).join('')}</select></div>
+        <div class="field"><label for="k-opay">Paiement</label><select id="k-opay" class="input" data-bind="ui.control.order.pay"><option value="cash" ${o.pay === 'cash' ? 'selected' : ''}>Espèces au guichet</option><option value="orange" ${o.pay === 'orange' ? 'selected' : ''}>Orange Money</option><option value="moov" ${o.pay === 'moov' ? 'selected' : ''}>Moov Money</option></select></div>
+        <div class="field"><label for="k-ofrom">Collecte</label><select id="k-ofrom" class="input" data-bind="ui.control.order.from">${Object.entries(ZONES).map(([z, v]) => `<option value="${z}" ${o.from === z ? 'selected' : ''}>${v.name}</option>`).join('')}</select></div>
+        <div class="field"><label for="k-oto">Destination</label><select id="k-oto" class="input" data-bind="ui.control.order.to"><option value="">Choisir…</option>${Object.entries(ZONES).filter(([z]) => S.settings.served[z] !== false).map(([z, v]) => `<option value="${z}" ${o.to === z ? 'selected' : ''}>${v.name}</option>`).join('')}</select></div></div>
+        <div class="field"><label for="k-onote">Consignes pour le partenaire</label><input id="k-onote" class="input" data-bind="ui.control.order.note" value="${esc(o.note)}" placeholder="Ex. remettre à l’accueil, appeler avant"></div>
+        <div class="cx-quote">${qt ? `<div><span>Distance</span><b class="num">${km(qt.km)}</b></div><div><span>Prise en charge</span><b class="num">${fcfa(qt.base)}</b></div><div><span>Distance</span><b class="num">${fcfa(qt.dist)}</b></div>${qt.urgent ? `<div><span>Express</span><b class="num">${fcfa(qt.urgent)}</b></div>` : ''}<div class="tot"><span>Total à payer</span><b class="num">${fcfa(qt.total)}</b></div>` : '<span class="muted small">Choisissez une destination pour calculer le prix.</span>'}</div>
+        <button class="btn primary block" data-a="k_deskOrder" ${!cl || !qt ? 'disabled' : ''}>Confirmer la commande${qt ? ' · ' + fcfa(qt.total) : ''}</button>`)}
+        ${cl ? panel('Commandes du client', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Mission</th><th>Trajet</th><th>Statut</th><th class="r">Prix</th><th></th></tr></thead><tbody>${orders.map(m => `<tr><td class="num"><b>${m.id}</b><br><span class="tiny muted">${dmy(m.createdAt)} ${hhmm(m.createdAt)}</span></td><td>${routeTxt(m.from, m.to)}</td><td>${mChip(m.status)}</td><td class="r">${fcfa(m.price)}</td><td class="r"><button class="btn xs light" data-a="k_open" data-t="mission" data-id="${m.id}">Détail</button></td></tr>`).join('') || emptyRow(5, 'Aucune commande pour ce client.')}</tbody></table></div>`, { flush: true }) : ''}</div></div>`;
+  } else {
+    const pc = k.parcel || (k.parcel = { clientId: '', name: '', phone: '', to: '', desc: '', weight: '1' });
+    const list = S.parcels.filter(p => inScope(p.agency));
+    const pst = { stored: ['En agence', 'warn'], sent: ['Expédié', 'ok'], picked: ['Retiré', 'off'] };
+    body = `<div class="cx-grid g-12"><div class="cx-col">${panel('Enregistrer un dépôt', `<div class="field"><label for="k-pcl">Expéditeur</label><select id="k-pcl" class="input" data-bind="ui.control.parcel.clientId"><option value="">Choisir le client…</option>${S.clients.filter(c => c.status === 'active').map(c => `<option value="${c.id}" ${pc.clientId === c.id ? 'selected' : ''}>${esc(c.name)} · ${esc(c.phone)}</option>`).join('')}</select></div>
+      <div class="cx-form2"><div class="field"><label for="k-pn">Destinataire</label><input id="k-pn" class="input" data-bind="ui.control.parcel.name" value="${esc(pc.name)}" placeholder="Nom complet"></div><div class="field"><label for="k-pp">Téléphone du destinataire</label><input id="k-pp" class="input num" data-bind="ui.control.parcel.phone" value="${esc(pc.phone)}" placeholder="+223 …"></div>
+      <div class="field"><label for="k-pto">Quartier de livraison</label><select id="k-pto" class="input" data-bind="ui.control.parcel.to"><option value="">Choisir…</option>${Object.entries(ZONES).map(([z, v]) => `<option value="${z}" ${pc.to === z ? 'selected' : ''}>${v.name}</option>`).join('')}</select></div><div class="field"><label for="k-pw2">Poids (kg)</label><input id="k-pw2" class="input num" inputmode="decimal" data-bind="ui.control.parcel.weight" value="${esc(pc.weight)}"></div></div>
+      <div class="field"><label for="k-pd">Contenu déclaré</label><input id="k-pd" class="input" data-bind="ui.control.parcel.desc" value="${esc(pc.desc)}" placeholder="Ex. documents, vêtements, pièce détachée"></div>
+      <div class="cx-hint">${ic('info', 'sm')}<span>Contrôlez visuellement le contenu. Les produits interdits (liquides inflammables, espèces, médicaments sans ordonnance) sont refusés.</span></div>
+      <button class="btn primary block" data-a="k_parcel" style="margin-top:12px">${ic('box', 'sm')}Enregistrer et imprimer l’étiquette</button>`)}</div>
+      <div class="cx-col">${panel('Colis déposés dans l’agence', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Dépôt</th><th>Expéditeur</th><th>Destinataire</th><th>Statut</th><th></th></tr></thead><tbody>${list.map(p => `<tr><td class="num"><b>${p.id}</b><br><span class="tiny muted">${when(p.ts)} · ${String(p.weight).replace('.', ',')} kg</span></td><td>${esc(byId(S.clients, p.clientId)?.name || '—')}</td><td>${esc(p.rec.name)}<br><span class="tiny muted">${zoneName(p.to)}</span></td><td><span class="chip ${pst[p.status][1]}">${pst[p.status][0]}</span></td><td class="r"><div class="cx-actions end">${p.status === 'stored' ? `<button class="btn xs dark" data-a="k_parcelSend" data-id="${p.id}">Expédier</button>` : ''}<button class="btn xs light" data-a="k_receipt" data-k="parcel" data-id="${p.id}" aria-label="Étiquette ${p.id}">${ic('printer', 'sm')}</button></div></td></tr>`).join('') || emptyRow(5, 'Aucun colis en agence.')}</tbody></table></div>`, { flush: true })}</div></div>`;
+  }
+  return head('Accueil clients', 'Clients présents au guichet : commandes, accès au compte et dépôt de colis', tabs) + body;
+};
+
+/* ----- inscription partenaire au guichet et rendez-vous ----- */
+PAGES.a_onboard = () => {
+  const k = K(); const ob = k.ob || (k.ob = { name: '', phone: '', zone: byId(S.agencies, myAgency())?.zone || 'aci', vtype: 'perso' });
+  const cur = k.obId && byId(S.partners, k.obId);
+  const appts = S.appts.filter(a => inScope(a.agency)).sort((a, b) => a.ts - b.ts);
+  const slots = ['09:00', '09:30', '10:00', '11:00', '14:00', '15:30', '16:30'];
+  const pendP = S.partners.filter(p => p.status === 'pending' && inScope(p.agency));
+  const scanned = cur ? Object.keys(DOC_TYPES).filter(d => cur.docs[d] && cur.docs[d] !== 'missing').length : 0;
+  return head('Inscription partenaire au guichet', 'Démarrez un dossier pour une personne présente, numérisez ses documents, planifiez la vérification') +
+    `<div class="cx-grid g-12"><div class="cx-col">${!cur ? panel('Nouveau dossier', `<div class="cx-form2"><div class="field"><label for="k-obn">Nom complet</label><input id="k-obn" class="input" data-bind="ui.control.ob.name" value="${esc(ob.name)}" placeholder="Prénom et nom"></div>
+      <div class="field"><label for="k-obp">Téléphone</label><input id="k-obp" class="input num" data-bind="ui.control.ob.phone" value="${esc(ob.phone)}" placeholder="+223 …"></div>
+      <div class="field"><label for="k-obz">Quartier d’activité</label><select id="k-obz" class="input" data-bind="ui.control.ob.zone">${Object.entries(ZONES).map(([z, v]) => `<option value="${z}" ${ob.zone === z ? 'selected' : ''}>${v.name}</option>`).join('')}</select></div>
+      <div class="field"><label for="k-obv">Véhicule</label><select id="k-obv" class="input" data-bind="ui.control.ob.vtype"><option value="perso" ${ob.vtype === 'perso' ? 'selected' : ''}>Moto personnelle</option><option value="location" ${ob.vtype === 'location' ? 'selected' : ''}>Location d’une moto GOZEN</option></select></div></div>
+      <button class="btn dark block" data-a="k_obStart">${ic('userplus', 'sm')}Démarrer le dossier</button><p class="cx-note" style="margin-top:10px">Le futur partenaire reçoit un SMS pour finaliser son profil dans GOZEN Partner.</p>`)
+    : panel(`Dossier de ${esc(cur.name)}`, `<div class="cx-progress"><div class="row between small"><span>Documents numérisés</span><b class="num">${scanned} / ${Object.keys(DOC_TYPES).length}</b></div><div class="cx-bar"><i style="width:${scanned / Object.keys(DOC_TYPES).length * 100}%"></i></div></div>
+      <div class="cx-docs">${Object.entries(DOC_TYPES).map(([d, dt]) => { const st = cur.docs[d] || 'missing'; const scanning = k.scanning === d; return `<div class="cx-doc"><div class="cx-doc-th${st === 'missing' ? ' empty' : ''}">${st === 'missing' ? ic(scanning ? 'scan' : 'doc') : docThumb(d)}</div><div class="grow"><b>${dt.name}</b><span class="chip ${DOC_STATUS[st][1] || 'off'}">${scanning ? 'Numérisation…' : DOC_STATUS[st][0]}</span></div>${st === 'missing' ? `<button class="btn xs dark" data-a="k_obScan" data-k="${d}" ${k.scanning ? 'disabled' : ''}>${ic('scan', 'sm')}Scanner</button>` : ''}</div>`; }).join('')}</div>
+      <div class="cx-actions" style="margin-top:14px"><button class="btn primary sm" data-a="k_open" data-t="dossier" data-id="${cur.id}" ${scanned < 4 ? 'disabled' : ''}>Passer à la vérification</button><button class="btn light sm" data-a="k_obNew">Nouveau dossier</button></div>
+      <p class="cx-note">Scanner simulé : aucune image réelle n’est capturée. Les 4 documents obligatoires doivent être numérisés avant la vérification.</p>`)}
+    </div><div class="cx-col">${panel('Rendez-vous de vérification', `<div class="cx-form2"><div class="field"><label for="k-apw">Partenaire</label><select id="k-apw" class="input" data-bind="ui.control.apptP"><option value="">Choisir…</option>${pendP.map(p => `<option value="${p.id}" ${k.apptP === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
+      <div class="field"><label for="k-aps">Créneau aujourd’hui</label><select id="k-aps" class="input" data-bind="ui.control.apptSlot">${slots.map(s => `<option ${k.apptSlot === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div></div>
+      <button class="btn light sm" data-a="k_appt">${ic('calendar', 'sm')}Planifier et prévenir par SMS</button>
+      <div class="cx-agenda" style="margin-top:14px">${appts.map(a => `<div class="cx-ag-i ${a.status}"><b class="num">${isToday(a.ts) ? hhmm(a.ts) : dmy(a.ts)}</b><i></i><div class="grow"><b>${esc(a.who)}</b><span>${esc(a.kind)} · ${agencyName(a.agency)}</span></div>${a.status === 'planned' ? `<button class="btn xs light" data-a="k_apptDone" data-id="${a.id}">Reçu</button><button class="btn xs light" data-a="k_apptNo" data-id="${a.id}">Absent</button>` : `<span class="chip ${a.status === 'done' ? 'ok' : 'bad'}">${a.status === 'done' ? 'Reçu' : 'Absent'}</span>`}</div>`).join('') || '<div class="cx-empty">Aucun rendez-vous.</div>'}</div>`)}</div></div>`;
+};
+function docThumb(kind) {
+  const photo = ['cni', 'permis', 'photo'].includes(kind);
+  return `<svg viewBox="0 0 64 44" width="64" height="44" aria-hidden="true"><rect x=".5" y=".5" width="63" height="43" rx="4" class="dt-bg"/><rect x="0" y="0" width="64" height="7" rx="3" class="dt-band"/>${photo ? '<rect x="5" y="12" width="15" height="19" rx="2" class="dt-ph"/><circle cx="12.5" cy="19" r="3.4" class="dt-fg"/><path d="M7 29c1.5-3.5 9.5-3.5 11 0" class="dt-fg"/>' : ''}<g class="dt-ln"><rect x="${photo ? 24 : 6}" y="13" width="${photo ? 32 : 46}" height="2.4" rx="1"/><rect x="${photo ? 24 : 6}" y="19" width="${photo ? 26 : 40}" height="2.4" rx="1"/><rect x="${photo ? 24 : 6}" y="25" width="${photo ? 30 : 50}" height="2.4" rx="1"/><rect x="6" y="35" width="52" height="2" rx="1" opacity=".6"/></g></svg>`;
 }
 
 PAGES.a_dossiers = () => {
   const list = S.partners.filter(p => inScope(p.agency) && (K().f.status === 'all' ? p.status === 'pending' : true));
-  return head('Inscriptions des partenaires', K().role === 'admin' ? 'Toutes les agences' : `Périmètre : ${agencyName(K().agency)} uniquement`, `<div class="seg"><button data-a="k_f" data-k="status" data-v="all" aria-pressed="${K().f.status === 'all'}">À traiter</button><button data-a="k_f" data-k="status" data-v="every" aria-pressed="${K().f.status !== 'all'}">Tous</button></div>`) +
-    `<div class="panel"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Partenaire</th><th>Téléphone</th><th>Agence</th><th>Documents</th><th>Statut</th><th>Inscrit</th><th></th></tr></thead><tbody>${list.map(p => { const v = Object.values(p.docs).filter(s => s === 'valid').length; return `<tr><td><div class="row"><div class="avatar sm">${initials(p.name)}</div><b>${esc(p.name)}</b></div></td><td class="num">${esc(p.phone)}</td><td>${agencyName(p.agency)}</td><td>${v} / 6 validés</td><td><span class="chip ${chipStatus[p.status][1]}">${chipStatus[p.status][0]}</span></td><td>${dmy(p.joined)}</td><td class="r"><button class="btn xs dark" data-a="k_open" data-t="dossier" data-id="${p.id}">Ouvrir</button></td></tr>`; }).join('') || `<tr><td colspan="7"><div class="empty small">Aucun dossier à traiter dans votre agence. Inscrivez un partenaire depuis GOZEN Partner pour le voir arriver ici.</div></td></tr>`}</tbody></table></div></div>`;
+  const all = S.partners.filter(p => inScope(p.agency));
+  const docPend = all.reduce((s, p) => s + Object.values(p.docs).filter(x => x === 'pending').length, 0);
+  const seg = st => ({ valid: 'ok', pending: 'info', refused: 'bad', renew: 'warn', missing: 'off' })[st] || 'off';
+  return head('Vérification des dossiers', K().role === 'admin' ? 'Toutes les agences' : `Périmètre : ${agencyName(K().agency)} uniquement`, `<div class="seg"><button data-a="k_f" data-k="status" data-v="all" aria-pressed="${K().f.status === 'all'}">À traiter</button><button data-a="k_f" data-k="status" data-v="every" aria-pressed="${K().f.status !== 'all'}">Tous</button></div>`) +
+    kpis([kc('Dossiers à traiter', all.filter(p => p.status === 'pending').length, { ico: 'idcard', tone: 'warn' }), kc('Documents en attente', docPend, { ico: 'doc' }), kc('Activés sur 30 jours', K().role === 'admin' ? S.agencies.reduce((s, a) => s + a.activations, 0) : byId(S.agencies, K().agency).activations, { ico: 'check', spark: serie(21, 12, 20), sparkTone: 'ok' }), kc('Délai moyen de traitement', '1 h 40', { ico: 'clock', d: '−18 min', goodDown: true, sub: 'sur 7 jours' })]) +
+    panel('', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Partenaire</th><th>Téléphone</th><th>Agence</th><th>Documents</th><th>En attente depuis</th><th>Statut</th><th></th></tr></thead><tbody>${list.map(p => { const v = Object.values(p.docs).filter(s => s === 'valid').length; return `<tr><td><div class="row"><span class="avatar sm">${initials(p.name)}</span><div><b>${esc(p.name)}</b><div class="tiny muted num">${p.id}</div></div></div></td><td class="num">${esc(p.phone)}</td><td>${agencyName(p.agency)}</td><td><div class="cx-segs" title="${v} / 6 validés">${Object.keys(DOC_TYPES).map(d => `<i class="t-${seg(p.docs[d] || 'missing')}"></i>`).join('')}</div><span class="tiny muted num">${v} / 6 validés</span></td><td class="muted">${when(p.joined)}</td><td><span class="chip ${chipStatus[p.status][1]}">${chipStatus[p.status][0]}</span></td><td class="r"><button class="btn xs ${p.status === 'pending' ? 'dark' : 'light'}" data-a="k_open" data-t="dossier" data-id="${p.id}">${p.status === 'pending' ? 'Vérifier' : 'Ouvrir'}</button></td></tr>`; }).join('') || emptyRow(7, 'Aucun dossier à traiter dans votre agence. Démarrez une inscription au guichet ou depuis GOZEN Partner.')}</tbody></table></div>
+    <div class="cx-legend pad"><span><i class="t-ok"></i>Validé</span><span><i class="t-info"></i>À vérifier</span><span><i class="t-bad"></i>Refusé</span><span><i class="t-warn"></i>À renouveler</span><span><i class="t-off"></i>Non fourni</span></div>`, { flush: true });
 };
 
 PAGES.a_zen = () => {
@@ -86,38 +332,85 @@ PAGES.a_zen = () => {
   const sel = k.sel && byId(S.partners, k.sel); const pack = byId(S.settings.packs, k.pack || 'p2');
   const reqs = S.rechargeReq.filter(r => r.status === 'pending' && inScope(r.agency));
   const hist = S.tx.filter(t => t.type === 'zen_buy' && t.by && (k.role === 'admin' || t.by === currentActor().name)).slice(0, 8);
-  return head('Vente de Zen au guichet', 'Paiement en espèces ou Mobile Money, reçu généré automatiquement') +
-    `<div class="grid2"><div class="panel"><h2 class="h2" style="margin-bottom:12px">Nouvelle vente</h2>
-    <div class="field"><label for="k-q">Rechercher un partenaire (nom ou téléphone)</label><input id="k-q" class="input" data-bind="ui.control.f.q" data-live value="${esc(k.f.q)}" placeholder="Ex. Moussa ou 76 45"></div>
-    ${found.length && !sel ? `<div class="list" style="margin-bottom:14px">${found.slice(0, 5).map(p => `<button class="li" data-a="k_sel" data-id="${p.id}"><div class="avatar sm">${initials(p.name)}</div><span class="grow small"><b>${esc(p.name)}</b><br><span class="muted">${esc(p.phone)} · ${agencyName(p.agency)}</span></span><b class="small num">${fmt(zenAvail(p))} Zen</b></button>`).join('')}</div>` : ''}
-    ${sel ? `<div class="card flat row" style="margin-bottom:14px"><div class="avatar">${initials(sel.name)}</div><div class="grow"><b>${esc(sel.name)}</b><div class="small muted">${esc(sel.phone)} · solde ${fmt(zenAvail(sel))} Zen${sel.reserved ? ` (+${sel.reserved} réservés)` : ''}</div></div><button class="btn xs light" data-a="k_sel" data-id="">Changer</button></div>
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${S.settings.packs.map(p => `<button class="pack" role="radio" aria-checked="${pack.id === p.id}" data-a="k_pack" data-id="${p.id}"><b class="num" style="font-size:22px">${p.zen}</b><span class="tiny muted">Zen</span><div class="small num" style="font-weight:700;margin-top:4px">${fcfa(p.price)}</div></button>`).join('')}</div>
-    <div class="field" style="margin-top:14px"><label for="k-pm">Paiement reçu</label><select id="k-pm" class="input" data-bind="ui.control.payMethod"><option value="Espèces">Espèces</option><option value="Orange Money">Orange Money (marchand)</option><option value="Moov Money">Moov Money (marchand)</option></select></div>
-    <button class="btn primary block" data-a="k_sell">Encaisser ${fcfa(pack.price)} et créditer ${pack.zen} Zen</button><p class="tiny muted">Confirmation par clé d’accès. La vente est enregistrée à votre nom et visible par l’administration.</p>` : '<p class="small muted">Recherchez un partenaire actif pour commencer. Les comptes non activés ne peuvent pas acheter de Zen.</p>'}
-    </div>
-    <div class="panel"><h2 class="h2" style="margin-bottom:12px">Références à encaisser</h2>${reqs.map(r => { const p = byId(S.partners, r.partnerId), pk = byId(S.settings.packs, r.packId); return `<div class="card flat" style="margin-bottom:8px"><div class="row between"><b>${r.id}</b><span class="small muted">${when(r.ts)}</span></div><div class="small">${esc(p.name)} · ${pk.zen} Zen · <b>${fcfa(pk.price)}</b></div><button class="btn xs primary" style="margin-top:8px" data-a="k_cashReq" data-id="${r.id}">Encaisser et créditer</button></div>`; }).join('') || '<p class="small muted">Aucune référence en attente. Un partenaire peut en créer une depuis Mes Zen, « En agence GOZEN ».</p>'}</div></div>
-  <div class="panel" style="margin-top:16px"><h2 class="h2" style="margin-bottom:10px">Historique des ventes ${k.role === 'admin' ? '(toutes agences)' : '(vos opérations)'}</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Reçu</th><th>Date</th><th>Partenaire</th><th>Paiement</th><th>Agent</th><th class="r">Zen</th><th class="r">Montant</th></tr></thead><tbody>${hist.map(t => `<tr><td class="num">${t.ref}</td><td>${dmy(t.ts)} ${hhmm(t.ts)}</td><td>${esc(byId(S.partners, t.partnerId)?.name)}</td><td>${esc(t.method)}</td><td>${esc(t.by)}</td><td class="r">${t.zen}</td><td class="r">${fcfa(t.fcfa)}</td></tr>`).join('') || '<tr><td colspan="7" class="muted small">Aucune vente.</td></tr>'}</tbody></table></div></div>`;
+  const stepH = (n, t, done) => `<div class="cx-step${done ? ' done' : ''}"><i>${done ? ic('check', 'sm') : n}</i><b>${t}</b></div>`;
+  return head('Vente de Zen au guichet', 'Paiement en espèces ou Mobile Money, reçu généré automatiquement', demoNote) +
+    `<div class="cx-grid g-21"><div class="cx-col">${panel('Nouvelle vente', `${stepH(1, 'Partenaire', !!sel)}<div class="cx-stepb">
+    <div class="field"><label for="k-q">Rechercher un partenaire actif (nom ou téléphone)</label><input id="k-q" class="input" data-bind="ui.control.f.q" data-live value="${esc(k.f.q)}" placeholder="Ex. Moussa ou 76 45"></div>
+    ${found.length && !sel ? `<div class="cx-list">${found.slice(0, 5).map(p => `<button class="cx-li" data-a="k_sel" data-id="${p.id}"><span class="avatar sm">${initials(p.name)}</span><span class="grow"><b>${esc(p.name)}</b><span>${esc(p.phone)} · ${agencyName(p.agency)}</span></span><b class="num small">${fmt(zenAvail(p))} Zen</b></button>`).join('')}</div>` : ''}
+    ${sel ? `<div class="cx-idcard"><span class="avatar">${initials(sel.name)}</span><div class="grow"><b>${esc(sel.name)}</b><span>${esc(sel.phone)} · ${agencyName(sel.agency)}</span><span>Solde ${fmt(zenAvail(sel))} Zen${sel.reserved ? ` (+${sel.reserved} réservés)` : ''}</span></div><button class="btn xs light" data-a="k_sel" data-id="">Changer</button></div>` : ''}</div>
+    ${sel ? `${stepH(2, 'Forfait', true)}<div class="cx-stepb"><div class="cx-packs">${S.settings.packs.map(p => `<button class="pack" role="radio" aria-checked="${pack.id === p.id}" data-a="k_pack" data-id="${p.id}"><b class="num">${p.zen}</b><span>Zen${p.bonus ? ` · dont ${p.bonus} offerts` : ''}</span><em class="num">${fcfa(p.price)}</em></button>`).join('')}</div></div>
+    ${stepH(3, 'Paiement', false)}<div class="cx-stepb"><div class="field"><label for="k-pm">Paiement reçu</label><select id="k-pm" class="input" data-bind="ui.control.payMethod"><option value="Espèces" ${k.payMethod === 'Espèces' ? 'selected' : ''}>Espèces</option><option value="Orange Money" ${k.payMethod === 'Orange Money' ? 'selected' : ''}>Orange Money (marchand)</option><option value="Moov Money" ${k.payMethod === 'Moov Money' ? 'selected' : ''}>Moov Money (marchand)</option></select></div>
+    <div class="cx-quote"><div><span>${pack.zen} Zen crédités à</span><b>${esc(sel.name)}</b></div><div class="tot"><span>À encaisser</span><b class="num">${fcfa(pack.price)}</b></div></div>
+    <button class="btn primary block" data-a="k_sell">Encaisser ${fcfa(pack.price)} et créditer ${pack.zen} Zen</button><p class="cx-note">Confirmation par clé d’accès. La vente est enregistrée à votre nom, dans la caisse du jour, et visible par l’administration.</p></div>` : '<p class="cx-note">Recherchez un partenaire actif pour commencer. Les comptes non activés ne peuvent pas acheter de Zen.</p>'}`)}</div>
+    <div class="cx-col">${panel('Références à encaisser', reqs.map(r => { const p = byId(S.partners, r.partnerId), pk = byId(S.settings.packs, r.packId); return `<div class="cx-ref"><div class="row between"><b class="num">${r.id}</b><span class="tiny muted">${when(r.ts)}</span></div><div class="small">${esc(p.name)} · ${pk.zen} Zen</div><div class="row between"><b class="num">${fcfa(pk.price)}</b><button class="btn xs primary" data-a="k_cashReq" data-id="${r.id}">Encaisser et créditer</button></div></div>`; }).join('') || '<div class="cx-empty">Aucune référence en attente. Un partenaire peut en créer une depuis Mes Zen, « En agence GOZEN ».</div>', { right: `<span class="chip ${reqs.length ? 'warn' : 'off'} num">${reqs.length}</span>` })}</div></div>
+    ${panel(`Historique des ventes ${k.role === 'admin' ? '(toutes agences)' : '(vos opérations)'}`, `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Reçu</th><th>Date</th><th>Partenaire</th><th>Paiement</th><th>Agent</th><th class="r">Zen</th><th class="r">Montant</th><th></th></tr></thead><tbody>${hist.map(t => `<tr><td class="num"><b>${t.ref}</b></td><td class="num">${dmy(t.ts)} ${hhmm(t.ts)}</td><td>${esc(byId(S.partners, t.partnerId)?.name)}</td><td>${esc(t.method)}</td><td>${esc(t.by)}</td><td class="r">${t.zen}</td><td class="r">${fcfa(t.fcfa)}</td><td class="r"><button class="btn xs light" data-a="k_receipt" data-k="tx" data-id="${t.id}" aria-label="Reçu ${t.ref}">${ic('printer', 'sm')}</button></td></tr>`).join('') || emptyRow(8, 'Aucune vente.')}</tbody></table></div>`, { flush: true, style: 'margin-top:16px' })}`;
+};
+
+/* ----- caisse du jour ----- */
+function cashDay(ag) {
+  const ops = S.cashOps.filter(o => o.agency === ag && isToday(o.ts));
+  const float = 50000;
+  const cashIn = ops.filter(o => o.dir === 'in' && o.method === 'Espèces').reduce((s, o) => s + o.amount, 0);
+  const mm = ops.filter(o => o.dir === 'in' && o.method !== 'Espèces').reduce((s, o) => s + o.amount, 0);
+  const out = ops.filter(o => o.dir === 'out').reduce((s, o) => s + o.amount, 0);
+  const outCash = ops.filter(o => o.dir === 'out' && o.method === 'Espèces').reduce((s, o) => s + o.amount, 0);
+  const closed = S.cashClosures.find(c => c.agency === ag && isToday(c.ts));
+  return { ops, float, cashIn, mm, out, expected: float + cashIn - outCash, closed };
+}
+PAGES.a_cash = () => {
+  const k = K(); const ag = myAgency(); const c = cashDay(ag);
+  const counted = Number(String(k.cashCount || '').replace(/\s/g, '').replace(',', '.'));
+  const has = String(k.cashCount || '').trim() !== '' && !isNaN(counted);
+  const diff = has ? counted - c.expected : 0;
+  const agSel = k.role === 'admin' ? `<select class="input sm" aria-label="Agence" data-bind="ui.control.cashAg">${S.agencies.map(a => `<option value="${a.id}" ${ag === a.id ? 'selected' : ''}>${a.name}</option>`).join('')}</select>` : '';
+  return head('Caisse du jour', `${agencyName(ag)} · ${dayLong()} · ouverte à 07:00`, `${agSel}${demoNote}`) +
+    kpis([kc('Fonds de caisse', fcfa(c.float), { ico: 'cash', sub: 'à l’ouverture' }), kc('Encaissements espèces', fcfa(c.cashIn), { ico: 'register', tone: 'ok', spark: serie(hashStr(ag), 12, 30), sparkTone: 'ok' }), kc('Mobile Money', fcfa(c.mm), { ico: 'phone', sub: 'Orange et Moov' }), kc('Remboursements', fcfa(c.out), { ico: 'refresh', tone: c.out ? 'bad' : '' }), kc('Espèces attendues', fcfa(c.expected), { ico: 'scale', tone: 'champ', sub: 'fonds + entrées − sorties' })]) +
+    `<div class="cx-grid g-21"><div class="cx-col">${panel('Journal de caisse', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Heure</th><th>Opération</th><th>Moyen</th><th>Agent</th><th class="r">Montant</th><th></th></tr></thead><tbody>${c.ops.sort((a, b) => b.ts - a.ts).map(o => `<tr><td class="num">${hhmm(o.ts)}</td><td><b>${esc(o.label)}</b><br><span class="tiny muted num">${esc(o.ref || o.id)}</span></td><td>${esc(o.method)}</td><td>${esc(o.by)}</td><td class="r num ${o.dir === 'out' ? 'cx-neg' : 'cx-pos'}">${o.dir === 'out' ? '−' : '+'}${fcfa(o.amount)}</td><td class="r"><button class="btn xs light" data-a="k_receipt" data-k="cash" data-id="${o.id}" aria-label="Reçu ${o.id}">${ic('printer', 'sm')}</button></td></tr>`).join('') || emptyRow(6, 'Aucune opération de caisse aujourd’hui.')}</tbody></table></div>`, { flush: true })}</div>
+    <div class="cx-col">${c.closed ? panel('Caisse clôturée', `<div class="cx-closed"><span class="cx-state-ic ${c.closed.diff ? 'warn' : 'ok'}">${ic(c.closed.diff ? 'alert' : 'check', 'lg')}</span><div><b>Clôture ${c.closed.id} à ${hhmm(c.closed.ts)}</b><span>par ${esc(c.closed.by)}</span></div></div><div class="kv"><span>Attendu</span><b>${fcfa(c.closed.expected)}</b></div><div class="kv"><span>Compté</span><b>${fcfa(c.closed.counted)}</b></div><div class="kv"><span>Écart</span><b class="${c.closed.diff < 0 ? 'cx-neg' : c.closed.diff > 0 ? 'cx-pos' : ''}">${c.closed.diff > 0 ? '+' : c.closed.diff < 0 ? '−' : ''}${fcfa(Math.abs(c.closed.diff))}</b></div>${c.closed.note ? `<p class="cx-note">${esc(c.closed.note)}</p>` : ''}<button class="btn light sm block" data-a="k_receipt" data-k="close" data-id="${c.closed.id}" style="margin-top:12px">${ic('printer', 'sm')}Imprimer le bordereau</button>`)
+      : panel('Clôture de caisse', `<p class="cx-note">Comptez les espèces présentes dans le tiroir, billets et pièces, puis saisissez le total.</p>
+      <div class="field"><label for="k-cc">Espèces comptées (FCFA)</label><input id="k-cc" class="input num cx-big" inputmode="numeric" data-bind="ui.control.cashCount" data-live value="${esc(k.cashCount || '')}" placeholder="${fmt(c.expected)}"></div>
+      <div class="cx-quote"><div><span>Espèces attendues</span><b class="num">${fcfa(c.expected)}</b></div><div><span>Espèces comptées</span><b class="num">${has ? fcfa(counted) : '—'}</b></div><div class="tot ${has && diff ? (diff < 0 ? 'neg' : 'pos') : ''}"><span>Écart</span><b class="num">${has ? (diff > 0 ? '+' : diff < 0 ? '−' : '') + fcfa(Math.abs(diff)) : '—'}</b></div></div>
+      ${has && diff ? `<div class="field"><label for="k-cn">Justification de l’écart (obligatoire)</label><input id="k-cn" class="input" data-bind="ui.control.cashNote" value="${esc(k.cashNote || '')}" placeholder="Ex. rendu monnaie erroné à 11 h"></div>` : ''}
+      <button class="btn dark block" data-a="k_cashClose" ${has ? '' : 'disabled'}>${ic('lock', 'sm')}Clôturer la caisse</button><p class="cx-note">Clôture confirmée par clé d’accès. Un écart est signalé automatiquement à l’administration.</p>`)}
+    ${panel('Dernières clôtures', S.cashClosures.filter(x => inScope(x.agency)).slice(0, 5).map(x => `<div class="kv"><span>${dmy(x.ts)} · ${agencyName(x.agency)}</span><b class="${x.diff ? 'cx-neg' : ''}">${x.diff ? (x.diff > 0 ? '+' : '−') + fcfa(Math.abs(x.diff)) : 'Sans écart'}</b></div>`).join('') || '<div class="cx-empty">Aucune clôture enregistrée dans cette maquette.</div>')}</div></div>`;
+};
+
+/* ----- litiges ----- */
+const DISPUTE_KIND = { damaged: ['Colis endommagé', 'box'], amount: ['Montant contesté', 'cash'], lost: ['Objet perdu', 'search'], late: ['Retard', 'clock'], behavior: ['Comportement', 'alert'] };
+const DISPUTE_ST = { open: ['Nouveau', 'warn'], review: ['En instruction', 'info'], decided: ['Décidé', 'ok'], escalated: ['Escaladé', 'bad'] };
+const DECISIONS = { refund_full: 'Remboursement total', refund_part: 'Remboursement partiel', credit: 'Avoir GOZEN', zen_back: 'Zen recrédités au partenaire', warn: 'Avertissement au partenaire', escalate: 'Escalade à l’administration', reject: 'Réclamation rejetée' };
+PAGES.a_disputes = () => {
+  const k = K(); const fs = k.dst || 'active';
+  const all = S.disputes.filter(d => inScope(d.agency));
+  const list = all.filter(d => fs === 'all' ? true : fs === 'active' ? ['open', 'review'].includes(d.status) : d.status === fs).sort((a, b) => b.ts - a.ts);
+  const n = s => all.filter(d => s === 'active' ? ['open', 'review'].includes(d.status) : d.status === s).length;
+  return head('Litiges', `Clients et partenaires, ${k.role === 'admin' ? 'toutes agences' : agencyName(k.agency)}. Chaque décision est journalisée.`, demoNote) +
+    kpis([kc('À traiter', n('active'), { ico: 'scale', tone: 'warn' }), kc('Escaladés', n('escalated'), { ico: 'alert', tone: n('escalated') ? 'bad' : '' }), kc('Montant contesté', fcfa(all.filter(d => ['open', 'review'].includes(d.status)).reduce((s, d) => s + d.amount, 0)), { ico: 'cash' }), kc('Délai moyen de décision', '26 h', { ico: 'clock', d: '−4 h', goodDown: true, sub: 'sur 30 jours' })]) +
+    `<div class="cx-tabs">${[['active', 'À traiter'], ['escalated', 'Escaladés'], ['decided', 'Décidés'], ['all', 'Tous']].map(([v, l]) => `<button data-a="k_dst" data-v="${v}" aria-pressed="${fs === v}">${l}<span class="num">${v === 'all' ? all.length : n(v)}</span></button>`).join('')}</div>` +
+    panel('', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Litige</th><th>Motif</th><th>Plaignant</th><th>Mission</th><th>Agence</th><th class="r">Montant</th><th>Statut</th><th>Ouvert</th><th></th></tr></thead><tbody>${list.map(d => { const c = byId(S.clients, d.clientId), p = byId(S.partners, d.partnerId); return `<tr><td class="num"><b>${d.id}</b></td><td><span class="cx-kind">${ic(DISPUTE_KIND[d.kind][1], 'sm')}${DISPUTE_KIND[d.kind][0]}</span></td><td>${esc(d.from === 'client' ? c?.name : p?.name)}<br><span class="tiny muted">${d.from === 'client' ? 'client' : 'partenaire'} contre ${esc(d.from === 'client' ? p?.name : c?.name)}</span></td><td class="num">${d.missionId}</td><td>${agencyName(d.agency)}</td><td class="r">${d.amount ? fcfa(d.amount) : '—'}</td><td><span class="chip ${DISPUTE_ST[d.status][1]}">${DISPUTE_ST[d.status][0]}</span></td><td class="muted">${when(d.ts)}</td><td class="r"><button class="btn xs ${['open', 'review'].includes(d.status) ? 'dark' : 'light'}" data-a="k_open" data-t="dispute" data-id="${d.id}">${['open', 'review'].includes(d.status) ? 'Instruire' : 'Ouvrir'}</button></td></tr>`; }).join('') || emptyRow(9, 'Aucun litige dans cette vue.')}</tbody></table></div>`, { flush: true });
 };
 
 PAGES.a_motos = () => {
   const motos = S.motos.filter(m => inScope(m.agency)); const st = { available: ['Disponible', 'ok'], rented: ['Louée', 'info'], maintenance: ['Maintenance', 'warn'] };
   const reqs = S.rentals.filter(r => r.status === 'pending');
   return head('Motos et locations', `${motos.length} motos GOZEN dans votre périmètre`) +
-    (reqs.length ? `<div class="panel" style="margin-bottom:16px"><h2 class="h2" style="margin-bottom:10px">Demandes de location</h2>${reqs.map(r => `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line-2)"><b class="grow">${esc(byId(S.partners, r.partnerId).name)} · ${byId(S.motos, r.motoId).model} (${byId(S.motos, r.motoId).plate})</b><span class="small muted">${fcfa(S.settings.rentDay)} / jour · caution ${fcfa(S.settings.deposit)}</span><button class="btn xs primary" data-a="k_rentOk" data-id="${r.id}">Signer le contrat et remettre</button></div>`).join('')}</div>` : '') +
-    `<div class="panel"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Moto</th><th>Modèle</th><th>Agence</th><th>Statut</th><th>Affectée à</th><th class="r">Kilométrage</th><th>Entretien</th><th></th></tr></thead><tbody>${motos.map(m => `<tr><td class="num"><b>${m.plate}</b></td><td>${m.model}</td><td>${agencyName(m.agency)}</td><td><span class="chip ${st[m.status][1]}">${st[m.status][0]}</span></td><td>${m.partnerId ? esc(byId(S.partners, m.partnerId).name) : '—'}</td><td class="r">${fmt(m.km)} km</td><td class="small">${m.status === 'maintenance' ? esc(m.condition) : 'dans ' + fmt(m.nextService) + ' km'}</td><td class="r">${m.status === 'rented' ? `<button class="btn xs light" data-a="k_moto" data-id="${m.id}" data-v="return">Retour</button>` : m.status === 'maintenance' ? `<button class="btn xs light" data-a="k_moto" data-id="${m.id}" data-v="fixed">Remise en service</button>` : `<button class="btn xs light" data-a="k_moto" data-id="${m.id}" data-v="maint">Maintenance</button>`}</td></tr>`).join('')}</tbody></table></div></div>`;
+    kpis([kc('Disponibles', motos.filter(m => m.status === 'available').length, { ico: 'moto', tone: 'ok' }), kc('En location', motos.filter(m => m.status === 'rented').length, { ico: 'route' }), kc('En maintenance', motos.filter(m => m.status === 'maintenance').length, { ico: 'tool', tone: 'warn' }), kc('Location / jour', fcfa(S.settings.rentDay), { ico: 'tag', sub: 'caution ' + fcfa(S.settings.deposit) })]) +
+    (reqs.length ? panel('Demandes de location', reqs.map(r => `<div class="cx-li static"><span class="grow"><b>${esc(byId(S.partners, r.partnerId).name)}</b><span>${byId(S.motos, r.motoId).model} (${byId(S.motos, r.motoId).plate}) · ${fcfa(S.settings.rentDay)} / jour · caution ${fcfa(S.settings.deposit)}</span></span><button class="btn xs primary" data-a="k_rentOk" data-id="${r.id}">Signer le contrat et remettre</button></div>`).join(''), { style: 'margin-bottom:16px' }) : '') +
+    panel('', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Moto</th><th>Modèle</th><th>Agence</th><th>Statut</th><th>Affectée à</th><th class="r">Kilométrage</th><th>Entretien</th><th></th></tr></thead><tbody>${motos.map(m => `<tr><td class="num"><b>${m.plate}</b></td><td>${m.model}</td><td>${agencyName(m.agency)}</td><td><span class="chip ${st[m.status][1]}">${st[m.status][0]}</span></td><td>${m.partnerId ? esc(byId(S.partners, m.partnerId).name) : '<span class="muted">—</span>'}</td><td class="r">${fmt(m.km)} km</td><td class="small">${m.status === 'maintenance' ? esc(m.condition) : '<span class="muted">dans ' + fmt(m.nextService) + ' km</span>'}</td><td class="r">${m.status === 'rented' ? `<button class="btn xs light" data-a="k_moto" data-id="${m.id}" data-v="return">Retour</button>` : m.status === 'maintenance' ? `<button class="btn xs light" data-a="k_moto" data-id="${m.id}" data-v="fixed">Remise en service</button>` : `<button class="btn xs light" data-a="k_moto" data-id="${m.id}" data-v="maint">Maintenance</button>`}</td></tr>`).join('')}</tbody></table></div>`, { flush: true });
 };
 
 PAGES.a_ops = () => {
   const live = S.missions.filter(m => ACTIVE.includes(m.status) || m.status === 'open');
   const freeP = S.partners.filter(p => p.status === 'active' && p.online && !activeOf(p.id));
-  return head('Opérations en direct', 'Missions ouvertes et en cours, affectation manuelle et incidents') +
-    `<div class="panel"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Mission</th><th>Service</th><th>Trajet</th><th>Statut</th><th>Partenaire</th><th class="r">Prix</th><th></th></tr></thead><tbody>${live.map(m => `<tr><td class="num"><button style="font-weight:700;color:var(--burgundy)" data-a="k_open" data-t="mission" data-id="${m.id}">${m.id}</button>${m.priority === 'urgent' ? ' <span class="chip bad">Urgent</span>' : ''}</td><td>${SERVICES[m.service].short}</td><td>${zoneName(m.from)} vers ${zoneName(m.to)}</td><td>${mChip(m.status)}</td><td>${m.partnerId ? esc(byId(S.partners, m.partnerId).name) : `<select class="input sm" aria-label="Affecter ${m.id}" data-bind="ui.control.assign.${m.id}"><option value="">Affecter à…</option>${freeP.map(p => `<option value="${p.id}">${esc(p.name)} (${fmt(zenAvail(p))} Zen)</option>`).join('')}</select>`}</td><td class="r">${fcfa(m.price)}</td><td class="r">${m.status === 'open' ? `<button class="btn xs dark" data-a="k_assign" data-id="${m.id}">Affecter</button>` : `<span class="small muted" data-eta="${m.id}">${etaMin(remainingKm(m))} min</span>`}</td></tr>`).join('')}</tbody></table></div></div>` + `<div class="panel" style="margin-top:16px"><h2 class="h2" style="margin-bottom:8px">Incidents signalés</h2>${ticketsTable(S.tickets.filter(t => t.type === 'incident'))}</div>`;
+  return head('Opérations en direct', 'Missions ouvertes et en cours, affectation manuelle et incidents', `<span class="cx-live"><i></i>${live.length} missions suivies</span>`) +
+    panel('', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Mission</th><th>Service</th><th>Trajet</th><th>Statut</th><th>Progression</th><th>Partenaire</th><th class="r">Prix</th><th></th></tr></thead><tbody>${live.map(m => `<tr><td class="num"><button class="cx-idl" data-a="k_open" data-t="mission" data-id="${m.id}">${m.id}</button>${m.priority === 'urgent' ? ' <span class="chip bad">Urgent</span>' : ''}</td><td>${SERVICES[m.service].short}</td><td>${routeTxt(m.from, m.to)}</td><td>${mChip(m.status)}</td><td><div class="cx-bar sm"><i style="width:${Math.round(mProg(m) * 100)}%"></i></div></td><td>${m.partnerId ? esc(byId(S.partners, m.partnerId).name) : `<select class="input sm" aria-label="Affecter ${m.id}" data-bind="ui.control.assign.${m.id}"><option value="">Affecter à…</option>${freeP.map(p => `<option value="${p.id}">${esc(p.name)} (${fmt(zenAvail(p))} Zen)</option>`).join('')}</select>`}</td><td class="r">${fcfa(m.price)}</td><td class="r">${m.status === 'open' ? `<button class="btn xs dark" data-a="k_assign" data-id="${m.id}">Affecter</button>` : `<span class="small muted num" data-eta="${m.id}">${etaMin(remainingKm(m))} min</span>`}</td></tr>`).join('') || emptyRow(8, 'Aucune mission en cours.')}</tbody></table></div>`, { flush: true }) +
+    panel('Incidents signalés', ticketsTable(S.tickets.filter(t => t.type === 'incident')), { flush: true, style: 'margin-top:16px' });
 };
 function ticketsTable(list) {
   const st = { open: ['Ouvert', 'bad'], progress: ['En cours', 'warn'], closed: ['Résolu', 'ok'] };
-  return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Ticket</th><th>Type</th><th>Émis par</th><th>Mission</th><th>Objet</th><th>Statut</th><th>Agent</th><th></th></tr></thead><tbody>${list.map(t => `<tr><td class="num">${t.id}</td><td>${t.type === 'incident' ? 'Incident' : 'Réclamation'}</td><td>${esc(t.who)} <span class="tiny muted">(${t.from === 'client' ? 'client' : 'partenaire'})</span></td><td class="num">${t.missionId}</td><td>${esc(t.subject)}</td><td><span class="chip ${st[t.status][1]}">${st[t.status][0]}</span></td><td>${esc(t.agent || '—')}</td><td class="r">${t.status === 'open' ? `<button class="btn xs dark" data-a="k_ticket" data-id="${t.id}" data-v="progress">Prendre en charge</button>` : t.status === 'progress' ? `<button class="btn xs primary" data-a="k_ticket" data-id="${t.id}" data-v="closed">Résoudre</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="muted small">Aucun ticket.</td></tr>'}</tbody></table></div>`;
+  return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Ticket</th><th>Type</th><th>Émis par</th><th>Mission</th><th>Objet</th><th>Statut</th><th>Agent</th><th></th></tr></thead><tbody>${list.map(t => `<tr><td class="num"><b>${t.id}</b></td><td>${t.type === 'incident' ? 'Incident' : 'Réclamation'}</td><td>${esc(t.who)} <span class="tiny muted">(${t.from === 'client' ? 'client' : 'partenaire'})</span></td><td class="num">${t.missionId}</td><td>${esc(t.subject)}</td><td><span class="chip ${st[t.status][1]}">${st[t.status][0]}</span></td><td>${esc(t.agent || '—')}</td><td class="r">${t.status === 'open' ? `<button class="btn xs dark" data-a="k_ticket" data-id="${t.id}" data-v="progress">Prendre en charge</button>` : t.status === 'progress' ? `<button class="btn xs primary" data-a="k_ticket" data-id="${t.id}" data-v="closed">Résoudre</button>` : ''}</td></tr>`).join('') || emptyRow(8, 'Aucun ticket.')}</tbody></table></div>`;
 }
-PAGES.a_tickets = () => head('Réclamations et support', 'Clients et partenaires, avec suivi de l’agent responsable') + `<div class="panel">${ticketsTable(S.tickets)}</div>`;
+PAGES.a_tickets = () => head('Réclamations et support', 'Clients et partenaires, avec suivi de l’agent responsable', `<button class="btn light sm" data-a="k_page" data-p="a_disputes">${ic('scale', 'sm')}Voir les litiges</button>`) + panel('', ticketsTable(S.tickets), { flush: true });
 
 /* ---------- administration centrale ---------- */
 PAGES.d_home = () => {
@@ -127,132 +420,225 @@ PAGES.d_home = () => {
   const zenSold = S.tx.filter(t => t.type === 'zen_buy').reduce((s, t) => s + t.fcfa, 0);
   const zenUsed = S.tx.filter(t => t.type === 'zen_consume').reduce((s, t) => s + t.zen, 0);
   const days = [...Array(14)].map((_, i) => 520 + Math.round(Math.sin(i / 2) * 60 + i * 9));
+  const prev = days.map((v, i) => Math.round(v * .86 + Math.cos(i) * 20));
   const lbl = [...Array(14)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 13 + i); return d.getDate() + '/' + (d.getMonth() + 1); });
-  const svcSplit = [['colis', '#941F32', 38], ['moto', '#202A39', 27], ['docs', '#C6A56B', 12], ['courses', '#D83B48', 11], ['express', '#5D6574', 8], ['objets', '#B9A27A', 4]].map(([k, c, v]) => ({ l: SERVICES[k].short, c, v }));
-  return head('Tableau de bord', 'Vue globale de toutes les agences et activités', demoNote) +
-    `<div class="kpis">${kpi('Clients inscrits', fmt(B.clients + S.clients.length - 7), '+12 % sur 30 j', 'users')}${kpi('Partenaires inscrits', fmt(B.partners + S.partners.length - 10), '+8 %', 'idcard')}${kpi('Partenaires vérifiés', fmt(B.verified + S.partners.filter(p => p.status === 'active').length - 7), '', 'shield')}${kpi('Partenaires en ligne', S.partners.filter(p => p.online).length + B.active, '', 'moto')}${kpi('Agences', S.agencies.length, '', 'building')}</div>
-  <div class="kpis">${kpi('Missions du jour', fmt(today.length + 431), '', 'list')}${kpi('Missions terminées', fmt(done), '', 'check')}${kpi('Missions annulées', canc, '−2 % vs hier', 'x')}${kpi('Recharges de Zen', fcfa(zenSold + 1840000), '', 'wallet')}${kpi('Zen consommés', fmt(zenUsed + 9620), '', 'tag')}${kpi('Transactions du mois', fcfa(B.revenueMonth), '+14 %', 'cash')}</div>
-  <div class="grid2"><div class="panel"><div class="panel-h"><h2 class="h2">Commandes par jour</h2><span class="small muted">14 derniers jours</span></div>${areaChart(days, lbl, { label: 'Commandes par jour', h: 220 })}</div>
-  <div class="panel"><div class="panel-h"><h2 class="h2">Répartition des services</h2></div><div class="row" style="gap:18px;align-items:center">${donut(svcSplit.map(p => ({ ...p })), { center: '100 %', sub: 'des commandes', size: 150 })}<div class="grow">${legendHTML(svcSplit.map(p => ({ ...p, show: p.v + ' %' })))}</div></div></div></div>
-  <div class="grid2" style="margin-top:16px"><div class="panel"><div class="panel-h"><h2 class="h2">Flotte en direct</h2><button class="small" style="color:var(--burgundy);font-weight:600" data-a="k_page" data-p="d_fleet">Ouvrir la carte</button></div><div class="mapbox" style="height:300px">${mapSVG({ fleet: fleetMarkers(), aspect: 1.6, pxWidth: 620, agencies: true })}</div></div>
-  <div class="panel"><div class="panel-h"><h2 class="h2">Activité récente</h2></div>${S.audit.slice(0, 7).map(a => `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line-2)"><span class="ico navy" style="width:30px;height:30px;border-radius:9px">${ic('check', 'sm')}</span><span class="grow small"><b>${esc(a.action)}</b><br><span class="muted">${esc(a.who)} · ${esc(a.target)}</span></span><span class="tiny muted">${when(a.ts)}</span></div>`).join('')}</div></div>`;
+  const dk = isDark();
+  const svcSplit = [['colis', dk ? '#D83B48' : '#941F32', 38], ['moto', dk ? '#8FA3BF' : '#202A39', 27], ['docs', '#C6A56B', 12], ['courses', dk ? '#E58A92' : '#D83B48', 11], ['express', dk ? '#5E6B80' : '#5D6574', 8], ['objets', dk ? '#7C6A48' : '#B9A27A', 4]].map(([k, c, v]) => ({ l: SERVICES[k].short, c, v }));
+  const fc = fleetCounts(); const col = FLEET_COL[dk ? 'dark' : 'light'];
+  const live = S.missions.filter(m => ACTIVE.includes(m.status));
+  const feed = [...S.audit.slice(0, 8).map(a => ({ ts: a.ts, t: a.action, s: a.who + ' · ' + a.target, tone: a.action.startsWith('Tentative') ? 'bad' : 'champ' })),
+    ...S.missions.filter(m => m.log?.length).map(m => { const l = m.log[m.log.length - 1]; return { ts: l.ts, t: `${m.id} · ${STAGE_LABEL[l.s]}`, s: `${zoneName(m.from)} vers ${zoneName(m.to)}`, tone: mTone(l.s) }; })].sort((a, b) => b.ts - a.ts).slice(0, 8);
+  return head('Vue d’ensemble', `${dayLong()} · toutes agences`, `${demoNote}<button class="btn light sm" data-a="k_page" data-p="d_missions">${ic('list', 'sm')}Missions</button><button class="btn dark sm" data-a="k_page" data-p="d_fleet">${ic('map', 'sm')}Carte de flotte</button>`) +
+    kpis([kc('Missions du jour', fmt(today.length + 431), { d: '+9,4 %', spark: days, sparkTone: 'accent' }),
+      kc('Partenaires en ligne', fmt(S.partners.filter(p => p.online).length + B.active), { d: '+3,1 %', spark: serie(3, 14, 300, .1), sparkTone: 'ok' }),
+      kc('Missions terminées', fmt(done), { sub: 'taux de réussite 96 %', spark: serie(8, 14, 400, .12), sparkTone: 'ok' }),
+      kc('Missions annulées', canc, { d: '−2 %', goodDown: true, sub: 'vs hier', spark: serie(9, 14, 20, .3, -.01), sparkTone: 'bad' }),
+      kc('Recharges de Zen', fcfa(zenSold + 1840000), { spark: serie(12, 14, 100), sparkTone: 'champ' }),
+      kc('Transactions du mois', fcfa(B.revenueMonth), { d: '+14 %', spark: serie(4, 14, 100, .1, .03), sparkTone: 'accent' })]) +
+    `<div class="cx-inline">${[['Clients inscrits', fmt(B.clients + S.clients.length - 7), '+12 % sur 30 j'], ['Partenaires inscrits', fmt(B.partners + S.partners.length - 10), '+8 %'], ['Partenaires vérifiés', fmt(B.verified + S.partners.filter(p => p.status === 'active').length - 7), ''], ['Agences', S.agencies.length, 'Bamako'], ['Zen consommés', fmt(zenUsed + 9620), '30 jours']].map(([l, v, s]) => `<div><span>${l}</span><b class="num">${v}</b>${s ? `<em>${s}</em>` : ''}</div>`).join('')}</div>
+  <div class="cx-grid g-21"><section class="cx-panel cx-mapcard"><div class="cx-ph"><h2>Flotte en direct</h2><div class="cx-ph-r"><div class="cx-legend">${['mission', 'free', 'off', 'alert'].map(s => `<span><i style="background:${col[s]}"></i>${FLEET_LBL[s]} <b class="num">${fc[s]}</b></span>`).join('')}</div><button class="cx-link" data-a="k_page" data-p="d_fleet">Plein écran</button></div></div>
+    <div class="cx-mapbox" style="height:420px">${mapSVG({ theme: dk ? 'dark' : 'light', fleet: fleetMarkers(), routes: live, aspect: 1.75, zoom: 1.08, center: { x: 500, y: 380 }, pxWidth: 820, agencies: true })}
+    <div class="cx-map-tag"><span class="cx-live"><i></i>GPS simulé</span><span class="num">${live.length} trajets actifs</span></div></div></section>
+  <div class="cx-col">${panel('Activité en direct', timeline(feed), { right: '<span class="cx-live"><i></i>Direct</span>', cls: 'cx-scrollp' })}
+  ${panel('Alertes', [...S.sec.alerts.slice(0, 2).map(a => [a.level === 'bad' ? 'bad' : 'warn', 'Sécurité', a.text, a.ts]), ...FLEET_ALERTS.slice(0, 2).map(([, h, b, t]) => [t, h, b, now() - 6 * 60000])].map(([t, h, b, ts]) => `<div class="cx-alert"><i class="cx-sev ${t}"></i><div class="grow"><b>${esc(h)}</b><span>${esc(b)}</span></div><span class="tiny muted">${when(ts)}</span></div>`).join(''), { right: `<button class="cx-link" data-a="k_page" data-p="d_security">Tout voir</button>` })}</div></div>
+  <div class="cx-grid g-3" style="margin-top:16px">${panel('Commandes par jour', areaChart(days, lbl, { label: 'Commandes par jour', h: 190, vals2: prev }) + '<div class="cx-legend"><span><i style="background:var(--ch-accent)"></i>14 derniers jours</span><span><i class="dash"></i>Période précédente</span></div>', { cls: 'span2', right: '<span class="muted small">Toutes agences</span>' })}
+  ${panel('Répartition des services', `<div class="cx-donut">${donut(svcSplit, { center: '100 %', sub: 'des commandes', size: 132, thick: 14 })}<div class="grow">${legendHTML(svcSplit.map(p => ({ ...p, show: p.v + ' %' })))}</div></div>`)}</div>
+  ${panel('Agences', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Agence</th><th>Responsable</th><th class="r">Ventes de Zen (30 j)</th><th class="r">Activations</th><th>Tendance</th><th>Performance</th></tr></thead><tbody>${S.agencies.map(a => `<tr><td><b>${a.name}</b></td><td>${a.manager}</td><td class="r">${fcfa(a.sales)}</td><td class="r">${a.activations}</td><td>${spark(serie(hashStr(a.id), 12, 50), 'champ', 70, 22)}</td><td><div class="cx-bar sm"><i style="width:${Math.round(a.sales / 20000)}%"></i></div></td></tr>`).join('')}</tbody></table></div>`, { flush: true, style: 'margin-top:16px' })}`;
 };
-function fleetMarkers(sel) {
-  const f = K().f; const col = { mission: '#D83B48', free: '#2F7A56', off: '#8A909B' };
-  return S.partners.filter(p => p.status === 'active' && (p.online || activeOf(p.id)))
-    .filter(p => (f.agency === 'all' || p.agency === f.agency) && (f.vtype === 'all' || p.vehicle.type === f.vtype))
-    .map(p => { const m = activeOf(p.id); const st = m ? 'mission' : 'free'; if (f.status !== 'all' && f.status !== st) return null; const pos = m ? posOf(m) : p.pos; return { id: m ? m.id : p.id, x: pos.x, y: pos.y, color: col[st], action: 'k_fleetSel', selected: sel === p.id }; }).filter(Boolean);
-}
+
 PAGES.d_fleet = () => {
-  const f = K().f; const selP = K().fleetSel && byId(S.partners, K().fleetSel); const m = selP && activeOf(selP.id);
-  const list = S.partners.filter(p => p.status === 'active' && (p.online || activeOf(p.id)));
-  return head('Flotte en temps réel', 'GPS simulé, actualisé en continu. Positions visibles uniquement pendant le service, avec consentement.') +
-    `<div class="toolbar"><select class="input" aria-label="Agence" data-bind="ui.control.f.agency"><option value="all">Toutes les agences</option>${S.agencies.map(a => `<option value="${a.id}" ${f.agency === a.id ? 'selected' : ''}>${a.name}</option>`).join('')}</select><select class="input" aria-label="Statut" data-bind="ui.control.f.status"><option value="all">Tous les statuts</option><option value="mission" ${f.status === 'mission' ? 'selected' : ''}>En mission</option><option value="free" ${f.status === 'free' ? 'selected' : ''}>Disponibles</option></select><select class="input" aria-label="Type de véhicule" data-bind="ui.control.f.vtype"><option value="all">Tous véhicules</option><option value="perso" ${f.vtype === 'perso' ? 'selected' : ''}>Véhicule personnel</option><option value="location" ${f.vtype === 'location' ? 'selected' : ''}>Moto GOZEN louée</option></select><div class="legend"><span><i class="dot" style="color:#D83B48"></i>En mission</span><span><i class="dot" style="color:#2F7A56"></i>Disponible</span><span><i style="width:10px;height:10px;border-radius:3px;background:#C6A56B;display:inline-block"></i>Agence</span></div></div>
-  <div class="fleet-wrap"><div class="fleet-map">${mapSVG({ fleet: fleetMarkers(selP?.id), aspect: 1.45, pxWidth: 820, agencies: true, mission: m || undefined })}</div>
-  <div class="col">${selP ? `<div class="panel"><div class="row between"><div class="row"><div class="avatar">${initials(selP.name)}</div><div><b>${esc(selP.name)}</b><div class="small muted">${esc(selP.vehicle.model)} · ${esc(selP.vehicle.plate)}</div></div></div><button class="ico navy" data-a="k_fleetSel" data-id="" aria-label="Fermer">${ic('x', 'sm')}</button></div><div class="divider"></div>
-    <div class="kv"><span>Statut</span><b>${m ? STAGE_LABEL[m.status] : 'Disponible'}</b></div>${m ? `<div class="kv"><span>Mission</span><b>${m.id} · ${zoneName(m.from)} vers ${zoneName(m.to)}</b></div><div class="kv"><span>Distance restante</span><b data-km="${m.id}">${km(remainingKm(m))}</b></div><div class="kv"><span>Arrivée estimée</span><b data-eta="${m.id}">${etaMin(remainingKm(m))} min</b></div>` : ''}<div class="kv"><span>Agence</span><b>${agencyName(selP.agency)}</b></div><div class="kv"><span>Dernière position GPS</span><b data-gps>il y a 2 s</b></div><div class="kv"><span>Zen disponibles</span><b>${fmt(zenAvail(selP))}</b></div><div class="kv"><span>Missions (total)</span><b>${selP.missions}</b></div>
-    <div class="row" style="margin-top:12px"><button class="btn xs light" data-a="k_open" data-t="partner" data-id="${selP.id}">Fiche partenaire</button><button class="btn xs light" data-a="k_toast" data-m="Historique des trajets des 7 derniers jours exporté (démo)">Historique des trajets</button></div></div>` : `<div class="panel small muted">Cliquez sur une moto pour ouvrir sa fiche.</div>`}
-    <div class="panel"><h2 class="h3" style="margin-bottom:8px">Alertes de flotte</h2><div class="col small"><div class="row top">${ic('alert', 'sm')}<span><b>Arrêt prolongé</b> · Bakary Sanogo, 18 min à Sogoniko sans mission</span></div><div class="row top">${ic('route', 'sm')}<span><b>Déviation de trajet</b> · mission GZ-1036, +1,4 km par rapport à l’itinéraire</span></div><div class="row top">${ic('clock', 'sm')}<span><b>GPS muet</b> · Salif Coulibaly, aucune position depuis 6 min</span></div></div></div>
-    <div class="panel" style="max-height:260px;overflow:auto"><h2 class="h3" style="margin-bottom:8px">Partenaires actifs (${list.length})</h2>${list.map(p => { const am = activeOf(p.id); return `<button class="li" style="padding:8px 0" data-a="k_fleetSel" data-id="${am ? am.id : p.id}"><i class="dot" style="color:${am ? '#D83B48' : '#2F7A56'}"></i><span class="grow small">${esc(p.name)}</span><span class="tiny muted">${am ? am.id : zoneName(p.zone)}</span></button>`; }).join('')}</div>
-    <p class="tiny muted">Données de localisation conservées ${S.settings.gpsRetention} jours puis supprimées. Accès à l’historique journalisé.</p></div></div>`;
+  const k = K(); const f = k.f; const selP = k.fleetSel && byId(S.partners, k.fleetSel); const m = selP && activeOf(selP.id);
+  const dk = isDark(); const col = FLEET_COL[dk ? 'dark' : 'light'];
+  const list = fleetPool().filter(p => p.online || activeOf(p.id));
+  const fc = fleetCounts(); const z = k.zoom || 1;
+  const selPos = selP ? (m ? posOf(m) : selP.pos) : null;
+  const center = z > 1 && selPos ? { x: selPos.x + 120 / z, y: selPos.y + 60 / z } : { x: 590, y: 410 };
+  const live = S.missions.filter(x => ACTIVE.includes(x.status));
+  const recent = selP ? S.missions.filter(x => x.partnerId === selP.id && x.status === 'done').slice(0, 3) : [];
+  const st = selP ? fleetState(selP) : null;
+  return `<div class="cx-fleet">
+    <div class="cx-fleet-map">${mapSVG({ theme: dk ? 'dark' : 'light', fleet: fleetMarkers(selP?.id), routes: live.filter(x => x !== m), mission: m || undefined, aspect: 1.55, zoom: .92 * z, center, pxWidth: 1200, agencies: true, geofence: true })}</div>
+    <div class="cx-fl-top"><div class="cx-fl-title"><h1>Flotte en temps réel</h1><span class="cx-live"><i></i>GPS simulé · actualisé en continu</span></div>
+      <div class="cx-fl-filters"><select class="input sm" aria-label="Agence" data-bind="ui.control.f.agency"><option value="all">Toutes les agences</option>${S.agencies.map(a => `<option value="${a.id}" ${f.agency === a.id ? 'selected' : ''}>${a.name}</option>`).join('')}</select><select class="input sm" aria-label="Statut" data-bind="ui.control.f.fst"><option value="all">Tous les statuts</option>${Object.entries(FLEET_LBL).map(([v, l]) => `<option value="${v}" ${f.fst === v ? 'selected' : ''}>${l}</option>`).join('')}</select><select class="input sm" aria-label="Type de véhicule" data-bind="ui.control.f.vtype"><option value="all">Tous véhicules</option><option value="perso" ${f.vtype === 'perso' ? 'selected' : ''}>Véhicule personnel</option><option value="location" ${f.vtype === 'location' ? 'selected' : ''}>Moto GOZEN louée</option></select></div></div>
+    <div class="cx-fl-right">
+      <section class="cx-glass"><h2>Vue d’ensemble de la flotte</h2><div class="cx-fl-stats">${['mission', 'free', 'off', 'alert'].map(s => `<div><span><i style="background:${col[s]}"></i>${FLEET_LBL[s]}</span><b class="num">${fc[s]}</b></div>`).join('')}</div></section>
+      <section class="cx-glass"><h2>Alertes de flotte <span class="chip bad num">${FLEET_ALERTS.length}</span></h2>${FLEET_ALERTS.map(([pid, h, b, t]) => `<button class="cx-alert" ${pid ? `data-a="k_fleetSel" data-id="${pid}"` : 'data-a="noop"'}><i class="cx-sev ${t}"></i><div class="grow"><b>${h}</b><span>${b}</span></div></button>`).join('')}</section>
+      <section class="cx-glass grow"><h2>Partenaires actifs <span class="muted num">${list.length}</span></h2><div class="cx-fl-list" data-key="fl-list">${list.map(p => { const am = activeOf(p.id); const s = fleetState(p); return `<button class="cx-fl-li${selP?.id === p.id ? ' is-sel' : ''}" data-a="k_fleetSel" data-id="${am ? am.id : p.id}"><i style="background:${col[s]}"></i><span class="grow">${esc(p.name)}</span><span class="tiny muted num">${am ? am.id : zoneName(p.zone)}</span></button>`; }).join('')}</div></section>
+    </div>
+    <div class="cx-fl-zoom" role="group" aria-label="Zoom de la carte"><button data-a="k_zoom" data-v="in" aria-label="Zoomer">${ic('plus', 'sm')}</button><button data-a="k_zoom" data-v="out" aria-label="Dézoomer">${ic('minus', 'sm')}</button><button data-a="k_zoom" data-v="reset" aria-label="Recentrer">${ic('target', 'sm')}</button></div>
+    <div class="cx-fl-bottom">${selP ? `<div class="cx-fl-sel"><div class="cx-fl-who"><span class="avatar">${initials(selP.name)}</span><div><b>${esc(selP.name)}</b><span>${esc(selP.vehicle.model)} · ${esc(selP.vehicle.plate)}</span></div></div>
+      <div class="cx-fl-kv"><span>Statut</span><b><i class="cx-dot" style="background:${col[st]}"></i>${m ? STAGE_LABEL[m.status] : FLEET_LBL[st]}</b></div>
+      ${m ? `<div class="cx-fl-kv"><span>Mission</span><b class="num">${m.id} · ${esc(zoneName(m.from))} vers ${esc(zoneName(m.to))}</b><div class="cx-bar sm"><i data-prog="${m.id}" style="width:${Math.round((m.progress || 0) * 100)}%"></i></div></div><div class="cx-fl-kv"><span>Restant</span><b class="num" data-km="${m.id}">${km(remainingKm(m))}</b></div><div class="cx-fl-kv"><span>Arrivée</span><b class="num" data-eta="${m.id}">${etaMin(remainingKm(m))} min</b></div>` : ''}
+      <div class="cx-fl-kv"><span>Agence</span><b>${agencyName(selP.agency)}</b></div><div class="cx-fl-kv"><span>Position GPS</span><b data-gps>il y a 2 s</b></div><div class="cx-fl-kv"><span>Zen</span><b class="num">${fmt(zenAvail(selP))}</b></div><div class="cx-fl-kv"><span>Missions</span><b class="num">${selP.missions}</b></div>
+      ${recent.length ? `<div class="cx-fl-kv"><span>Trajets récents</span><b>${recent.map(r => `${esc(zoneName(r.from))} vers ${esc(zoneName(r.to))}`).join(' · ')}</b></div>` : ''}
+      <div class="cx-actions end"><button class="btn xs light" data-a="k_open" data-t="partner" data-id="${selP.id}">Fiche partenaire</button><button class="btn xs light" data-a="k_toast" data-m="Historique des trajets des 7 derniers jours exporté (démo)">Historique</button><button class="cx-ib sm" data-a="k_fleetSel" data-id="" aria-label="Fermer">${ic('x', 'sm')}</button></div></div>`
+      : `<div class="cx-fl-sel empty">${ic('info', 'sm')}<span>Cliquez sur un marqueur ou un partenaire pour afficher sa position, sa mission et ses trajets récents.</span><div class="cx-legend">${Object.entries(FLEET_LBL).map(([s, l]) => `<span><i style="background:${col[s]}"></i>${l}</span>`).join('')}<span><i class="sq"></i>Agence</span><span><i class="geo"></i>Zone desservie</span></div></div>`}
+      <p class="cx-fl-note">Maquette · données simulées. Positions visibles uniquement pendant le service, avec consentement, conservées ${S.settings.gpsRetention} jours.</p></div>
+  </div>`;
 };
+
 PAGES.d_users = () => {
   const tab = K().utab || 'partners'; const q = (K().f.q || '').toLowerCase();
   const rows = (tab === 'clients' ? S.clients : S.partners).filter(u => !q || u.name.toLowerCase().includes(q) || u.phone.includes(q));
   return head('Utilisateurs', 'Clients et partenaires, avec historique et actions de modération') +
-    `<div class="toolbar"><div class="seg"><button data-a="k_utab" data-v="partners" aria-pressed="${tab === 'partners'}">Partenaires (${S.partners.length})</button><button data-a="k_utab" data-v="clients" aria-pressed="${tab === 'clients'}">Clients (${S.clients.length})</button></div><input class="input" placeholder="Rechercher un nom ou un numéro" data-bind="ui.control.f.q" data-live value="${esc(K().f.q)}"></div>
-  <div class="panel"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nom</th><th>Téléphone</th>${tab === 'partners' ? '<th>Agence</th><th class="r">Missions</th><th class="r">Note</th><th class="r">Zen</th>' : '<th>Quartier</th><th class="r">Commandes</th><th>Niveau</th>'}<th>Statut</th><th></th></tr></thead><tbody>${rows.map(u => `<tr><td><div class="row"><div class="avatar sm">${initials(u.name)}</div><b>${esc(u.name)}</b></div></td><td class="num">${esc(u.phone)}</td>${tab === 'partners' ? `<td>${agencyName(u.agency)}</td><td class="r">${u.missions}</td><td class="r">${u.rating || '—'}</td><td class="r">${fmt(u.zen)}</td>` : `<td>${zoneName(u.zone)}</td><td class="r">${u.orders}</td><td>${tierOf(u.points).n}</td>`}<td><span class="chip ${chipStatus[u.status][1]}">${chipStatus[u.status][0]}</span></td><td class="r"><button class="btn xs light" data-a="k_open" data-t="${tab === 'clients' ? 'client' : 'partner'}" data-id="${u.id}">Fiche</button></td></tr>`).join('')}</tbody></table></div></div>`;
+    `<div class="cx-toolbar"><div class="seg"><button data-a="k_utab" data-v="partners" aria-pressed="${tab === 'partners'}">Partenaires <span class="num">${S.partners.length}</span></button><button data-a="k_utab" data-v="clients" aria-pressed="${tab === 'clients'}">Clients <span class="num">${S.clients.length}</span></button></div><div class="cx-search inline">${ic('search', 'sm')}<input class="input" placeholder="Rechercher un nom ou un numéro" aria-label="Rechercher" data-bind="ui.control.f.q" data-live value="${esc(K().f.q)}"></div></div>` +
+    panel('', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nom</th><th>Téléphone</th>${tab === 'partners' ? '<th>Agence</th><th class="r">Missions</th><th class="r">Note</th><th class="r">Zen</th>' : '<th>Quartier</th><th class="r">Commandes</th><th>Niveau</th>'}<th>Statut</th><th></th></tr></thead><tbody>${rows.map(u => `<tr><td><div class="row"><span class="avatar sm">${initials(u.name)}</span><b>${esc(u.name)}</b></div></td><td class="num">${esc(u.phone)}</td>${tab === 'partners' ? `<td>${agencyName(u.agency)}</td><td class="r">${u.missions}</td><td class="r">${u.rating || '—'}</td><td class="r">${fmt(u.zen)}</td>` : `<td>${zoneName(u.zone)}</td><td class="r">${u.orders}</td><td>${tierOf(u.points).n}</td>`}<td><span class="chip ${chipStatus[u.status][1]}">${chipStatus[u.status][0]}</span></td><td class="r"><button class="btn xs light" data-a="k_open" data-t="${tab === 'clients' ? 'client' : 'partner'}" data-id="${u.id}">Fiche</button></td></tr>`).join('') || emptyRow(9, 'Aucun résultat.')}</tbody></table></div>`, { flush: true });
 };
 PAGES.d_agencies = () => head('Agences', `${S.agencies.length} agences à Bamako`, `<button class="btn primary sm" data-a="k_newAgency">${ic('plus', 'sm')}Créer une agence</button>`) +
-  `<div class="grid2 even">${S.agencies.map(a => `<div class="panel"><div class="row between"><div><h2 class="h2">${a.name}</h2><div class="small muted">${zoneName(a.zone)} · ${a.hours} · ${a.phone}</div></div><span class="chip ok">Ouverte</span></div><div class="divider"></div><div class="kv"><span>Responsable</span><b>${a.manager}</b></div><div class="kv"><span>Agents</span><b>${a.agents}</b></div><div class="kv"><span>Ventes de Zen (30 j)</span><b>${fcfa(a.sales)}</b></div><div class="kv"><span>Partenaires activés (30 j)</span><b>${a.activations}</b></div><div class="kv"><span>Motos rattachées</span><b>${S.motos.filter(m => m.agency === a.id).length}</b></div><div class="bar" style="margin-top:10px"><i style="width:${Math.round(a.sales / 20000)}%"></i></div><div class="tiny muted" style="margin-top:4px">Performance relative au meilleur mois</div></div>`).join('')}</div>`;
+  `<div class="cx-grid g-2">${S.agencies.map(a => `<section class="cx-panel"><div class="cx-ag-h"><div class="cx-mapbox sm">${mapSVG({ theme: isDark() ? 'dark' : 'light', focus: [ZONES[a.zone]], aspect: 1.3, pxWidth: 140, agencies: true })}</div><div class="grow"><h2>${a.name}</h2><p>${zoneName(a.zone)} · ${a.hours} · <span class="num">${a.phone}</span></p><span class="chip ok">Ouverte</span></div></div>
+    <div class="cx-kv2"><div><span>Responsable</span><b>${a.manager}</b></div><div><span>Agents</span><b class="num">${a.agents}</b></div><div><span>Ventes de Zen (30 j)</span><b class="num">${fcfa(a.sales)}</b></div><div><span>Activations (30 j)</span><b class="num">${a.activations}</b></div><div><span>Motos rattachées</span><b class="num">${S.motos.filter(m => m.agency === a.id).length}</b></div><div><span>Litiges ouverts</span><b class="num">${S.disputes.filter(d => d.agency === a.id && ['open', 'review'].includes(d.status)).length}</b></div></div>
+    <div class="row between small" style="margin-top:12px"><span class="muted">Performance relative au meilleur mois</span><b class="num">${Math.round(a.sales / 20000)} %</b></div><div class="cx-bar"><i style="width:${Math.round(a.sales / 20000)}%"></i></div></section>`).join('')}</div>`;
+
 PAGES.d_missions = () => {
-  const f = K().f; let list = S.missions;
+  const k = K(); const f = k.f; let list = S.missions; const mst = f.mst || 'all';
   if (f.svc !== 'all') list = list.filter(m => m.service === f.svc);
-  if (f.mst && f.mst !== 'all') list = list.filter(m => (f.mst === 'live' ? ACTIVE.includes(m.status) : m.status === f.mst));
-  return head('Toutes les missions', `${list.length} missions`) +
-    `<div class="toolbar"><select class="input" aria-label="Service" data-bind="ui.control.f.svc"><option value="all">Tous les services</option>${Object.entries(SERVICES).map(([k, s]) => `<option value="${k}" ${f.svc === k ? 'selected' : ''}>${s.name}</option>`).join('')}</select><select class="input" aria-label="Statut" data-bind="ui.control.f.mst"><option value="all">Tous les statuts</option><option value="open" ${f.mst === 'open' ? 'selected' : ''}>Ouvertes</option><option value="live" ${f.mst === 'live' ? 'selected' : ''}>En cours</option><option value="done" ${f.mst === 'done' ? 'selected' : ''}>Terminées</option><option value="cancelled" ${f.mst === 'cancelled' ? 'selected' : ''}>Annulées</option></select></div>
-  <div class="panel"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Mission</th><th>Créée</th><th>Client</th><th>Partenaire</th><th>Trajet</th><th>Statut</th><th class="r">Prix</th><th class="r">Zen</th><th></th></tr></thead><tbody>${list.slice(0, 40).map(m => `<tr><td class="num"><b>${m.id}</b></td><td>${dmy(m.createdAt)} ${hhmm(m.createdAt)}</td><td>${esc(byId(S.clients, m.clientId)?.name)}</td><td>${m.partnerId ? esc(byId(S.partners, m.partnerId).name) : '—'}</td><td>${zoneName(m.from)} vers ${zoneName(m.to)}</td><td>${mChip(m.status)}</td><td class="r">${fcfa(m.price)}</td><td class="r">${m.zenCost}</td><td class="r"><button class="btn xs light" data-a="k_open" data-t="mission" data-id="${m.id}">Détail</button></td></tr>`).join('')}</tbody></table></div></div>`;
+  const cnt = s => list.filter(m => s === 'all' ? true : s === 'live' ? ACTIVE.includes(m.status) : m.status === s).length;
+  const shown = list.filter(m => mst === 'all' ? true : mst === 'live' ? ACTIVE.includes(m.status) : m.status === mst);
+  const sel = byId(S.missions, k.msel) || shown.find(m => ACTIVE.includes(m.status)) || shown[0];
+  return head('Missions', `${shown.length} missions affichées sur ${S.missions.length}`, `<select class="input sm" aria-label="Service" data-bind="ui.control.f.svc"><option value="all">Tous les services</option>${Object.entries(SERVICES).map(([s, v]) => `<option value="${s}" ${f.svc === s ? 'selected' : ''}>${v.name}</option>`).join('')}</select>`) +
+    `<div class="cx-tabs">${[['all', 'Toutes'], ['live', 'En cours'], ['open', 'Ouvertes'], ['done', 'Terminées'], ['cancelled', 'Annulées']].map(([v, l]) => `<button data-a="k_f" data-k="mst" data-v="${v}" aria-pressed="${mst === v}">${l}<span class="num">${cnt(v)}</span></button>`).join('')}</div>
+    <div class="cx-tower"><section class="cx-mlist" data-key="mlist" aria-label="Liste des missions">${shown.slice(0, 40).map(m => { const t = mTone(m.status); const p = m.partnerId && byId(S.partners, m.partnerId); return `<button class="cx-mcard${sel && sel.id === m.id ? ' is-sel' : ''}" data-a="k_msel" data-id="${m.id}">${ring(mProg(m), t, 46)}<div class="grow"><div class="row between"><b class="num">${m.id}</b>${mChip(m.status)}</div><div class="cx-mroute">${routeTxt(m.from, m.to)}</div><div class="cx-mmeta">${ic(SERVICES[m.service].icon, 'sm')}${SERVICES[m.service].short} · ${p ? esc(p.name) : 'sans partenaire'} · <span class="num">${hhmm(m.createdAt)}</span>${m.priority === 'urgent' ? ' · <b class="cx-urg">Urgent</b>' : ''}</div></div><div class="cx-mprice"><b class="num">${fcfa(m.price)}</b>${ACTIVE.includes(m.status) ? `<span class="num" data-eta="${m.id}">${etaMin(remainingKm(m))} min</span>` : `<span class="num">${m.zenCost} Zen</span>`}</div></button>`; }).join('') || '<div class="cx-empty">Aucune mission pour ces filtres.</div>'}</section>
+    <aside class="cx-mdetail">${sel ? missionDetail(sel) : '<div class="cx-empty">Sélectionnez une mission.</div>'}</aside></div>
+    ${panel('Chronologie des missions', gantt(), { flush: true, style: 'margin-top:16px', right: '<div class="cx-legend"><span><i class="t-warn"></i>Recherche</span><span><i class="t-info"></i>Vers la collecte</span><span><i class="t-champ"></i>Collecte</span><span><i class="t-ok"></i>Livraison</span></div>' })}`;
 };
+function missionDetail(m) {
+  const c = byId(S.clients, m.clientId), p = m.partnerId && byId(S.partners, m.partnerId);
+  const dk = isDark(); const net = m.price - m.commission;
+  return `<div class="cx-md-h"><div><span class="muted small">${SERVICES[m.service].name}</span><h2 class="num">${m.id}</h2></div>${mChip(m.status)}</div>
+  <div class="cx-mapbox" style="height:190px">${mapSVG({ theme: dk ? 'dark' : 'light', mission: m, aspect: 380 / 190, pxWidth: 380 })}</div>
+  <div class="cx-progress"><div class="row between small"><span>${routeTxt(m.from, m.to)}</span><b class="num">${Math.round(mProg(m) * 100)} %</b></div><div class="cx-bar"><i style="width:${Math.round(mProg(m) * 100)}%"></i></div></div>
+  <div class="cx-kv2"><div><span>Client</span><b>${esc(c?.name || '—')}</b></div><div><span>Partenaire</span><b>${p ? esc(p.name) : '—'}</b></div><div><span>Distance</span><b class="num">${km(m.km)}</b></div><div><span>${ACTIVE.includes(m.status) ? 'Arrivée estimée' : 'Coût en Zen'}</span><b class="num"${ACTIVE.includes(m.status) ? ` data-eta="${m.id}"` : ''}>${ACTIVE.includes(m.status) ? etaMin(remainingKm(m)) + ' min' : m.zenCost + ' Zen'}</b></div></div>
+  <div class="cx-md-split">${donut([{ l: 'Partenaire', v: net, c: dk ? '#3DBE8B' : '#23875C' }, { l: 'Commission GOZEN', v: m.commission, c: dk ? '#D83B48' : '#941F32' }], { size: 92, thick: 10, center: fmt(m.price), sub: 'FCFA' })}<div class="grow">${legendHTML([{ l: 'Rémunération partenaire', c: dk ? '#3DBE8B' : '#23875C', show: fcfa(net) }, { l: 'Commission GOZEN', c: dk ? '#D83B48' : '#941F32', show: fcfa(m.commission) }])}</div></div>
+  <h3 class="cx-h3">Historique</h3>${timeline([...m.log].reverse().map(l => ({ ts: l.ts, t: STAGE_LABEL[l.s], s: dmy(l.ts), tone: mTone(l.s) })))}
+  <div class="cx-actions"><button class="btn dark sm" data-a="k_open" data-t="mission" data-id="${m.id}">Gérer la mission</button></div>`;
+}
+function gantt() {
+  const rows = S.missions.filter(m => m.status !== 'cancelled' && (ACTIVE.includes(m.status) || m.status === 'open' || now() - (m.doneAt || m.createdAt) < 3 * 3600000)).slice(0, 10);
+  if (!rows.length) return '<div class="cx-empty">Aucune mission récente.</div>';
+  const t1 = now(), t0 = Math.max(t1 - 3 * 3600000, Math.min(...rows.map(m => m.createdAt)) - 5 * 60000, t1 - 3 * 3600000);
+  const span = Math.max(t1 - t0, 30 * 60000), x = ts => clamp((ts - (t1 - span)) / span * 100, 0, 100);
+  const tone = s => s === 'open' ? 'warn' : ['accepted', 'to_pickup'].includes(s) ? 'info' : ['at_pickup', 'picked'].includes(s) ? 'champ' : 'ok';
+  const stepMin = span > 2 * 3600000 ? 30 : span > 3600000 ? 15 : 10; const ticks = [];
+  for (let t = Math.ceil((t1 - span) / (stepMin * 60000)) * stepMin * 60000; t <= t1; t += stepMin * 60000) ticks.push(t);
+  return `<div class="cx-gantt"><div class="cx-gt-axis"><span></span><div>${ticks.map(t => `<em style="left:${x(t)}%">${hhmm(t)}</em>`).join('')}<em class="now" style="left:100%">Maintenant</em></div></div>${rows.map(m => { const segs = m.log.map((l, i) => { if (['done', 'cancelled'].includes(l.s)) return ''; const end = m.log[i + 1]?.ts || (ACTIVE.includes(m.status) || m.status === 'open' ? t1 : l.ts); const a = x(l.ts), b = x(end); return b - a > 0.05 ? `<i class="t-${tone(l.s)}" style="left:${a}%;width:${Math.max(.6, b - a)}%" title="${STAGE_LABEL[l.s]}"></i>` : ''; }).join(''); return `<div class="cx-gt-row"><button data-a="k_msel" data-id="${m.id}"><b class="num">${m.id}</b><span>${esc(zoneName(m.from))}</span></button><div class="cx-gt-track">${ticks.map(t => `<s style="left:${x(t)}%"></s>`).join('')}${segs}</div></div>`; }).join('')}</div>`;
+}
+
 PAGES.d_finance = () => {
   const tx = S.tx; const sum = t => tx.filter(x => x.type === t).reduce((s, x) => s + (x.fcfa || 0), 0);
   const commissions = S.partners.reduce((s, p) => s + p.earn.reduce((a, e) => a + e.commission, 0), 0);
-  const lbl = { zen_buy: 'Achat de Zen', zen_consume: 'Consommation Zen', zen_reserve: 'Réservation Zen', zen_release: 'Remboursement Zen', order_pay: 'Paiement commande' };
+  const lbl = { zen_buy: 'Achat de Zen', zen_consume: 'Consommation Zen', zen_reserve: 'Réservation Zen', zen_release: 'Remboursement Zen', order_pay: 'Paiement commande', refund: 'Remboursement client', credit: 'Avoir client' };
+  const wk = ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.']; const vals = serie(77, 7, 620, .3).map(v => Math.round(v));
   return head('Finances', 'Crédits Zen et rémunérations sont deux circuits séparés', demoNote) +
-    `<div class="kpis">${kpi('Paiements clients', fcfa(sum('order_pay') + 18400000), '', 'cash')}${kpi('Ventes de Zen', fcfa(sum('zen_buy') + 4730000), '', 'wallet')}${kpi('Commissions GOZEN', fcfa(commissions + 1620000), '', 'tag')}${kpi('Retraits partenaires en attente', S.payouts.filter(p => p.status === 'pending').length, '', 'clock')}</div>
-  ${S.payouts.filter(p => p.status === 'pending').length ? `<div class="panel" style="margin-bottom:16px"><h2 class="h2" style="margin-bottom:8px">Retraits à valider</h2>${S.payouts.filter(p => p.status === 'pending').map(p => `<div class="row" style="padding:8px 0"><b class="grow">${esc(byId(S.partners, p.partnerId).name)} · ${fcfa(p.amount)} vers ${p.method}</b><button class="btn xs primary" data-a="k_payout" data-id="${p.id}">Valider le paiement</button></div>`).join('')}</div>` : ''}
-  <div class="panel"><h2 class="h2" style="margin-bottom:8px">Journal des transactions</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Réf.</th><th>Date</th><th>Type</th><th>Compte</th><th>Moyen</th><th class="r">Zen</th><th class="r">FCFA</th></tr></thead><tbody>${tx.slice(0, 30).map(t => `<tr><td class="num">${t.id}</td><td>${dmy(t.ts)} ${hhmm(t.ts)}</td><td>${lbl[t.type]}</td><td>${esc(t.partnerId ? byId(S.partners, t.partnerId)?.name : byId(S.clients, t.clientId)?.name)}</td><td>${esc(t.method || t.ref)}${t.by ? ` · ${esc(t.by)}` : ''}</td><td class="r">${t.zen || ''}</td><td class="r">${t.fcfa ? fcfa(t.fcfa) : ''}</td></tr>`).join('')}</tbody></table></div><p class="tiny muted">Chaque écriture est atomique et horodatée : réservation, consommation et remboursement de Zen ne peuvent jamais rendre un solde négatif.</p></div>`;
+    kpis([kc('Paiements clients', fcfa(sum('order_pay') + 18400000), { ico: 'cash', spark: serie(31, 14, 100), d: '+11 %' }), kc('Ventes de Zen', fcfa(sum('zen_buy') + 4730000), { ico: 'wallet', spark: serie(32, 14, 100), sparkTone: 'champ' }), kc('Commissions GOZEN', fcfa(commissions + 1620000), { ico: 'tag', spark: serie(33, 14, 100), sparkTone: 'ok' }), kc('Retraits en attente', S.payouts.filter(p => p.status === 'pending').length, { ico: 'clock', tone: S.payouts.some(p => p.status === 'pending') ? 'warn' : '' })]) +
+    `<div class="cx-grid g-21"><div class="cx-col">${S.payouts.filter(p => p.status === 'pending').length ? panel('Retraits à valider', S.payouts.filter(p => p.status === 'pending').map(p => `<div class="cx-li static"><span class="grow"><b>${esc(byId(S.partners, p.partnerId).name)}</b><span>${fcfa(p.amount)} vers ${p.method}</span></span><button class="btn xs primary" data-a="k_payout" data-id="${p.id}">Valider le paiement</button></div>`).join('')) : ''}
+    ${panel('Journal des transactions', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Réf.</th><th>Date</th><th>Type</th><th>Compte</th><th>Moyen</th><th class="r">Zen</th><th class="r">FCFA</th></tr></thead><tbody>${tx.slice(0, 30).map(t => `<tr><td class="num muted">${t.id}</td><td class="num">${dmy(t.ts)} ${hhmm(t.ts)}</td><td>${lbl[t.type] || t.type}</td><td>${esc(t.partnerId ? byId(S.partners, t.partnerId)?.name : byId(S.clients, t.clientId)?.name)}</td><td>${esc(t.method || t.ref)}${t.by ? ` · ${esc(t.by)}` : ''}</td><td class="r">${t.zen || ''}</td><td class="r">${t.fcfa ? fcfa(t.fcfa) : ''}</td></tr>`).join('')}</tbody></table></div><p class="cx-note pad">Chaque écriture est atomique et horodatée : réservation, consommation et remboursement de Zen ne peuvent jamais rendre un solde négatif.</p>`, { flush: true })}</div>
+    <div class="cx-col">${panel('Ventes de Zen, 7 jours (milliers FCFA)', barChart(vals, wk, { w: 320, h: 170, label: 'Ventes de Zen sur 7 jours' }))}
+    ${panel('Clôtures de caisse', S.cashClosures.slice(0, 6).map(x => `<div class="kv"><span>${dmy(x.ts)} · ${agencyName(x.agency)}</span><b class="${x.diff ? 'cx-neg' : ''}">${x.diff ? (x.diff > 0 ? '+' : '−') + fcfa(Math.abs(x.diff)) : 'Sans écart'}</b></div>`).join('') || '<div class="cx-empty">Aucune clôture aujourd’hui.</div>')}</div></div>`;
 };
 PAGES.d_pricing = () => {
   const d = K().draft || (K().draft = JSON.parse(JSON.stringify({ tariffs: S.settings.tariffs, commission: S.settings.commission * 100, zenBase: S.settings.zenBase, zenPerKm: S.settings.zenPerKm, packs: S.settings.packs, rentDay: S.settings.rentDay, rentWeek: S.settings.rentWeek })));
-  const inp = (path, v, w = 90) => `<input class="input sm num" style="width:${w}px" data-bind="ui.control.draft.${path}" value="${esc(v)}" inputmode="decimal">`;
+  const inp = (path, v, w = 90) => `<input class="input sm num" style="width:${w}px" data-bind="ui.control.draft.${path}" value="${esc(v)}" inputmode="decimal" aria-label="${esc(path)}">`;
   return head('Tarifs et offres', 'Les changements s’appliquent aux nouvelles commandes, immédiatement dans les 3 applications', `<button class="btn primary sm" data-a="k_savePricing">Enregistrer les changements</button>`) +
-    `<div class="settings-grid"><div class="panel"><h2 class="h2" style="margin-bottom:10px">Tarifs des services (FCFA)</h2><table class="tbl"><thead><tr><th>Service</th><th>Prise en charge</th><th>Par km</th></tr></thead><tbody>${Object.entries(SERVICES).map(([k, s]) => `<tr><td>${s.name}</td><td>${inp(`tariffs.${k}.base`, d.tariffs[k].base)}</td><td>${inp(`tariffs.${k}.perKm`, d.tariffs[k].perKm)}</td></tr>`).join('')}</tbody></table></div>
-  <div class="col" style="gap:16px"><div class="panel"><h2 class="h2" style="margin-bottom:10px">Zen et commission</h2><div class="kv"><span>Commission sur la rémunération (%)</span>${inp('commission', d.commission, 70)}</div><div class="kv"><span>Coût d’accès de base (Zen)</span>${inp('zenBase', d.zenBase, 70)}</div><div class="kv"><span>Zen supplémentaires par km</span>${inp('zenPerKm', d.zenPerKm, 70)}</div><div class="kv"><span>Location moto / jour</span>${inp('rentDay', d.rentDay)}</div><div class="kv"><span>Location moto / semaine</span>${inp('rentWeek', d.rentWeek)}</div></div>
-  <div class="panel"><h2 class="h2" style="margin-bottom:10px">Forfaits de Zen</h2><table class="tbl"><thead><tr><th>Zen</th><th>Prix FCFA</th><th>Dont offerts</th></tr></thead><tbody>${d.packs.map((p, i) => `<tr><td>${inp(`packs.${i}.zen`, p.zen, 70)}</td><td>${inp(`packs.${i}.price`, p.price)}</td><td>${inp(`packs.${i}.bonus`, p.bonus, 70)}</td></tr>`).join('')}</tbody></table></div></div>
-  <div class="panel"><h2 class="h2" style="margin-bottom:10px">Codes promo</h2>${S.settings.promos.map((p, i) => `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line-2)"><b class="grow">${p.code}<br><span class="small muted" style="font-weight:400">${esc(p.desc)}</span></b><button class="toggle" role="switch" aria-checked="${p.active}" aria-label="Activer ${p.code}" data-a="k_promo" data-i="${i}"></button></div>`).join('')}</div>
-  <div class="panel"><h2 class="h2" style="margin-bottom:10px">Zones desservies</h2>${Object.entries(ZONES).map(([k, z]) => `<div class="row" style="padding:7px 0;border-bottom:1px solid var(--line-2)"><span class="grow">${z.name}</span><button class="toggle" role="switch" aria-checked="${S.settings.served[k]}" aria-label="Desservir ${z.name}" data-a="k_zone" data-z="${k}"></button></div>`).join('')}<p class="tiny muted">Une zone désactivée disparaît des choix du client et des missions du partenaire.</p></div></div>`;
+    `<div class="cx-grid g-2">${panel('Tarifs des services (FCFA)', `<table class="tbl"><thead><tr><th>Service</th><th>Prise en charge</th><th>Par km</th></tr></thead><tbody>${Object.entries(SERVICES).map(([k, s]) => `<tr><td>${s.name}</td><td>${inp(`tariffs.${k}.base`, d.tariffs[k].base)}</td><td>${inp(`tariffs.${k}.perKm`, d.tariffs[k].perKm)}</td></tr>`).join('')}</tbody></table>`, { flush: true })}
+  <div class="cx-col">${panel('Zen et commission', `<div class="kv"><span>Commission sur la rémunération (%)</span>${inp('commission', d.commission, 70)}</div><div class="kv"><span>Coût d’accès de base (Zen)</span>${inp('zenBase', d.zenBase, 70)}</div><div class="kv"><span>Zen supplémentaires par km</span>${inp('zenPerKm', d.zenPerKm, 70)}</div><div class="kv"><span>Location moto / jour</span>${inp('rentDay', d.rentDay)}</div><div class="kv"><span>Location moto / semaine</span>${inp('rentWeek', d.rentWeek)}</div>`)}
+  ${panel('Forfaits de Zen', `<table class="tbl"><thead><tr><th>Zen</th><th>Prix FCFA</th><th>Dont offerts</th></tr></thead><tbody>${d.packs.map((p, i) => `<tr><td>${inp(`packs.${i}.zen`, p.zen, 70)}</td><td>${inp(`packs.${i}.price`, p.price)}</td><td>${inp(`packs.${i}.bonus`, p.bonus, 70)}</td></tr>`).join('')}</tbody></table>`, { flush: true })}</div>
+  ${panel('Codes promo', S.settings.promos.map((p, i) => `<div class="cx-li static"><span class="grow"><b class="num">${p.code}</b><span>${esc(p.desc)}</span></span><button class="toggle" role="switch" aria-checked="${p.active}" aria-label="Activer ${p.code}" data-a="k_promo" data-i="${i}"></button></div>`).join(''))}
+  ${panel('Zones desservies', `<div class="cx-zones"><div class="cx-mapbox" style="height:200px">${mapSVG({ theme: isDark() ? 'dark' : 'light', geofence: true, aspect: 1.6, pxWidth: 300, zoom: 1.1 })}</div><div>${Object.entries(ZONES).map(([k, z]) => `<div class="cx-li static"><span class="grow">${z.name}</span><button class="toggle" role="switch" aria-checked="${S.settings.served[k]}" aria-label="Desservir ${z.name}" data-a="k_zone" data-z="${k}"></button></div>`).join('')}</div></div><p class="cx-note">Une zone désactivée disparaît des choix du client et des missions du partenaire.</p>`)}</div>`;
 };
 PAGES.d_analytics = () => {
   const months = ['Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.']; const ca = [9.8, 12.1, 14.6, 17.9, 21.3, 25.6];
   const zones = Object.values(ZONES).map((z, i) => ({ l: z.name, v: [420, 610, 980, 760, 540, 380, 470, 690, 300][i] }));
   return head('Analytics', 'Tendances, performance des agences et des partenaires', demoNote) +
-    `<div class="kpis">${kpi('Taux de conversion', '71 %', '+3 pts', 'chart')}${kpi('Taux d’annulation', '4,2 %', '−0,6 pt', 'x')}${kpi('Clients fidélisés (3+ commandes)', '38 %', '+5 pts', 'heart')}${kpi('Note moyenne partenaires', '4,7 / 5', '', 'star')}</div>
-  <div class="grid2"><div class="panel"><div class="panel-h"><h2 class="h2">Chiffre d’affaires (millions FCFA)</h2></div>${barChart(ca, months, { w: 600, h: 220, label: 'Chiffre d’affaires mensuel', fmt: v => String(v).replace('.', ',') + ' M' })}</div>
-  <div class="panel"><div class="panel-h"><h2 class="h2">Activité par quartier</h2></div>${zones.sort((a, b) => b.v - a.v).map(z => `<div style="margin-bottom:8px"><div class="row between small"><span>${z.l}</span><b class="num">${fmt(z.v)}</b></div><div class="bar"><i style="width:${z.v / 10}%"></i></div></div>`).join('')}</div></div>
-  <div class="grid2 even" style="margin-top:16px"><div class="panel"><h2 class="h2" style="margin-bottom:8px">Performance des agences</h2><table class="tbl"><thead><tr><th>Agence</th><th class="r">Ventes Zen</th><th class="r">Activations</th></tr></thead><tbody>${S.agencies.map(a => `<tr><td>${a.name}</td><td class="r">${fcfa(a.sales)}</td><td class="r">${a.activations}</td></tr>`).join('')}</tbody></table></div>
-  <div class="panel"><h2 class="h2" style="margin-bottom:8px">Meilleurs partenaires</h2><table class="tbl"><thead><tr><th>Partenaire</th><th class="r">Missions</th><th class="r">Note</th><th class="r">Ponctualité</th></tr></thead><tbody>${[...S.partners].filter(p => p.status === 'active').sort((a, b) => b.missions - a.missions).slice(0, 6).map(p => `<tr><td>${esc(p.name)}</td><td class="r">${p.missions}</td><td class="r">${p.rating}</td><td class="r">${pct(p.metrics.punct)}</td></tr>`).join('')}</tbody></table></div></div>`;
+    kpis([kc('Taux de conversion', '71 %', { d: '+3 pts', spark: serie(41, 12, 60, .08), sparkTone: 'ok' }), kc('Taux d’annulation', '4,2 %', { d: '−0,6 pt', goodDown: true, spark: serie(42, 12, 6, .15, -.02), sparkTone: 'bad' }), kc('Clients fidélisés (3+ commandes)', '38 %', { d: '+5 pts', spark: serie(43, 12, 30, .1), sparkTone: 'champ' }), kc('Note moyenne partenaires', '4,7 / 5', { spark: serie(44, 12, 4.6, .02, 0), sparkTone: 'accent' })]) +
+    `<div class="cx-grid g-21">${panel('Chiffre d’affaires (millions FCFA)', barChart(ca, months, { w: 600, h: 220, label: 'Chiffre d’affaires mensuel', fmt: v => String(v).replace('.', ',') + ' M' }))}
+  ${panel('Activité par quartier', zones.sort((a, b) => b.v - a.v).map(z => `<div class="cx-hbar"><div class="row between small"><span>${z.l}</span><b class="num">${fmt(z.v)}</b></div><div class="cx-bar sm"><i style="width:${z.v / 10}%"></i></div></div>`).join(''))}</div>
+  <div class="cx-grid g-2" style="margin-top:16px">${panel('Performance des agences', `<table class="tbl"><thead><tr><th>Agence</th><th class="r">Ventes Zen</th><th class="r">Activations</th></tr></thead><tbody>${S.agencies.map(a => `<tr><td>${a.name}</td><td class="r">${fcfa(a.sales)}</td><td class="r">${a.activations}</td></tr>`).join('')}</tbody></table>`, { flush: true })}
+  ${panel('Meilleurs partenaires', `<table class="tbl"><thead><tr><th>Partenaire</th><th class="r">Missions</th><th class="r">Note</th><th class="r">Ponctualité</th></tr></thead><tbody>${[...S.partners].filter(p => p.status === 'active').sort((a, b) => b.missions - a.missions).slice(0, 6).map(p => `<tr><td>${esc(p.name)}</td><td class="r">${p.missions}</td><td class="r">${p.rating}</td><td class="r">${pct(p.metrics.punct)}</td></tr>`).join('')}</tbody></table>`, { flush: true })}</div>`;
 };
 PAGES.d_security = () => {
   const roles = [['Administrateur central', [1, 1, 1, 1, 1, 1, 1]], ['Responsable d’agence', [1, 1, 1, 1, 0, 0, 0]], ['Agent d’agence', [1, 1, 1, 0, 0, 0, 0]], ['Support client', [0, 0, 0, 1, 0, 0, 0]], ['Finance', [0, 1, 0, 0, 1, 1, 0]]];
   const perms = ['Vérifier les dossiers', 'Vendre des Zen', 'Gérer les motos', 'Gérer les réclamations', 'Valider les paiements', 'Voir toutes les agences', 'Modifier tarifs et rôles'];
-  return head('Sécurité et audit', 'Rôles, permissions, sessions, alertes et journal d’audit non modifiable') +
-    `<div class="kpis">${kpi('Alertes ouvertes', S.sec.alerts.length, '', 'alert')}${kpi('Échecs de connexion (24 h)', S.sec.failed.length, '', 'lock')}${kpi('Sessions actives', S.sec.sessions.length, '', 'users')}${kpi('Comptes avec 2FA', '100 %', 'obligatoire', 'shield')}</div>
-  <div class="grid2"><div class="panel"><h2 class="h2" style="margin-bottom:8px">Alertes de sécurité</h2>${S.sec.alerts.map(a => `<div class="row top" style="padding:8px 0;border-bottom:1px solid var(--line-2)"><span class="chip ${a.level === 'bad' ? 'bad' : 'warn'}">${a.level === 'bad' ? 'Critique' : 'À surveiller'}</span><span class="grow small">${esc(a.text)}<br><span class="tiny muted">${when(a.ts)}</span></span></div>`).join('')}</div>
-  <div class="panel"><h2 class="h2" style="margin-bottom:8px">Politique de sécurité</h2>${[['Double authentification obligatoire (tous les rôles)', true], ['Biométrie pour paiements, achats de Zen et retraits', true], ['Clé d’accès (passkey) pour GOZEN Control', true], ['Verrouillage après 5 min d’inactivité', true], ['Blocage après 3 échecs (15 min)', true], ['Connexion Control limitée aux IP des agences', false]].map(([l, v]) => `<div class="row" style="padding:7px 0;border-bottom:1px solid var(--line-2)"><span class="grow small">${l}</span><span class="toggle" role="switch" aria-checked="${v}"></span></div>`).join('')}</div></div>
-  <div class="panel" style="margin-top:16px"><h2 class="h2" style="margin-bottom:8px">Rôles et permissions</h2><div class="tbl-wrap"><table class="tbl matrix"><thead><tr><th>Rôle</th>${perms.map(p => `<th style="white-space:normal;min-width:90px">${p}</th>`).join('')}</tr></thead><tbody>${roles.map(([r, v]) => `<tr><td><b>${r}</b></td>${v.map(x => `<td>${x ? `<span style="color:var(--ok)">${ic('check', 'sm')}</span>` : `<span class="faint">—</span>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
-  <div class="grid2 even" style="margin-top:16px"><div class="panel"><h2 class="h2" style="margin-bottom:8px">Sessions actives</h2><table class="tbl"><thead><tr><th>Utilisateur</th><th>Application</th><th>Méthode</th><th></th></tr></thead><tbody>${S.sec.sessions.slice(0, 8).map(s => `<tr><td><b>${esc(s.who)}</b><br><span class="tiny muted">${esc(s.device)} · ${when(s.ts)}</span></td><td>${s.app}</td><td class="small">${s.method}</td><td class="r"><button class="btn xs light" data-a="k_revoke" data-id="${s.id}">Révoquer</button></td></tr>`).join('')}</tbody></table></div>
-  <div class="panel"><h2 class="h2" style="margin-bottom:8px">Échecs de connexion</h2><table class="tbl"><thead><tr><th>Quand</th><th>Application</th><th>Identifiant</th><th>Motif</th></tr></thead><tbody>${S.sec.failed.slice(0, 8).map(f => `<tr><td>${when(f.ts)}</td><td>${f.app}</td><td>${esc(f.who)}</td><td class="small">${esc(f.reason)}</td></tr>`).join('')}</tbody></table></div></div>
-  <div class="panel" style="margin-top:16px"><h2 class="h2" style="margin-bottom:8px">Journal d’audit</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Auteur</th><th>Rôle</th><th>Action</th><th>Cible</th></tr></thead><tbody>${S.audit.slice(0, 40).map(a => `<tr><td>${dmy(a.ts)} ${hhmm(a.ts)}</td><td><b>${esc(a.who)}</b></td><td class="small">${esc(a.role)}</td><td>${esc(a.action)}</td><td>${esc(a.target)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  return head('Sécurité et audit', 'Rôles, permissions, sessions, alertes et journal d’audit non modifiable', demoNote) +
+    kpis([kc('Alertes ouvertes', S.sec.alerts.length, { ico: 'alert', tone: S.sec.alerts.length ? 'bad' : '' }), kc('Échecs de connexion (24 h)', S.sec.failed.length, { ico: 'lock', spark: serie(51, 12, 4, .5, 0), sparkTone: 'bad' }), kc('Sessions actives', S.sec.sessions.length, { ico: 'users' }), kc('Comptes avec 2FA', '100 %', { ico: 'shield', sub: 'obligatoire', tone: 'ok' })]) +
+    `<div class="cx-grid g-21">${panel('Alertes de sécurité', S.sec.alerts.map(a => `<div class="cx-alert"><i class="cx-sev ${a.level === 'bad' ? 'bad' : 'warn'}"></i><div class="grow"><b>${a.level === 'bad' ? 'Critique' : 'À surveiller'}</b><span>${esc(a.text)}</span></div><span class="tiny muted">${when(a.ts)}</span></div>`).join('') || '<div class="cx-empty">Aucune alerte.</div>')}
+  ${panel('Politique de sécurité', [['Double authentification obligatoire (tous les rôles)', true], ['Biométrie pour paiements, achats de Zen et retraits', true], ['Clé d’accès (passkey) pour GOZEN Control', true], ['Verrouillage après 5 min d’inactivité', true], ['Blocage après 3 échecs (15 min)', true], ['Connexion Control limitée aux IP des agences', false]].map(([l, v]) => `<div class="cx-li static"><span class="grow small">${l}</span><span class="toggle" role="switch" aria-checked="${v}" aria-label="${l}"></span></div>`).join(''))}</div>
+  ${panel('Rôles et permissions', `<div class="tbl-wrap"><table class="tbl matrix"><thead><tr><th>Rôle</th>${perms.map(p => `<th>${p}</th>`).join('')}</tr></thead><tbody>${roles.map(([r, v]) => `<tr><td><b>${r}</b></td>${v.map(x => `<td>${x ? `<span class="cx-yes" aria-label="Autorisé">${ic('check', 'sm')}</span>` : `<span class="cx-no" aria-label="Non autorisé"></span>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`, { flush: true, style: 'margin-top:16px' })}
+  <div class="cx-grid g-2" style="margin-top:16px">${panel('Sessions actives', `<table class="tbl"><thead><tr><th>Utilisateur</th><th>Application</th><th>Méthode</th><th></th></tr></thead><tbody>${S.sec.sessions.slice(0, 8).map(s => `<tr><td><b>${esc(s.who)}</b><br><span class="tiny muted">${esc(s.device)} · ${when(s.ts)}</span></td><td>${s.app}</td><td class="small">${s.method}</td><td class="r"><button class="btn xs light" data-a="k_revoke" data-id="${s.id}">Révoquer</button></td></tr>`).join('')}</tbody></table>`, { flush: true })}
+  ${panel('Échecs de connexion', `<table class="tbl"><thead><tr><th>Quand</th><th>Application</th><th>Identifiant</th><th>Motif</th></tr></thead><tbody>${S.sec.failed.slice(0, 8).map(f => `<tr><td class="muted">${when(f.ts)}</td><td>${f.app}</td><td>${esc(f.who)}</td><td class="small">${esc(f.reason)}</td></tr>`).join('')}</tbody></table>`, { flush: true })}</div>
+  ${panel('Journal d’audit', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Réf.</th><th>Auteur</th><th>Rôle</th><th>Action</th><th>Cible</th></tr></thead><tbody>${S.audit.slice(0, 40).map(a => `<tr><td class="num">${dmy(a.ts)} ${hhmm(a.ts)}</td><td class="num muted">${a.id}</td><td><b>${esc(a.who)}</b></td><td class="small muted">${esc(a.role)}</td><td>${esc(a.action)}</td><td>${esc(a.target)}</td></tr>`).join('')}</tbody></table></div>`, { flush: true, style: 'margin-top:16px', right: '<span class="chip off">Lecture seule</span>' })}`;
 };
-PAGES.d_notifs = () => head('Centre de notifications', 'Push, in-app et SMS envoyés par la plateforme (simulés)') + `<div class="panel"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Quand</th><th>Destinataire</th><th>Canal</th><th>Titre</th><th>Message</th></tr></thead><tbody>${S.notifs.slice(0, 50).map(n => { const [t, id] = n.to.split(':'); const who = t === 'client' ? byId(S.clients, id)?.name : byId(S.partners, id)?.name; return `<tr><td>${when(n.ts)}</td><td>${esc(who || n.to)} <span class="tiny muted">(${t === 'client' ? 'client' : 'partenaire'})</span></td><td><span class="chip ${n.channel === 'sms' ? 'champ' : 'info'}">${n.channel === 'sms' ? 'SMS' : 'Push'}</span></td><td><b>${esc(n.title)}</b></td><td class="small">${esc(n.body)}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+PAGES.d_notifs = () => head('Centre de notifications', 'Push, in-app et SMS envoyés par la plateforme (simulés)') + panel('', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Quand</th><th>Destinataire</th><th>Canal</th><th>Titre</th><th>Message</th></tr></thead><tbody>${S.notifs.slice(0, 50).map(n => { const [t, id] = n.to.split(':'); const who = t === 'client' ? byId(S.clients, id)?.name : byId(S.partners, id)?.name; return `<tr><td class="muted">${when(n.ts)}</td><td>${esc(who || n.to)} <span class="tiny muted">(${t === 'client' ? 'client' : 'partenaire'})</span></td><td><span class="chip ${n.channel === 'sms' ? 'champ' : 'info'}">${n.channel === 'sms' ? 'SMS' : 'Push'}</span></td><td><b>${esc(n.title)}</b></td><td class="small">${esc(n.body)}</td></tr>`; }).join('')}</tbody></table></div>`, { flush: true });
 
 /* ---------- tiroirs (fiches) ---------- */
+const dHead = (title, sub, extra = '') => `<div class="cx-dh"><div class="grow">${title}${sub ? `<p>${sub}</p>` : ''}${extra}</div><button class="cx-ib" data-a="k_close" aria-label="Fermer">${ic('x')}</button></div>`;
 function ctlDrawer(t) {
   let h = '';
-  if (t.type === 'bio') return `<div class="drawer-back" style="justify-content:center;align-items:center"><div class="panel" style="width:400px;max-width:92vw" role="dialog" aria-modal="true">${bioSheetHTML('control', t.purpose, true).replace('Confirmez avec Face ID', 'Confirmez avec votre clé d’accès').replace('Utiliser Face ID', 'Utiliser ma clé d’accès')}</div></div>`;
+  if (t.type === 'bio') return `<div class="drawer-back cx-modal-back"><div class="cx-modal" role="dialog" aria-modal="true">${bioSheetHTML('control', t.purpose, true).replace('Confirmez avec Face ID', 'Confirmez avec votre clé d’accès').replace('Utiliser Face ID', 'Utiliser ma clé d’accès')}</div></div>`;
+  if (t.type === 'receipt') return `<div class="drawer-back cx-modal-back" data-a="k_close"><div class="cx-modal wide" role="dialog" aria-modal="true" data-a="noop">${receiptHTML(t)}<div class="cx-actions end no-print"><button class="btn light sm" data-a="k_close">Fermer</button><button class="btn dark sm" data-a="k_print">${ic('printer', 'sm')}Imprimer</button></div></div></div>`;
   if (t.type === 'dossier') {
     const p = byId(S.partners, t.id);
     if (!inScope(p.agency)) return '';
-    h = `<div class="row between"><div class="row"><div class="avatar lg">${initials(p.name)}</div><div><h2 class="h2">${esc(p.name)}</h2><div class="small muted">${esc(p.phone)} · ${agencyName(p.agency)} · inscrit ${dmy(p.joined)}</div></div></div><button class="ico navy" data-a="k_close" aria-label="Fermer">${ic('x')}</button></div>
-    <div class="hint" style="margin:14px 0">${ic('eye', 'sm')}<span>Consultation journalisée au nom de ${currentActor().name}. Ne copiez ni ne photographiez les documents.</span></div>
-    <h3 class="h3" style="margin-bottom:8px">Documents</h3>${Object.entries(DOC_TYPES).map(([k, dt]) => { const st = p.docs[k] || 'missing'; const [l, c] = DOC_STATUS[st]; return `<div class="doc-tile" style="margin-bottom:8px"><div class="doc-thumb">${ic('idcard')}</div><div class="grow small"><b>${dt.name}</b><br><span class="chip ${c}">${l}</span></div>${st === 'pending' ? `<button class="btn xs primary" data-a="k_doc" data-id="${p.id}" data-k="${k}" data-v="valid">Valider</button><button class="btn xs light" data-a="k_doc" data-id="${p.id}" data-k="${k}" data-v="refused">Refuser</button>` : ''}</div>`; }).join('')}
-    <div class="field" style="margin-top:12px"><label for="k-rr">Motif de refus ou de correction</label><input id="k-rr" class="input" data-bind="ui.control.rejectReason" value="${esc(K().rejectReason)}" placeholder="Ex. photo floue, document expiré"></div>
-    <div class="card flat" style="margin-top:6px"><label class="row small" style="gap:10px"><input type="checkbox" data-bind="ui.control.idChecked" ${K().idChecked ? 'checked' : ''}> J’ai vérifié physiquement l’identité et les originaux de ce partenaire</label></div>
-    ${K().drawerErr ? `<div class="err" style="margin-top:10px">${ic('alert', 'sm')}${esc(K().drawerErr)}</div>` : ''}
-    <div class="row wrap" style="margin-top:14px"><button class="btn primary sm" data-a="k_activate" data-id="${p.id}" ${p.status === 'active' ? 'disabled' : ''}>Activer le compte</button><button class="btn light sm" data-a="k_correction" data-id="${p.id}">Demander une correction</button><button class="btn light sm" style="color:var(--bad)" data-a="k_rejectAll" data-id="${p.id}">Rejeter le dossier</button></div>`;
+    const req = ['cni', 'permis', 'residence', 'photo']; const okReq = req.filter(k => p.docs[k] === 'valid').length;
+    h = dHead(`<div class="row"><span class="avatar lg">${initials(p.name)}</span><div><h2>${esc(p.name)}</h2><p class="num">${esc(p.phone)} · ${agencyName(p.agency)} · inscrit ${dmy(p.joined)}</p><span class="chip ${chipStatus[p.status][1]}">${chipStatus[p.status][0]}</span></div></div>`) + `
+    <div class="cx-hint">${ic('eye', 'sm')}<span>Consultation journalisée au nom de ${currentActor().name}. Ne copiez ni ne photographiez les documents.</span></div>
+    <div class="cx-progress"><div class="row between small"><span>Documents obligatoires validés</span><b class="num">${okReq} / 4</b></div><div class="cx-bar"><i style="width:${okReq * 25}%"></i></div></div>
+    <div class="cx-docs">${Object.entries(DOC_TYPES).map(([k, dt]) => { const st = p.docs[k] || 'missing'; const [l, c] = DOC_STATUS[st]; return `<div class="cx-doc"><div class="cx-doc-th${st === 'missing' ? ' empty' : ''}">${st === 'missing' ? ic('doc') : docThumb(k)}</div><div class="grow"><b>${dt.name}${dt.req ? '' : ' <span class="muted">(facultatif)</span>'}</b><span class="chip ${c || 'off'}">${l}</span>${p.docNotes?.[k] ? `<span class="cx-docnote">${esc(p.docNotes[k])}</span>` : ''}</div>${st === 'pending' ? `<div class="cx-actions"><button class="btn xs primary" data-a="k_doc" data-id="${p.id}" data-k="${k}" data-v="valid">Valider</button><button class="btn xs light" data-a="k_doc" data-id="${p.id}" data-k="${k}" data-v="refused">Refuser</button></div>` : ''}</div>`; }).join('')}</div>
+    <div class="field" style="margin-top:14px"><label for="k-rr">Motif de refus ou de correction</label><input id="k-rr" class="input" data-bind="ui.control.rejectReason" value="${esc(K().rejectReason)}" placeholder="Ex. photo floue, document expiré"></div>
+    <label class="cx-check"><input type="checkbox" data-bind="ui.control.idChecked" ${K().idChecked ? 'checked' : ''}> J’ai vérifié physiquement l’identité et les originaux de ce partenaire</label>
+    ${K().drawerErr ? `<div class="err" role="alert">${ic('alert', 'sm')}${esc(K().drawerErr)}</div>` : ''}
+    <div class="cx-actions sticky"><button class="btn primary sm" data-a="k_activate" data-id="${p.id}" ${p.status === 'active' ? 'disabled' : ''}>Activer le compte</button><button class="btn light sm" data-a="k_correction" data-id="${p.id}">Demander une correction</button><button class="btn light sm cx-danger" data-a="k_rejectAll" data-id="${p.id}">Rejeter le dossier</button></div>`;
   }
   if (t.type === 'partner' || t.type === 'client') {
     const u = byId(t.type === 'partner' ? S.partners : S.clients, t.id); const isP = t.type === 'partner';
     const ms = S.missions.filter(m => (isP ? m.partnerId : m.clientId) === u.id).slice(0, 6);
-    h = `<div class="row between"><div class="row"><div class="avatar lg">${initials(u.name)}</div><div><h2 class="h2">${esc(u.name)}</h2><div class="small muted">${esc(u.phone)} · ${isP ? 'Partenaire' : 'Client'} depuis ${dmy(u.joined)}</div><span class="chip ${chipStatus[u.status][1]}" style="margin-top:6px">${chipStatus[u.status][0]}</span></div></div><button class="ico navy" data-a="k_close" aria-label="Fermer">${ic('x')}</button></div><div class="divider"></div>
-    ${isP ? `<div class="kv"><span>Agence</span><b>${agencyName(u.agency)}</b></div><div class="kv"><span>Véhicule</span><b>${esc(u.vehicle.model)} · ${esc(u.vehicle.plate)}</b></div><div class="kv"><span>Zen</span><b>${fmt(zenAvail(u))} dispo · ${u.reserved} réservés</b></div><div class="kv"><span>Missions / note</span><b>${u.missions} · ${u.rating || '—'}</b></div>` : `<div class="kv"><span>Quartier</span><b>${zoneName(u.zone)}</b></div><div class="kv"><span>Commandes</span><b>${u.orders}</b></div><div class="kv"><span>Fidélité</span><b>${tierOf(u.points).n} · ${fmt(u.points)} pts</b></div>`}
-    ${u.note ? `<div class="hint" style="margin-top:10px">${ic('info', 'sm')}<span>${esc(u.note)}</span></div>` : ''}
-    <h3 class="h3" style="margin:16px 0 8px">Dernières missions</h3>${ms.map(m => `<div class="row small" style="padding:6px 0;border-bottom:1px solid var(--line-2)"><b>${m.id}</b><span class="grow">${zoneName(m.from)} vers ${zoneName(m.to)}</span>${mChip(m.status)}</div>`).join('') || '<p class="small muted">Aucune mission.</p>'}
-    ${K().role === 'admin' ? `<div class="row" style="margin-top:16px">${u.status === 'suspended' ? `<button class="btn primary sm" data-a="k_suspend" data-t="${t.type}" data-id="${u.id}" data-v="active">Réactiver</button>` : `<button class="btn light sm" style="color:var(--bad)" data-a="k_suspend" data-t="${t.type}" data-id="${u.id}" data-v="suspended">Suspendre</button>`}</div>` : '<p class="tiny muted" style="margin-top:14px">Suspension réservée à l’administration centrale.</p>'}`;
+    h = dHead(`<div class="row"><span class="avatar lg">${initials(u.name)}</span><div><h2>${esc(u.name)}</h2><p class="num">${esc(u.phone)} · ${isP ? 'Partenaire' : 'Client'} depuis ${dmy(u.joined)}</p><span class="chip ${chipStatus[u.status][1]}">${chipStatus[u.status][0]}</span></div></div>`) +
+    `<div class="cx-kv2">${isP ? `<div><span>Agence</span><b>${agencyName(u.agency)}</b></div><div><span>Véhicule</span><b>${esc(u.vehicle.model)} · ${esc(u.vehicle.plate)}</b></div><div><span>Zen</span><b class="num">${fmt(zenAvail(u))} dispo · ${u.reserved} réservés</b></div><div><span>Missions / note</span><b class="num">${u.missions} · ${u.rating || '—'}</b></div>` : `<div><span>Quartier</span><b>${zoneName(u.zone)}</b></div><div><span>Commandes</span><b class="num">${u.orders}</b></div><div><span>Fidélité</span><b>${tierOf(u.points).n} · <span class="num">${fmt(u.points)}</span> pts</b></div><div><span>Litiges</span><b class="num">${S.disputes.filter(d => d.clientId === u.id).length}</b></div>`}</div>
+    ${u.note ? `<div class="cx-hint">${ic('info', 'sm')}<span>${esc(u.note)}</span></div>` : ''}
+    <h3 class="cx-h3">Dernières missions</h3>${ms.map(m => `<div class="cx-li static"><b class="num">${m.id}</b><span class="grow">${routeTxt(m.from, m.to)}</span>${mChip(m.status)}</div>`).join('') || '<div class="cx-empty">Aucune mission.</div>'}
+    ${K().role === 'admin' ? `<div class="cx-actions sticky">${u.status === 'suspended' ? `<button class="btn primary sm" data-a="k_suspend" data-t="${t.type}" data-id="${u.id}" data-v="active">Réactiver</button>` : `<button class="btn light sm cx-danger" data-a="k_suspend" data-t="${t.type}" data-id="${u.id}" data-v="suspended">Suspendre</button>`}</div>` : '<p class="cx-note">Suspension réservée à l’administration centrale.</p>'}`;
   }
   if (t.type === 'mission') {
     const m = byId(S.missions, t.id); const freeP = S.partners.filter(p => p.status === 'active' && p.online && !activeOf(p.id) && p.id !== m.partnerId);
-    h = `<div class="row between"><h2 class="h2">Mission ${m.id}</h2><button class="ico navy" data-a="k_close" aria-label="Fermer">${ic('x')}</button></div><div style="margin:8px 0">${mChip(m.status)}</div>
-    <div class="mapbox" style="height:200px;margin:10px 0">${mapSVG({ mission: m, aspect: 470 / 200, pxWidth: 470 })}</div>
-    <div class="kv"><span>Service</span><b>${SERVICES[m.service].name}</b></div><div class="kv"><span>Client</span><b>${esc(byId(S.clients, m.clientId)?.name)}</b></div><div class="kv"><span>Partenaire</span><b>${m.partnerId ? esc(byId(S.partners, m.partnerId).name) : '—'}</b></div><div class="kv"><span>Prix / commission</span><b>${fcfa(m.price)} / ${fcfa(m.commission)}</b></div><div class="kv"><span>Coût en Zen</span><b>${m.zenCost}</b></div>
-    <h3 class="h3" style="margin:14px 0 8px">Historique</h3>${m.log.map(l => `<div class="row small" style="padding:4px 0"><span class="num muted">${hhmm(l.ts)}</span><span>${STAGE_LABEL[l.s]}</span></div>`).join('')}
-    ${!['done', 'cancelled'].includes(m.status) ? `<div class="divider"></div>${ACTIVE.includes(m.status) && freeP.length ? `<div class="row"><select class="input sm" aria-label="Réaffecter" data-bind="ui.control.reassign">${freeP.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select><button class="btn xs dark" data-a="k_reassign" data-id="${m.id}">Réaffecter</button></div>` : ''}<button class="btn light sm" style="color:var(--bad);margin-top:10px" data-a="k_cancelM" data-id="${m.id}">Annuler la mission (Zen rendus au partenaire)</button>` : ''}`;
+    h = dHead(`<span class="muted small">${SERVICES[m.service].name}</span><h2 class="num">Mission ${m.id}</h2>`, '', `<div style="margin-top:6px">${mChip(m.status)}</div>`) +
+    `<div class="cx-mapbox" style="height:210px">${mapSVG({ theme: isDark() ? 'dark' : 'light', mission: m, aspect: 470 / 210, pxWidth: 470 })}</div>
+    <div class="cx-kv2" style="margin-top:14px"><div><span>Client</span><b>${esc(byId(S.clients, m.clientId)?.name)}</b></div><div><span>Partenaire</span><b>${m.partnerId ? esc(byId(S.partners, m.partnerId).name) : '—'}</b></div><div><span>Trajet</span><b>${routeTxt(m.from, m.to)}</b></div><div><span>Prix / commission</span><b class="num">${fcfa(m.price)} / ${fcfa(m.commission)}</b></div><div><span>Coût en Zen</span><b class="num">${m.zenCost}</b></div><div><span>Distance</span><b class="num">${km(m.km)}</b></div></div>
+    <h3 class="cx-h3">Historique</h3>${timeline([...m.log].reverse().map(l => ({ ts: l.ts, t: STAGE_LABEL[l.s], s: dmy(l.ts), tone: mTone(l.s) })))}
+    ${!['done', 'cancelled'].includes(m.status) ? `<div class="cx-actions sticky col">${ACTIVE.includes(m.status) && freeP.length ? `<div class="row"><select class="input sm grow" aria-label="Réaffecter" data-bind="ui.control.reassign">${freeP.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select><button class="btn xs dark" data-a="k_reassign" data-id="${m.id}">Réaffecter</button></div>` : ''}<button class="btn light sm cx-danger" data-a="k_cancelM" data-id="${m.id}">Annuler la mission (Zen rendus au partenaire)</button></div>` : ''}`;
   }
-  return `<div class="drawer-back" data-a="k_close"><div class="drawer" role="dialog" aria-modal="true" data-a="noop">${h}</div></div>`;
+  if (t.type === 'dispute') {
+    const d = byId(S.disputes, t.id); if (!d || !inScope(d.agency)) return '';
+    const c = byId(S.clients, d.clientId), p = byId(S.partners, d.partnerId), m = byId(S.missions, d.missionId);
+    const dec = K().dDec || (K().dDec = { type: 'refund_part', amount: String(Math.round(d.amount / 2 / 50) * 50 || ''), channel: 'Espèces au guichet', note: '' });
+    const open = ['open', 'review'].includes(d.status);
+    h = dHead(`<span class="cx-kind">${ic(DISPUTE_KIND[d.kind][1], 'sm')}${DISPUTE_KIND[d.kind][0]}</span><h2 class="num">Litige ${d.id}</h2>`, `${d.from === 'client' ? 'Client' : 'Partenaire'} · ${agencyName(d.agency)} · ouvert ${when(d.ts)}`, `<div style="margin-top:6px"><span class="chip ${DISPUTE_ST[d.status][1]}">${DISPUTE_ST[d.status][0]}</span></div>`) +
+    `<div class="cx-claim"><p>${esc(d.desc)}</p><div class="cx-kv2"><div><span>Client</span><b>${esc(c?.name || '—')}</b></div><div><span>Partenaire</span><b>${esc(p?.name || '—')}</b></div><div><span>Mission</span><b class="num">${d.missionId}</b></div><div><span>Montant réclamé</span><b class="num">${d.amount ? fcfa(d.amount) : '—'}</b></div></div></div>
+    <h3 class="cx-h3">Preuves de la mission</h3>${m ? `<div class="cx-proofs"><div>${fakePhoto('pickup', m)}</div><div>${fakePhoto('delivery', m)}</div></div>
+      <div class="cx-kv2"><div><span>Code de réception</span><b class="num">${m.status === 'done' ? 'Validé (' + esc(m.otp) + ')' : 'Non saisi'}</b></div><div><span>Signature</span><b>${m.status === 'done' ? '<svg viewBox="0 0 120 30" width="96" height="24" aria-label="Signature simulée"><path d="M4 22c8-14 12-16 14-6s6 8 10-4 8-8 9 2 5 6 9-2 8-10 12 0 6 6 12-2 10-4 16 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' : 'Absente'}</b></div></div>
+      <div class="cx-mapbox" style="height:150px;margin-top:10px">${mapSVG({ theme: isDark() ? 'dark' : 'light', mission: m, aspect: 470 / 150, pxWidth: 470 })}</div>` : '<div class="cx-empty">Mission introuvable dans la maquette.</div>'}
+    <h3 class="cx-h3">Échanges</h3><div class="cx-msgs">${d.msgs.map(x => `<div class="cx-msg ${x.from}"><b>${esc(x.who)}</b><p>${esc(x.text)}</p><time class="num">${hhmm(x.ts)}</time></div>`).join('') || '<div class="cx-empty">Aucun échange pour l’instant.</div>'}</div>
+    ${open ? `<div class="cx-reply"><input class="input" aria-label="Message" placeholder="Écrire au client et au partenaire (SMS simulé)" data-bind="ui.control.dMsg" value="${esc(K().dMsg || '')}"><button class="btn dark sm" data-a="k_dMsg" data-id="${d.id}">${ic('send', 'sm')}Envoyer</button></div>
+    <h3 class="cx-h3">Décision</h3><div class="cx-form2"><div class="field"><label for="k-dt">Décision</label><select id="k-dt" class="input" data-bind="ui.control.dDec.type">${Object.entries(DECISIONS).map(([v, l]) => `<option value="${v}" ${dec.type === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      ${['refund_full', 'refund_part', 'credit', 'zen_back'].includes(dec.type) ? `<div class="field"><label for="k-da">${dec.type === 'zen_back' ? 'Zen à recréditer' : 'Montant (FCFA)'}</label><input id="k-da" class="input num" inputmode="numeric" data-bind="ui.control.dDec.amount" value="${esc(dec.type === 'refund_full' ? d.amount : dec.amount)}" ${dec.type === 'refund_full' ? 'disabled' : ''}></div>` : ''}
+      ${['refund_full', 'refund_part'].includes(dec.type) ? `<div class="field"><label for="k-dc">Remboursé par</label><select id="k-dc" class="input" data-bind="ui.control.dDec.channel">${['Espèces au guichet', 'Orange Money', 'Moov Money'].map(x => `<option ${dec.channel === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>` : ''}</div>
+    <div class="field"><label for="k-dn">Motivation (visible par les parties)</label><input id="k-dn" class="input" data-bind="ui.control.dDec.note" value="${esc(dec.note)}" placeholder="Ex. preuve photo de collecte : colis intact au départ"></div>
+    ${K().drawerErr ? `<div class="err" role="alert">${ic('alert', 'sm')}${esc(K().drawerErr)}</div>` : ''}
+    <div class="cx-actions sticky">${d.status === 'open' ? `<button class="btn light sm" data-a="k_dReview" data-id="${d.id}">Prendre en charge</button>` : ''}<button class="btn primary sm" data-a="k_dDecide" data-id="${d.id}">Appliquer la décision</button></div>`
+      : d.decision ? `<h3 class="cx-h3">Décision</h3><div class="cx-claim"><b>${DECISIONS[d.decision.type]}${d.decision.amount ? ' · ' + (d.decision.type === 'zen_back' ? d.decision.amount + ' Zen' : fcfa(d.decision.amount)) : ''}</b><p>${esc(d.decision.note || '')}</p><span class="tiny muted">${esc(d.decision.by)} · ${dmy(d.decision.ts)} ${hhmm(d.decision.ts)}${d.decision.channel ? ' · ' + esc(d.decision.channel) : ''}</span></div>` : `<div class="cx-hint">${ic('info', 'sm')}<span>Litige escaladé : la décision revient à l’administration centrale.</span></div>${K().role === 'admin' && d.status === 'escalated' ? `<div class="cx-actions"><button class="btn dark sm" data-a="k_dReopen" data-id="${d.id}">Reprendre l’instruction</button></div>` : ''}`}`;
+  }
+  return `<div class="drawer-back" data-a="k_close"><div class="drawer cx-drawer" role="dialog" aria-modal="true" data-a="noop">${h}</div></div>`;
+}
+function receiptHTML(t) {
+  const ag = agencyName(myAgency()); let lines = [], title = 'Reçu', ref = '', total = '', ts = now(), extra = '';
+  if (t.kind === 'tx') { const x = byId(S.tx, t.id); ref = x.ref; ts = x.ts; title = 'Reçu de vente de Zen'; lines = [['Partenaire', byId(S.partners, x.partnerId)?.name], ['Zen crédités', x.zen + ' Zen'], ['Paiement', x.method], ['Agent', x.by]]; total = fcfa(x.fcfa); }
+  if (t.kind === 'cash') { const x = byId(S.cashOps, t.id); ref = x.ref || x.id; ts = x.ts; title = x.dir === 'out' ? 'Bon de remboursement' : 'Reçu d’encaissement'; lines = [['Opération', x.label], ['Moyen', x.method], ['Agence', agencyName(x.agency)], ['Agent', x.by]]; total = (x.dir === 'out' ? '−' : '') + fcfa(x.amount); }
+  if (t.kind === 'close') { const x = byId(S.cashClosures, t.id); ref = x.id; ts = x.ts; title = 'Bordereau de clôture de caisse'; lines = [['Agence', agencyName(x.agency)], ['Espèces attendues', fcfa(x.expected)], ['Espèces comptées', fcfa(x.counted)], ['Agent', x.by], ...(x.note ? [['Justification', x.note]] : [])]; total = (x.diff > 0 ? '+' : x.diff < 0 ? '−' : '') + fcfa(Math.abs(x.diff)); extra = 'Écart'; }
+  if (t.kind === 'parcel') { const x = byId(S.parcels, t.id); ref = x.id; ts = x.ts; title = 'Étiquette de dépôt'; lines = [['Expéditeur', byId(S.clients, x.clientId)?.name], ['Destinataire', x.rec.name + ' · ' + x.rec.phone], ['Livraison', zoneName(x.to)], ['Contenu', x.desc + ' · ' + String(x.weight).replace('.', ',') + ' kg'], ['Agence de dépôt', agencyName(x.agency)]]; total = x.missionId || 'En attente'; extra = 'Mission'; }
+  return `<div class="cx-receipt"><div class="cx-rc-h">${logoMark(30)}<div><b>GOZEN</b><span>${esc(ag)} · Bamako</span></div></div><h2>${title}</h2><div class="cx-rc-ref num">${esc(ref)} · ${dmy(ts)} ${hhmm(ts)}</div>${lines.map(([a, b]) => `<div class="cx-rc-l"><span>${a}</span><b>${esc(b ?? '—')}</b></div>`).join('')}<div class="cx-rc-tot"><span>${extra || 'Total'}</span><b class="num">${esc(total)}</b></div><div class="cx-rc-code">${[...Array(36)].map((_, i) => `<i style="width:${1 + (hashStr(ref + i) & 3)}px"></i>`).join('')}</div><p>Document simulé, sans valeur comptable · Maquette GOZEN</p></div>`;
 }
 
 /* ---------- actions ---------- */
-const kAct = (fn, purpose) => d => requireBio('control', purpose(d), () => fn(d));
+function cashOp(o) { S.cashOps.unshift(Object.assign({ id: seq('CA'), ts: now(), agency: myAgency(), by: currentActor().name }, o)); }
+function orderFor(clientId, d) { const prev = S.ui.client.current; S.ui.client.current = clientId; try { return createOrder(d); } finally { S.ui.client.current = prev; } }
 Object.assign(A, {
   k_fill: d => { K().login.email = d.e; K().login.pass = 'Gozen#2026'; commit(); },
   k_login1: () => {
@@ -265,21 +651,29 @@ Object.assign(A, {
     K().bioScan = true; commit();
     setTimeout(() => {
       const l = K().login; const acc = ACCOUNTS[l.email.trim().toLowerCase()];
-      Object.assign(K(), { bioScan: false, authed: true, locked: false, role: acc.role, agency: acc.agency || 'AG-ACI', page: acc.role === 'admin' ? 'd_home' : 'a_home', sheet: null, sel: null, draft: null });
+      Object.assign(K(), { bioScan: false, authed: true, locked: false, role: acc.role, agency: acc.agency || 'AG-ACI', page: acc.role === 'admin' ? 'd_home' : 'a_home', sheet: null, sel: null, draft: null, bell: false, gq: '' });
       K().login = { email: '', pass: '', totp: '', step: 1 };
       S.sec.sessions.unshift({ id: seq('SE'), who: acc.name, app: 'GOZEN Control', device: 'Navigateur · ' + (acc.agency ? agencyName(acc.agency) : 'Siège'), ts: now(), method: 'Mot de passe + TOTP + clé d’accès' });
       audit('Connexion réussie (3 facteurs)', 'GOZEN Control'); commit(); toast('control', `Bienvenue ${acc.name}`);
     }, 1100);
   },
-  k_logout: () => { audit('Déconnexion', 'GOZEN Control'); Object.assign(K(), { authed: false, sheet: null, locked: false }); commit(); },
-  k_lock: () => { K().locked = true; commit(); },
+  k_logout: () => { audit('Déconnexion', 'GOZEN Control'); Object.assign(K(), { authed: false, sheet: null, locked: false, bell: false }); commit(); },
+  k_lock: () => { K().locked = true; K().bell = false; commit(); },
   k_unlock: () => requireBio('control', 'Déverrouiller GOZEN Control', () => { K().locked = false; commit(); }),
-  k_space: d => { if (d.v === 'admin' && K().role !== 'admin') { denyAccess('Administration centrale'); commit(); return toast('control', 'Accès refusé : réservé à l’administration centrale. Tentative journalisée.', 'bad'); } K().page = d.v === 'admin' ? 'd_home' : 'a_home'; commit(); },
-  k_page: d => { if (!canAccess(d.p)) { denyAccess(d.p); } K().page = d.p; K().sheet = null; K().draft = null; commit(); },
+  k_space: d => { if (d.v === 'admin' && K().role !== 'admin') { denyAccess('Administration centrale'); K().page = 'd_home'; K().sheet = null; commit(); return toast('control', 'Accès refusé : réservé à l’administration centrale. Tentative journalisée.', 'bad'); } K().page = d.v === 'admin' ? 'd_home' : 'a_home'; K().bell = false; commit(); },
+  k_page: d => { if (!canAccess(d.p)) { denyAccess(d.p); } K().page = d.p; K().sheet = null; K().draft = null; K().bell = false; commit(); },
   k_f: d => { K().f[d.k] = d.v; commit(); },
-  k_open: d => { K().sheet = { type: d.t, id: d.id }; K().drawerErr = ''; K().idChecked = false; K().rejectReason = ''; if (d.t === 'dossier' || d.t === 'partner' || d.t === 'client') audit('Consultation de fiche' + (d.t === 'dossier' ? ' et documents' : ''), (d.t === 'client' ? byId(S.clients, d.id) : byId(S.partners, d.id)).name); commit(); },
+  k_open: d => { K().sheet = { type: d.t, id: d.id }; K().drawerErr = ''; K().idChecked = false; K().rejectReason = ''; K().dDec = null; K().dMsg = ''; if (d.t === 'dossier' || d.t === 'partner' || d.t === 'client') audit('Consultation de fiche' + (d.t === 'dossier' ? ' et documents' : ''), (d.t === 'client' ? byId(S.clients, d.id) : byId(S.partners, d.id)).name); if (d.t === 'dispute') audit('Consultation du litige', d.id); commit(); },
+  k_gopen: d => { K().gq = ''; A.k_open(d); },
   k_close: () => { K().sheet = null; commit(); },
   k_toast: d => toast('control', d.m, 'info'),
+  k_theme: () => { K().theme = isDark() ? 'light' : 'dark'; commit(); },
+  k_nav: () => { K().navMini = !K().navMini; commit(); },
+  k_bell: () => { K().bell = !K().bell; commit(); },
+  k_print: () => window.print(),
+  k_receipt: d => { K().sheet = { type: 'receipt', kind: d.k, id: d.id }; commit(); },
+  k_zoom: d => { const z = K().zoom || 1; K().zoom = d.v === 'in' ? Math.min(3, z * 1.4) : d.v === 'out' ? Math.max(1, z / 1.4) : 1; commit(); },
+  k_msel: d => { K().msel = d.id; commit(); },
   k_doc: d => { const p = byId(S.partners, d.id); if (!inScope(p.agency)) return; if (d.v === 'refused' && !K().rejectReason.trim()) { K().drawerErr = 'Indiquez le motif du refus : le partenaire le verra dans Mon dossier.'; return commit(); } p.docs[d.k] = d.v; if (d.v === 'refused') { (p.docNotes ||= {})[d.k] = K().rejectReason; notify('partner:' + p.id, 'Document refusé', `${DOC_TYPES[d.k].name} : ${K().rejectReason}`, 'warn', 'sms'); } K().drawerErr = ''; audit(`Document ${d.v === 'valid' ? 'validé' : 'refusé'} : ${DOC_TYPES[d.k].name}`, p.name); commit(); },
   k_activate: d => {
     const p = byId(S.partners, d.id); if (!inScope(p.agency)) return;
@@ -297,12 +691,13 @@ Object.assign(A, {
     if (p.status !== 'active') return toast('control', 'Vente impossible : compte non activé.', 'bad');
     requireBio('control', `Encaisser ${fcfa(k.price)} (${method}) et créditer ${k.zen} Zen à ${p.name}`, () => {
       const tx = creditZen(p.id, k, method + ' · ' + agencyName(K().agency), currentActor().name, 'AG-' + Math.floor(55000 + Math.random() * 999));
+      cashOp({ dir: 'in', label: `Vente de ${k.zen} Zen · ${p.name}`, amount: k.price, method, ref: tx.ref });
       audit(`Vente de ${k.zen} Zen (${fcfa(k.price)}, ${method})`, p.name); K().sel = null; K().f.q = ''; commit(); toast('control', `Reçu ${tx.ref} généré · ${k.zen} Zen crédités. Le partenaire reçoit un SMS.`);
     });
   },
   k_cashReq: d => {
     const r = byId(S.rechargeReq, d.id); const p = byId(S.partners, r.partnerId); const k = byId(S.settings.packs, r.packId);
-    requireBio('control', `Encaisser la référence ${r.id} : ${fcfa(k.price)} pour ${p.name}`, () => { r.status = 'done'; creditZen(p.id, k, agencyName(r.agency), currentActor().name, r.id); audit(`Référence ${r.id} encaissée : ${k.zen} Zen`, p.name); commit(); toast('control', `${k.zen} Zen crédités à ${p.name}`); });
+    requireBio('control', `Encaisser la référence ${r.id} : ${fcfa(k.price)} pour ${p.name}`, () => { r.status = 'done'; creditZen(p.id, k, agencyName(r.agency), currentActor().name, r.id); cashOp({ dir: 'in', label: `Référence ${r.id} · ${k.zen} Zen · ${p.name}`, amount: k.price, method: 'Espèces', ref: r.id, agency: r.agency }); audit(`Référence ${r.id} encaissée : ${k.zen} Zen`, p.name); commit(); toast('control', `${k.zen} Zen crédités à ${p.name}`); });
   },
   k_rentOk: d => { const r = byId(S.rentals, d.id); const m = byId(S.motos, r.motoId); const p = byId(S.partners, r.partnerId); requireBio('control', `Signer le contrat ${r.id} et remettre ${m.plate}`, () => { r.status = 'active'; m.status = 'rented'; m.partnerId = p.id; p.vehicle = { type: 'location', model: m.model, plate: m.plate, motoId: m.id }; audit(`Location ${r.id} : moto ${m.plate} remise, caution encaissée`, p.name); notify('partner:' + p.id, 'Location validée', `Moto ${m.plate} remise. Prochaine échéance demain.`, 'ok'); commit(); }); },
   k_moto: d => { const m = byId(S.motos, d.id); if (d.v === 'return') { const r = S.rentals.find(x => x.motoId === m.id && x.status === 'active'); if (r) r.status = 'ended'; m.status = 'available'; m.partnerId = null; audit('Retour de moto, état contrôlé', m.plate); } if (d.v === 'maint') { m.status = 'maintenance'; m.condition = 'Révision programmée'; audit('Moto envoyée en maintenance', m.plate); } if (d.v === 'fixed') { m.status = 'available'; m.condition = 'Bon état'; m.nextService = 3000; audit('Moto remise en service', m.plate); } commit(); },
@@ -310,7 +705,7 @@ Object.assign(A, {
   k_reassign: d => { const m = byId(S.missions, d.id); const pid = K().reassign || S.partners.find(p => p.status === 'active' && p.online && !activeOf(p.id) && p.id !== m.partnerId)?.id; const np = byId(S.partners, pid); if (!np || zenAvail(np) < m.zenCost) return toast('control', 'Partenaire indisponible ou solde de Zen insuffisant.', 'bad'); const old = byId(S.partners, m.partnerId); old.reserved -= m.zenCost; S.tx.unshift({ id: seq('TX'), ts: now(), type: 'zen_release', partnerId: old.id, zen: m.zenCost, ref: m.id, note: 'Réaffectation', status: 'ok' }); np.reserved += m.zenCost; m.partnerId = np.id; m.auto = true; m.start = { ...np.pos }; m.status = 'accepted'; m.progress = 0; m.wait = now() + 1000; m.log.push({ s: 'accepted', ts: now() }); audit(`Mission ${m.id} réaffectée de ${old.name} à ${np.name}`, m.id); K().sheet = null; commit(); },
   k_cancelM: d => { const m = byId(S.missions, d.id); requireBio('control', `Annuler la mission ${m.id}`, () => { cancelMission(m, 'GOZEN', 'Annulée par le centre d’opérations'); audit('Mission annulée', m.id); K().sheet = null; commit(); }); },
   k_ticket: d => { const t = byId(S.tickets, d.id); t.status = d.v; t.agent = currentActor().name; audit(d.v === 'closed' ? 'Ticket résolu' : 'Ticket pris en charge', t.id); commit(); },
-  k_fleetSel: d => { let pid = d.id; const m = byId(S.missions, d.id); if (m) pid = m.partnerId; K().fleetSel = pid || null; if (pid) audit('Consultation de la position GPS', byId(S.partners, pid).name); commit(); },
+  k_fleetSel: d => { let pid = d.id; const m = byId(S.missions, d.id); if (m) pid = m.partnerId; K().fleetSel = pid || null; if (!pid) K().zoom = 1; if (pid) audit('Consultation de la position GPS', byId(S.partners, pid).name); commit(); },
   k_utab: d => { K().utab = d.v; commit(); },
   k_suspend: d => { const u = byId(d.t === 'client' ? S.clients : S.partners, d.id); requireBio('control', `${d.v === 'active' ? 'Réactiver' : 'Suspendre'} ${u.name}`, () => { u.status = d.v; if (d.v === 'suspended') { u.online = false; u.note = 'Suspendu par l’administration le ' + dmy(now()); } else u.note = ''; audit(d.v === 'active' ? 'Compte réactivé' : 'Compte suspendu', u.name); commit(); }); },
   k_newAgency: () => toast('control', 'Création d’agence : formulaire (nom, localisation, responsable) prévu dans la version suivante de la maquette', 'info'),
@@ -325,4 +720,95 @@ Object.assign(A, {
   k_zone: d => { S.settings.served[d.z] = !S.settings.served[d.z]; audit(`Zone ${zoneName(d.z)} ${S.settings.served[d.z] ? 'ouverte' : 'fermée'}`, 'Zones'); commit(); },
   k_payout: d => { const p = byId(S.payouts, d.id); requireBio('control', `Valider le paiement de ${fcfa(p.amount)}`, () => { p.status = 'paid'; audit(`Retrait ${p.id} payé (${fcfa(p.amount)})`, byId(S.partners, p.partnerId).name); notify('partner:' + p.partnerId, 'Retrait payé', `${fcfa(p.amount)} envoyés sur ${p.method}.`, 'ok', 'sms'); commit(); }); },
   k_revoke: d => { S.sec.sessions = S.sec.sessions.filter(s => s.id !== d.id); audit('Session révoquée', d.id); commit(); toast('control', 'Session révoquée : l’appareil doit se reconnecter'); },
+
+  /* accueil guichet */
+  k_deskTab: d => { K().deskTab = d.v; commit(); },
+  k_deskSel: d => { K().deskClient = d.id || null; K().deskIdOk = false; if (d.id) { K().deskQ = ''; audit('Client reçu au guichet', byId(S.clients, d.id).name); } commit(); },
+  k_deskOrder: () => {
+    const k = K(); const c = byId(S.clients, k.deskClient); const o = k.order;
+    if (!c || !o.to || o.to === o.from) return toast('control', 'Choisissez le client et une destination différente de la collecte.', 'bad');
+    if (c.status !== 'active') return toast('control', 'Compte client suspendu : commande impossible.', 'bad');
+    const m = orderFor(c.id, { service: o.svc, from: o.from, to: o.to, veh: 'std', pay: o.pay, note: o.note });
+    if (o.pay === 'cash') { S.tx.unshift({ id: seq('TX'), ts: now(), type: 'order_pay', clientId: c.id, fcfa: m.price, method: 'Espèces · ' + agencyName(myAgency()), ref: m.id, status: 'ok', by: currentActor().name }); cashOp({ dir: 'in', label: `Commande ${m.id} payée au guichet · ${c.name}`, amount: m.price, method: 'Espèces', ref: m.id }); }
+    c.orders++; audit(`Commande ${m.id} créée au guichet (${fcfa(m.price)})`, c.name); k.order = null; commit(); toast('control', `Commande ${m.id} créée : recherche d’un partenaire en cours`);
+  },
+  k_deskReset: d => {
+    const c = byId(S.clients, d.id);
+    if (!K().deskIdOk) return toast('control', 'Vérifiez d’abord la pièce d’identité du client.', 'bad');
+    requireBio('control', `Réinitialiser l’accès de ${c.name}`, () => { notify('client:' + c.id, 'Accès réinitialisé', 'Un nouveau code de connexion vous a été envoyé. Ne le communiquez à personne.', 'warn', 'sms'); audit(`Accès client réinitialisé (pièce : ${K().deskPiece || 'Carte nationale d’identité'})`, c.name); K().deskIdOk = false; commit(); toast('control', 'Accès réinitialisé : code envoyé par SMS au client'); });
+  },
+  k_parcel: () => {
+    const pc = K().parcel; const c = byId(S.clients, pc.clientId);
+    if (!c || !pc.name.trim() || !pc.to || !pc.desc.trim()) return toast('control', 'Renseignez l’expéditeur, le destinataire, le quartier et le contenu.', 'bad');
+    const p = { id: seq('DP'), ts: now(), agency: myAgency(), clientId: c.id, rec: { name: pc.name.trim(), phone: pc.phone.trim() || '—' }, to: pc.to, desc: pc.desc.trim(), weight: Number(String(pc.weight).replace(',', '.')) || 1, status: 'stored', missionId: null };
+    S.parcels.unshift(p); audit(`Colis ${p.id} déposé en agence`, c.name); notify('client:' + c.id, 'Colis déposé', `${p.id} enregistré à ${agencyName(p.agency)}.`, 'ok', 'sms');
+    K().parcel = null; K().sheet = { type: 'receipt', kind: 'parcel', id: p.id }; commit();
+  },
+  k_parcelSend: d => {
+    const p = byId(S.parcels, d.id); const from = byId(S.agencies, p.agency)?.zone || 'aci';
+    const to = p.to === from ? Object.keys(ZONES).find(z => z !== from) : p.to;
+    const m = orderFor(p.clientId, { service: 'colis', from, to, veh: 'std', pay: 'cash', note: `Dépôt ${p.id} : ${p.desc}`, recName: p.rec.name, recPhone: p.rec.phone });
+    p.status = 'sent'; p.missionId = m.id; audit(`Colis ${p.id} expédié (mission ${m.id})`, p.rec.name); commit(); toast('control', `Mission ${m.id} créée pour le colis ${p.id}`);
+  },
+  /* inscription au guichet */
+  k_obStart: () => {
+    const o = K().ob; if (!o.name.trim() || o.phone.replace(/\D/g, '').length < 8) return toast('control', 'Indiquez le nom complet et un numéro de téléphone valide.', 'bad');
+    const z = ZONES[o.zone]; const id = 'P-' + (40 + S.partners.length);
+    S.partners.push({ id, name: o.name.trim(), first: o.name.trim().split(' ')[0], zone: o.zone, pos: { x: z.x, y: z.y }, status: 'pending', online: false, agency: myAgency(), rating: 0, reviews: 0, missions: 0, zen: 0, reserved: 0, points: 0, joined: now(), phone: o.phone.trim(), docs: Object.fromEntries(Object.keys(DOC_TYPES).map(k => [k, 'missing'])), metrics: { success: 0, punct: 0, cancel: 0, sat: 0 }, vehicle: { type: o.vtype, model: '—', plate: '—' }, consent: true, earn: [] });
+    K().obId = id; K().ob = null; audit('Dossier partenaire ouvert au guichet', o.name.trim()); notify('partner:' + id, 'Dossier ouvert', 'Votre inscription GOZEN a démarré en agence.', 'info', 'sms'); commit();
+  },
+  k_obScan: d => { K().scanning = d.k; commit(); setTimeout(() => { const p = byId(S.partners, K().obId); if (p) { p.docs[d.k] = 'pending'; audit('Document numérisé au guichet : ' + DOC_TYPES[d.k].name, p.name); } K().scanning = null; commit(); }, 900); },
+  k_obNew: () => { K().obId = null; commit(); },
+  k_appt: () => {
+    const p = byId(S.partners, K().apptP); if (!p) return toast('control', 'Choisissez le partenaire à recevoir.', 'bad');
+    const [h, mi] = (K().apptSlot || '09:00').split(':').map(Number); const dt = new Date(); dt.setHours(h, mi, 0, 0);
+    S.appts.push({ id: seq('RV'), ts: +dt, agency: p.agency, who: p.name, partnerId: p.id, kind: 'Vérification des originaux', status: 'planned' });
+    notify('partner:' + p.id, 'Rendez-vous en agence', `Présentez vos originaux à ${agencyName(p.agency)} aujourd’hui à ${K().apptSlot || '09:00'}.`, 'info', 'sms'); audit('Rendez-vous de vérification planifié', p.name); K().apptP = ''; commit(); toast('control', 'Rendez-vous planifié, SMS envoyé');
+  },
+  k_apptDone: d => { const a = byId(S.appts, d.id); a.status = 'done'; audit('Rendez-vous honoré : ' + a.kind, a.who); commit(); if (a.partnerId && byId(S.partners, a.partnerId)?.status === 'pending') A.k_open({ t: 'dossier', id: a.partnerId }); },
+  k_apptNo: d => { const a = byId(S.appts, d.id); a.status = 'noshow'; audit('Absence au rendez-vous', a.who); commit(); },
+  /* caisse */
+  k_cashClose: () => {
+    const k = K(); const ag = myAgency(); const c = cashDay(ag); const counted = Number(String(k.cashCount || '').replace(/\s/g, '').replace(',', '.'));
+    if (isNaN(counted)) return toast('control', 'Saisissez le montant compté.', 'bad');
+    const diff = counted - c.expected;
+    if (diff && !(k.cashNote || '').trim()) return toast('control', 'Justifiez l’écart avant de clôturer.', 'bad');
+    requireBio('control', `Clôturer la caisse de ${agencyName(ag)} (${fcfa(counted)} comptés)`, () => {
+      const cl = { id: seq('CL'), ts: now(), agency: ag, expected: c.expected, counted, diff, by: currentActor().name, note: (k.cashNote || '').trim() };
+      S.cashClosures.unshift(cl); audit(`Caisse clôturée : ${diff ? 'écart de ' + fcfa(diff) : 'sans écart'}`, agencyName(ag));
+      if (diff) S.sec.alerts.unshift({ id: seq('AL'), ts: now(), level: 'warn', text: `Écart de caisse de ${fcfa(Math.abs(diff))} à ${agencyName(ag)} (${cl.id})` });
+      k.cashCount = ''; k.cashNote = ''; k.sheet = { type: 'receipt', kind: 'close', id: cl.id }; commit();
+    });
+  },
+  /* litiges */
+  k_dst: d => { K().dst = d.v; commit(); },
+  k_dMsg: d => { const x = byId(S.disputes, d.id); const t = (K().dMsg || '').trim(); if (!t) return; x.msgs.push({ from: 'agent', who: currentActor().name, text: t, ts: now() }); if (x.status === 'open') x.status = 'review'; notify('client:' + x.clientId, 'Litige ' + x.id, t, 'info', 'sms'); audit('Message envoyé sur le litige', x.id); K().dMsg = ''; commit(); },
+  k_dReview: d => { const x = byId(S.disputes, d.id); x.status = 'review'; audit('Litige pris en charge', x.id); commit(); },
+  k_dReopen: d => { const x = byId(S.disputes, d.id); x.status = 'review'; audit('Litige repris par l’administration', x.id); commit(); },
+  k_dDecide: d => {
+    const x = byId(S.disputes, d.id); const dec = K().dDec; const type = dec.type;
+    const amount = type === 'refund_full' ? x.amount : Math.max(0, Math.round(Number(String(dec.amount).replace(/\s/g, '').replace(',', '.')) || 0));
+    if (['refund_part', 'credit', 'zen_back'].includes(type) && !amount) { K().drawerErr = 'Indiquez le montant de la décision.'; return commit(); }
+    if (!(dec.note || '').trim() && type !== 'escalate') { K().drawerErr = 'La motivation est obligatoire : elle est communiquée aux deux parties.'; return commit(); }
+    K().drawerErr = '';
+    const apply = () => {
+      const c = byId(S.clients, x.clientId), p = byId(S.partners, x.partnerId);
+      if (type === 'escalate') { x.status = 'escalated'; S.sec.alerts.unshift({ id: seq('AL'), ts: now(), level: 'warn', text: `Litige ${x.id} escaladé par ${currentActor().name}` }); audit('Litige escaladé à l’administration', x.id); K().sheet = null; commit(); return toast('control', 'Litige transmis à l’administration centrale'); }
+      if (['refund_full', 'refund_part'].includes(type)) { S.tx.unshift({ id: seq('TX'), ts: now(), type: 'refund', clientId: x.clientId, fcfa: amount, method: dec.channel, ref: x.id, by: currentActor().name, status: 'ok' }); if (dec.channel === 'Espèces au guichet') cashOp({ dir: 'out', label: `Remboursement · litige ${x.id} · ${c?.name}`, amount, method: 'Espèces', ref: x.id, agency: x.agency }); }
+      if (type === 'credit') { S.tx.unshift({ id: seq('TX'), ts: now(), type: 'credit', clientId: x.clientId, fcfa: amount, method: 'Avoir GOZEN', ref: x.id, by: currentActor().name, status: 'ok' }); }
+      if (type === 'zen_back' && p) { p.zen += amount; S.tx.unshift({ id: seq('TX'), ts: now(), type: 'zen_release', partnerId: p.id, zen: amount, ref: x.id, note: 'Litige', status: 'ok' }); notify('partner:' + p.id, 'Zen recrédités', `${amount} Zen recrédités suite au litige ${x.id}.`, 'ok', 'sms'); }
+      if (type === 'warn' && p) notify('partner:' + p.id, 'Avertissement', `Litige ${x.id} : ${dec.note}`, 'warn', 'sms');
+      x.status = 'decided'; x.decision = { type, amount: ['warn', 'reject'].includes(type) ? 0 : amount, channel: ['refund_full', 'refund_part'].includes(type) ? dec.channel : '', note: dec.note.trim(), by: currentActor().name, ts: now() };
+      notify('client:' + x.clientId, 'Décision sur votre litige', `${DECISIONS[type]}${amount && !['warn', 'reject'].includes(type) ? ' · ' + (type === 'zen_back' ? amount + ' Zen' : fcfa(amount)) : ''}. ${dec.note}`, 'info', 'sms');
+      audit(`Litige décidé : ${DECISIONS[type]}${amount && !['warn', 'reject'].includes(type) ? ' (' + (type === 'zen_back' ? amount + ' Zen' : fcfa(amount)) + ')' : ''}`, x.id); K().dDec = null; commit(); toast('control', 'Décision appliquée et communiquée aux parties');
+    };
+    if (['refund_full', 'refund_part', 'credit', 'zen_back'].includes(type)) requireBio('control', `${DECISIONS[type]} : ${type === 'zen_back' ? amount + ' Zen' : fcfa(amount)} (litige ${x.id})`, apply); else apply();
+  },
 });
+
+/* horloge de Bamako et compte à rebours du code TOTP (mise à jour du texte seulement) */
+setInterval(() => {
+  const t = bkoTime(); document.querySelectorAll('[data-clock]').forEach(el => { el.textContent = t; });
+  const left = 30 - Math.floor(Date.now() / 1000) % 30; document.querySelectorAll('[data-totp-left]').forEach(el => { el.textContent = left; });
+  if (left === 30 && S?.ui?.control?.login?.step === 2 && !S.ui.control.authed) commit();
+}, 1000);
