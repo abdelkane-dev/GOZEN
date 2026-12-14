@@ -114,7 +114,22 @@ function tick() {
   if (tickN % 6 === 0) for (const p of S.partners) if (p.online && !activeOf(p.id)) { const z = ZONES[p.zone]; p.pos.x = clamp(p.pos.x + (Math.random() - .5) * 14, z.x - 70, z.x + 70); p.pos.y = clamp(p.pos.y + (Math.random() - .5) * 14, z.y - 55, z.y + 55); p.lastGps = now(); }
   // la marketplace vit : une nouvelle mission de démo toutes les ~45 s
   if (tickN % 150 === 0 && S.missions.filter(m => m.status === 'open').length < 8) spawnMission();
+  // flotte de démo : des partenaires simulés gardent ~5 courses en cours pour animer la carte
+  if (tickN % 10 === 3) changed = botFleet() || changed;
   if (changed) commit(); else liveUpdate();
+}
+function botFleet() {
+  const me = S.ui.partner.current;
+  const busy = S.missions.filter(m => m.auto && ACTIVE.includes(m.status)).length;
+  if (busy >= 5) return false;
+  const free = S.partners.filter(p => p.id !== me && p.id !== 'P-01' && p.status === 'active' && p.online && !activeOf(p.id) && zenAvail(p) >= 12);
+  if (!free.length) return false;
+  let open = S.missions.filter(m => m.status === 'open' && m.clientId !== S.ui.client.current && Date.now() - m.createdAt > 20000);
+  if (open.length < 3) { spawnMission(); return true; }
+  const m = open[open.length - 1];
+  const p = free.reduce((a, b) => (Math.hypot(b.pos.x - ZONES[m.from].x, b.pos.y - ZONES[m.from].y) < Math.hypot(a.pos.x - ZONES[m.from].x, a.pos.y - ZONES[m.from].y) ? b : a));
+  const r = acceptMission(m.id, p.id, true); if (r && r.err) return false;
+  m.wait = now() + 1200; return true;
 }
 function spawnMission() {
   const zs = Object.keys(ZONES), svcs = ['colis', 'docs', 'express', 'courses', 'moto', 'colis'];

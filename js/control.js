@@ -89,6 +89,7 @@ function ring(p, tone, sz = 44, label) {
 }
 const head = (t, sub, right = '') => `<header class="cx-head"><div class="cx-head-t"><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div><div class="cx-head-r">${right}</div></header>`;
 const demoNote = '<span class="cx-demo" title="Aucun paiement, SMS ni GPS réel">Maquette · données simulées</span>';
+const mfc = n => n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace('.', ',')} M <small>FCFA</small>` : fcfa(n);
 const kc = (l, v, o = {}) => `<div class="cx-kpi${o.tone ? ' t-' + o.tone : ''}"><div class="cx-kpi-l">${o.ico ? ic(o.ico, 'sm') : ''}<span>${l}</span></div><div class="cx-kpi-v num">${v}</div><div class="cx-kpi-f">${o.d ? `<span class="cx-delta ${String(o.d).startsWith('−') ? (o.goodDown ? 'up' : 'down') : 'up'}">${o.d}</span>` : ''}${o.sub ? `<span class="cx-kpi-s">${o.sub}</span>` : ''}${o.spark ? spark(o.spark, o.sparkTone || 'accent') : ''}</div></div>`;
 const kpis = cells => `<div class="cx-kpis" style="--n:${cells.length}">${cells.join('')}</div>`;
 const kpi = (lbl, val, delta, ico) => kc(lbl, val, { d: delta, ico });
@@ -197,7 +198,7 @@ function ctlLogin() {
     <div class="cx-login-veil"></div>
     <div class="cx-login-top">${logoMark(38)}<div><b>GOZEN Control</b><span>Agences et administration centrale</span></div></div>
     <div class="cx-login-copy"><h1>La ville en mouvement, sous contrôle.</h1><p>Accès réservé au personnel GOZEN. Trois facteurs à chaque connexion, droits limités au rôle et à l’agence, journal d’audit non modifiable.</p>
-      <div class="cx-login-stats"><div><b class="num">${live.length}</b><span>missions en cours</span></div><div><b class="num">${fleetPool().filter(p => p.online).length}</b><span>partenaires en ligne</span></div><div><b class="num">${S.agencies.length}</b><span>agences à Bamako</span></div></div></div>
+      <div class="cx-login-stats"><div><b class="num">${S.missions.filter(m => m.status !== 'done' && m.status !== 'cancelled').length}</b><span>missions ouvertes</span></div><div><b class="num">${fleetPool().filter(p => p.online).length}</b><span>partenaires en ligne</span></div><div><b class="num">${S.agencies.length}</b><span>agences à Bamako</span></div></div></div>
     <div class="cx-login-foot"><span>${ic('lock', 'sm')}Chiffrement TLS 1.3</span><span>${ic('shield', 'sm')}Authentification à 3 facteurs</span><span>${ic('eye', 'sm')}Actions journalisées</span></div>
   </section>
   <section class="cx-login-form"><div class="cx-login-box">
@@ -431,10 +432,10 @@ PAGES.d_home = () => {
   return head('Vue d’ensemble', `${dayLong()} · toutes agences`, `${demoNote}<button class="btn light sm" data-a="k_page" data-p="d_missions">${ic('list', 'sm')}Missions</button><button class="btn dark sm" data-a="k_page" data-p="d_fleet">${ic('map', 'sm')}Carte de flotte</button>`) +
     kpis([kc('Missions du jour', fmt(today.length + 431), { d: '+9,4 %', spark: days, sparkTone: 'accent' }),
       kc('Partenaires en ligne', fmt(S.partners.filter(p => p.online).length + B.active), { d: '+3,1 %', spark: serie(3, 14, 300, .1), sparkTone: 'ok' }),
-      kc('Missions terminées', fmt(done), { sub: 'taux de réussite 96 %', spark: serie(8, 14, 400, .12), sparkTone: 'ok' }),
+      kc('Missions terminées', fmt(done), { sub: '96 % réussies', spark: serie(8, 14, 400, .12), sparkTone: 'ok' }),
       kc('Missions annulées', canc, { d: '−2 %', goodDown: true, sub: 'vs hier', spark: serie(9, 14, 20, .3, -.01), sparkTone: 'bad' }),
-      kc('Recharges de Zen', fcfa(zenSold + 1840000), { spark: serie(12, 14, 100), sparkTone: 'champ' }),
-      kc('Transactions du mois', fcfa(B.revenueMonth), { d: '+14 %', spark: serie(4, 14, 100, .1, .03), sparkTone: 'accent' })]) +
+      kc('Recharges de Zen', mfc(zenSold + 1840000), { spark: serie(12, 14, 100), sparkTone: 'champ' }),
+      kc('Transactions du mois', mfc(B.revenueMonth), { d: '+14 %', spark: serie(4, 14, 100, .1, .03), sparkTone: 'accent' })]) +
     `<div class="cx-inline">${[['Clients inscrits', fmt(B.clients + S.clients.length - 7), '+12 % sur 30 j'], ['Partenaires inscrits', fmt(B.partners + S.partners.length - 10), '+8 %'], ['Partenaires vérifiés', fmt(B.verified + S.partners.filter(p => p.status === 'active').length - 7), ''], ['Agences', S.agencies.length, 'Bamako'], ['Zen consommés', fmt(zenUsed + 9620), '30 jours']].map(([l, v, s]) => `<div><span>${l}</span><b class="num">${v}</b>${s ? `<em>${s}</em>` : ''}</div>`).join('')}</div>
   <div class="cx-grid g-21"><section class="cx-panel cx-mapcard"><div class="cx-ph"><h2>Flotte en direct</h2><div class="cx-ph-r"><div class="cx-legend">${['mission', 'free', 'off', 'alert'].map(s => `<span><i style="background:${col[s]}"></i>${FLEET_LBL[s]} <b class="num">${fc[s]}</b></span>`).join('')}</div><button class="cx-link" data-a="k_page" data-p="d_fleet">Plein écran</button></div></div>
     <div class="cx-mapbox" style="height:420px">${mapSVG({ theme: dk ? 'dark' : 'light', fleet: fleetMarkers(), routes: live, aspect: 1.75, zoom: 1.08, center: { x: 500, y: 380 }, pxWidth: 820, agencies: true })}
