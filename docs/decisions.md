@@ -55,3 +55,6 @@ Format : une entrée par décision, datée, avec la raison.
 
 - Les contrôles sont simulés dans le navigateur (`js/sec.js`) pour montrer les parcours. Ils ne protègent rien.
 - Raison : montrer le parcours utilisateur avant le backend réel.
+
+- 2026-12-14 : Control en mode clair par défaut, sombre en option (demande client). Ajout des pages agence litiges/guichet/inscription/caisse, car les clients viennent physiquement en agence.
+- 2026-12-14 : Déploiement Vercel par connexion Git (projet gozen-maquette), site statique sans build, en-têtes de sécurité stricts (CSP sans script inline).
