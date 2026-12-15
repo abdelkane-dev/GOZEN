@@ -25,12 +25,28 @@ const AGENT_GROUPS = [['Guichet', [['a_home', 'grid', 'Tableau agence'], ['a_des
   ['Terrain', [['a_ops', 'navi', 'Opérations'], ['a_motos', 'moto', 'Motos et locations']]],
   ['Service client', [['a_disputes', 'scale', 'Litiges'], ['a_tickets', 'help', 'Réclamations']]]];
 const ADMIN_GROUPS = [['Pilotage', [['d_home', 'grid', 'Vue d’ensemble'], ['d_fleet', 'map', 'Flotte en temps réel'], ['d_missions', 'list', 'Missions'], ['d_analytics', 'chart', 'Analytics']]],
-  ['Réseau', [['d_users', 'users', 'Utilisateurs'], ['d_agencies', 'building', 'Agences']]],
+  ['Réseau', [['d_users', 'users', 'Utilisateurs'], ['d_agencies', 'building', 'Agences'], ['d_staff', 'users', 'Équipe et habilitations']]],
   ['Finances', [['d_finance', 'cash', 'Finances'], ['d_pricing', 'tag', 'Tarifs et offres']]],
   ['Contrôle', [['d_security', 'shield', 'Sécurité et audit'], ['d_notifs', 'bell', 'Notifications']]]];
 const AGENT_NAV = AGENT_GROUPS.flatMap(g => g[1]);
 const ADMIN_NAV = ADMIN_GROUPS.flatMap(g => g[1]);
-const ACCOUNTS = { 'awa.traore@gozen.ml': { role: 'agent', agency: 'AG-ACI', name: 'Awa Traoré' }, 'k.keita@gozen.ml': { role: 'admin', agency: null, name: 'Kadiatou Keïta' } };
+const ACCOUNTS = {
+  'awa.traore@gozen.ml': { role: 'agent', agency: 'AG-ACI', name: 'Awa Traoré' },
+  'm.diarra@gozen.ml': { role: 'agent', agency: 'AG-ACI', name: 'Mamadou Diarra' },
+  'f.kone@gozen.ml': { role: 'agent', agency: 'AG-HAM', name: 'Fatou Koné' },
+  's.coulibaly@gozen.ml': { role: 'agent', agency: 'AG-BAD', name: 'Seydou Coulibaly' },
+  'r.samake@gozen.ml': { role: 'agent', agency: 'AG-FAL', name: 'Rokia Samaké' },
+  'i.traore@gozen.ml': { role: 'agent', agency: 'AG-ACI', name: 'Ibrahim Traoré' },
+  'k.keita@gozen.ml': { role: 'admin', agency: null, name: 'Kadiatou Keïta' }
+};
+const STAFF_SEED = [
+  ['awa.traore@gozen.ml','AG-ACI','Responsable accueil','Accueil, dossiers, réclamations'],
+  ['m.diarra@gozen.ml','AG-ACI','Caisse et Zen','Vente de Zen, encaissements, clôture'],
+  ['f.kone@gozen.ml','AG-HAM','Dossiers partenaires','Inscription, documents, rendez-vous'],
+  ['s.coulibaly@gozen.ml','AG-BAD','Opérations terrain','Missions, flotte, incidents'],
+  ['r.samake@gozen.ml','AG-FAL','Accueil et support','Accueil, réclamations, dépôts'],
+  ['i.traore@gozen.ml','AG-ACI','Agent polyvalent','Accueil, caisse, opérations']
+];
 const chipStatus = { active: ['Actif', 'ok'], pending: ['À vérifier', 'warn'], suspended: ['Suspendu', 'bad'] };
 const mTone = s => s === 'done' ? 'off' : s === 'cancelled' ? 'bad' : s === 'open' ? 'warn' : 'ok';
 const mChip = s => `<span class="chip ${mTone(s)}">${STAGE_LABEL[s]}</span>`;
@@ -74,6 +90,7 @@ function cxInit() {
     { id: 'CA-488', ts: ago(60), agency: 'AG-FAL', dir: 'in', label: 'Vente de 110 Zen · Kadiatou Dembélé', amount: 5000, method: 'Espèces', by: 'Rokia Samaké', ref: 'AG-55140' },
   ];
   S.cashClosures ||= [];
+  if (!S.staff) S.staff = STAFF_SEED.map((x, i) => ({ id: 'AGT-' + String(i + 1).padStart(2, '0'), email: x[0], name: ACCOUNTS[x[0]].name, agency: x[1], post: x[2], tasks: x[3], active: true }));
 }
 
 /* ---------- petits composants ---------- */
@@ -511,6 +528,12 @@ PAGES.d_users = () => {
     `<div class="cx-toolbar"><div class="seg"><button data-a="k_utab" data-v="partners" aria-pressed="${tab === 'partners'}">Partenaires <span class="num">${S.partners.length}</span></button><button data-a="k_utab" data-v="clients" aria-pressed="${tab === 'clients'}">Clients <span class="num">${S.clients.length}</span></button></div><div class="cx-search inline">${ic('search', 'sm')}<input class="input" placeholder="Rechercher un nom ou un numéro" aria-label="Rechercher" data-bind="ui.control.f.q" data-live value="${esc(K().f.q)}"></div></div>` +
     panel('', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nom</th><th>Téléphone</th>${tab === 'partners' ? '<th>Agence</th><th class="r">Missions</th><th class="r">Note</th><th class="r">Zen</th>' : '<th>Quartier</th><th class="r">Commandes</th><th>Niveau</th>'}<th>Statut</th><th></th></tr></thead><tbody>${rows.map(u => `<tr><td><div class="row"><span class="avatar sm">${initials(u.name)}</span><b>${esc(u.name)}</b></div></td><td class="num">${esc(u.phone)}</td>${tab === 'partners' ? `<td>${agencyName(u.agency)}</td><td class="r">${u.missions}</td><td class="r">${u.rating || '—'}</td><td class="r">${fmt(u.zen)}</td>` : `<td>${zoneName(u.zone)}</td><td class="r">${u.orders}</td><td>${tierOf(u.points).n}</td>`}<td><span class="chip ${chipStatus[u.status][1]}">${chipStatus[u.status][0]}</span></td><td class="r"><button class="btn xs light" data-a="k_open" data-t="${tab === 'clients' ? 'client' : 'partner'}" data-id="${u.id}">Fiche</button></td></tr>`).join('') || emptyRow(9, 'Aucun résultat.')}</tbody></table></div>`, { flush: true });
 };
+PAGES.d_staff = () => {
+  const staff = S.staff || [];
+  return head('Équipe et habilitations', 'Six postes de démonstration répartis entre les agences. Les droits et changements sont simulés.', demoNote) +
+    kpis([kc('Agents enregistrés', staff.length, { ico: 'users' }), kc('En service', staff.filter(x => x.active).length, { ico: 'check', tone: 'ok' }), kc('Agences couvertes', new Set(staff.map(x => x.agency)).size, { ico: 'building' })]) +
+    panel('Équipe opérationnelle', '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Agent</th><th>Poste principal</th><th>Agence</th><th>Habilitations opérationnelles</th><th>État</th><th></th></tr></thead><tbody>' + staff.map(x => '<tr><td><b>' + esc(x.name) + '</b><br><span class="tiny muted">' + esc(x.email) + '</span></td><td>' + esc(x.post) + '</td><td><select class="input sm" data-bind="ui.control.staffAgency.' + x.id + '"><option value="' + x.agency + '">' + agencyName(x.agency) + '</option>' + S.agencies.filter(a => a.id !== x.agency).map(a => '<option value="' + a.id + '">' + a.name + '</option>').join('') + '</select><button class="cx-link" data-a="k_staffAgency" data-id="' + x.id + '">Enregistrer</button></td><td class="small">' + esc(x.tasks) + '</td><td><span class="chip ' + (x.active ? 'ok' : 'bad') + '">' + (x.active ? 'Actif' : 'Suspendu') + '</span></td><td class="r"><button class="btn xs ' + (x.active ? 'light cx-danger' : 'primary') + '" data-a="k_staffToggle" data-id="' + x.id + '">' + (x.active ? 'Suspendre' : 'Réactiver') + '</button></td></tr>').join('') + '</tbody></table></div><p class="cx-note pad">Un agent travaille dans son agence et consulte uniquement les dossiers de son périmètre. Les tarifs, les droits globaux, la sécurité centrale et les arbitrages financiers restent réservés à l’administration.</p>', { flush: true });
+};
 PAGES.d_agencies = () => head('Agences', `${S.agencies.length} agences à Bamako`, `<button class="btn primary sm" data-a="k_newAgency">${ic('plus', 'sm')}Créer une agence</button>`) +
   `<div class="cx-grid g-2">${S.agencies.map(a => `<section class="cx-panel"><div class="cx-ag-h"><div class="cx-mapbox sm">${mapSVG({ key: 'ag-' + a.id, lite: true, theme: isDark() ? 'dark' : 'light', focus: [ZONES[a.zone]], agencies: true })}</div><div class="grow"><h2>${a.name}</h2><p>${zoneName(a.zone)} · ${a.hours} · <span class="num">${a.phone}</span></p><span class="chip ok">Ouverte</span></div></div>
     <div class="cx-kv2"><div><span>Responsable</span><b>${a.manager}</b></div><div><span>Agents</span><b class="num">${a.agents}</b></div><div><span>Ventes de Zen (30 j)</span><b class="num">${fcfa(a.sales)}</b></div><div><span>Activations (30 j)</span><b class="num">${a.activations}</b></div><div><span>Motos rattachées</span><b class="num">${S.motos.filter(m => m.agency === a.id).length}</b></div><div><span>Litiges ouverts</span><b class="num">${S.disputes.filter(d => d.agency === a.id && ['open', 'review'].includes(d.status)).length}</b></div></div>
@@ -670,7 +693,8 @@ Object.assign(A, {
   k_fill: d => { K().login.email = d.e; K().login.pass = 'Gozen#2026'; commit(); },
   k_login1: () => {
     const l = K().login; const acc = ACCOUNTS[l.email.trim().toLowerCase()];
-    if (!acc || l.pass !== 'Gozen#2026') { l.tries = (l.tries || 0) + 1; l.err = l.tries >= 3 ? 'Trop d’essais : compte bloqué 15 minutes et alerte envoyée à l’administration.' : 'Adresse ou mot de passe incorrect.'; S.sec.failed.unshift({ ts: now(), app: 'GOZEN Control', who: l.email || '(vide)', reason: 'Mot de passe incorrect' }); if (l.tries >= 3) { S.sec.alerts.unshift({ id: seq('AL'), ts: now(), level: 'bad', text: `3 échecs de connexion pour ${l.email || '(vide)'} : compte bloqué 15 min` }); l.tries = 0; } return commit(); }
+    const staff = acc && acc.role === 'agent' ? (S.staff || []).find(x => x.email === l.email.trim().toLowerCase()) : null;
+    if (!acc || (staff && !staff.active) || l.pass !== 'Gozen#2026') { l.tries = (l.tries || 0) + 1; l.err = l.tries >= 3 ? 'Trop d’essais : compte bloqué 15 minutes et alerte envoyée à l’administration.' : 'Adresse ou mot de passe incorrect.'; S.sec.failed.unshift({ ts: now(), app: 'GOZEN Control', who: l.email || '(vide)', reason: 'Mot de passe incorrect' }); if (l.tries >= 3) { S.sec.alerts.unshift({ id: seq('AL'), ts: now(), level: 'bad', text: `3 échecs de connexion pour ${l.email || '(vide)'} : compte bloqué 15 min` }); l.tries = 0; } return commit(); }
     l.err = ''; l.step = 2; commit();
   },
   k_login2: () => { const l = K().login; if (l.totp.trim() !== totpNow()) { l.err = 'Code expiré ou incorrect. Saisissez le code affiché maintenant.'; return commit(); } l.err = ''; l.step = 3; commit(); },
@@ -678,7 +702,8 @@ Object.assign(A, {
     K().bioScan = true; commit();
     setTimeout(() => {
       const l = K().login; const acc = ACCOUNTS[l.email.trim().toLowerCase()];
-      Object.assign(K(), { bioScan: false, authed: true, locked: false, role: acc.role, agency: acc.agency || 'AG-ACI', page: acc.role === 'admin' ? 'd_home' : 'a_home', sheet: null, sel: null, draft: null, bell: false, gq: '' });
+      const staff = acc.role === 'agent' ? (S.staff || []).find(x => x.email === l.email.trim().toLowerCase()) : null;
+      Object.assign(K(), { bioScan: false, authed: true, locked: false, role: acc.role, agency: staff?.agency || acc.agency || 'AG-ACI', page: acc.role === 'admin' ? 'd_home' : 'a_home', sheet: null, sel: null, draft: null, bell: false, gq: '' });
       K().login = { email: '', pass: '', totp: '', step: 1 };
       S.sec.sessions.unshift({ id: seq('SE'), who: acc.name, app: 'GOZEN Control', device: 'Navigateur · ' + (acc.agency ? agencyName(acc.agency) : 'Siège'), ts: now(), method: 'Mot de passe + TOTP + clé d’accès' });
       audit('Connexion réussie (3 facteurs)', 'GOZEN Control'); commit(); toast('control', `Bienvenue ${acc.name}`);
@@ -735,6 +760,8 @@ Object.assign(A, {
   k_fleetSel: d => { let pid = d.id; const m = byId(S.missions, d.id); if (m) pid = m.partnerId; K().fleetSel = pid || null; if (pid) audit('Consultation de la position GPS', byId(S.partners, pid).name); commit(); },
   k_utab: d => { K().utab = d.v; commit(); },
   k_suspend: d => { const u = byId(d.t === 'client' ? S.clients : S.partners, d.id); requireBio('control', `${d.v === 'active' ? 'Réactiver' : 'Suspendre'} ${u.name}`, () => { u.status = d.v; if (d.v === 'suspended') { u.online = false; u.note = 'Suspendu par l’administration le ' + dmy(now()); } else u.note = ''; audit(d.v === 'active' ? 'Compte réactivé' : 'Compte suspendu', u.name); commit(); }); },
+  k_staffAgency: d => { const x = (S.staff || []).find(v => v.id === d.id); const ag = getPath(S, 'ui.control.staffAgency.' + d.id); if (!x || !S.agencies.some(a => a.id === ag)) return toast('control', 'Choisissez une agence valide.', 'bad'); x.agency = ag; ACCOUNTS[x.email].agency = ag; audit('Affectation de l’agent modifiée', x.name + ' · ' + agencyName(ag)); commit(); toast('control', x.name + ' rattaché à ' + agencyName(ag)); },
+  k_staffToggle: d => { const x = (S.staff || []).find(v => v.id === d.id); if (!x) return; requireBio('control', (x.active ? 'Suspendre ' : 'Réactiver ') + x.name, () => { x.active = !x.active; audit(x.active ? 'Compte agent réactivé' : 'Compte agent suspendu', x.name); if (!x.active) S.sec.sessions = S.sec.sessions.filter(s => s.who !== x.name); commit(); }); },
   k_newAgency: () => toast('control', 'Création d’agence : formulaire (nom, localisation, responsable) prévu dans la version suivante de la maquette', 'info'),
   k_savePricing: () => requireBio('control', 'Appliquer les nouveaux tarifs à toute la plateforme', () => {
     const d = K().draft; const n = v => Math.max(0, Number(String(v).replace(',', '.')) || 0);
