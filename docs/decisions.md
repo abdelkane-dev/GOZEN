@@ -58,3 +58,13 @@ Format : une entrée par décision, datée, avec la raison.
 
 - 2026-12-14 : Control en mode clair par défaut, sombre en option (demande client). Ajout des pages agence litiges/guichet/inscription/caisse, car les clients viennent physiquement en agence.
 - 2026-12-14 : Déploiement Vercel par connexion Git (projet gozen-maquette), site statique sans build, en-têtes de sécurité stricts (CSP sans script inline).
+
+
+## 2026-12-15 — Réseau d'agences et postes agents (maquette)
+
+- Le réseau de démonstration comporte plusieurs agences et postes, avec une équipe cible de 5 à 6 agents répartis entre les sites.
+- Un agent est rattaché à une agence et à un poste fonctionnel : accueil clients, vérification des dossiers partenaires, caisse et vente de Zen, opérations et flotte, ou service client et litiges.
+- Les postes peuvent partager des tâches. Les droits de consultation et d'action doivent néanmoins rester limités au périmètre agence et aux responsabilités attribuées.
+- L'administration centrale dispose d'une vue transversale sur les clients, partenaires, missions, agences, agents, opérations, finances et journaux d'audit. Elle seule conserve les actions sensibles globales (tarification, suspension/réactivation globale, paramètres, droits et arbitrages financiers).
+- Les clients et partenaires peuvent être reçus au guichet : l'agent agit comme opérateur assisté, sélectionne le profil concerné, enregistre la demande et remet un reçu ou un numéro de suivi de démonstration.
+- Toutes les actions d'agent sont journalisées dans la maquette avec l'identité de l'agent, l'agence, l'heure, l'objet concerné et le résultat. Les rôles et contrôles restent simulés côté navigateur.
