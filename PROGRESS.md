@@ -1,8 +1,11 @@
 # Avancement — GOZEN
 
-Dernière mise à jour : 2026-12-14
+Dernière mise à jour : 2026-12-15
 
 ## Fait
+
+- [x] GOZEN Control : équipe de six agents de démonstration sur quatre agences, six profils de poste, affectation et habilitations administrables.
+- [x] Contrôle d’accès par profil et périmètre agence dans la navigation et les pages opérationnelles ; journal d’audit nominatif.
 
 - [x] Maquette front-end v1 complète, HTML/CSS/JS vanilla, sans backend.
 - [x] GOZEN Client (mobile) : commande, suivi, paiement simulé, Zen.
@@ -33,3 +36,9 @@ Dernière mise à jour : 2026-12-14
 - Flotte de démo : des partenaires simulés gardent ~5 courses en cours.
 - En ligne : https://gozen-maquette.vercel.app (Vercel, depuis la branche ccr-fe13a414-6cigun).
 - Reste (mineur) : feuille de suivi client à ouvrir aussi au glissement ; toasts qui recouvrent un instant l'en-tête Partner.
+
+## 2026-12-15 — Équipe GOZEN Control
+- Six comptes agents de démonstration, quatre agences, profils accueil, caisse, dossiers, opérations, support et polyvalent.
+- Administration centrale : affectation, changement de profil, suspension et réactivation avec confirmation simulée.
+- Pages d’agence limitées selon les habilitations ; fonctions de contrôle global réservées à l’administration.
+- Comptes, permissions et journaux restent une simulation locale dans le navigateur.
