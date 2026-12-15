@@ -1,52 +1,207 @@
-/* GOZEN maquette — studio de présentation : choisit l'application affichée et orchestre les rendus. */
+/* GOZEN maquette — orchestration : studio de présentation (ordinateur), plein écran (téléphone),
+   rendu par morph DOM (les animations ne redémarrent pas, le clavier mobile reste ouvert). */
 'use strict';
 
-const VIEWS = [['duo', 'Client + Partenaire'], ['client', 'GOZEN Client'], ['partner', 'GOZEN Partner'], ['control', 'GOZEN Control']];
+const VIEWS = [['duo', 'Client + Partner'], ['client', 'GOZEN Client'], ['partner', 'GOZEN Partner'], ['control', 'GOZEN Control']];
+const APPS = {
+  client: ['GOZEN Client', 'Commander une course, une livraison ou des achats, et suivre le partenaire en direct.'],
+  partner: ['GOZEN Partner', 'L’application des partenaires : missions, Zen et revenus.'],
+  control: ['GOZEN Control', 'Agences et administration. Plus confortable sur ordinateur.'],
+};
 const GUIDES = {
-  client: ['GOZEN Client', 'L’application des particuliers et entreprises qui commandent un trajet, une livraison ou des courses.', [
+  client: ['GOZEN Client', 'L’application des particuliers et des entreprises qui commandent un trajet, une livraison ou des courses.', [
     ['Créer un compte', 'Numéro, code SMS 2580, puis Face ID. Chaque numéro a son propre compte.'],
-    ['Commander une livraison', '8 étapes : service, collecte, destination, détails, véhicule, prix, paiement, confirmation.'],
-    ['Suivre en temps réel', 'Carte, ETA, partenaire, plaque, messages, partage du suivi.'],
-    ['Confirmer la réception', 'Code de réception, photo et signature, puis note du partenaire.'],
-    ['Fidélité', 'Niveaux Bronze à Platinum, récompenses et parrainage.']]],
+    ['Commander', 'Service, collecte, destination, détails, véhicule, prix, paiement, confirmation.'],
+    ['Suivre en direct', 'Carte, temps d’arrivée, fiche du partenaire, messages, partage du suivi.'],
+    ['Confirmer la réception', 'Code de réception, photo et signature, puis note du partenaire.']]],
   partner: ['GOZEN Partner', 'L’application de terrain des Partenaires GOZEN : missions, Zen, revenus.', [
     ['Se connecter', '76 45 12 08 (Moussa), code 2580, puis Face ID.'],
-    ['Acheter des Zen', 'Forfaits payés par Orange Money, Moov Money ou au guichet d’une agence.'],
-    ['Accepter une mission', 'Vérification du solde, réservation des Zen, mission verrouillée.'],
-    ['Exécuter', 'Navigation, photo de collecte, code du destinataire, signature.'],
-    ['S’inscrire', 'Bouton « Devenir Partenaire » : 9 étapes, puis validation en agence.']]],
+    ['Recharger ses Zen', 'Orange Money, Moov Money, Wave ou au guichet d’une agence.'],
+    ['Accepter une mission', 'Le solde est vérifié, les Zen sont réservés, la mission est verrouillée.'],
+    ['Exécuter', 'Navigation, photo de collecte, code du destinataire, signature.']]],
 };
+const REDUCED = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MQ_PHONE = window.matchMedia('(max-width: 759px), (pointer: coarse)');
+const isPhone = () => MQ_PHONE.matches;
+let FS_APP = null;            // application ouverte en plein écran (téléphone)
+const SPLASH = {};            // fin de l'écran de démarrage, par application (non persisté)
 
+function urlApp() { const a = new URLSearchParams(location.search).get('app'); return ['client', 'partner', 'control'].includes(a) ? a : null; }
+function startSplash(app) {
+  if (app === 'control') return;
+  const ms = REDUCED() ? 500 : 2100; SPLASH[app] = Date.now() + ms;
+  setTimeout(() => { SPLASH[app] = 0; renderApps(); }, ms + 20);
+}
+const splashOn = app => SPLASH[app] && Date.now() < SPLASH[app];
+
+/* ---------- mise en page : studio (ordinateur) ou plein écran (téléphone) ---------- */
 function renderStage() {
-  const v = S.ui.view; const stage = $('#stage');
+  const stage = $('#stage'); const phone = isPhone();
+  document.body.classList.toggle('mode-phone', phone);
+  document.body.classList.toggle('mode-desk', !phone);
   if (!S.ui.os) S.ui.os = /Android/i.test(navigator.userAgent) ? 'android' : 'ios';
-  const os = S.ui.os;
+  if (phone) return renderPhone(stage);
+  const v = S.ui.view; const os = S.ui.os;
+  $('#studio-brand').innerHTML = `<img src="assets/logo.svg" alt="GOZEN" width="132" height="29"><span class="studio-sep"></span><small>Maquette interactive</small>`;
+  $('#studio-tabs').innerHTML = VIEWS.map(([k, l]) => `<button data-a="view" data-v="${k}" aria-pressed="${v === k}">${l}</button>`).join('');
   let osw = $('#os-switch');
   if (!osw) { osw = document.createElement('div'); osw.id = 'os-switch'; osw.className = 'os-switch'; osw.setAttribute('role', 'group'); osw.setAttribute('aria-label', 'Habillage du téléphone'); const tools = $('.studio-tools'); tools.insertBefore(osw, tools.querySelector('[data-a="resetDemo"]')); }
   osw.hidden = v === 'control';
   osw.innerHTML = [['ios', 'iPhone'], ['android', 'Android']].map(([k, l]) => `<button data-a="os" data-v="${k}" aria-pressed="${os === k}">${l}</button>`).join('');
-  $('#studio-brand').innerHTML = `${logoMark(34)}<div><div class="wm">GOZEN</div><small>Commandez. Déplacez-vous. Livrez.</small></div>`;
-  $('#studio-tabs').innerHTML = VIEWS.map(([k, l]) => `<button data-a="view" data-v="${k}" aria-pressed="${v === k}">${l}</button>`).join('');
   stage.className = 'stage' + (v === 'control' ? ' control-mode' : '') + (v === 'duo' ? ' duo' : '');
-  const phone = (app, label) => `<div class="device" data-app="${app}"><div class="device-label">${label}</div><div class="phone os-${os}"><div class="screen"><div class="app-root" id="root-${app}"></div><div class="toast-wrap" data-toasts="${app}" aria-live="polite"></div></div></div></div>`;
-  const steps = list => `<div class="g-steps">${list.map(([t, d], i) => `<div class="g-step"><span class="g-no">${i + 1}</span><div><b>${t}</b><span>${d}</span></div></div>`).join('')}</div>`;
-  if (v === 'duo') stage.innerHTML = phone('client', 'GOZEN Client') + `<aside class="guide" style="width:300px"><h1>Une commande, deux applications.</h1><p>Le suivi GPS, les Zen et les notifications se mettent à jour des deux côtés, en direct.</p>${steps([['Commandez', 'Dans GOZEN Client, à gauche : service, trajet, paiement.'], ['Acceptez', 'Dans GOZEN Partner, à droite : la mission arrive, les Zen sont réservés.'], ['Suivez', 'Carte, ETA et preuve de livraison côté client.']])}<div class="note">Paiements, SMS, biométrie et GPS sont simulés dans le navigateur. Rien n’est réel.</div><button class="btn light sm" style="margin-top:16px" data-a="view" data-v="control">Voir le centre de contrôle</button></aside>` + phone('partner', 'GOZEN Partner');
+  const device = (app, label) => `<div class="device" data-app="${app}"><div class="device-label">${label}</div><div class="phone os-${os}"><div class="screen"><div class="app-root" id="root-${app}"></div><div class="toast-wrap" data-toasts="${app}" aria-live="polite"></div></div></div></div>`;
+  const steps = list => `<ol class="g-steps">${list.map(([t, d]) => `<li class="g-step"><span class="g-no"></span><div><b>${t}</b><span>${d}</span></div></li>`).join('')}</ol>`;
+  if (v === 'duo') stage.innerHTML = device('client', 'GOZEN Client') + `<aside class="guide"><h1>Une commande, deux applications.</h1><p>Commandez à gauche, acceptez à droite : la carte, le temps d’arrivée et les Zen se mettent à jour des deux côtés.</p>${steps([['Commandez', 'Dans GOZEN Client : service, trajet, paiement.'], ['Acceptez', 'Dans GOZEN Partner : la mission arrive, les Zen sont réservés.'], ['Suivez', 'Carte, temps d’arrivée et preuve de livraison côté client.']])}<div class="note">Paiements, SMS, biométrie et GPS sont simulés dans le navigateur. Données fictives.</div><button class="btn light sm" data-a="view" data-v="control">Ouvrir le centre de contrôle</button></aside>` + device('partner', 'GOZEN Partner');
   else if (v === 'control') stage.innerHTML = `<div id="root-control"></div><div class="toast-wrap" data-toasts="control" aria-live="polite"></div>`;
-  else { const g = GUIDES[v]; stage.innerHTML = `<aside class="guide"><h1>${g[0]}</h1><p>${g[1]}</p>${steps(g[2])}<div class="note">Données de démonstration. Paiements, SMS, biométrie et GPS simulés.</div></aside>` + phone(v, g[0]); }
+  else { const g = GUIDES[v]; stage.innerHTML = `<aside class="guide"><h1>${g[0]}</h1><p>${g[1]}</p>${steps(g[2])}<div class="note">Données de démonstration. Paiements, SMS, biométrie et GPS simulés.</div></aside>` + device(v, g[0]); }
   renderApps();
+}
+
+function renderPhone(stage) {
+  FS_APP = urlApp();
+  const os = /Android/i.test(navigator.userAgent) ? 'android' : 'ios';
+  stage.className = 'stage fs-stage';
+  if (!FS_APP) {
+    stage.innerHTML = `<div class="launch">
+      <div class="launch-top"><img class="launch-logo" src="assets/logo-white.svg" alt="GOZEN" width="190" height="42"><p>Commandez. Déplacez-vous. Livrez.</p></div>
+      <div class="launch-list">${Object.entries(APPS).map(([k, [n, d]]) => `<a class="launch-app" href="?app=${k}" data-a="fsOpen" data-v="${k}"><span class="launch-ic ${k}"><img src="assets/logo-mark${k === 'partner' ? '' : '-white'}.svg" alt="" width="34" height="26"></span><span class="grow"><b>${n}</b><span>${d}</span></span>${ic('chev')}</a>`).join('')}</div>
+      <div class="launch-foot"><span class="demo-flag">Maquette · données simulées</span><button class="launch-reset" data-a="resetDemo">Réinitialiser la démo</button></div></div>`;
+    return;
+  }
+  if (FS_APP === 'control') stage.innerHTML = `<div class="fs-control"><div id="root-control"></div><div class="toast-wrap" data-toasts="control" aria-live="polite"></div></div>`;
+  else stage.innerHTML = `<div class="device fs" data-app="${FS_APP}"><div class="screen fs os-${os}"><div class="app-root" id="root-${FS_APP}"></div><div class="toast-wrap" data-toasts="${FS_APP}" aria-live="polite"></div></div></div>`;
+  stage.insertAdjacentHTML('beforeend', `<button class="fs-home" data-a="fsHome" aria-label="Revenir au choix des applications">${ic('grid', 'sm')}</button>`);
+  renderApps();
+}
+
+/* ---------- rendu : morph DOM ---------- */
+const LEAVING = [];
+const MORPH_OPTS = {
+  childrenOnly: true,
+  getNodeKey: n => n.nodeType === 1 ? (n.id || n.getAttribute('data-key') || n.getAttribute('data-keep') || undefined) : undefined,
+  onBeforeElUpdated(from, to) {
+    if (drag && from === drag.sheet) return false;   // ne pas casser un glissement en cours
+    if (from.isEqualNode(to)) return false;
+    const keep = from.getAttribute('data-keep');
+    if (keep && keep === to.getAttribute('data-keep')) return false;
+    if (from.id === 'sigpad' && to.id === 'sigpad') return false;
+    if (from === document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(from.tagName)) { to.value = from.value; if (from.type === 'checkbox') to.checked = from.checked; }
+    return true;
+  },
+  onBeforeNodeDiscarded(node) {
+    if (node.nodeType === 1 && node.hasAttribute('data-exit') && !REDUCED()) LEAVING.push({ node, parent: node.parentNode });
+    return true;
+  },
+};
+const tmpl = document.createElement('div');
+function morphInto(el, html) {
+  if (typeof morphdom !== 'function') return paint(el, html);
+  if (SIG_DRAWING && el.querySelector('#sigpad')) return;
+  tmpl.innerHTML = html;
+  morphdom(el, tmpl, MORPH_OPTS);
+  tmpl.innerHTML = '';
+  while (LEAVING.length) {
+    const { node, parent } = LEAVING.shift();
+    if (!parent || !parent.isConnected) continue;
+    node.classList.add('is-leaving'); node.removeAttribute('data-a'); node.querySelectorAll('[data-a]').forEach(n => n.removeAttribute('data-a'));
+    parent.appendChild(node); setTimeout(() => node.remove(), 280);
+  }
 }
 function renderApps() {
   for (const app of ['client', 'partner', 'control']) {
     const el = document.getElementById('root-' + app); if (!el) continue;
-    try { paint(el, R[app]()); } catch (e) { console.error(e); el.innerHTML = `<div class="empty">Erreur d’affichage : ${esc(e.message)}</div>`; }
+    try { morphInto(el, R[app]()); } catch (e) { console.error(e); el.innerHTML = `<div class="empty">Erreur d’affichage : ${esc(e.message)}</div>`; }
   }
   if (typeof hookPartnerCanvas === 'function' && document.getElementById('sigpad')) hookPartnerCanvas();
+  afterPaint();
+  if (typeof window.afterRender === 'function') try { window.afterRender(); } catch (e) { console.error(e); }
+  if (typeof mountMaps === 'function') try { mountMaps(); } catch (e) { console.error(e); }
 }
+
+/* ---------- vie de l'interface : compteurs, carrousels ---------- */
+const SHOWN = new WeakMap();
+function countTo(el, from, to) {
+  const fmtv = el.dataset.dec ? v => String(v.toFixed(1)).replace('.', ',') : v => fmt(v);
+  if (REDUCED() || from === to) { el.textContent = fmtv(to); return; }
+  const t0 = performance.now(), d = 900;
+  const step = t => { const k = Math.min(1, (t - t0) / d); const e = 1 - Math.pow(1 - k, 3); el.textContent = fmtv(from + (to - from) * e); if (k < 1 && SHOWN.get(el) === to) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function afterPaint() {
+  for (const el of document.querySelectorAll('[data-count]')) {
+    const to = +el.dataset.count; const prev = SHOWN.get(el);
+    if (prev === to) { continue; }
+    SHOWN.set(el, to); countTo(el, prev === undefined ? 0 : prev, to);
+  }
+  for (const c of document.querySelectorAll('.gz-carousel')) syncDots(c);
+}
+function syncDots(c) {
+  const dots = c.parentElement && c.parentElement.querySelector('.gz-dots'); if (!dots) return;
+  const i = Math.round(c.scrollLeft / Math.max(1, c.clientWidth * (+c.dataset.step || 1)));
+  [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
+}
+const CAR_T = new WeakMap(); let lastTouch = 0;
+document.addEventListener('pointerdown', () => { lastTouch = Date.now(); }, true);
+document.addEventListener('scroll', e => { const c = e.target; if (c.classList && c.classList.contains('gz-carousel')) syncDots(c); }, true);
+setInterval(() => {
+  if (REDUCED() || document.hidden || Date.now() - lastTouch < 6000) return;
+  for (const c of document.querySelectorAll('.gz-carousel[data-auto]')) {
+    const every = +c.dataset.auto || 4000; const t = CAR_T.get(c) || Date.now(); if (!CAR_T.has(c)) { CAR_T.set(c, t); continue; }
+    if (Date.now() - t < every) continue;
+    CAR_T.set(c, Date.now());
+    const w = c.clientWidth * (+c.dataset.step || 1); const max = c.scrollWidth - c.clientWidth - 4;
+    c.scrollTo({ left: c.scrollLeft >= max ? 0 : c.scrollLeft + w, behavior: 'smooth' });
+  }
+}, 500);
+
+/* ---------- feuilles glissantes : au doigt ou à la souris ---------- */
+let drag = null;
+document.addEventListener('pointerdown', e => {
+  const h = e.target.closest('[data-drag]'); if (!h || e.button > 0) return;
+  if (e.target.closest('button:not([data-drag]),input,textarea,select,a')) return;
+  const sheet = h.closest('[data-sheet]'); if (!sheet) return;
+  drag = { sheet, y0: e.clientY, t0: performance.now(), dy: 0, base: sheet.getBoundingClientRect().top, id: e.pointerId, moved: false };
+  sheet.classList.add('dragging');
+}, true);
+document.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  drag.dy = e.clientY - drag.y0; if (Math.abs(drag.dy) > 6) drag.moved = true;
+  const s = drag.sheet; const open = s.dataset.state !== 'closed';
+  let dy = drag.dy; if (s.dataset.sheet === 'modal' && dy < 0) dy = dy / 6;
+  if (s.dataset.sheet === 'peek') dy = open ? Math.max(-20, dy) : Math.min(20, dy);
+  s.style.setProperty('--drag', dy + 'px');
+}, true);
+function endDrag(e) {
+  if (!drag || (e && e.pointerId !== drag.id)) return;
+  const { sheet, dy, t0, moved } = drag; drag = null;
+  sheet.classList.remove('dragging'); sheet.style.removeProperty('--drag');
+  if (!moved) return;
+  const v = dy / Math.max(1, performance.now() - t0);
+  const kind = sheet.dataset.sheet; const act = sheet.dataset.toggle && A[sheet.dataset.toggle];
+  if (kind === 'modal') { if (dy > 90 || v > .6) { const c = sheet.dataset.close && A[sheet.dataset.close]; if (c) c({}, sheet); } }
+  else if (kind === 'peek' && act) { const open = sheet.dataset.state !== 'closed'; if ((open && (dy > 60 || v > .5)) || (!open && (dy < -40 || v < -.5))) act({}, sheet); }
+  suppressClick = true; setTimeout(() => { suppressClick = false; }, 60);
+}
+let suppressClick = false;
+document.addEventListener('pointerup', endDrag, true);
+document.addEventListener('pointercancel', endDrag, true);
+document.addEventListener('click', e => { if (suppressClick && e.target.closest('[data-sheet]')) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+/* ---------- actions du studio et du plein écran ---------- */
 Object.assign(A, {
   os: d => { S.ui.os = d.v === 'android' ? 'android' : 'ios'; save(); renderStage(); },
   view: d => { S.ui.view = d.v; save(); renderStage(); window.scrollTo(0, 0); },
-  resetDemo: () => { if (!confirm('Réinitialiser toutes les données de la démonstration ?')) return; localStorage.removeItem(STORE_KEY); S = seed(); save(); renderStage(); },
+  fsOpen: d => { history.pushState({ app: d.v }, '', '?app=' + d.v); startSplash(d.v); renderStage(); },
+  fsHome: () => { history.pushState({}, '', location.pathname); renderStage(); },
+  resetDemo: () => {
+    if (!confirm('Réinitialiser toutes les données de la démonstration ?')) return;
+    localStorage.removeItem(STORE_KEY); S = seed(); save();
+    for (const k of ['client', 'partner']) startSplash(k);
+    renderStage();
+  },
 });
+window.addEventListener('popstate', () => renderStage());
+MQ_PHONE.addEventListener?.('change', () => renderStage());
 
 S = load() || seed();
 // sécurité : à chaque ouverture, les sessions reprennent verrouillées
@@ -54,5 +209,8 @@ if (S.ui.client.authed) S.ui.client.locked = true;
 if (S.ui.partner.authed) S.ui.partner.locked = true;
 if (S.ui.control.authed) S.ui.control.locked = true;
 for (const k of ['client', 'partner', 'control']) { if (S.ui[k].sheet?.type === 'bio' || S.ui[k].sheet?.type === 'paying') S.ui[k].sheet = null; S.ui[k].bioScan = false; }
+// sur ordinateur, ?app=client|partner|control ouvre directement la vue correspondante
+if (!isPhone() && urlApp()) S.ui.view = urlApp();
+if (isPhone()) { if (urlApp()) startSplash(urlApp()); } else { startSplash('client'); startSplash('partner'); }
 renderStage();
 setInterval(tick, 300);
