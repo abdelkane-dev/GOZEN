@@ -57,6 +57,11 @@ function renderStage() {
   renderApps();
 }
 
+/* Mention légale commune : GOZEN est propriétaire, Aken conçoit et développe. dark = fond sombre. */
+function akenCredit(dark) {
+  return `<div class="aken-credit${dark ? ' dark' : ''}"><span>© 2026 GOZEN · propriété de GOZEN</span><span class="aken-by">Conçu et développé par <img src="assets/aken/${dark ? 'aken-logo-dark-bg' : 'aken-logo'}.webp" alt="Aken" width="66" height="22"></span></div>`;
+}
+
 function renderPhone(stage) {
   FS_APP = urlApp();
   const qo = new URLSearchParams(location.search).get('os');
@@ -68,7 +73,7 @@ function renderPhone(stage) {
       <div class="launch-top"><img class="launch-logo" src="assets/logo.svg" alt="GOZEN" width="190" height="42"><p>Commandez. Déplacez-vous. Livrez.</p></div>
       <div class="launch-list">${Object.entries(APPS).map(([k, [n, d]]) => `<a class="launch-app" href="?app=${k}" data-a="fsOpen" data-v="${k}"><span class="launch-ic ${k}"><img src="assets/logo-mark${k === 'partner' ? '' : '-white'}.svg" alt="" width="34" height="26"></span><span class="grow"><b>${n}</b><span>${d}</span></span>${ic('chev')}</a>`).join('')}</div>
       <div class="launch-os" role="group" aria-label="Version de l’application"><span>Version</span>${[['ios', 'iPhone'], ['android', 'Android']].map(([k, l]) => `<button data-a="os" data-v="${k}" aria-pressed="${os === k}">${l}</button>`).join('')}</div>
-      <div class="launch-foot"><span class="demo-flag">Maquette · données simulées</span><button class="launch-reset" data-a="resetDemo">Réinitialiser la démo</button></div></div>`;
+      <div class="launch-foot"><span class="demo-flag">Maquette · données simulées</span><button class="launch-reset" data-a="resetDemo">Réinitialiser la démo</button></div>${akenCredit()}</div>`;
     return;
   }
   if (FS_APP === 'control') stage.innerHTML = `<div class="fs-control"><div id="root-control"></div><div class="toast-wrap" data-toasts="control" aria-live="polite"></div></div>`;

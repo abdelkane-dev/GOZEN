@@ -148,3 +148,11 @@ body.mode-phone .fs-control .cx{height:100vh;height:100dvh}
 .gzapp .pay-logo.img img,.gzapp .pay-logo>img[src*="orange"]{width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;display:block}
 .gzapp .pay-logo.img img[src*="moov"]{object-fit:contain;padding:3px;box-sizing:border-box}
 .gzapp .gz-paylogos .pay-logo{width:30px;height:30px;min-width:30px}
+
+/* Mentions : propriété GOZEN, conception et développement Aken */
+.credit-bar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:10px 24px;background:#141B26;color:#AEB7C6;font:500 12px "Instrument Sans",sans-serif;border-top:1px solid #243044}
+.credit-bar .credit-by,.aken-credit .aken-by{display:inline-flex;align-items:center;gap:8px}
+.credit-bar img,.aken-credit img{height:22px;width:auto;display:block}
+body.mode-phone .credit-bar{display:none}
+.aken-credit{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0 4px;color:#6B7280;font:500 12px "Instrument Sans",sans-serif;text-align:center}
+.aken-credit.dark{color:#AEB7C6}
