@@ -42,7 +42,7 @@ function renderStage() {
   if (!S.ui.os) S.ui.os = /Android/i.test(navigator.userAgent) ? 'android' : 'ios';
   if (phone) return renderPhone(stage);
   const v = S.ui.view; const os = S.ui.os;
-  $('#studio-brand').innerHTML = `<img src="assets/logo.svg" alt="GOZEN" width="132" height="29"><span class="studio-sep"></span><small>Maquette interactive</small>`;
+  $('#studio-brand').innerHTML = `<img src="assets/logo-white.svg" alt="GOZEN" width="132" height="29"><span class="studio-sep"></span><small>Maquette interactive</small>`;
   $('#studio-tabs').innerHTML = VIEWS.map(([k, l]) => `<button data-a="view" data-v="${k}" aria-pressed="${v === k}">${l}</button>`).join('');
   let osw = $('#os-switch');
   if (!osw) { osw = document.createElement('div'); osw.id = 'os-switch'; osw.className = 'os-switch'; osw.setAttribute('role', 'group'); osw.setAttribute('aria-label', 'Habillage du téléphone'); const tools = $('.studio-tools'); tools.insertBefore(osw, tools.querySelector('[data-a="resetDemo"]')); }

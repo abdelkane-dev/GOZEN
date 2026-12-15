@@ -98,7 +98,7 @@ function cTabbar(cur) {
 /* ---------- découverte, connexion, inscription ---------- */
 function cWelcome() {
   const slides = [
-    ['Commandez un transport ou un service en un clic', 'Moto-taxi, colis, documents et courses partout à Bamako.', `<div class="ob-art rider"><img src="assets/rider.jpg" alt="Partenaire GOZEN sur sa moto" width="290" height="480"></div>`],
+    ['Commandez un transport ou un service en un clic', 'Moto-taxi, colis, documents et courses partout à Bamako.', `<div class="ob-art rider"><img src="assets/rider-crop.jpg" alt="Partenaire GOZEN sur sa moto" width="206" height="452"></div>`],
     ['Suivez votre partenaire en temps réel', 'Carte, temps d’arrivée et fiche du partenaire vérifié en agence.', `<div class="ob-art route"><svg viewBox="0 0 300 220" aria-hidden="true"><g class="ob-grid" stroke="rgba(255,255,255,.14)" stroke-width="1"><path d="M0 40h300M0 90h300M0 140h300M0 190h300M50 0v220M120 0v220M190 0v220M260 0v220"/></g><path class="ob-path" d="M40 180C80 170 90 120 140 118S220 80 250 46" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="40" cy="180" r="9" fill="#fff"/><circle cx="40" cy="180" r="3.5" fill="#C8102E"/><g class="ob-pin"><circle cx="250" cy="46" r="18" fill="rgba(255,255,255,.22)"/><circle cx="250" cy="46" r="8" fill="#fff"/></g></svg><div class="ob-eta"><b>8 min</b><span>2,5 km · Moussa D.</span></div></div>`],
     ['Payez comme vous voulez', 'Orange Money, Moov Money, Wave, carte bancaire ou espèces à l’arrivée.', `<div class="ob-art pays">${PAY_ORDER.map(k => `<div class="ob-pay">${payLogo(k)}<span>${payName(k)}</span></div>`).join('')}</div>`],
   ];
@@ -167,7 +167,7 @@ function cHome() {
   <section class="gz-hello"><h1>Bonjour ${esc(me.name.split(' ')[0])}</h1><p>Que souhaitez-vous faire aujourd’hui ?</p></section>
   <section class="gz-hero">
     <div class="gz-hero-txt"><h2>Commandez un transport ou un service en un clic</h2><button class="gz-hero-btn" data-a="c_new">Commander maintenant${ic('chev', 'sm')}</button></div>
-    <div class="gz-rider" aria-hidden="true"><img src="assets/rider.jpg" alt="" width="290" height="480" decoding="async"></div>
+    <div class="gz-rider" aria-hidden="true"><img src="assets/rider-crop.jpg" alt="" width="206" height="452" decoding="async"></div>
   </section>
   ${act ? `<button class="gz-live" data-a="c_track" data-id="${act.id}"><span class="gz-live-ic">${ic(SERVICES[act.service].icon)}</span><span class="grow"><span class="gz-live-t"><i class="live"></i>${STAGE_LABEL[act.status]}</span><span class="gz-live-s num">${act.id} · vers ${zoneName(act.to)}${act.status !== 'open' ? ` · arrivée <b data-eta="${act.id}">${etaMin(remainingKm(act))} min</b>` : ''}</span></span>${ic('chev')}</button>` : `<button class="gz-search" data-a="c_quickRide">${ic('search')}<span class="grow">Où allez-vous ?</span><span class="gz-search-k">Moto-taxi</span></button>`}
   <section class="gz-svcs" aria-label="Services">${tiles.map(([k, i, l]) => `<button class="gz-svc" ${k ? `data-a="c_start" data-svc="${k}"` : 'data-a="c_go" data-s="services"'}><span class="gz-svc-ic">${ic(i)}</span><span>${l}</span></button>`).join('')}</section>
