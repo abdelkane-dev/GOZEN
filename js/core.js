@@ -138,6 +138,7 @@ function notify(to, title, body, kind = 'info', channel = 'push') {
 function toast(app, msg, kind = 'ok') {
   const wrap = document.querySelector(`[data-toasts="${app}"]`) || document.querySelector('[data-toasts="control"]');
   if (!wrap) return;
+  if (app === 'partner') wrap.classList.add('partner-toast');
   const el = document.createElement('div');
   el.className = 'toast ' + kind;
   el.setAttribute('role', 'status');
