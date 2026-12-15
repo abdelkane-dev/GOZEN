@@ -156,3 +156,6 @@ body.mode-phone .fs-control .cx{height:100vh;height:100dvh}
 body.mode-phone .credit-bar{display:none}
 .aken-credit{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0 4px;color:#6B7280;font:500 12px "Instrument Sans",sans-serif;text-align:center}
 .aken-credit.dark{color:#AEB7C6}
+.cx-side-foot .cx-aken{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11px;color:#9AA5B5}
+.cx-side-foot .cx-aken img{height:18px;width:auto}
+.cx-login-box .aken-credit{padding-top:18px}

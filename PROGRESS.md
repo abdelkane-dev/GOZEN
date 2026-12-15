@@ -54,3 +54,12 @@ Dernière mise à jour : 2026-12-15
 
 - Lots 1 à 3 livrés sur la branche de session, captures vérifiées écran par écran.
 - Reste (mineur) : barre d'onglets Client serrée à 360 px ; date de naissance affichée selon la langue du navigateur ; dans Control, la transmission d'un ticket peut viser l'agent connecté s'il est aussi responsable de l'agence.
+
+## 2026-12-15 — Plateformes, marques, outils agents (suite)
+
+Fait : version Android Material 3 et version iPhone ; logos officiels de paiement ; favicons et icônes PWA ; profils Client et Partenaire avancés ; Control : fiche client/partenaire, 19 outils, guide de résolution, validations admin, problèmes des agents, journal d'audit, séparation stricte Agence / Administration ; mentions Aken ; recherche Apple HIG et Material 3 dans docs/design-system.md.
+
+Reste à faire :
+- Relier gozen-maquette au dépôt GitHub dans Vercel (Settings > Git, branche ccr-fe13a414-6cigun-wip) et supprimer le projet « gozen » (lien de suppression fourni à l'utilisateur).
+- Control : la barre latérale reste marine dans les deux espaces ; quelques boutons xs hérités sous 44 px ; suspension temporaire non levée automatiquement.
+- Données de démo du profil partenaire identiques pour tous les partenaires.

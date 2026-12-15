@@ -93,3 +93,15 @@ Format : une entrée par décision, datée, avec la raison.
 - Cartes : tuiles OpenStreetMap adoucies par filtre CSS (ivoire / navy) au lieu de CARTO, qui exige désormais une clé d'API. Raison : le site en ligne affichait « API KEY REQUIRED » ; OSM est déjà permis par la CSP.
 - Finitions dans des feuilles chargées en dernier (finish.css et une par application). Raison : petites modifications sans réécrire le design system existant.
 - Control : détails dans un tiroir latéral, tableaux à chiffres alignés à droite et en-têtes collants. Raison : densité organisée, sans changer de page.
+
+## 2026-12-15 — Plateformes, marques, outils agents
+
+- Version Android distincte (Material 3 : barre à pastille, flèche de retour, puces à coche, onglets soulignés, boutons pilule) dans css/finish-platform.css ; iPhone garde les codes iOS. Raison : demande d'une vraie version Apple et Android.
+- Mode téléphone : choix iPhone / Android sur le lanceur et paramètre ?os=. Raison : pouvoir présenter les deux versions sur un même téléphone.
+- Logos de paiement officiels uniquement (Orange, Visa, Mastercard, Wave, Moov Africa), sources dans assets/pay/SOURCES.md. Raison : plus aucun faux badge.
+- Favicons, icônes PWA et image de partage refaits depuis le logo officiel GOZEN.
+- CSP : ajout de tile.openstreetmap.org (le joker *.tile... ne couvre pas le domaine nu). Raison : cartes bloquées en ligne sinon.
+- Mentions « © GOZEN, propriété de GOZEN · conçu et développé par Aken » sur le lanceur, le studio, les profils et Control. Raison : Aken est l'agence qui réalise la maquette pour son client GOZEN.
+- Control : fiche client/partenaire avec 19 outils, guide de résolution, plafond agent (10 000 FCFA, 100 Zen) puis validation admin ; espace Administration jamais visible pour un agent ; identités visuelles Agence et Administration distinctes.
+- Profils Client et Partenaire complets (identité, sécurité, confidentialité, documents, performance, formation).
+- Déploiement : gozen-maquette n'est plus relié à GitHub (le projet « gozen » reçoit les poussées) ; publication par le connecteur Vercel depuis ccr-fe13a414-6cigun-wip.

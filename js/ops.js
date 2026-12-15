@@ -275,7 +275,8 @@ function deskEscalate(id, note, actor) {
   const v = byId(S.visits || [], id); if (!v) return { err: 'Ticket introuvable.' };
   if (v.status !== 'serving') return { err: 'Seul un ticket en cours de traitement peut être transmis.' };
   if (!String(note || '').trim()) return { err: 'Le motif de transmission est obligatoire.' };
-  const ag = byId(S.agencies, v.agency); const to = ag ? ag.manager : 'Responsable d’agence';
+  const ag = byId(S.agencies, v.agency); let to = ag ? ag.manager : 'Responsable d’agence';
+  if (to === actor.name) { const other = (S.staff || []).find(x => x.agency === v.agency && x.active && x.name !== actor.name && x.profile === 'lead'); to = other ? other.name : 'Support central GOZEN'; } // jamais vers soi-même
   v.status = 'escalated'; v.post = null; v.escalation = { by: actor.name, to, note: String(note).trim(), ts: now() }; v.log.push({ s: 'escalated', ts: now(), who: actor.name });
   audit(`Ticket ${v.no} transmis à ${to} : ${v.escalation.note}`, v.name);
   return v;
@@ -318,4 +319,336 @@ function postAssign(id, agentId) {
   p.agentId = agent ? agent.id : null;
   audit('Poste de travail réaffecté', `${p.name} · ${agent ? agent.name : 'aucun agent'}`);
   return p;
+}
+
+/* ===== Partner profil : données et opérations du profil partenaire (simulées) ===== */
+const PDOCS = { cni: 'Carte nationale d’identité', permis: 'Permis de conduire', carte_grise: 'Carte grise', assurance: 'Assurance du véhicule', casier: 'Casier judiciaire', photo: 'Photo d’identité' };
+const PTRAIN = [['secu', 'Sécurité routière', 6, 'Casque, vitesse, conduite de nuit'], ['service', 'Service client', 5, 'Accueil, politesse, situations difficiles'], ['livr', 'Livraison', 4, 'Colis fragiles, preuve de livraison']];
+const PHELP = { accident: 'Accident', absent: 'Client absent', colis: 'Colis endommagé', paiement: 'Paiement manquant', bloque: 'Compte bloqué' };
+function pProfOf(p) {
+  if (p.prof) return p.prof;
+  const d = 86400000, t = now(), dt = ts => ts;
+  const docs = {}; const st0 = { cni: ['valid', 300], permis: ['valid', 540], carte_grise: ['valid', 200], assurance: ['renew', 18], casier: ['expired', -12], photo: ['valid', 700] };
+  Object.keys(PDOCS).forEach(k => { const [s, n] = st0[k]; const ds = p.docs && p.docs[k]; docs[k] = { st: ds && ds !== 'valid' && ds !== 'renew' && k !== 'casier' ? ds : s, exp: t + n * d }; });
+  const names = (p.name || 'Partenaire').split(' ');
+  p.prof = {
+    phone: p.phone, email: (names[0] + '.' + (names[1] || 'partner')).toLowerCase().replace(/[^a-z.]/g, '') + '@exemple.ml', birth: '14/03/1994', addr: 'Rue 312, Hamdallaye ACI, Bamako', lang: 'Français',
+    emerg: [{ id: 'EC-1', name: 'Fanta Diarra', rel: 'Épouse', phone: '+223 66 10 20 30' }],
+    docs, accept: .91, pin: { on: true }, bio: true, consent2: { offers: true, stats: false },
+    pay: { method: 'Orange Money', number: '76 45 12 08' },
+    vehicles: [{ id: 'V-1', brand: '', model: (p.vehicle && p.vehicle.model) || 'Jakarta JK125', plate: (p.vehicle && p.vehicle.plate) || '—', color: 'Rouge', year: 2021, insp: t + 40 * d }],
+    reviews: [['Aminata', 5, 'Très ponctuel, colis bien protégé.', 1], ['Ibrahim', 5, 'Poli et rapide, merci.', 2], ['Kadiatou', 4, 'Bonne livraison, un peu de retard sur la fin.', 4], ['Seydou', 5, 'Il a appelé avant d’arriver. Parfait.', 6]].map(r => ({ who: r[0], r: r[1], text: r[2], ts: t - r[3] * d })),
+    train: { secu: 4, service: 2, livr: 0 },
+    devices: [{ id: 'D-1', name: 'Téléphone Android · Bamako', ts: t - 3600000, cur: true }, { id: 'D-2', name: 'Navigateur · Bamako', ts: t - 5 * d }, { id: 'D-3', name: 'Téléphone de secours', ts: t - 21 * d }],
+  };
+  return p.prof;
+}
+const pProfLevel = n => n >= 250 ? 'Platine' : n >= 100 ? 'Or' : n >= 50 ? 'Argent' : 'Bronze';
+const pDocState = x => x.st === 'valid' && x.exp < now() ? 'expired' : (x.st === 'valid' && x.exp < now() + 30 * 86400000 ? 'renew' : x.st);
+const pValidDmy = s => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(s || '').trim()); if (!m) return false; const d = new Date(+m[3], +m[2] - 1, +m[1]); return d.getFullYear() === +m[3] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[1] && +m[3] > 1940 && d < new Date(); };
+function pProfSave(p, d) {
+  const f = pProfOf(p); const phone = String(d.phone || '').replace(/\D/g, '').replace(/^223/, '');
+  if (phone.length !== 8) return { err: 'Le téléphone doit avoir 8 chiffres, par exemple 76 45 12 08.' };
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(d.email || '').trim())) return { err: 'Entrez un email valide, par exemple nom@exemple.ml.' };
+  if (!pValidDmy(d.birth)) return { err: 'Date de naissance : écrivez JJ/MM/AAAA, par exemple 14/03/1994.' };
+  if (!String(d.addr || '').trim()) return { err: 'Entrez votre adresse.' };
+  Object.assign(f, { phone: '+223 ' + phone.replace(/(\d{2})(?=\d)/g, '$1 '), email: d.email.trim(), birth: d.birth.trim(), addr: d.addr.trim(), lang: d.lang || f.lang });
+  audit('Profil partenaire modifié', p.name, p.name); return f;
+}
+function pProfEmergency(p, d) {
+  const f = pProfOf(p); const ph = String(d.phone || '').replace(/\D/g, '').replace(/^223/, '');
+  if (!String(d.name || '').trim()) return { err: 'Entrez le nom du contact.' };
+  if (ph.length !== 8) return { err: 'Le téléphone doit avoir 8 chiffres.' };
+  if (f.emerg.length >= 3) return { err: 'Trois contacts au maximum.' };
+  f.emerg.push({ id: seq('EC'), name: d.name.trim(), rel: (d.rel || 'Proche').trim(), phone: '+223 ' + ph.replace(/(\d{2})(?=\d)/g, '$1 ') }); return f;
+}
+function pProfEmergencyDel(p, id) { const f = pProfOf(p); f.emerg = f.emerg.filter(x => x.id !== id); return f; }
+function pProfDocUpdate(p, k, photoTaken) {
+  const f = pProfOf(p); if (!PDOCS[k]) return { err: 'Document inconnu.' };
+  if (!photoTaken) return { err: 'Prenez d’abord la photo du document.' };
+  f.docs[k].st = 'pending'; f.docs[k].exp = now() + 365 * 86400000; if (p.docs && k in p.docs) p.docs[k] = 'pending';
+  notify('partner:' + p.id, 'Document envoyé', PDOCS[k] + ' : vérification par votre agence sous 24 h.', 'info'); audit('Document partenaire mis à jour', PDOCS[k] + ' · ' + p.name, p.name); return f.docs[k];
+}
+function pProfPayAcct(p, method, number) {
+  const n = String(number || '').replace(/\D/g, '').replace(/^223/, ''); if (n.length !== 8) return { err: 'Le numéro doit avoir 8 chiffres.' };
+  if (!['Orange Money', 'Moov Money', 'Wave'].includes(method)) return { err: 'Choisissez un moyen de retrait.' };
+  pProfOf(p).pay = { method, number: n.replace(/(\d{2})(?=\d)/g, '$1 ') }; audit('Compte de retrait modifié', method + ' · ' + p.name, p.name); return pProfOf(p).pay;
+}
+function pProfTrain(p, id) { const f = pProfOf(p); const t = PTRAIN.find(x => x[0] === id); if (!t) return { err: 'Module inconnu.' }; if (f.train[id] >= t[2]) return { err: 'Formation déjà terminée.' }; f.train[id]++; return f.train[id]; }
+function pProfInspect(p, vid) { const v = pProfOf(p).vehicles.find(x => x.id === vid); if (!v) return { err: 'Véhicule introuvable.' }; v.insp = now() + 180 * 86400000; v.inspBooked = true; return v; }
+function pProfPin(p, pin, pin2) {
+  if (!/^\d{4}$/.test(String(pin || ''))) return { err: 'Le code PIN doit avoir 4 chiffres.' }; if (pin !== pin2) return { err: 'Les deux codes ne sont pas identiques.' };
+  pProfOf(p).pin = { on: true, ts: now() }; audit('Code PIN partenaire modifié', p.name, p.name); return true;
+}
+function pProfToggle(p, k) { const f = pProfOf(p); if (k === 'bio') f.bio = !f.bio; else if (k === 'pin') f.pin.on = !f.pin.on; else if (k === 'consent') p.consent = !p.consent; else f.consent2[k] = !f.consent2[k]; return f; }
+function pProfDeviceOut(p, id) { const f = pProfOf(p); const d = f.devices.find(x => x.id === id); if (!d || d.cur) return { err: 'Cet appareil ne peut pas être déconnecté ici.' }; f.devices = f.devices.filter(x => x.id !== id); audit('Appareil déconnecté', d.name + ' · ' + p.name, p.name); return f; }
+function pProfReport(p, kind, text) {
+  if (!PHELP[kind]) return { err: 'Choisissez le type de problème.' };
+  const t = { id: seq('TK'), type: 'incident', from: 'partner', who: p.name, missionId: '', subject: PHELP[kind] + (String(text || '').trim() ? ' : ' + String(text).trim().slice(0, 140) : ''), status: 'open', ts: now() };
+  S.tickets.unshift(t); notify('partner:' + p.id, 'Signalement reçu', t.id + ' : ' + PHELP[kind] + '. Votre agence vous répond sous 24 h.', 'info'); return t;
+}
+
+/* ---------- profil Client : opérations simulées (aucune donnée réelle) ---------- */
+const PROF_LANGS = { fr: 'Français', bm: 'Bambara', en: 'Anglais' };
+const PROF_COLORS = ['#941F32', '#2D5A8C', '#18865B', '#7A4E9A', '#9A6B12', '#202A39'];
+function profOf(id) {
+  S.cprofile = S.cprofile || {}; const c = byId(S.clients, id || cid()); if (!c) return {};
+  if (!S.cprofile[c.id]) {
+    const parts = c.name.split(' '); const n = +c.id.slice(2) || 1; const recent = now() - c.joined < 30 * 86400000;
+    S.cprofile[c.id] = {
+      first: parts[0], last: parts.slice(1).join(' '), email: parts[0].toLowerCase().normalize('NFD').replace(/[^a-z]/g, '') + '.' + (parts[1] || 'client').toLowerCase().normalize('NFD').replace(/[^a-z]/g, '') + '@exemple.ml',
+      dob: '', gender: '', lang: 'fr', color: '', idStatus: recent ? 'none' : 'verified', idDoc: 'Carte d’identité nationale', idDate: c.joined + 86400000,
+      emerg: n === 1 ? [{ id: 'EM-1', name: 'Oumar Coulibaly', phone: '+223 66 20 11 47', rel: 'Frère' }] : [],
+      bio: true, pin: '', loc: true, consent: { sms: false, email: true, partners: false }, biz: { on: false, name: '', nif: '' }, delAt: 0, exportAt: 0,
+      devices: [{ id: 'DV-1', name: 'Ce téléphone', kind: 'Téléphone', place: 'Bamako, ACI 2000', ts: now(), here: true }, { id: 'DV-2', name: 'Tablette Samsung', kind: 'Tablette', place: 'Bamako, Badalabougou', ts: now() - 3 * 86400000 }, { id: 'DV-3', name: 'Navigateur Chrome', kind: 'Ordinateur', place: 'Kati', ts: now() - 19 * 86400000 }],
+      logins: [{ ts: now() - 3600000, how: 'Face ID', ok: true, place: 'Bamako' }, { ts: now() - 2 * 86400000, how: 'Code SMS', ok: true, place: 'Bamako' }, { ts: now() - 5 * 86400000, how: 'Code SMS', ok: false, place: 'Lieu inconnu' }, { ts: now() - 9 * 86400000, how: 'Face ID', ok: true, place: 'Bamako' }],
+    };
+  }
+  return S.cprofile[c.id];
+}
+function profileSave(d) {
+  const c = client(), p = profOf(); const first = String(d.first || '').trim(), last = String(d.last || '').trim();
+  if (!first || !last) return { err: 'Indiquez votre prénom et votre nom.' };
+  const ph = String(d.phone || '').replace(/\D/g, '').replace(/^223/, '');
+  if (ph.length !== 8) return { err: 'Le téléphone doit contenir 8 chiffres, sans l’indicatif +223.' };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(d.email || '').trim())) return { err: 'Cette adresse email n’est pas valide. Exemple : nom@exemple.ml' };
+  const dob = String(d.dob || '').trim();
+  if (dob) {
+    const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(dob); const dt = m && new Date(+m[3], +m[2] - 1, +m[1]);
+    if (!m || dt.getDate() !== +m[1] || dt.getMonth() !== +m[2] - 1 || +m[3] < 1900 || dt > new Date()) return { err: 'Date de naissance invalide. Format attendu : JJ/MM/AAAA.' };
+    if (new Date().getFullYear() - +m[3] < 16) return { err: 'GOZEN est réservé aux personnes de 16 ans et plus.' };
+  }
+  const old = c.name; c.name = first + ' ' + last; c.phone = '+223 ' + ph.replace(/(\d{2})(?=\d)/g, '$1 ');
+  S.tickets.forEach(t => { if (t.from === 'client' && t.who === old) t.who = c.name; });
+  Object.assign(p, { first, last, email: String(d.email).trim(), dob, gender: d.gender || '', lang: PROF_LANGS[d.lang] ? d.lang : 'fr' });
+  notify('client:' + c.id, 'Profil mis à jour', 'Vos informations personnelles ont été enregistrées.', 'ok');
+  return { ok: true };
+}
+function profileAvatar(color) { profOf().color = PROF_COLORS.includes(color) ? color : ''; return true; }
+function idVerifySubmit(doc) {
+  const p = profOf(); if (p.idStatus === 'verified' || p.idStatus === 'pending') return { err: 'Une vérification est déjà en cours ou terminée.' };
+  p.idStatus = 'pending'; p.idDoc = doc || 'Carte d’identité nationale'; p.idDate = now();
+  notify('client:' + cid(), 'Pièce reçue', 'Votre pièce d’identité est en cours de contrôle (simulé). Réponse sous 24 h.', 'info'); return { ok: true };
+}
+function emergencySave(d) {
+  const p = profOf(); const name = String(d.name || '').trim(); const ph = String(d.phone || '').replace(/\D/g, '').replace(/^223/, '');
+  if (!name) return { err: 'Indiquez le nom du contact.' };
+  if (ph.length !== 8) return { err: 'Le numéro doit contenir 8 chiffres, sans l’indicatif +223.' };
+  if (p.emerg.length >= 3) return { err: 'Vous pouvez enregistrer 3 contacts au maximum.' };
+  if (p.emerg.some(e => e.phone.replace(/\D/g, '').endsWith(ph))) return { err: 'Ce numéro est déjà dans vos contacts.' };
+  p.emerg.push({ id: seq('EM'), name, phone: '+223 ' + ph.replace(/(\d{2})(?=\d)/g, '$1 '), rel: String(d.rel || '').trim() || 'Proche' }); return { ok: true };
+}
+function emergencyRemove(id) { const p = profOf(); p.emerg = p.emerg.filter(e => e.id !== id); return true; }
+function deviceSignOut(id) { const p = profOf(); const dv = p.devices.find(x => x.id === id); if (!dv || dv.here) return { err: 'Cet appareil est celui que vous utilisez.' }; p.devices = p.devices.filter(x => x.id !== id); notify('client:' + cid(), 'Appareil déconnecté', dv.name + ' n’a plus accès à votre compte.', 'info'); return { ok: true }; }
+function devicesSignOutAll() { const p = profOf(); const n = p.devices.filter(x => !x.here).length; p.devices = p.devices.filter(x => x.here); return n; }
+function pinSet(pin, again) {
+  if (!/^\d{4}$/.test(pin || '')) return { err: 'Le code PIN doit contenir exactement 4 chiffres.' };
+  if (pin !== again) return { err: 'Les deux codes ne sont pas identiques.' };
+  if (/^(\d)\1{3}$/.test(pin) || pin === '1234' || pin === '0000') return { err: 'Code trop facile à deviner. Évitez 1234 ou quatre chiffres identiques.' };
+  profOf().pin = pin; return { ok: true };
+}
+function profToggle(k, sub) { const p = profOf(); if (sub) p.consent[sub] = !p.consent[sub]; else p[k] = !p[k]; return true; }
+function dataExportRequest() { const p = profOf(); p.exportAt = now(); notify('client:' + cid(), 'Export de vos données', 'Votre archive simulée est prête. Aucun fichier réel n’est créé dans la maquette.', 'ok'); return true; }
+function accountDeleteRequest(word) {
+  if (String(word || '').trim().toUpperCase() !== 'SUPPRIMER') return { err: 'Tapez le mot SUPPRIMER pour confirmer.' };
+  const bal = typeof walletBalance === 'function' ? walletBalance(cid()) : 0; if (S.missions.some(m => m.clientId === cid() && ACTIVE.includes(m.status))) return { err: 'Une commande est en cours : attendez sa fin avant de supprimer votre compte.' };
+  profOf().delAt = now() + 30 * 86400000; return { ok: true, bal };
+}
+function accountDeleteCancel() { profOf().delAt = 0; return true; }
+function bizSave(d) {
+  const p = profOf(); if (!d.on) { p.biz = { on: false, name: '', nif: '' }; return { ok: true }; }
+  const name = String(d.name || '').trim(); if (name.length < 2) return { err: 'Indiquez le nom de l’entreprise.' };
+  p.biz = { on: true, name, nif: String(d.nif || '').trim() }; return { ok: true };
+}
+function profStats() {
+  const done = S.missions.filter(m => m.clientId === cid() && m.status === 'done'); const c = client(); const n = Math.max(c.orders || 0, done.length);
+  const km = Math.round(done.reduce((s, m) => s + (m.km || 0), 0) + Math.max(0, n - done.length) * 4.6);
+  const parcels = done.filter(m => !SERVICES[m.service].person).length + Math.round(Math.max(0, n - done.length) * .55);
+  const seed = +c.id.slice(2) || 1; const months = []; const d0 = new Date();
+  for (let i = 5; i >= 0; i--) { const d = new Date(d0.getFullYear(), d0.getMonth() - i, 1); const real = done.filter(m => { const x = new Date(m.createdAt); return x.getMonth() === d.getMonth() && x.getFullYear() === d.getFullYear(); }).reduce((s, m) => s + m.price, 0); months.push({ l: d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', ''), v: real || Math.round((1200 + ((seed * 7 + i * 13) % 9) * 650) * Math.min(1, n / 6 + .2) / 50) * 50 }); }
+  const rating = Math.round((4.6 + (seed % 4) / 10) * 10) / 10;
+  const saved = done.reduce((s, m) => s + (m.discount || 0), 0) + n * 120;
+  return { n, km, parcels, months, rating, saved };
+}
+
+/* ===== Control outils =====
+   Boîte à outils Agence / Administration : fiches client et partenaire, remboursements, sanctions, litiges,
+   validations demandées par les agents, problèmes d'agents. Tout est simulé (aucun paiement, SMS ni appel réel).
+   Identifiants globaux préfixés ctlT… pour éviter les collisions. */
+const CTLT_CAP = { refund: 10000, gesture: 100 };       // plafonds d'un agent : FCFA / Zen
+const CTLT_CHANNELS = ['Espèces au guichet', 'Orange Money', 'Moov Money', 'Portefeuille Zen'];
+const ctlTCap = k => (S.settings && S.settings['agentCap_' + k]) || CTLT_CAP[k];
+function ctlToolsInit() {
+  if (S.ctlTv === 1) return;
+  S.ctlTv = 1; S.interactions ||= []; S.approvals ||= [];
+  const t0 = now(), ago = m => t0 - m * 60000;
+  const cl = S.clients.find(c => c.id === 'C-03') || S.clients[0], pt = S.partners.find(p => p.id === 'P-01') || S.partners[0];
+  const m0 = S.missions.find(m => m.clientId === cl.id && m.status === 'done') || S.missions.find(m => m.clientId === cl.id) || S.missions[0];
+  S.interactions.push(
+    { id: seq('IN'), ts: ago(300), pt: 'client', pid: cl.id, kind: 'call', text: 'Appel simulé : le client signale un colis abîmé.', by: 'Awa Traoré', agency: 'AG-ACI' },
+    { id: seq('IN'), ts: ago(260), pt: 'client', pid: cl.id, kind: 'note', text: 'Note interne : client fidèle, traiter avec priorité.', by: 'Awa Traoré', agency: 'AG-ACI' },
+    { id: seq('IN'), ts: ago(900), pt: 'partner', pid: pt.id, kind: 'sms', text: 'SMS simulé : rappel de renouvellement de l’assurance.', by: 'Mamadou Diarra', agency: 'AG-ACI' });
+  S.approvals.push({ id: seq('VA'), ts: ago(95), agency: 'AG-ACI', by: 'Awa Traoré', kind: 'Remboursement', act: 'refund', pt: 'client', pid: cl.id, v: { kind: 'other', ref: 'Recharge Zen', amount: '18000', channel: 'Orange Money', reason: 'Recharge débitée deux fois, relevé reçu (démo)' }, summary: `Remboursement de ${fcfa(18000)} à ${cl.name} (Recharge Zen)`, status: 'pending' });
+  S.approvals.push({ id: seq('VA'), ts: ago(2000), agency: 'AG-ACI', by: 'Mamadou Diarra', kind: 'Geste commercial', act: 'gesture', pt: 'client', pid: S.clients[0].id, v: { zen: '150', reason: 'Retard important (démo)' }, summary: `Geste de 150 Zen à ${S.clients[0].name}`, status: 'refused', decidedBy: 'Kadiatou Keïta', decidedTs: ago(1900), why: 'Montant trop élevé pour le retard constaté.' });
+}
+function ctlTLog(pt, pid, kind, text, actor) { ctlToolsInit(); S.interactions.unshift({ id: seq('IN'), ts: now(), pt, pid, kind, text, by: actor.name, agency: actor.agency || null }); }
+function ctlTMissionOK(m, actor) {
+  if (!m) return false; if (actor.admin) return true;
+  const p = m.partnerId && byId(S.partners, m.partnerId); if (p) return p.agency === actor.agency;
+  const ag = byId(S.agencies, actor.agency); return !!ag && m.from === ag.zone;
+}
+const ctlTMis = (u, pt, id) => { const m = byId(S.missions, id); return m && (pt === 'client' ? m.clientId : m.partnerId) === u.id ? m : null; };
+function ctlTDispute(u, pt, kind, m, desc, actor, amount) {
+  const d = { id: seq('LT'), kind, from: pt, clientId: pt === 'client' ? u.id : m.clientId, partnerId: pt === 'partner' ? u.id : m.partnerId, missionId: m.id, agency: actor.agency || (byId(S.partners, m.partnerId) || {}).agency || 'AG-ACI', amount: amount || 0, status: 'open', ts: now(), desc, msgs: [] };
+  S.disputes.unshift(d); return d;
+}
+const ctlTPieces = ['Carte nationale d’identité', 'Passeport', 'Carte NINA', 'Permis de conduire'];
+const ctlTNeed = (v, ...ks) => { for (const k of ks) if (!String(v[k] ?? '').trim() || v[k] === false) return k; return null; };
+const CTLT = {
+  reset: { l: 'Code ou PIN réinitialisé', run(u, v, a, pt) {
+    if (!v.idOk) return { err: 'Confirmez d’abord avoir vérifié la pièce d’identité.' };
+    u.pinResetAt = now(); u.locked = false; notify(pt + ':' + u.id, 'Code réinitialisé', 'Un nouveau code temporaire vous a été envoyé. Ne le communiquez à personne.', 'warn', 'sms');
+    return { msg: 'Code réinitialisé : SMS simulé envoyé à ' + u.name, tgt: u.name + ' · ' + (v.piece || ctlTPieces[0]) }; } },
+  unblock: { l: 'Compte débloqué', run(u, v, a, pt) {
+    if (u.status === 'suspended' && u.suspendBy === 'admin' && !a.admin) return { err: 'Ce compte a été suspendu par le siège : demandez une validation.', approval: 'Levée de suspension' };
+    const was = u.locked || u.status === 'suspended'; if (!was) return { err: 'Ce compte n’est pas bloqué.' };
+    u.locked = false; if (u.status === 'suspended') { u.status = 'active'; u.suspendedUntil = 0; u.suspendReason = ''; u.note = ''; }
+    notify(pt + ':' + u.id, 'Compte débloqué', 'Votre compte est de nouveau utilisable.', 'ok', 'sms'); return { msg: 'Compte débloqué : ' + u.name, tgt: u.name }; } },
+  verifyId: { l: 'Identité vérifiée', run(u, v) {
+    if (!v.idOk) return { err: 'Confirmez avoir comparé la photo et le nom de la pièce.' };
+    u.idVerified = { piece: v.piece || ctlTPieces[0], ts: now() }; return { msg: 'Identité vérifiée : ' + u.name, tgt: u.name + ' · ' + u.idVerified.piece }; } },
+  contact: { l: 'Coordonnées modifiées', run(u, v) {
+    if (!String(v.phone || '').trim() && !v.zone) return { err: 'Indiquez un nouveau numéro ou un nouveau quartier.' };
+    if (ctlTNeed(v, 'reason')) return { err: 'Le motif du changement est obligatoire.' };
+    const old = u.phone; if (String(v.phone || '').trim()) { const dg = v.phone.replace(/\D/g, ''); if (dg.length < 8 || dg.length > 12) return { err: 'Numéro invalide (8 à 12 chiffres).' }; u.phone = '+223 ' + dg.replace(/^223/, '').replace(/(\d{2})(?=\d)/g, '$1 ').trim(); }
+    if (v.zone && ZONES[v.zone]) u.zone = v.zone;
+    return { msg: 'Coordonnées mises à jour pour ' + u.name, tgt: `${u.name} · ${old} vers ${u.phone}` }; } },
+  refund: { l: 'Remboursement', run(u, v, a, pt, o) {
+    if (pt !== 'client') return { err: 'Le remboursement concerne un client.' };
+    const other = v.kind === 'other'; let m = null, left = 200000;
+    if (!other) { m = ctlTMis(u, pt, v.mission); if (!m) return { err: 'Choisissez une course de ce client.' };
+      if (!a.admin && !ctlTMissionOK(m, a)) return { err: 'Cette course dépend d’une autre agence.' };
+      left = m.price - (m.refunded || 0); if (left <= 0) return { err: 'Cette course est déjà remboursée en totalité.' }; }
+    const ref = m ? m.id : (String(v.ref || '').trim() || 'Débit à rectifier');
+    const amt = !other && v.mode === 'total' ? left : Math.round(+String(v.amount || '').replace(/\s/g, ''));
+    if (!(amt > 0)) return { err: 'Indiquez un montant en FCFA.' }; if (amt > left) return { err: `Le montant dépasse le reste à rembourser (${fcfa(left)}).` };
+    if (ctlTNeed(v, 'reason')) return { err: 'Le motif est obligatoire.' };
+    if (!a.admin && !o.force && amt > ctlTCap('refund')) return { approval: 'Remboursement', summary: `Remboursement de ${fcfa(amt)} à ${u.name} (${m ? 'course ' + m.id : ref})` };
+    const ch = CTLT_CHANNELS.includes(v.channel) ? v.channel : CTLT_CHANNELS[0]; if (m) m.refunded = (m.refunded || 0) + amt;
+    S.tx.unshift({ id: seq('TX'), ts: now(), type: 'refund', clientId: u.id, fcfa: amt, method: ch, ref, by: a.name, status: 'ok' });
+    if (ch === 'Espèces au guichet') S.cashOps.unshift({ id: seq('CA'), ts: now(), agency: a.agency || 'AG-ACI', by: a.name, dir: 'out', label: `Remboursement · ${ref} · ${u.name}`, amount: amt, method: 'Espèces', ref });
+    if (ch === 'Portefeuille Zen') walletOf(u.id).moves.unshift({ id: seq('ZW'), ts: now(), kind: 'in', label: 'Remboursement GOZEN', zen: Math.ceil(amt / ZEN_FCFA), method: 'GOZEN' });
+    notify('client:' + u.id, 'Remboursement', `${fcfa(amt)} remboursés (${ch}) pour ${ref}.`, 'ok', 'sms');
+    return { msg: `${fcfa(amt)} remboursés à ${u.name} (simulé)`, tgt: `${ref} · ${fcfa(amt)} · ${ch}` }; } },
+  gesture: { l: 'Geste commercial', run(u, v, a, pt, o) {
+    const z = Math.round(+v.zen); if (!(z > 0)) return { err: 'Indiquez un nombre de Zen.' }; if (ctlTNeed(v, 'reason')) return { err: 'Le motif est obligatoire.' };
+    if (!a.admin && !o.force && z > ctlTCap('gesture')) return { approval: 'Geste commercial', summary: `Geste de ${z} Zen à ${u.name}` };
+    if (pt === 'client') walletOf(u.id).moves.unshift({ id: seq('ZW'), ts: now(), kind: 'in', label: 'Geste commercial', zen: z, method: 'GOZEN offert' });
+    else { u.zen += z; S.tx.unshift({ id: seq('TX'), ts: now(), type: 'zen_release', partnerId: u.id, zen: z, ref: 'Geste', note: 'Geste commercial', status: 'ok' }); }
+    notify(pt + ':' + u.id, 'Geste commercial', `${z} Zen offerts par GOZEN. ${v.reason}`, 'ok', 'sms'); return { msg: `${z} Zen offerts à ${u.name}`, tgt: `${u.name} · ${z} Zen` }; } },
+  payment: { l: 'Paiement ou retrait signalé', run(u, v, a, pt) {
+    if (ctlTNeed(v, 'note')) return { err: 'Décrivez le problème en une phrase.' };
+    const t = { id: seq('TK'), type: 'reclamation', from: pt, who: u.name, missionId: v.ref || '—', subject: (v.kind === 'retrait' ? 'Retrait bloqué : ' : 'Paiement non reçu : ') + v.note, status: 'progress', ts: now(), agent: a.name, agency: a.agency || u.agency || 'AG-ACI' };
+    S.tickets.unshift(t); return { msg: `Réclamation ${t.id} ouverte et suivie par ${a.name}`, tgt: t.id + ' · ' + u.name }; } },
+  cancel: { l: 'Mission annulée', run(u, v, a, pt) {
+    const m = ctlTMis(u, pt, v.mission); if (!m || ['done', 'cancelled'].includes(m.status)) return { err: 'Choisissez une mission en cours ou ouverte.' };
+    if (!ctlTMissionOK(m, a)) return { err: 'Cette mission dépend d’une autre agence.' }; if (ctlTNeed(v, 'reason')) return { err: 'Le motif est obligatoire.' };
+    cancelMission(m, 'GOZEN', v.reason); return { msg: `Mission ${m.id} annulée, Zen rendus au partenaire`, tgt: m.id + ' · ' + v.reason }; } },
+  reassign: { l: 'Mission réassignée', run(u, v, a, pt) {
+    const m = ctlTMis(u, pt, v.mission); if (!m || !['open', ...ACTIVE].includes(m.status)) return { err: 'Choisissez une mission à réassigner.' };
+    if (!ctlTMissionOK(m, a)) return { err: 'Cette mission dépend d’une autre agence.' };
+    const np = byId(S.partners, v.to); if (!np || np.status !== 'active' || !np.online || activeOf(np.id) || np.id === m.partnerId) return { err: 'Choisissez un partenaire libre et en ligne.' };
+    if (!a.admin && np.agency !== a.agency) return { err: 'Le partenaire doit dépendre de votre agence.' };
+    if (zenAvail(np) < m.zenCost) return { err: 'Ce partenaire n’a pas assez de Zen.' };
+    if (m.status === 'open') { const r = acceptMission(m.id, np.id); if (r && r.err) return r; }
+    else { const old = byId(S.partners, m.partnerId); old.reserved = Math.max(0, old.reserved - m.zenCost); S.tx.unshift({ id: seq('TX'), ts: now(), type: 'zen_release', partnerId: old.id, zen: m.zenCost, ref: m.id, note: 'Réaffectation', status: 'ok' }); np.reserved += m.zenCost; m.partnerId = np.id; m.start = { ...np.pos }; m.status = 'accepted'; m.progress = 0; m.wait = now() + 1000; m.log.push({ s: 'accepted', ts: now() }); notify('partner:' + old.id, 'Mission retirée', `${m.id} a été confiée à un autre partenaire.`, 'warn'); }
+    notify('partner:' + np.id, 'Mission réassignée', `${m.id} vous est confiée.`, 'info'); return { msg: `Mission ${m.id} confiée à ${np.name}`, tgt: m.id + ' vers ' + np.name }; } },
+  dispute: { l: 'Litige ouvert', run(u, v, a, pt) {
+    const m = ctlTMis(u, pt, v.mission); if (!m) return { err: 'Choisissez une mission de cette personne.' }; if (ctlTNeed(v, 'desc')) return { err: 'Décrivez le problème.' };
+    const k = ['amount', 'late', 'behavior', 'damaged', 'lost'].includes(v.kind) ? v.kind : 'amount'; const d = ctlTDispute(u, pt, k, m, v.desc, a, Math.round(+v.amount) || 0);
+    return { msg: `Litige ${d.id} ouvert`, tgt: d.id + ' · ' + m.id }; } },
+  lost: { l: 'Objet perdu déclaré', run(u, v, a, pt) {
+    const m = ctlTMis(u, pt, v.mission); if (!m) return { err: 'Choisissez la course concernée.' }; if (ctlTNeed(v, 'item')) return { err: 'Décrivez l’objet perdu.' };
+    const d = ctlTDispute(u, pt, 'lost', m, 'Objet perdu : ' + v.item + (v.where ? ' (' + v.where + ')' : ''), a); const other = pt === 'client' ? m.partnerId : m.clientId;
+    if (pt === 'client' && m.partnerId) notify('partner:' + m.partnerId, 'Objet oublié ?', `Un client cherche : ${v.item}. Vérifiez votre véhicule.`, 'warn', 'sms');
+    return { msg: `Objet perdu déclaré, litige ${d.id}. Le partenaire est prévenu.`, tgt: d.id + ' · ' + v.item }; } },
+  damaged: { l: 'Colis endommagé ou perdu', run(u, v, a, pt) {
+    const m = ctlTMis(u, pt, v.mission); if (!m) return { err: 'Choisissez la course concernée.' }; if (ctlTNeed(v, 'desc')) return { err: 'Décrivez l’état du colis.' };
+    const d = ctlTDispute(u, pt, v.state === 'lost' ? 'lost' : 'damaged', m, (v.state === 'lost' ? 'Colis perdu : ' : 'Colis endommagé : ') + v.desc, a, Math.round(+v.amount) || 0);
+    return { msg: `Dossier ${d.id} ouvert (photos à joindre)`, tgt: d.id + ' · ' + m.id }; } },
+  absent: { l: 'Client absent signalé', run(u, v, a, pt) {
+    const m = ctlTMis(u, pt, v.mission); if (!m) return { err: 'Choisissez la mission concernée.' }; if (!ctlTMissionOK(m, a)) return { err: 'Mission hors de votre agence.' };
+    const t = { id: seq('TK'), type: 'incident', from: 'partner', who: byId(S.partners, m.partnerId)?.name || u.name, missionId: m.id, subject: 'Client absent' + (v.wait ? ' (' + v.wait + ' min d’attente)' : ''), status: 'progress', ts: now(), agent: a.name, agency: a.agency || 'AG-ACI' }; S.tickets.unshift(t);
+    if (v.outcome === 'cancel') cancelMission(m, 'GOZEN', 'Client absent'); else notify('client:' + m.clientId, 'Votre partenaire vous attend', 'Merci de rappeler votre partenaire ou GOZEN rapidement.', 'warn', 'sms');
+    return { msg: v.outcome === 'cancel' ? `Mission ${m.id} annulée : client absent` : 'Client relancé par SMS simulé', tgt: m.id }; } },
+  late: { l: 'Retard traité', run(u, v, a, pt) {
+    const m = ctlTMis(u, pt, v.mission); if (!m) return { err: 'Choisissez la course concernée.' }; if (!(+v.minutes > 0)) return { err: 'Indiquez le retard en minutes.' };
+    const d = ctlTDispute(u, pt, 'late', m, `Retard de ${v.minutes} minutes constaté.`, a);
+    if (v.zen && pt === 'client') walletOf(u.id).moves.unshift({ id: seq('ZW'), ts: now(), kind: 'in', label: 'Geste pour retard', zen: 10, method: 'GOZEN offert' });
+    return { msg: `Retard enregistré (${d.id})${v.zen ? ', 10 Zen offerts' : ''}`, tgt: d.id + ' · ' + m.id }; } },
+  behavior: { l: 'Comportement traité', run(u, v, a, pt, o) {
+    if (ctlTNeed(v, 'reason')) return { err: 'Le motif est obligatoire.' }; const s = v.sanction || 'warning';
+    if (s === 'warning') { u.warnings = (u.warnings || 0) + 1; notify(pt + ':' + u.id, 'Avertissement', v.reason, 'warn', 'sms'); return { msg: `Avertissement enregistré (n° ${u.warnings})`, tgt: u.name + ' · ' + v.reason }; }
+    if (s === 'lift') { if (u.status !== 'suspended') return { err: 'Aucune suspension à lever.' }; if (u.suspendBy === 'admin' && !a.admin) return { err: 'Suspension décidée par le siège.' }; u.status = 'active'; u.suspendedUntil = 0; u.note = ''; return { msg: 'Suspension levée', tgt: u.name }; }
+    const days = s === 'ban' ? 0 : Math.min(+v.days || 3, 7);
+    if (s === 'ban' && !a.admin) return { err: 'La suspension durable est décidée par le siège.' };
+    if (s === 'suspend' && +v.days > 7 && !a.admin && !o.force) return { approval: 'Suspension', summary: `Suspension de ${v.days} jours pour ${u.name}` };
+    if (pt === 'partner' && activeOf(u.id)) return { err: 'Ce partenaire a une mission en cours : réassignez-la d’abord.' };
+    u.status = 'suspended'; u.online = false; u.suspendBy = a.admin ? 'admin' : 'agent'; u.suspendReason = v.reason; u.suspendedUntil = s === 'ban' ? 0 : now() + (a.admin ? +v.days || 3 : days) * 86400000;
+    u.note = 'Suspendu : ' + v.reason; notify(pt + ':' + u.id, 'Compte suspendu', v.reason, 'bad', 'sms');
+    return { msg: `${u.name} suspendu${s === 'ban' ? '' : ' jusqu’au ' + dmy(u.suspendedUntil)}`, tgt: u.name + ' · ' + v.reason }; } },
+  docRenew: { l: 'Renouvellement de document demandé', run(u, v) {
+    if (!DOC_TYPES || !DOC_TYPES[v.doc]) return { err: 'Choisissez un document.' }; const d = +v.days || 15; u.docs[v.doc] = 'renew'; u.docNotes = u.docNotes || {}; u.docNotes[v.doc] = 'À renouveler avant le ' + dmy(now() + d * 86400000);
+    notify('partner:' + u.id, 'Document à renouveler', `${DOC_TYPES[v.doc].name} : à renouveler avant le ${dmy(now() + d * 86400000)}.`, 'warn', 'sms'); return { msg: `Demande envoyée à ${u.name}`, tgt: u.name + ' · ' + DOC_TYPES[v.doc].name }; } },
+  inspect: { l: 'Inspection du véhicule', run(u, v, a) {
+    if (!['ok', 'fix', 'refuse'].includes(v.result)) return { err: 'Choisissez le résultat de l’inspection.' }; if (v.result !== 'ok' && ctlTNeed(v, 'notes')) return { err: 'Notez ce qui doit être corrigé.' };
+    u.vehicle.inspection = { result: v.result, notes: v.notes || '', ts: now(), by: a.name }; if (v.result === 'refuse') u.online = false;
+    return { msg: 'Inspection enregistrée : ' + { ok: 'conforme', fix: 'à corriger', refuse: 'refusée' }[v.result], tgt: u.name + ' · ' + u.vehicle.plate }; } },
+  note: { l: 'Note interne', run(u, v) { if (ctlTNeed(v, 'text')) return { err: 'Écrivez la note.' }; return { msg: 'Note enregistrée', tgt: u.name, log: ['note', v.text.trim()] }; } },
+  call: { l: 'Appel ou SMS', run(u, v, a, pt) {
+    if (v.mode === 'sms') { if (ctlTNeed(v, 'text')) return { err: 'Écrivez le message.' }; notify(pt + ':' + u.id, 'Message de GOZEN', v.text, 'info', 'sms'); return { msg: 'SMS simulé envoyé à ' + u.name, tgt: u.name, log: ['sms', 'SMS simulé : ' + v.text.trim()] }; }
+    return { msg: 'Appel simulé vers ' + u.phone, tgt: u.name, log: ['call', 'Appel simulé' + (v.text ? ' : ' + v.text.trim() : '')] }; } },
+  escalate: { l: 'Litige transmis', run(u, v, a) {
+    if (a.admin) return { err: 'L’administration décide directement dans le litige.' }; const d = byId(S.disputes, v.dispute); if (!d || !['open', 'review'].includes(d.status) || d.agency !== a.agency) return { err: 'Choisissez un litige ouvert de votre agence.' };
+    if (ctlTNeed(v, 'reason')) return { err: 'Le motif de transmission est obligatoire.' }; d.status = 'escalated'; S.sec.alerts.unshift({ id: seq('AL'), ts: now(), level: 'warn', text: `Litige ${d.id} escaladé par ${a.name}` });
+    return { msg: `Litige ${d.id} transmis pour arbitrage`, tgt: d.id + ' · ' + v.reason, approval: 'Litige', summary: `Arbitrage du litige ${d.id} : ${v.reason}`, done: true }; } },
+};
+/* Exécute une action d'outil. actor = { name, role, admin, agency }. Renvoie { err } | { ok, msg } | { ok, pending, msg } */
+function ctlToolRun(act, pt, pid, v, actor, o = {}) {
+  ctlToolsInit(); const def = CTLT[act]; if (!def) return { err: 'Action inconnue.' };
+  const u = byId(pt === 'client' ? S.clients : S.partners, pid); if (!u) return { err: 'Personne introuvable.' };
+  if (!actor.admin && pt === 'partner' && u.agency !== actor.agency) return { err: 'Ce partenaire dépend d’une autre agence.' };
+  v = v || {}; const r = def.run(u, v, actor, pt, o); if (!r) return { err: 'Action impossible.' };
+  if (r.err && !r.approval) return { err: r.err };
+  if (r.approval && !r.done) {
+    const ap = { id: seq('VA'), ts: now(), agency: actor.agency, by: actor.name, kind: r.approval, act, pt, pid, v: { ...v }, summary: r.summary || (r.approval + ' : ' + u.name), status: 'pending' };
+    S.approvals.unshift(ap); audit('Validation demandée : ' + ap.summary, ap.id, actor); ctlTLog(pt, pid, 'case', 'Validation demandée à l’administration : ' + ap.summary, actor);
+    return { ok: true, pending: true, msg: `Montant au-dessus de votre plafond : demande ${ap.id} envoyée à l’administration.` };
+  }
+  if (r.approval && r.done) { const ap = { id: seq('VA'), ts: now(), agency: actor.agency, by: actor.name, kind: r.approval, act, pt, pid, v: { ...v }, summary: r.summary, status: 'pending', info: true }; S.approvals.unshift(ap); }
+  audit(def.l + (o.force ? ' (validé par l’administration)' : ''), r.tgt || u.name, actor);
+  ctlTLog(pt, pid, r.log ? r.log[0] : 'action', r.log ? r.log[1] : `${def.l} : ${r.tgt || ''}`, actor);
+  return { ok: true, msg: r.msg };
+}
+function ctlToolDecide(id, ok, why, actor) {
+  ctlToolsInit(); if (!actor.admin) return { err: 'Réservé à l’administration.' }; const ap = byId(S.approvals, id); if (!ap || ap.status !== 'pending') return { err: 'Demande introuvable ou déjà traitée.' };
+  if (ap.info) { ap.status = ok ? 'approved' : 'refused'; ap.decidedBy = actor.name; ap.decidedTs = now(); ap.why = why || ''; audit('Litige pris en charge par l’administration', ap.id, actor); return { ok: true, msg: 'Demande classée' }; }
+  if (!ok) { if (!String(why || '').trim()) return { err: 'Indiquez le motif du refus : l’agent le verra.' }; ap.status = 'refused'; ap.why = why.trim(); ap.decidedBy = actor.name; ap.decidedTs = now(); audit('Validation refusée : ' + ap.summary, ap.id, actor); ctlTLog(ap.pt, ap.pid, 'case', 'Demande refusée par l’administration : ' + ap.why, actor); return { ok: true, msg: 'Demande refusée, l’agent est prévenu' }; }
+  const r = ctlToolRun(ap.act, ap.pt, ap.pid, ap.v, actor, { force: true }); if (r.err) return r;
+  ap.status = 'approved'; ap.decidedBy = actor.name; ap.decidedTs = now(); ap.why = why || ''; audit('Validation accordée : ' + ap.summary, ap.id, actor); return { ok: true, msg: 'Demande approuvée et appliquée (' + r.msg + ')' };
+}
+/* Problèmes d'agents (administration) : accès, mot de passe, 2FA, agence, profil, suspension */
+function ctlAgentOp(id, op, val, actor) {
+  ctlToolsInit(); if (!actor.admin) return { err: 'Réservé à l’administration.' }; const x = (S.staff || []).find(s => s.id === id); if (!x) return { err: 'Agent introuvable.' };
+  const T = { unlock: () => { x.locked = false; return 'Accès débloqué : ' + x.name; }, pwd: () => { x.pwdReset = now(); x.locked = false; return 'Mot de passe temporaire envoyé (simulé) à ' + x.name; },
+    tfa: () => { x.tfaReset = now(); return 'Double authentification réinitialisée : ' + x.name + ' devra la reconfigurer'; },
+    agency: () => { if (!byId(S.agencies, val)) return null; x.agency = val; if (typeof ACCOUNTS !== 'undefined' && ACCOUNTS[x.email]) ACCOUNTS[x.email].agency = val; return `${x.name} rattaché à ${byId(S.agencies, val).name}`; },
+    profile: () => { if (!['lead', 'cash', 'onboard', 'ops', 'support', 'multi'].includes(val)) return null; x.profile = val; return 'Permissions mises à jour : ' + x.name; },
+    toggle: () => { x.active = !x.active; if (!x.active) S.sec.sessions = S.sec.sessions.filter(s => s.who !== x.name); return x.active ? 'Agent réactivé : ' + x.name : 'Agent suspendu : ' + x.name; } };
+  const m = T[op] && T[op](); if (!m) return { err: 'Choix invalide.' };
+  audit('Problème d’agent : ' + m, x.id, actor); return { ok: true, msg: m };
+}
+function ctlAgentPerf(x) {
+  const mine = S.audit.filter(a => a.who === x.name), wk = now() - 7 * 86400000;
+  return { actions: mine.filter(a => a.ts > wk).length, refunds: mine.filter(a => /Remboursement/.test(a.action)).length, asked: (S.approvals || []).filter(a => a.by === x.name).length, refused: (S.approvals || []).filter(a => a.by === x.name && a.status === 'refused').length, denied: mine.filter(a => /Tentative/.test(a.action)).length };
 }

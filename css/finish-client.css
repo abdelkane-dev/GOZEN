@@ -263,3 +263,51 @@
 @media (max-width:370px){.gzapp.gz-client .gz-filters button{padding:0 8px;font-size:13px}}
 .gzapp.gz-client .gz-filters button{padding:0 12px}
 @media (max-width:370px){.gzapp.gz-client .gz-filters button{padding:0 8px}}
+
+/* ---------- profil Client enrichi ---------- */
+.gzapp.gz-client .gz-row-ic.bad{background:#FBE7EA;color:#B42335}
+.gzapp.gz-client .gz-pcard{padding:18px;display:flex;flex-direction:column;gap:14px}
+.gzapp.gz-client .gz-pcard-t{display:flex;align-items:center;gap:14px}
+.gzapp.gz-client .gz-pcard-t .grow{display:flex;flex-direction:column;gap:6px;min-width:0}
+.gzapp.gz-client .gz-pname{font:800 21px "Bricolage Grotesque",sans-serif;letter-spacing:-.025em;overflow-wrap:anywhere}
+.gzapp.gz-client .gz-pav{position:relative;min-width:44px;min-height:44px;padding:0;border:0;background:none;flex:none;cursor:pointer}
+.gzapp.gz-client .gz-pav-b{position:absolute;right:-4px;bottom:-4px;width:28px;height:28px;border-radius:50%;background:var(--gz-ink);color:#fff;display:grid;place-items:center;border:2px solid #fff}
+.gzapp.gz-client .gz-pav-b .i{width:14px;height:14px}
+.gzapp.gz-client .gz-vbadge{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;min-height:26px;padding:0 10px 0 8px;border-radius:99px;background:#E4F3EB;color:#0F6B47;font-size:12.5px;font-weight:700}
+.gzapp.gz-client .gz-vbadge.off{background:#EEF0F3;color:#4A5463;padding-left:10px}
+.gzapp.gz-client .gz-pinfo{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--gz-muted)}
+.gzapp.gz-client .gz-pinfo>span{display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
+.gzapp.gz-client .gz-pinfo .i{flex:none}
+.gzapp.gz-client .gz-pstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0}
+.gzapp.gz-client .gz-pstats>div{background:#F3EFE8;border-radius:14px;padding:10px 6px;text-align:center;display:flex;flex-direction:column;gap:2px;min-width:0}
+.gzapp.gz-client .gz-pstats b{font:800 19px "Bricolage Grotesque",sans-serif;letter-spacing:-.02em}
+.gzapp.gz-client .gz-pstats span{font-size:12px;color:var(--gz-muted);line-height:1.25}
+.gzapp.gz-client .gz-ptier{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.gzapp.gz-client .gz-ptier .gz-link{min-height:44px}
+.gzapp.gz-client .gz-pwarn{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:14px;background:#FBF1DC;color:#6B4A0B;font-size:13.5px;line-height:1.45}
+.gzapp.gz-client .gz-pwarn .i{flex:none;margin-top:2px}
+.gzapp.gz-client .gz-pwarn .gz-link{min-height:44px;font-weight:700;color:#6B4A0B;text-decoration:underline}
+.gzapp.gz-client .gz-pback{min-height:44px;gap:4px;margin:-6px 0 0 -6px;padding:0 8px;font-weight:600}
+.gzapp.gz-client .gz-pform{display:flex;flex-direction:column;gap:14px;margin:14px 0}
+.gzapp.gz-client .gz-pform .field>label{font-size:13px;font-weight:600;color:var(--gz-muted);display:block;margin-bottom:6px}
+.gzapp.gz-client .gz-seg{display:flex;gap:6px;flex-wrap:wrap}
+.gzapp.gz-client .gz-seg button{flex:1 1 auto;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--paper);font-weight:600;font-size:14px}
+.gzapp.gz-client .gz-seg button[aria-checked=true]{background:var(--gz-ink);color:#fff;border-color:var(--gz-ink)}
+.gzapp.gz-client .gz-pph{display:flex;justify-content:center;margin:12px 0}
+.gzapp.gz-client .gz-sw{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:14px 0}
+.gzapp.gz-client .gz-sw button{width:44px;height:44px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);color:#fff;display:grid;place-items:center}
+.gzapp.gz-client .gz-sw button[aria-checked=true]{box-shadow:0 0 0 3px var(--gz-ink)}
+.gzapp.gz-client .gz-pbtns{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.gzapp.gz-client .gz-idc{display:flex;align-items:center;gap:12px;padding:14px;margin-top:12px}
+.gzapp.gz-client .gz-idc .grow{display:flex;flex-direction:column;gap:2px;min-width:0}
+.gzapp.gz-client .gz-refc{display:flex;flex-direction:column;gap:10px;align-items:stretch;padding:16px;margin:12px 0}
+.gzapp.gz-client .gz-bars{display:flex;align-items:flex-end;gap:10px;height:150px;padding:8px 4px 0;margin-bottom:8px}
+.gzapp.gz-client .gz-bar-c{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+.gzapp.gz-client .gz-bar-c i{display:block;width:100%;max-width:34px;border-radius:8px 8px 3px 3px;background:#D9CFC0;transform-origin:bottom}
+.gzapp.gz-client .gz-bar-c i.cur{background:var(--gz-burg)}
+.gzapp.gz-client .gz-bar-c span{font-size:11.5px;color:var(--gz-muted)}
+.gzapp.gz-client .gz-bar-c em{font-style:normal;font-size:12px;color:var(--gz-muted);text-transform:capitalize}
+@media (max-width:370px){.gzapp.gz-client .gz-pstats b{font-size:17px}.gzapp.gz-client .gz-pname{font-size:19px}.gzapp.gz-client .gz-pcard{padding:14px}}
+.gzapp.gz-client .gz-pform .field{margin:0}
+.gzapp.gz-client .gz-pform{gap:10px}
+.gzapp.gz-client .gz-pform .input{height:46px}

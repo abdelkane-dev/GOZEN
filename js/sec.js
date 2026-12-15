@@ -51,21 +51,21 @@ function lockScreen(app, name, dark) {
 /* Contrôle d'accès GOZEN Control : rôle + périmètre agence */
 const ROLE_PERMS = {
   admin: ['*'],
-  agent: ['a_home', 'a_desk', 'a_onboard', 'a_dossiers', 'a_zen', 'a_cash', 'a_disputes', 'a_motos', 'a_ops', 'a_tickets', 'a_audit_self'],
+  agent: ['a_home', 'a_desk', 'a_onboard', 'a_dossiers', 'a_zen', 'a_cash', 'a_disputes', 'a_motos', 'a_ops', 'a_tickets', 'a_fiche', 'a_guide', 'a_audit_self'],
 };
 function canAccess(page) {
   const k = S.ui.control, role = k.role;
   if (role === 'admin') return true;
-  if (page.startsWith('d_')) return false;
+  if (!page.startsWith('a_')) return false;
   const staff = (S.staff || []).find(x => x.email === k.email);
   if (!staff || !staff.active) return false;
   const profiles = {
-    lead: ['a_home','a_desk','a_onboard','a_dossiers','a_zen','a_cash','a_ops','a_motos','a_disputes','a_tickets'],
-    cash: ['a_home','a_desk','a_zen','a_cash'],
-    onboard: ['a_home','a_desk','a_onboard','a_dossiers','a_tickets'],
-    ops: ['a_home','a_ops','a_motos','a_tickets'],
-    support: ['a_home','a_desk','a_disputes','a_tickets'],
-    multi: ['a_home','a_desk','a_zen','a_cash','a_ops','a_motos','a_tickets']
+    lead: ['a_home','a_desk','a_onboard','a_dossiers','a_zen','a_cash','a_ops','a_motos','a_disputes','a_tickets','a_fiche','a_guide'],
+    cash: ['a_home','a_desk','a_zen','a_cash','a_fiche','a_guide'],
+    onboard: ['a_home','a_desk','a_onboard','a_dossiers','a_tickets','a_fiche','a_guide'],
+    ops: ['a_home','a_ops','a_motos','a_tickets','a_fiche','a_guide'],
+    support: ['a_home','a_desk','a_disputes','a_tickets','a_fiche','a_guide'],
+    multi: ['a_home','a_desk','a_zen','a_cash','a_ops','a_motos','a_tickets','a_fiche','a_guide']
   };
   return (profiles[staff.profile] || ROLE_PERMS.agent).includes(page);
 }

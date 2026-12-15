@@ -23,11 +23,12 @@ Object.assign(ICONS, {
 const AGENT_GROUPS = [['Guichet', [['a_home', 'grid', 'Tableau agence'], ['a_desk', 'desk', 'Accueil clients'], ['a_onboard', 'userplus', 'Inscription partenaire'], ['a_dossiers', 'idcard', 'Vérification des dossiers']]],
   ['Caisse', [['a_zen', 'wallet', 'Vente de Zen'], ['a_cash', 'register', 'Caisse du jour']]],
   ['Terrain', [['a_ops', 'navi', 'Opérations'], ['a_motos', 'moto', 'Motos et locations']]],
-  ['Service client', [['a_disputes', 'scale', 'Litiges'], ['a_tickets', 'help', 'Réclamations']]]];
-const ADMIN_GROUPS = [['Pilotage', [['d_home', 'grid', 'Vue d’ensemble'], ['d_fleet', 'map', 'Flotte en temps réel'], ['d_missions', 'list', 'Missions'], ['d_analytics', 'chart', 'Analytics']]],
+  ['Service client', [['a_disputes', 'scale', 'Litiges'], ['a_tickets', 'help', 'Réclamations'], ['a_fiche', 'user', 'Fiche client et partenaire'], ['a_guide', 'doc', 'Guide de résolution']]]];
+const ADMIN_GROUPS = [['Service client', [['d_approvals', 'check', 'Validations demandées'], ['d_fiche', 'user', 'Fiche client et partenaire'], ['d_guide', 'doc', 'Guide de résolution'], ['d_disputes', 'scale', 'Litiges'], ['d_tickets', 'help', 'Réclamations']]],
+  ['Pilotage', [['d_home', 'grid', 'Vue d’ensemble'], ['d_fleet', 'map', 'Flotte en temps réel'], ['d_missions', 'list', 'Missions'], ['d_analytics', 'chart', 'Analytics']]],
   ['Réseau', [['d_users', 'users', 'Utilisateurs'], ['d_agencies', 'building', 'Agences'], ['d_staff', 'users', 'Équipe et habilitations']]],
   ['Finances', [['d_finance', 'cash', 'Finances'], ['d_pricing', 'tag', 'Tarifs et offres']]],
-  ['Contrôle', [['d_security', 'shield', 'Sécurité et audit'], ['d_notifs', 'bell', 'Notifications']]]];
+  ['Contrôle', [['d_security', 'shield', 'Sécurité et alertes'], ['d_audit', 'list', 'Journal d’audit'], ['d_agents', 'users', 'Problèmes des agents'], ['d_notifs', 'bell', 'Notifications']]]];
 const AGENT_NAV = AGENT_GROUPS.flatMap(g => g[1]);
 const ADMIN_NAV = ADMIN_GROUPS.flatMap(g => g[1]);
 const ACCOUNTS = {
@@ -175,24 +176,25 @@ function fleetCounts() { const c = { mission: 0, free: 0, off: 0, alert: 0 }; fl
 /* ---------- coquille ---------- */
 let CX_LAST_PAGE = ''; // animation d'entrée seulement quand on change de page
 R.control = function () {
-  cxInit(); pxInit();
+  cxInit(); pxInit(); ctlToolsInit();
   const k = K();
   if (!k.theme) k.theme = 'light';
   if (!k.authed) return `<div class="cx cx-auth" data-theme="${k.theme}">${ctlLogin()}</div>`;
   const page = k.page;
   const blocked = !canAccess(page);
+  if (blocked) { if (k.denyLogged !== page) { k.denyLogged = page; denyAccess(page); } } else k.denyLogged = '';
   const space = page.startsWith('d_') && !blocked ? 'admin' : 'agency';
   const groups = (space === 'admin' ? ADMIN_GROUPS : AGENT_GROUPS).map(([g, items]) => [g, items.filter(([id]) => K().role === 'admin' || canAccess(id))]).filter(([, items]) => items.length);
-  const lockedNav = k.role !== 'admin' && space === 'admin';
+  const lockedNav = false;
   const pend = S.partners.filter(p => p.status === 'pending' && inScope(p.agency)).length;
-  const counts = { a_dossiers: pend, a_zen: S.rechargeReq.filter(r => r.status === 'pending' && inScope(r.agency)).length, a_tickets: S.tickets.filter(t => t.status !== 'closed' && ticketInScope(t)).length, a_desk: S.visits.filter(v => ['waiting', 'escalated'].includes(v.status) && inScope(v.agency)).length, a_disputes: S.disputes.filter(d => ['open', 'review'].includes(d.status) && inScope(d.agency)).length, d_security: S.sec.alerts.length };
+  const counts = { a_dossiers: pend, a_zen: S.rechargeReq.filter(r => r.status === 'pending' && inScope(r.agency)).length, a_tickets: S.tickets.filter(t => t.status !== 'closed' && ticketInScope(t)).length, a_desk: S.visits.filter(v => ['waiting', 'escalated'].includes(v.status) && inScope(v.agency)).length, a_disputes: S.disputes.filter(d => ['open', 'review'].includes(d.status) && inScope(d.agency)).length, d_security: S.sec.alerts.length, d_approvals: (S.approvals || []).filter(a => a.status === 'pending').length, d_agents: (S.staff || []).filter(x => x.locked).length };
   const me = currentActor();
   const label = blocked ? 'Accès refusé' : (groups.flatMap(g => g[1]).find(n => n[0] === page) || [, , 'Tableau'])[2];
   const side = `<aside class="cx-side" aria-label="Navigation GOZEN Control">
     <div class="cx-brand"><img class="cx-brand-full" src="assets/logo-white.svg" width="113" height="25" alt="GOZEN"><img class="cx-brand-mini" src="assets/logo-mark-white.svg" width="38" height="28" alt="GOZEN"><span class="cx-brand-t">Control</span></div>
-    <div class="cx-space" role="group" aria-label="Espace de travail"><button data-a="k_space" data-v="agency" aria-pressed="${space === 'agency'}">${ic('building', 'sm')}<span>Agence</span></button><button data-a="k_space" data-v="admin" aria-pressed="${space === 'admin'}">${ic(k.role !== 'admin' ? 'lock' : 'shield', 'sm')}<span>Administration</span></button></div>
+    ${k.role === 'admin' ? `<div class="cx-space" role="group" aria-label="Espace de travail"><button data-a="k_space" data-v="agency" aria-pressed="${space === 'agency'}">${ic('building', 'sm')}<span>Agence</span></button><button data-a="k_space" data-v="admin" aria-pressed="${space === 'admin'}">${ic('shield', 'sm')}<span>Administration</span></button></div>` : ''}
     <nav class="cx-nav">${groups.map(([g, items]) => `<div class="cx-navg">${g}</div>${items.map(([id, i, l]) => `<button class="cx-navi${lockedNav ? ' is-locked' : ''}" data-a="k_page" data-p="${id}" ${page === id ? 'aria-current="page"' : ''} title="${l}">${ic(i)}<span class="t">${l}</span>${lockedNav ? ic('lock', 'sm') : counts[id] ? `<span class="cnt num">${counts[id]}</span>` : ''}</button>`).join('')}`).join('')}</nav>
-    <div class="cx-side-foot"><div class="cx-sess">${ic('shield', 'sm')}<span class="t">Session 3 facteurs · expire dans 14 min</span></div><span class="cx-demo t">Maquette · données simulées</span></div></aside>`;
+    <div class="cx-side-foot"><div class="cx-sess">${ic('shield', 'sm')}<span class="t">Session 3 facteurs · expire dans 14 min</span></div><span class="cx-demo t">Maquette · données simulées</span><span class="cx-aken t">Conçu et développé par <img src="assets/aken/aken-logo-dark-bg.webp" alt="Aken" width="54" height="18"></span></div></aside>`;
   const top = `<header class="cx-top">
     <button class="cx-ib" data-a="k_nav" aria-label="${k.navMini ? 'Déplier' : 'Replier'} le menu">${ic('sidebar')}</button>
     <div class="cx-crumb"><span>${space === 'admin' ? 'Administration' : esc(agencyName(k.role === 'admin' ? 'AG-ACI' : k.agency))}</span>${ic('chev', 'sm')}<b>${label}</b></div>
@@ -209,16 +211,16 @@ R.control = function () {
   const pageKey = k.locked ? 'locked' : blocked ? 'blocked' : page; const enter = CX_LAST_PAGE !== pageKey; CX_LAST_PAGE = pageKey;
   let main;
   if (k.locked) main = `<div class="cx-state">${logoMark(56)}<h1>Session verrouillée</h1><p>Confirmez votre identité avec votre clé d’accès pour reprendre là où vous en étiez.</p><button class="btn dark" data-a="k_unlock">${ic('shield', 'sm')}Déverrouiller</button></div>`;
-  else if (blocked) { const last = S.audit.find(a => a.action.startsWith('Tentative d’accès refusée')); main = `<div class="cx-state"><span class="cx-state-ic bad">${ic('lock', 'lg')}</span><h1>Accès refusé</h1><p>Votre rôle « ${esc(me.role)} » ne permet pas d’ouvrir l’Administration centrale. La tentative a été enregistrée dans le journal d’audit${last ? ` (${last.id}, ${hhmm(last.ts)})` : ''} et signalée aux administrateurs.</p><button class="btn dark" data-a="k_page" data-p="a_home">Retour au tableau agence</button></div>`; }
+  else if (blocked) { const last = S.audit.find(a => a.action.startsWith('Tentative d’accès refusée')); main = `<div class="cx-state"><span class="cx-state-ic bad">${ic('lock', 'lg')}</span><h1>Accès refusé</h1><p>Votre rôle « ${esc(me.role)} » ne permet pas d’ouvrir cette page. La tentative a été enregistrée dans le journal d’audit${last ? ` (${last.id}, ${hhmm(last.ts)})` : ''} et signalée aux administrateurs.</p><button class="btn dark" data-a="k_page" data-p="a_home">Retour au tableau agence</button></div>`; }
   else main = (PAGES[page] || PAGES.a_home)();
-  return tableLabels(`<div class="cx" data-theme="${k.theme}" data-nav="${k.navMini ? 'mini' : 'full'}" data-drawer="${k.navOpen ? 'open' : 'closed'}">${side}<button class="cx-scrim" data-a="k_nav" aria-label="Fermer le menu" tabindex="-1"></button><div class="cx-body">${top}<main class="cx-main${page === 'd_fleet' && !blocked && !k.locked ? ' is-bleed' : ''}" data-key="cx-main" id="cx-main"><div class="cx-page${enter ? ' is-enter' : ''}" data-key="page-${pageKey}">${main}</div></main></div>${k.sheet ? ctlDrawer(k.sheet) : ''}</div>`);
+  return tableLabels(`<div class="cx" data-space="${space}" data-theme="${k.theme}" data-nav="${k.navMini ? 'mini' : 'full'}" data-drawer="${k.navOpen ? 'open' : 'closed'}">${side}<button class="cx-scrim" data-a="k_nav" aria-label="Fermer le menu" tabindex="-1"></button><div class="cx-body">${top}${kSpaceBar(space, me)}<main class="cx-main${page === 'd_fleet' && !blocked && !k.locked ? ' is-bleed' : ''}" data-key="cx-main" id="cx-main"><div class="cx-page${enter ? ' is-enter' : ''}" data-key="page-${pageKey}">${main}</div></main></div>${k.sheet ? ctlDrawer(k.sheet) : ''}</div>`);
 };
 function globalSearch() {
   const q = (K().gq || '').trim().toLowerCase();
   let res = '';
   if (q.length > 1) {
-    const ps = S.partners.filter(p => inScope(p.agency) && (p.name.toLowerCase().includes(q) || p.phone.replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§'))).slice(0, 4).map(p => ['partner', p.id, p.name, 'Partenaire · ' + agencyName(p.agency), 'idcard']);
-    const cs = S.clients.filter(c => c.name.toLowerCase().includes(q) || c.phone.replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§')).slice(0, 4).map(c => ['client', c.id, c.name, 'Client · ' + zoneName(c.zone), 'user']);
+    const ps = S.partners.filter(p => inScope(p.agency) && (p.name.toLowerCase().includes(q) || (p.phone || '').replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§'))).slice(0, 4).map(p => ['partner', p.id, p.name, 'Partenaire · ' + agencyName(p.agency), 'idcard']);
+    const cs = S.clients.filter(c => c.name.toLowerCase().includes(q) || (c.phone || '').replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§')).slice(0, 4).map(c => ['client', c.id, c.name, 'Client · ' + zoneName(c.zone), 'user']);
     const ms = S.missions.filter(m => m.id.toLowerCase().includes(q)).slice(0, 4).map(m => ['mission', m.id, m.id, SERVICES[m.service].short + ' · ' + zoneName(m.from) + ' vers ' + zoneName(m.to), 'box']);
     const all = [...ps, ...cs, ...ms];
     res = `<div class="cx-sres" role="listbox">${all.map(([t, id, n, s, i]) => `<button class="cx-sri" data-a="k_gopen" data-t="${t}" data-id="${id}">${ic(i, 'sm')}<span class="grow"><b>${esc(n)}</b><span>${esc(s)}</span></span></button>`).join('') || `<div class="cx-sri muted">Aucun résultat pour « ${esc(K().gq)} »</div>`}</div>`;
@@ -228,6 +230,8 @@ function globalSearch() {
 function bellItems() {
   const k = K(); const items = [];
   if (k.role === 'admin') S.sec.alerts.slice(0, 4).forEach(a => items.push([a.level === 'bad' ? 'bad' : 'warn', 'Alerte de sécurité', a.text, a.ts, 'd_security']));
+  if (k.role === 'admin') (S.approvals || []).filter(a => a.status === 'pending').forEach(a => items.push(['warn', 'Validation demandée', a.by + ' · ' + a.summary, a.ts, 'd_approvals']));
+  else (S.approvals || []).filter(a => a.by === currentActor().name && a.status !== 'pending' && !a.info && now() - a.decidedTs < 2 * 86400000).forEach(a => items.push([a.status === 'approved' ? 'info' : 'bad', a.status === 'approved' ? 'Demande approuvée' : 'Demande refusée', a.summary + (a.why ? ' · ' + a.why : ''), a.decidedTs, 'a_fiche']));
   S.partners.filter(p => p.status === 'pending' && inScope(p.agency)).forEach(p => items.push(['info', 'Dossier à vérifier', p.name + ' · ' + agencyName(p.agency), p.joined, 'a_dossiers']));
   S.rechargeReq.filter(r => r.status === 'pending' && inScope(r.agency)).forEach(r => items.push(['info', 'Recharge à encaisser', r.id + ' · ' + byId(S.partners, r.partnerId).name, r.ts, 'a_zen']));
   S.disputes.filter(d => d.status === 'open' && inScope(d.agency)).forEach(d => items.push(['warn', 'Nouveau litige', d.id + ' · ' + d.desc, d.ts, 'a_disputes']));
@@ -282,7 +286,7 @@ function ctlLogin() {
     <ol class="cx-steps">${steps.map((s, i) => `<li class="${i + 1 < step ? 'done' : i + 1 === step ? 'cur' : ''}"><i>${i + 1 < step ? ic('check', 'sm') : i + 1}</i><span>${s}</span></li>`).join('')}</ol>
     <h2>${['Connexion', 'Double authentification', 'Clé d’accès'][step - 1]}</h2>
     ${l.err ? `<div class="err" role="alert">${ic('alert', 'sm')}${esc(l.err)}</div>` : ''}${body}
-    <p class="cx-login-legal">Maquette · données simulées. Aucun mot de passe, SMS ni identifiant réel n’est transmis.</p></div></section></div>`;
+    <p class="cx-login-legal">Maquette · données simulées. Aucun mot de passe, SMS ni identifiant réel n’est transmis.</p>${akenCredit()}</div></section></div>`;
 }
 
 /* ---------- pages ---------- */
@@ -788,6 +792,7 @@ function ctlDrawer(t) {
     `<div class="cx-kv2">${isP ? `<div><span>Agence</span><b>${agencyName(u.agency)}</b></div><div><span>Véhicule</span><b>${esc(u.vehicle.model)} · ${esc(u.vehicle.plate)}</b></div><div><span>Zen</span><b class="num">${fmt(zenAvail(u))} dispo · ${u.reserved} réservés</b></div><div><span>Missions / note</span><b class="num">${u.missions} · ${u.rating || '—'}</b></div>` : `<div><span>Quartier</span><b>${zoneName(u.zone)}</b></div><div><span>Commandes</span><b class="num">${u.orders}</b></div><div><span>Fidélité</span><b>${tierOf(u.points).n} · <span class="num">${fmt(u.points)}</span> pts</b></div><div><span>Litiges</span><b class="num">${S.disputes.filter(d => d.clientId === u.id).length}</b></div>`}</div>
     ${u.note ? `<div class="cx-hint">${ic('info', 'sm')}<span>${esc(u.note)}</span></div>` : ''}
     <h3 class="cx-h3">Dernières missions</h3>${ms.map(m => `<div class="cx-li static"><b class="num">${m.id}</b><span class="grow">${routeTxt(m.from, m.to)}</span>${mChip(m.status)}</div>`).join('') || '<div class="cx-empty">Aucune mission.</div>'}
+    <div class="cx-actions sticky"><button class="btn primary sm" data-a="k_fOpen" data-t="${t.type}" data-id="${u.id}">${ic('user', 'sm')}Ouvrir la fiche et les outils</button></div>
     ${K().role === 'admin' ? `<div class="cx-actions sticky">${u.status === 'suspended' ? `<button class="btn primary sm" data-a="k_suspend" data-t="${t.type}" data-id="${u.id}" data-v="active">Réactiver</button>` : `<button class="btn light sm cx-danger" data-a="k_suspend" data-t="${t.type}" data-id="${u.id}" data-v="suspended">Suspendre</button>`}</div>` : '<p class="cx-note">Suspension réservée à l’administration centrale.</p>'}`;
   }
   if (t.type === 'mission') {
@@ -844,6 +849,7 @@ ${K().role === 'admin' ? `<h3 class="cx-h3">Décision administrative</h3><div cl
     ${K().drawerErr ? `<div class="err" role="alert">${ic('alert', 'sm')}${esc(K().drawerErr)}</div>` : ''}
     <div class="cx-actions sticky"><button class="btn primary sm" data-a="${esca ? 'k_vEscalate' : 'k_vClose'}" data-id="${v.id}">${esca ? 'Transmettre au responsable' : 'Clôturer et éditer le reçu'}</button><button class="btn light sm" data-a="k_close">Annuler</button></div>`;
   }
+  if (t.type === 'tool') h = kToolDrawer(t);
   return `<div class="drawer-back" data-a="k_close"><div class="drawer cx-drawer" role="dialog" aria-modal="true" data-a="noop">${h}</div></div>`;
 }
 function receiptHTML(t) {
@@ -886,7 +892,7 @@ Object.assign(A, {
   k_page: d => { if (!canAccess(d.p)) { denyAccess(d.p); } K().page = d.p; K().sheet = null; K().draft = null; K().bell = false; K().navOpen = false; commit(); const mn = document.getElementById('cx-main'); if (mn) mn.scrollTop = 0; if (window.matchMedia('(max-width: 860px)').matches) window.scrollTo(0, 0); },
   k_f: d => { K().f[d.k] = d.v; commit(); },
   k_open: d => { if (d.t === 'dispute' && !inScope(byId(S.disputes, d.id)?.agency)) { denyAccess('Litige hors agence'); commit(); return toast('control', 'Accès refusé : litige hors de votre agence.', 'bad'); } if (['partner','dossier'].includes(d.t) && !inScope(byId(S.partners, d.id)?.agency)) { denyAccess('Fiche partenaire hors agence'); commit(); return toast('control', 'Accès refusé : partenaire hors de votre agence.', 'bad'); } if (d.t === 'mission') { const m = byId(S.missions, d.id); if (K().role !== 'admin' && !ticketInScope({ missionId: m?.id })) { denyAccess('Mission hors agence'); commit(); return toast('control', 'Accès refusé : mission hors de votre agence.', 'bad'); } } K().sheet = { type: d.t, id: d.id }; K().drawerErr = ''; K().idChecked = false; K().rejectReason = ''; K().dDec = null; K().dMsg = ''; if (d.t === 'dossier' || d.t === 'partner' || d.t === 'client') audit('Consultation de fiche' + (d.t === 'dossier' ? ' et documents' : ''), (d.t === 'client' ? byId(S.clients, d.id) : byId(S.partners, d.id)).name); if (d.t === 'dispute') audit('Consultation du litige', d.id); commit(); },
-  k_gopen: d => { K().gq = ''; A.k_open(d); },
+  k_gopen: d => { K().gq = ''; if (['client', 'partner'].includes(d.t)) return A.k_fOpen(d); A.k_open(d); },
   k_close: () => { K().sheet = null; commit(); },
   k_toast: d => toast('control', d.m, 'info'),
   k_theme: () => { K().theme = isDark() ? 'light' : 'dark'; commit(); },

@@ -78,3 +78,10 @@ Voir `CLAUDE.md` pour les conventions de code et `docs/decisions.md` pour les ch
 ## Statut
 
 Maquette v1 complète. La suite (backend Django, Orange Money / Moov, cartographie réelle, applications natives) est dans `PROGRESS.md`.
+
+
+## Crédits
+
+GOZEN est la marque et l'application de son propriétaire. Maquette conçue et développée par **Aken** (akendev.com), Bamako.
+
+Version iPhone ou Android en mode téléphone : choix sur le lanceur, ou `?os=ios` / `?os=android` dans l'adresse.

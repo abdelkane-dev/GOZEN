@@ -7,7 +7,7 @@ const pKey = () => 'partner:' + PU().current;
 const EXEC = ['accepted', 'to_pickup', 'at_pickup', 'picked', 'delivering', 'at_dest', 'done'];
 const EXEC_LABELS = ['Mission acceptée', 'Navigation vers la collecte', 'Arrivée à la collecte', 'Collecte confirmée', 'Livraison en cours', 'Arrivée à destination', 'Mission terminée'];
 const P_TABS = ['home', 'missions', 'wallet', 'earnings', 'profile'];
-const P_DEPTH = { login: 0, otp: 1, ob: 1, home: 0, missions: 0, wallet: 0, earnings: 0, profile: 0, availability: 1, notifs: 1, dossier: 1, vehicles: 1, progress: 1, exec: 2 };
+const P_DEPTH = { login: 0, otp: 1, ob: 1, home: 0, missions: 0, wallet: 0, earnings: 0, profile: 0, availability: 1, notifs: 1, dossier: 1, vehicles: 1, progress: 1, pinfo: 1, ppay: 1, pperf: 1, ptrain: 1, psec: 1, ppriv: 1, phelp: 1, exec: 2 };
 
 R.partner = function () {
   const u = PU();
@@ -22,7 +22,7 @@ R.partner = function () {
   if (u.locked) return wrap(lockScreen('partner', me().first, false) + (u.sheet ? pSheet(u.sheet) : ''));
   const scr = u.screen;
   const dir = navDir('partner', scr, P_DEPTH, P_TABS);
-  const body = ({ home: pHome, missions: pMissions, exec: pExec, wallet: pWallet, earnings: pEarnings, progress: pProgress, vehicles: pVehicles, dossier: pDossier, profile: pProfile, availability: pAvail, notifs: () => notifScreen('partner', 'p_go', 'home') }[scr] || pHome)();
+  const body = ({ home: pHome, missions: pMissions, exec: pExec, wallet: pWallet, earnings: pEarnings, progress: pProgress, vehicles: pVehicles, dossier: pDossier, profile: pProfile, pinfo: pInfo, ppay: pPay, pperf: pPerf, ptrain: pTrain, psec: pSec, ppriv: pPriv, phelp: pHelp, availability: pAvail, notifs: () => notifScreen('partner', 'p_go', 'home') }[scr] || pHome)();
   const tabs = P_TABS.includes(scr) ? pTabbar(scr) : '';
   return wrap(body + tabs + (u.sheet ? pSheet(u.sheet) : ''), dir);
 };
@@ -264,7 +264,8 @@ function pProgress() {
 function pVehicles() {
   const p = me(); const avail = S.motos.filter(x => x.status === 'available'); const rental = S.rentals.find(r => r.partnerId === p.id && r.status !== 'ended'); const plan = PU().rentPlan || 'jour';
   return statusBar() + `<main class="gz-view" data-key="p-veh">${pBack('Mon véhicule', 'profile')}<div class="pad">
-  <div class="gz-row card"><span class="gz-row-ic">${ic('moto')}</span><span class="grow"><b>${esc(p.vehicle.model)}</b><span class="num">${esc(p.vehicle.plate)} · ${{ perso: 'Véhicule personnel', location: 'Location GOZEN', autre: 'Autre véhicule' }[p.vehicle.type]}</span></span><span class="gz-tag ok">Autorisé</span></div>
+  ${pVehHead()}
+  <div class="gz-row card"><span class="gz-row-ic">${ic('moto')}</span><span class="grow"><b>Type d’usage</b><span>${{ perso: 'Véhicule personnel', location: 'Location GOZEN', autre: 'Autre véhicule' }[p.vehicle.type]}</span></span><span class="gz-tag ok">Autorisé</span></div>
   ${rental ? `<div class="gz-card gz-rental"><div class="row between"><b>Location ${rental.id}</b><span class="gz-tag ${rental.status === 'active' ? 'ok' : 'warn'}">${rental.status === 'active' ? 'Actif' : 'En attente agence'}</span></div><div class="kv"><span>Moto</span><b>${byId(S.motos, rental.motoId).model} · ${byId(S.motos, rental.motoId).plate}</b></div><div class="kv"><span>Formule</span><b>${rental.plan === 'jour' ? fcfa(S.settings.rentDay) + ' / jour' : fcfa(S.settings.rentWeek) + ' / semaine'}</b></div><div class="kv"><span>Prochaine échéance</span><b>${dmy(rental.nextDue)}</b></div><div class="kv"><span>Prochain entretien</span><b>dans ${byId(S.motos, rental.motoId).nextService} km</b></div>${rentalTrack(rental)}${rental.status === 'pending' ? `<button class="btn gz-btn outline block" data-a="p_rentCancel" data-id="${rental.id}">Annuler ma demande</button>` : ''}</div>` : ''}
   <h3 class="gz-h3">Louer une moto GOZEN</h3><p class="gz-fine">Entretien et assurance inclus. Caution ${fcfa(S.settings.deposit)}, rendue au retour du véhicule.</p>
   <div class="seg gz-seg" role="group" aria-label="Formule de location">${[['jour', fcfa(S.settings.rentDay) + ' par jour'], ['semaine', fcfa(S.settings.rentWeek) + ' par semaine']].map(([k, l]) => `<button data-a="p_rentPlan" data-v="${k}" aria-pressed="${plan === k}">${l}</button>`).join('')}</div>
@@ -297,33 +298,106 @@ function pAvail() {
   ${simNote()}<div class="gz-end s"></div></div></main>`;
 }
 
-/* ---------- dossier et profil ---------- */
+/* ---------- dossier et profil (Partner profil) ---------- */
+const P_ST = { valid: ['Validé', 'ok'], renew: ['À renouveler', 'warn'], expired: ['Expiré', 'bad'], pending: ['En vérification', 'info'], refused: ['Refusé', 'bad'], missing: ['Non fourni', 'bad'] };
+const pFdate = ts => new Date(ts).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const pfld = (id, l, k, ph = '', mode = '') => `<div class="field"><label for="${id}">${l}</label><input id="${id}" class="input" ${mode ? `inputmode="${mode}"` : ''} placeholder="${ph}" data-bind="ui.partner.draft.${k}" value="${esc(PU().draft?.[k] ?? '')}"></div>`;
+const pRow = (i, l, s, r = '', attr = '') => `<${attr ? 'button' : 'div'} class="gz-row" ${attr}><span class="gz-row-ic">${ic(i)}</span><span class="grow"><b>${l}</b>${s ? `<span>${s}</span>` : ''}</span>${r}</${attr ? 'button' : 'div'}>`;
+const pTag = (st) => `<span class="gz-tag ${P_ST[st][1]}">${P_ST[st][0]}</span>`;
+const pTog = (on, l, a, k) => `<button class="gz-switch ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="${l}" data-a="${a}" data-k="${k}"><i></i></button>`;
+const pLink = (s, i, l, sub) => pRow(i, l, sub, ic('chev', 'sm'), `data-a="p_go" data-s="${s}"`);
+const pScreen = (key, title, back, inner) => statusBar() + `<main class="gz-view" data-key="${key}">${pBack(title, back)}<div class="pad">${inner}${simNote()}<div class="gz-end s"></div></div></main>`;
+
 function pDossier() {
-  const p = me();
-  return statusBar() + `<main class="gz-view" data-key="p-dos">${pBack('Mon dossier', p.status === 'active' ? 'profile' : 'home')}<div class="pad">
-  <p class="gz-fine">Documents vérifiés par ${byId(S.agencies, p.agency).name}. Les originaux sont contrôlés sur place avant activation.</p>
-  ${Object.entries(DOC_TYPES).map(([k, dt]) => { const st = p.docs[k] || 'missing'; const [l, c] = DOC_STATUS[st]; return `<div class="gz-row card gz-doc"><span class="gz-row-ic">${ic('idcard')}</span><span class="grow"><b>${dt.name}</b>${p.docNotes?.[k] && st === 'refused' ? `<span class="err">Motif : ${esc(p.docNotes[k])}</span>` : ''}${['refused', 'renew', 'missing'].includes(st) ? `<button class="btn gz-btn xs outline" data-a="p_upload" data-k="${k}">${st === 'missing' ? 'Ajouter' : 'Remplacer'}</button>` : ''}</span><span class="gz-docst ${c || 'none'}"><i aria-hidden="true"></i>${l}</span></div>`; }).join('')}
-  <div class="hint">${ic('lock', 'sm')}<span>Documents chiffrés. Accès limité à votre agence, chaque consultation est journalisée.</span></div><div class="gz-end s"></div></div></main>`;
+  const p = me(); const f = pProfOf(p);
+  const rows = Object.keys(PDOCS).map(k => { const x = f.docs[k]; const st = pDocState(x); return `<div class="gz-card gz-pdoc"><div class="row between"><span class="gz-row-ic">${ic(k === 'photo' ? 'camera' : 'idcard')}</span><span class="grow"><b>${PDOCS[k]}</b><span class="gz-fine num">${st === 'pending' ? 'Envoyé le ' + pFdate(now()) : (st === 'expired' ? 'Expiré le ' : 'Expire le ') + pFdate(x.exp)}</span></span>${pTag(st)}</div><button class="btn gz-btn xs outline block" data-a="p_docOpen" data-k="${k}" aria-label="Mettre à jour : ${PDOCS[k]}">${ic('camera', 'sm')}Mettre à jour</button></div>`; }).join('');
+  const bad = Object.keys(PDOCS).filter(k => ['expired', 'renew'].includes(pDocState(f.docs[k]))).length;
+  return pScreen('p-dos', 'Mes documents', p.status === 'active' ? 'profile' : 'home', `<p class="gz-fine">Documents contrôlés par ${esc(byId(S.agencies, p.agency).name)}. ${bad ? `<b>${bad} document${bad > 1 ? 's' : ''} à mettre à jour.</b>` : 'Tout est à jour.'}</p>${rows}<div class="hint">${ic('lock', 'sm')}<span>Documents chiffrés. Accès limité à votre agence.</span></div>`);
 }
 function pProfile() {
-  const p = me();
-  const rows = [['clock', 'Disponibilité et zones', 'availability'], ['idcard', 'Mon dossier', 'dossier'], ['moto', 'Mon véhicule et location', 'vehicles'], ['trophy', 'Progression et badges', 'progress'], ['bell', 'Notifications', 'notifs']];
+  const p = me(); const f = pProfOf(p); const ag = byId(S.agencies, p.agency); const mo = Math.floor((now() - p.joined) / 2592000000); const m = p.metrics;
+  const stats = [[pct(f.accept), 'Acceptation'], [pct(m.cancel), 'Annulation'], [pct(m.punct), 'Ponctualité'], [fmt(p.missions), 'Missions'], [String(p.rating).replace('.', ','), 'Note moyenne'], [mo + ' mois', 'Ancienneté']];
+  const st = p.status === 'active' ? ['Actif', 'ok'] : p.status === 'suspended' ? ['Suspendu', 'bad'] : ['En vérification', 'warn'];
+  const nDoc = Object.keys(PDOCS).filter(k => ['expired', 'renew'].includes(pDocState(f.docs[k]))).length;
   return statusBar() + `<main class="gz-view" data-key="p-prof"><header class="gz-top plain"><h1 class="gz-title">Profil</h1></header><div class="pad">
-  <div class="gz-card gz-me"><div class="gz-avatar lg red">${initials(p.name)}</div><div class="grow"><b>${esc(p.name)}</b><span class="num">${esc(p.phone)}</span><span class="gz-tag ${p.status === 'active' ? 'ok' : 'warn'}">${p.status === 'active' ? 'Partenaire vérifié' : p.status === 'suspended' ? 'Suspendu' : 'En vérification'}</span></div></div>
-  <div class="gz-list" style="margin-top:14px">${rows.map(([i, l, s]) => `<button class="gz-row" data-a="p_go" data-s="${s}"><span class="gz-row-ic">${ic(i)}</span><span class="grow"><b>${l}</b></span>${ic('chev', 'sm')}</button>`).join('')}</div>
-  <h3 class="gz-h3">Sécurité</h3>
-  <div class="gz-list"><div class="gz-row"><span class="gz-row-ic ok">${ic('shield')}</span><span class="grow"><b>Face ID activé</b><span>Demandé à la connexion, pour chaque achat de Zen et chaque retrait</span></span></div>
-  <div class="gz-row"><span class="gz-row-ic ok">${ic('lock')}</span><span class="grow"><b>Double authentification</b><span>Code SMS + biométrie · appareil de confiance</span></span></div>
-  <div class="gz-row"><span class="gz-row-ic">${ic('pin')}</span><span class="grow"><b>Partage de position</b><span>Uniquement en ligne et en mission. Conservé ${S.settings.gpsRetention} jours.</span></span><span class="toggle" role="switch" aria-checked="${p.consent}" aria-label="Partage de position"></span></div></div>
+  <div class="gz-card gz-me gz-pme"><div class="gz-avatar lg red" aria-hidden="true">${initials(p.name)}</div><div class="grow"><b>${esc(p.name)}</b><span class="num">ID ${p.id} · ${esc(ag.name)}</span><span class="num">Inscrit le ${pFdate(p.joined)}</span><span class="gz-pme-t"><span class="gz-tag ${st[1]}">${st[0]}</span><span class="gz-tag gold">${ic('trophy', 'sm')}Niveau ${pProfLevel(p.missions)}</span></span></div></div>
+  <div class="gz-pstats">${stats.map(([v, l]) => `<div><b class="num">${v}</b><span>${l}</span></div>`).join('')}</div>
+  <h3 class="gz-h3">Mon compte</h3><div class="gz-list">${pLink('pinfo', 'user', 'Informations personnelles', 'Téléphone, email, adresse, urgence')}${pLink('dossier', 'idcard', 'Documents', nDoc ? nDoc + ' à mettre à jour' : 'Tous à jour')}${pLink('vehicles', 'moto', 'Mes véhicules et location', esc((f.vehicles[0].brand + ' ' + f.vehicles[0].model).trim()))}${pLink('ppay', 'wallet', 'Paiements et retraits', esc(f.pay.method) + ' · ' + f.pay.number)}</div>
+  <h3 class="gz-h3">Activité</h3><div class="gz-list">${pLink('pperf', 'star', 'Performance et avis', 'Avis clients, badges, objectifs')}${pLink('ptrain', 'trophy', 'Formation', 'Modules et progression')}${pLink('availability', 'clock', 'Disponibilité et zones', '')}${pLink('notifs', 'bell', 'Notifications', '')}</div>
+  <h3 class="gz-h3">Sécurité et aide</h3><div class="gz-list">${pLink('psec', 'shield', 'Sécurité', 'Appareils, code PIN, biométrie')}${pLink('ppriv', 'lock', 'Confidentialité', 'Position, données, offres')}${pLink('phelp', 'help', 'Aide et signalement', 'Agence, accident, paiement')}</div>
   <button class="btn gz-btn outline block" style="margin-top:16px" data-a="lockApp" data-app="partner">${ic('lock', 'sm')}Verrouiller l’application</button>
-  <button class="btn gz-btn outline block" style="margin-top:10px" data-a="p_logout">${ic('logout', 'sm')}Se déconnecter</button>${simNote()}<div class="gz-end"></div></div></main>`;
+  <button class="btn gz-btn outline block" style="margin-top:10px" data-a="p_logout">${ic('logout', 'sm')}Se déconnecter</button>${simNote()}${akenCredit(true)}<div class="gz-end"></div></div></main>`;
 }
+function pInfo() {
+  const p = me(); const f = pProfOf(p);
+  return pScreen('p-info', 'Informations personnelles', 'profile', `<div class="gz-list">${pRow('phone', 'Téléphone', '', `<b class="num">${esc(f.phone)}</b>`)}${pRow('sms', 'Email', '', `<b>${esc(f.email)}</b>`)}${pRow('clock', 'Date de naissance', 'JJ/MM/AAAA', `<b class="num">${esc(f.birth)}</b>`)}${pRow('pin', 'Adresse', '', `<b>${esc(f.addr)}</b>`)}${pRow('chat', 'Langue', '', `<b>${esc(f.lang)}</b>`)}</div>
+  <button class="btn gz-btn dark block" data-a="p_sheet" data-t="info">${ic('pen', 'sm')}Modifier mes informations</button>
+  <h3 class="gz-h3">Contacts d’urgence</h3><p class="gz-fine">Prévenus par votre agence en cas d’accident grave.</p>
+  <div class="gz-list">${f.emerg.map(c => `<div class="gz-row"><span class="gz-row-ic">${ic('heart')}</span><span class="grow"><b>${esc(c.name)}</b><span class="num">${esc(c.rel)} · ${esc(c.phone)}</span></span><button class="gz-icbtn" data-a="p_emDel" data-id="${c.id}" aria-label="Supprimer ${esc(c.name)}">${ic('x', 'sm')}</button></div>`).join('') || '<p class="gz-fine">Aucun contact.</p>'}</div>
+  ${f.emerg.length < 3 ? `<button class="btn gz-btn outline block" data-a="p_sheet" data-t="emerg">${ic('plus', 'sm')}Ajouter un contact</button>` : ''}`);
+}
+function pPay() {
+  const p = me(); const f = pProfOf(p); const lg = { 'Orange Money': 'orange', 'Moov Money': 'moov', Wave: 'wave' };
+  const list = S.payouts.filter(x => x.partnerId === p.id);
+  return pScreen('p-pay', 'Paiements et retraits', 'profile', `<div class="gz-card"><span class="gz-fine">Compte de retrait</span><div class="row" style="gap:12px;margin:8px 0">${payLogo(lg[f.pay.method])}<span class="grow"><b>${f.pay.method}</b><span class="num gz-fine" style="display:block">+223 ${f.pay.number}</span></span><span class="gz-tag ok">Vérifié</span></div><button class="btn gz-btn outline block" data-a="p_sheet" data-t="payacct">Changer de compte</button></div>
+  <button class="btn gz-btn dark block" data-a="p_payNow">Retirer mes revenus</button>
+  <h3 class="gz-h3">Historique des retraits</h3><div class="gz-list">${list.map(x => `<div class="gz-row">${payLogo(lg[x.method] || 'orange')}<span class="grow"><b>${x.method}</b><span class="num">${x.id} · ${dmy(x.ts)}</span></span><span class="gz-row-r"><b class="num">${fcfa(x.amount)}</b><span class="gz-tag ${x.status === 'paid' ? 'ok' : 'warn'}">${x.status === 'paid' ? 'Payé' : 'En cours'}</span></span></div>`).join('') || '<p class="gz-fine">Aucun retrait pour l’instant.</p>'}</div>
+  ${pLink('earnings', 'chart', 'Voir tous mes revenus', '')}`);
+}
+function pPerf() {
+  const p = me(); const f = pProfOf(p); const wk = S.missions.filter(m => m.partnerId === p.id && m.status === 'done' && (m.doneAt || 0) > now() - 7 * 86400000).length;
+  const goals = [['Missions cette semaine', Math.max(wk, 3), 15], ['Note client d’au moins 4,8', Math.min(p.rating, 5) * 10, 48], ['Aucune annulation', Math.round((1 - p.metrics.cancel) * 100), 100]];
+  const badges = [['Premier trajet', p.missions >= 1, 'moto'], ['50 missions', p.missions >= 50, 'trophy'], ['Partenaire fiable', p.metrics.cancel <= .03, 'shield'], ['Excellence', p.rating >= 4.9, 'star']];
+  return pScreen('p-perf', 'Performance', 'profile', `<div class="gz-pstats"><div><b class="num">${String(p.rating).replace('.', ',')}</b><span>Note · ${p.reviews} avis</span></div><div><b class="num">${pct(f.accept)}</b><span>Acceptation</span></div><div><b class="num">${pct(p.metrics.punct)}</b><span>Ponctualité</span></div></div>
+  <h3 class="gz-h3">Objectifs de la semaine</h3><div class="gz-card col" style="gap:14px">${goals.map(([l, c, t]) => `<div><div class="row between small"><span>${l}</span><b class="num">${l.startsWith('Missions') ? c + ' / ' + t : c >= t ? 'Atteint' : 'En cours'}</b></div><div class="bar gz-bar-prog" role="progressbar" aria-label="${l}" aria-valuenow="${Math.min(100, c / t * 100) | 0}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.min(100, c / t * 100)}%"></i></div></div>`).join('')}</div>
+  <h3 class="gz-h3">Avis récents</h3><div class="gz-list">${f.reviews.map(r => `<div class="gz-row gz-rev"><span class="gz-avatar sm">${initials(r.who)}</span><span class="grow"><b>${esc(r.who)} <span class="gz-stars" aria-label="${r.r} sur 5">${'★'.repeat(r.r)}${'☆'.repeat(5 - r.r)}</span></b><span>« ${esc(r.text)} »</span></span><span class="gz-fine num">${dmy(r.ts)}</span></div>`).join('')}</div>
+  <h3 class="gz-h3">Badges</h3><div class="gz-badges">${badges.map(([l, ok, i]) => `<div class="gz-badgec ${ok ? '' : 'locked'}"><span>${ic(i)}</span>${l}</div>`).join('')}</div>${pLink('progress', 'trophy', 'Points et récompenses', fmt(p.points) + ' points')}`);
+}
+function pTrain() {
+  const f = pProfOf(me()); const done = PTRAIN.filter(t => f.train[t[0]] >= t[2]).length;
+  return pScreen('p-train', 'Formation', 'profile', `<p class="gz-fine">${done} formation${done > 1 ? 's' : ''} terminée${done > 1 ? 's' : ''} sur ${PTRAIN.length}. Chaque module dure environ 5 minutes.</p>${PTRAIN.map(([id, n, tot, sub]) => { const c = f.train[id]; const ok = c >= tot; return `<div class="gz-card"><div class="row between"><div><b>${n}</b><span class="gz-fine" style="display:block">${sub}</span></div><span class="gz-tag ${ok ? 'ok' : c ? 'warn' : ''}">${ok ? 'Terminé' : c ? 'En cours' : 'À commencer'}</span></div><div class="bar gz-bar-prog" role="progressbar" aria-label="${n}" aria-valuenow="${c}" aria-valuemin="0" aria-valuemax="${tot}"><i style="width:${c / tot * 100}%"></i></div><div class="row between"><span class="gz-fine num">${c} / ${tot} modules</span>${ok ? '' : `<button class="btn gz-btn xs dark" data-a="p_train" data-id="${id}">${c ? 'Continuer' : 'Commencer'}</button>`}</div></div>`; }).join('')}`);
+}
+function pSec() {
+  const p = me(); const f = pProfOf(p);
+  return pScreen('p-sec', 'Sécurité', 'profile', `<h3 class="gz-h3" style="margin-top:0">Connexion</h3><div class="gz-list">
+  <div class="gz-row"><span class="gz-row-ic ok">${ic('lock')}</span><span class="grow"><b>Code PIN</b><span>${f.pin.on ? 'Activé' + (f.pin.ts ? ' · changé le ' + pFdate(f.pin.ts) : '') : 'Désactivé'}</span></span>${pTog(f.pin.on, 'Code PIN', 'p_tog', 'pin')}</div>
+  ${pRow('pen', 'Changer mon code PIN', '', ic('chev', 'sm'), 'data-a="p_sheet" data-t="pin"')}
+  <div class="gz-row"><span class="gz-row-ic ok">${ic('shield')}</span><span class="grow"><b>Biométrie (simulée)</b><span>Empreinte ou visage, pour se connecter et retirer</span></span>${pTog(f.bio, 'Biométrie', 'p_tog', 'bio')}</div></div>
+  <h3 class="gz-h3">Appareils connectés</h3><div class="gz-list">${f.devices.map(d => `<div class="gz-row"><span class="gz-row-ic">${ic('phone')}</span><span class="grow"><b>${esc(d.name)}</b><span>${d.cur ? 'Cet appareil · en ligne' : 'Dernière activité ' + dmy(d.ts)}</span></span>${d.cur ? '<span class="gz-tag ok">Actuel</span>' : `<button class="btn gz-btn xs outline" data-a="p_devOut" data-id="${d.id}" aria-label="Déconnecter ${esc(d.name)}">Déconnecter</button>`}</div>`).join('')}</div>`);
+}
+function pPriv() {
+  const p = me(); const f = pProfOf(p);
+  const t = [['Partage de position', 'Seulement en ligne et en mission. Conservé ' + S.settings.gpsRetention + ' jours.', p.consent, 'consent'], ['Offres et conseils GOZEN', 'Messages sur les récompenses et les formations.', f.consent2.offers, 'offers'], ['Statistiques partagées avec l’agence', 'Note, ponctualité et missions.', f.consent2.stats, 'stats']];
+  return pScreen('p-priv', 'Confidentialité', 'profile', `<div class="gz-list">${t.map(([l, s, on, k]) => `<div class="gz-row"><span class="grow"><b>${l}</b><span>${s}</span></span>${pTog(on, l, 'p_tog', k)}</div>`).join('')}</div>
+  <h3 class="gz-h3">Mes données</h3><button class="btn gz-btn outline block" data-a="p_dataReq">${ic('upload', 'sm')}Demander une copie de mes données</button><p class="gz-fine">Vos documents sont chiffrés et vus seulement par votre agence. GOZEN ne vend jamais vos données.</p>`);
+}
+function pHelp() {
+  const p = me(); const ag = byId(S.agencies, p.agency);
+  return pScreen('p-help', 'Aide et signalement', 'profile', `<div class="gz-card"><b>${esc(ag.name)}</b><span class="gz-fine num" style="display:block">${esc(ag.phone)} · ${esc(ag.hours)}</span><button class="btn gz-btn dark block" style="margin-top:12px" data-a="p_call">${ic('phone', 'sm')}Contacter mon agence</button></div>
+  <h3 class="gz-h3">Signaler un problème</h3><div class="gz-list">${Object.entries(PHELP).map(([k, l]) => pRow(k === 'accident' ? 'alert' : k === 'paiement' ? 'wallet' : k === 'bloque' ? 'lock' : k === 'colis' ? 'box' : 'user', l, '', ic('chev', 'sm'), `data-a="p_sheet" data-t="report" data-id="${k}"`)).join('')}</div><p class="gz-fine">En cas de danger, appelez d’abord les secours.</p>`);
+}
+function pVehHead() {
+  const p = me(); const f = pProfOf(p);
+  return f.vehicles.map(v => { const ok = v.insp > now(); return `<div class="gz-card"><div class="row between"><b>${esc((v.brand + ' ' + v.model).trim())}</b><span class="gz-tag ${ok ? 'ok' : 'bad'}">Inspection ${ok ? 'à jour' : 'à refaire'}</span></div><div class="kv"><span>Immatriculation</span><b class="num">${esc(v.plate)}</b></div><div class="kv"><span>Couleur · année</span><b class="num">${esc(v.color)} · ${v.year}</b></div><div class="kv"><span>Inspection valable jusqu’au</span><b class="num">${pFdate(v.insp)}</b></div><button class="btn gz-btn xs outline block" data-a="p_inspect" data-id="${v.id}">${v.inspBooked ? 'Rendez-vous pris' : 'Planifier une inspection'}</button></div>`; }).join('');
+}
+
+/* ---------- feuilles du profil ---------- */
+const pDErr = () => PU().draftErr ? fieldErr(PU().draftErr) : '';
+const PSHEETS = {
+  info: (t, p) => { const d = PU().draft || {}; return `<h2 class="gz-h2">Mes informations</h2>${pfld('pi-ph', 'Téléphone', 'phone', '76 45 12 08', 'tel')}${pfld('pi-em', 'Email', 'email', 'nom@exemple.ml')}${pfld('pi-bi', 'Date de naissance (JJ/MM/AAAA)', 'birth', '14/03/1994', 'numeric')}${pfld('pi-ad', 'Adresse', 'addr', 'Quartier, rue')}<div class="field"><label for="pi-la">Langue</label><select id="pi-la" class="input" data-bind="ui.partner.draft.lang">${['Français', 'Bambara', 'Soninké', 'Peul'].map(l => `<option ${d.lang === l ? 'selected' : ''}>${l}</option>`).join('')}</select></div>${pDErr()}<button class="btn gz-btn red block" data-a="p_saveInfo">Enregistrer</button>`; },
+  emerg: () => `<h2 class="gz-h2">Nouveau contact d’urgence</h2>${pfld('em-n', 'Nom', 'name', 'Fanta Diarra')}${pfld('em-r', 'Lien (épouse, frère, ami...)', 'rel', 'Épouse')}${pfld('em-p', 'Téléphone', 'phone', '66 10 20 30', 'tel')}${pDErr()}<button class="btn gz-btn red block" data-a="p_saveEm">Ajouter le contact</button>`,
+  docup: (t) => { const ph = PU().draft?.photo; return `<h2 class="gz-h2">${PDOCS[t.id]}</h2><p class="gz-fine">Posez le document à plat, bien éclairé, sans reflet. Photo simulée.</p><div class="gz-camsim ${ph ? 'ok' : ''}" aria-hidden="true">${ic(ph ? 'check' : 'camera')}<span>${ph ? 'Photo prise' : 'Aperçu de la caméra'}</span></div><button class="btn gz-btn outline block" data-a="p_docPhoto">${ic('camera', 'sm')}${ph ? 'Reprendre la photo' : 'Prendre la photo'}</button>${pDErr()}<button class="btn gz-btn red block" style="margin-top:10px" data-a="p_docSend" data-k="${t.id}">Envoyer pour vérification</button>`; },
+  payacct: () => { const d = PU().draft || {}; return `<h2 class="gz-h2">Compte de retrait</h2><div class="gz-list" role="radiogroup" aria-label="Moyen de retrait">${[['orange', 'Orange Money'], ['moov', 'Moov Money'], ['wave', 'Wave']].map(([lg, n]) => `<button class="gz-row" role="radio" aria-checked="${d.method === n}" data-a="p_dMethod" data-v="${n}">${payLogo(lg)}<span class="grow"><b>${n}</b></span><span class="radio" aria-hidden="true"></span></button>`).join('')}</div>${pfld('pa-n', 'Numéro du compte', 'number', '76 45 12 08', 'tel')}${pDErr()}<button class="btn gz-btn red block" data-a="p_savePay">Enregistrer</button><p class="gz-fine c">Simulation : aucun compte réel n’est relié.</p>`; },
+  pin: () => `<h2 class="gz-h2">Nouveau code PIN</h2><p class="gz-fine">4 chiffres. Ne le partagez jamais, même avec GOZEN.</p>${pfld('pn-1', 'Nouveau code', 'pin', '••••', 'numeric').replace('class="input"', 'class="input" type="password" maxlength="4" autocomplete="off"')}${pfld('pn-2', 'Confirmer le code', 'pin2', '••••', 'numeric').replace('class="input"', 'class="input" type="password" maxlength="4" autocomplete="off"')}${pDErr()}<button class="btn gz-btn red block" data-a="p_savePin">Enregistrer le code</button>`,
+  report: (t) => `<h2 class="gz-h2">${PHELP[t.id]}</h2><p class="gz-fine">Décrivez en une phrase. Votre agence vous répond sous 24 h.</p>${pfld('rp-t', 'Ce qui s’est passé (facultatif)', 'text', 'Exemple : le client ne répond pas')}${pDErr()}<button class="btn gz-btn red block" data-a="p_sendReport" data-k="${t.id}">Envoyer le signalement</button>`,
+};
 
 /* ---------- feuilles ---------- */
 function pSheet(t) {
   let h = '';
   if (t.type === 'bio') return sheetWrap(bioSheetHTML('partner', t.purpose, false), '');
   const p = me();
+  if (PSHEETS[t.type]) return sheetWrap(PSHEETS[t.type](t, p), 'p_closeSheet');
   if (t.type === 'detail') {
     const m = byId(S.missions, t.id); if (!m) return '';
     const s = SERVICES[m.service]; const c = byId(S.clients, m.clientId);
@@ -467,6 +541,30 @@ Object.assign(A, {
   p_chat: d => { const m = byId(S.missions, d.id); m.chat.push({ from: 'partner', text: d.text, ts: now() }); notify('client:' + m.clientId, 'Message du partenaire', d.text, 'info'); commit(); },
   p_incident: d => { const m = byId(S.missions, d.id); S.tickets.unshift({ id: seq('TK'), type: 'incident', from: 'partner', who: me().name, missionId: m.id, subject: d.s, status: 'open', ts: now() }); PU().sheet = null; commit(); toast('partner', 'Incident transmis au centre d’opérations'); },
 });
+
+/* actions du profil (Partner profil) : l’interface appelle ops.js, puis commit() */
+Object.assign(A, {
+  p_docOpen: d => { PU().draft = { photo: false }; PU().draftErr = ''; PU().sheet = { type: 'docup', id: d.k }; commit(); },
+  p_docPhoto: () => { PU().draft.photo = true; PU().draftErr = ''; commit(); toast('partner', 'Photo prise (simulée)', 'info'); },
+  p_docSend: d => { const r = pProfDocUpdate(me(), d.k, PU().draft?.photo); if (r.err) { PU().draftErr = r.err; return commit(); } PU().sheet = null; commit(); toast('partner', 'Document envoyé : vérification sous 24 h'); },
+  p_saveInfo: () => { const r = pProfSave(me(), PU().draft); if (r.err) { PU().draftErr = r.err; return commit(); } PU().sheet = null; commit(); toast('partner', 'Informations enregistrées'); },
+  p_saveEm: () => { const r = pProfEmergency(me(), PU().draft); if (r.err) { PU().draftErr = r.err; return commit(); } PU().sheet = null; commit(); toast('partner', 'Contact ajouté'); },
+  p_emDel: d => { pProfEmergencyDel(me(), d.id); commit(); toast('partner', 'Contact supprimé', 'info'); },
+  p_dMethod: d => { PU().draft.method = d.v; commit(); },
+  p_savePay: () => { const r = pProfPayAcct(me(), PU().draft.method, PU().draft.number); if (r.err) { PU().draftErr = r.err; return commit(); } PU().sheet = null; commit(); toast('partner', 'Compte de retrait mis à jour'); },
+  p_payNow: () => { PU().screen = 'earnings'; PU().sheet = { type: 'payout' }; commit(); },
+  p_train: d => { const r = pProfTrain(me(), d.id); commit(); toast('partner', r.err || 'Module terminé', r.err ? 'info' : undefined); },
+  p_inspect: d => { const r = pProfInspect(me(), d.id); commit(); toast('partner', r.err || 'Rendez-vous d’inspection pris (simulé)'); },
+  p_savePin: () => { const D = PU().draft; const r = pProfPin(me(), D.pin, D.pin2); if (r.err) { PU().draftErr = r.err; return commit(); } PU().sheet = null; commit(); toast('partner', 'Code PIN modifié'); },
+  p_tog: d => { pProfToggle(me(), d.k); commit(); },
+  p_devOut: d => { const r = pProfDeviceOut(me(), d.id); commit(); toast('partner', r.err || 'Appareil déconnecté', 'info'); },
+  p_dataReq: () => toast('partner', 'Demande envoyée (simulée) : copie sous 7 jours', 'info'),
+  p_sendReport: d => { const r = pProfReport(me(), d.k, PU().draft?.text); if (r.err) { PU().draftErr = r.err; return commit(); } PU().sheet = null; commit(); toast('partner', 'Signalement envoyé : ' + r.id); },
+});
+{
+  const open = A.p_sheet;
+  A.p_sheet = d => { const f = pProfOf(me()); PU().draftErr = ''; PU().draft = d.t === 'info' ? { phone: f.phone.replace('+223 ', ''), email: f.email, birth: f.birth, addr: f.addr, lang: f.lang } : d.t === 'payacct' ? { method: f.pay.method, number: f.pay.number } : {}; open(d); };
+}
 
 /* signature : branchée quand le canevas apparaît (le morph DOM le conserve ensuite) */
 function requestPayoutCheck(p, amt) { return amt < 5000 ? 'Le retrait minimum est de 5 000 FCFA.' : amt > payoutAvailable(p) ? 'Montant supérieur à votre solde disponible.' : ''; }
