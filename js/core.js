@@ -92,16 +92,32 @@ const ICONS = {
 };
 const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 
-/* ---------- logo GOZEN : un G tracé comme une route, le point champagne marque la destination ---------- */
-function logoMark(size = 36, bg = '#941F32') {
-  return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" role="img" aria-label="GOZEN"><rect width="48" height="48" rx="14" fill="${bg}"/><path d="M33.6 15.2A12.6 12.6 0 1 0 36.6 26H25" fill="none" stroke="#fff" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="35.4" cy="14" r="3.1" fill="#C6A56B"/></svg>`;
+/* ---------- logo officiel GOZEN (assets/logo*.svg) : G rouge italique avec traits de vitesse ---------- */
+const WORDMARK_D = 'M37.7 73.9C57.9 73.9 71.3 61.6 71.3 42.6V32.1H38.3V46.6H51.5C51.3 52.5 46.7 56.3 38.4 56.3C27.9 56.3 22.5 49.4 22.5 36.4C22.5 23.5 27.8 16.4 38.1 16.4C45.1 16.4 49 19.7 50 25.1H70.8C69.4 9.3 55 -1.2 37.3 -1.2C17.4 -1.2 2 12.1 2 36.4C2 59.4 16 73.9 37.7 73.9Z M109.3 73.9C129.1 73.9 144.7 60.7 144.7 36.4C144.7 12.1 129.1 -1.2 109.3 -1.2C89.5 -1.2 74 12.1 74 36.4C74 60.5 89.5 73.9 109.3 73.9ZM109.3 56.3C99.8 56.3 94.5 49 94.5 36.4C94.5 23.8 99.8 16.4 109.3 16.4C118.9 16.4 124.2 23.8 124.2 36.4C124.2 49 118.9 56.3 109.3 56.3Z M147.1 72.8H207.4V55.6H172.7C175.3 52.7 177.8 49.9 180.3 47L207.1 15.2V0H147.8V17.2H182.1C179.4 20.1 176.8 23 174.3 25.9L147.1 57.5Z M211.8 72.8H268.1V55.6H232.1V44.7H265.3V28.1H232.1V17.2H268.1V0H211.8Z M273 72.8H293.3V46.2C293.3 43.3 293.3 37.5 293 31C296.4 37.3 299.7 42.9 301.7 46.2L318.3 72.8H339V0H318.7V26.7C318.7 30.1 318.7 36 318.9 41.9C316.1 36.7 313.1 31.3 311.4 28.6L293.7 0H273Z';
+/* logoMark(taille) : le G rouge seul. logoMark(taille, fond) : G blanc sur une tuile de couleur (pour fonds rouges ou sombres). */
+function logoMark(size = 36, bg) {
+  if (!bg) return `<img class="gz-logo-mark" src="assets/logo-mark.svg" width="${Math.round(size * 1.36)}" height="${size}" alt="GOZEN" decoding="async">`;
+  return `<span class="gz-logo-tile" style="display:inline-grid;place-items:center;flex:none;width:${size}px;height:${size}px;border-radius:${Math.round(size * .3)}px;background:${bg}"><img src="assets/logo-mark-white.svg" width="${Math.round(size * .74)}" height="${Math.round(size * .74 / 1.36)}" alt="GOZEN" decoding="async"></span>`;
 }
+/* logo complet (G + GOZEN) ; variante 'white' pour fonds sombres */
+function logoFull(height = 32, variant = '') {
+  return `<img class="gz-logo" src="assets/logo${variant === 'white' ? '-white' : ''}.svg" width="${Math.round(height * 4.506)}" height="${height}" alt="GOZEN" decoding="async">`;
+}
+/* mot « GOZEN » dessiné avec les vraies lettres du logo (couleur au choix) */
 function wordmark(color = 'currentColor', size = 22) {
-  return `<span style="font-family:var(--f-display);font-weight:800;font-size:${size}px;letter-spacing:-.03em;color:${color}">GOZEN</span>`;
+  const h = Math.round(size * .74 * 10) / 10;
+  return `<svg class="gz-wordmark" viewBox="0 -1.5 343 76" width="${Math.round(h * 4.51)}" height="${h}" role="img" aria-label="GOZEN" style="display:inline-block;vertical-align:middle;color:${color}"><path fill="currentColor" d="${WORDMARK_D}"/></svg>`;
 }
 
 /* ---------- état ---------- */
-function load() { try { const raw = localStorage.getItem(STORE_KEY); if (raw) { const s = JSON.parse(raw); if (s && s.v === 1) return s; } } catch (e) { } return null; }
+function load() { try { const raw = localStorage.getItem(STORE_KEY); if (raw) { const s = JSON.parse(raw); if (s && s.v === 1) return migrateGeo(s); } } catch (e) { } return null; }
+/* données sauvegardées avant la carte réelle : replacer les motos près de leur quartier */
+function migrateGeo(s) {
+  if (s.geo2) return s;
+  for (const p of s.partners || []) { const z = ZONES[p.zone]; if (z) p.pos = { x: z.x + (Math.random() - .5) * 50, y: z.y + (Math.random() - .5) * 40 }; }
+  for (const m of s.missions || []) if (m.start) { const p = (s.partners || []).find(x => x.id === m.partnerId); m.start = p ? { ...p.pos } : { x: ZONES[m.from].x, y: ZONES[m.from].y }; }
+  s.geo2 = true; return s;
+}
 function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { } }
 let renderQueued = false;
 function commit() { save(); if (!renderQueued) { renderQueued = true; requestAnimationFrame(() => { renderQueued = false; renderApps(); }); } }
@@ -130,30 +146,52 @@ function toast(app, msg, kind = 'ok') {
   setTimeout(() => el.remove(), 3600);
 }
 
-/* ---------- géographie de Bamako (schématique, simulée) ---------- */
-const MAP_W = 1000, MAP_H = 700, KM_PER_UNIT = 0.02;
+/* ---------- géographie réelle de Bamako ----------
+   Les quartiers ont de vraies coordonnées (lat/lng, approximatives). La logique métier
+   (trajets, distances, ETA) calcule dans un repère plan en « unités » : 1 unité = 15 m.
+   toLL()/fromLL() convertissent entre ce repère et la carte réelle (Leaflet, js/map.js). */
+const KM_PER_UNIT = 0.015;
+/* générateur pseudo-aléatoire déterministe (séries de démo stables) */
+function mapRng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const GEO = { lat0: 12.6643, lng0: -8.0613, kx: 108.63 / KM_PER_UNIT, ky: 110.6 / KM_PER_UNIT };
+const fromLL = (lat, lng) => ({ x: +((lng - GEO.lng0) * GEO.kx).toFixed(1), y: +((GEO.lat0 - lat) * GEO.ky).toFixed(1) });
+const toLL = p => [GEO.lat0 - p.y / GEO.ky, GEO.lng0 + p.x / GEO.kx];
+const zoneAt = (name, lat, lng, bank) => Object.assign({ name, lat, lng, bank }, fromLL(lat, lng));
 const ZONES = {
-  lafiabougou: { name: 'Lafiabougou', x: 140, y: 205, bank: 'N' },
-  hamdallaye: { name: 'Hamdallaye', x: 275, y: 150, bank: 'N' },
-  aci: { name: 'ACI 2000', x: 365, y: 255, bank: 'N' },
-  centre: { name: 'Centre-ville', x: 545, y: 215, bank: 'N' },
-  badalabougou: { name: 'Badalabougou', x: 455, y: 470, bank: 'S' },
-  kalaban: { name: 'Kalaban-Coura', x: 300, y: 590, bank: 'S' },
-  sogoniko: { name: 'Sogoniko', x: 610, y: 565, bank: 'S' },
-  faladie: { name: 'Faladié', x: 715, y: 480, bank: 'S' },
-  magnambougou: { name: 'Magnambougou', x: 860, y: 520, bank: 'S' },
+  lafiabougou: zoneAt('Lafiabougou', 12.6450, -8.0420, 'N'),
+  hamdallaye: zoneAt('Hamdallaye', 12.6440, -8.0230, 'N'),
+  aci: zoneAt('ACI 2000', 12.6385, -8.0240, 'N'),
+  centre: zoneAt('Centre-ville', 12.6480, -7.9980, 'N'),
+  badalabougou: zoneAt('Badalabougou', 12.6250, -7.9930, 'S'),
+  kalaban: zoneAt('Kalaban-Coura', 12.5880, -7.9990, 'S'),
+  sogoniko: zoneAt('Sogoniko', 12.5960, -7.9640, 'S'),
+  faladie: zoneAt('Faladié', 12.6080, -7.9580, 'S'),
+  magnambougou: zoneAt('Magnambougou', 12.6130, -7.9430, 'S'),
 };
-const BRIDGES = [{ name: 'Pont des Martyrs', x: 470, y: 372 }, { name: 'Pont Roi Fahd', x: 585, y: 362 }, { name: 'Pont de l’Amitié', x: 800, y: 398 }];
-const ROADS = [['lafiabougou', 'hamdallaye'], ['hamdallaye', 'aci'], ['aci', 'centre'], ['hamdallaye', 'centre'], ['lafiabougou', 'aci'], ['badalabougou', 'kalaban'], ['badalabougou', 'faladie'], ['faladie', 'magnambougou'], ['sogoniko', 'faladie'], ['kalaban', 'sogoniko'], ['badalabougou', 'sogoniko']];
+/* fleuve Niger (axe approximatif, d'ouest en est) et ponts : extrémité nord / sud */
+const RIVER_LL = [[12.6262, -8.0700], [12.6300, -8.0400], [12.6322, -8.0150], [12.6330, -8.0000], [12.6328, -7.9850], [12.6345, -7.9700], [12.6390, -7.9500], [12.6440, -7.9300]];
+const RIVER = RIVER_LL.map(([a, b]) => fromLL(a, b));
+const bridgeAt = (name, nLat, nLng, sLat, sLng) => { const n = fromLL(nLat, nLng), s = fromLL(sLat, sLng); return { name, n, s, x: (n.x + s.x) / 2, y: (n.y + s.y) / 2 }; };
+const BRIDGES = [
+  bridgeAt('Pont Roi Fahd', 12.6372, -8.0040, 12.6290, -8.0020),
+  bridgeAt('Pont des Martyrs', 12.6378, -7.9930, 12.6292, -7.9905),
+  bridgeAt('Pont de l’Amitié', 12.6420, -7.9555, 12.6330, -7.9575),
+];
 const zoneName = id => ZONES[id]?.name || id;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-function bankOf(p) { return p.bank || (p.y < 370 ? 'N' : 'S'); }
+function riverY(x) {
+  if (x <= RIVER[0].x) return RIVER[0].y;
+  for (let i = 1; i < RIVER.length; i++) if (x <= RIVER[i].x) { const a = RIVER[i - 1], b = RIVER[i]; return a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x); }
+  return RIVER[RIVER.length - 1].y;
+}
+function bankOf(p) { return p.bank || (p.y < riverY(p.x) ? 'N' : 'S'); }
 function route(a, b) {
   if (bankOf(a) === bankOf(b)) return [{ x: a.x, y: a.y }, { x: b.x, y: b.y }];
-  let best = BRIDGES[0], bd = Infinity;
-  for (const br of BRIDGES) { const d = dist(a, br) + dist(br, b); if (d < bd) { bd = d; best = br; } }
   const n = bankOf(a) === 'N';
-  return [{ x: a.x, y: a.y }, { x: best.x, y: best.y + (n ? -22 : 22) }, { x: best.x, y: best.y + (n ? 22 : -22) }, { x: b.x, y: b.y }];
+  let best = BRIDGES[0], bd = Infinity;
+  for (const br of BRIDGES) { const d = dist(a, n ? br.n : br.s) + dist(n ? br.s : br.n, b) + dist(br.n, br.s); if (d < bd) { bd = d; best = br; } }
+  const e1 = n ? best.n : best.s, e2 = n ? best.s : best.n;
+  return [{ x: a.x, y: a.y }, { x: e1.x, y: e1.y }, { x: e2.x, y: e2.y }, { x: b.x, y: b.y }];
 }
 const polyLen = pts => pts.slice(1).reduce((s, p, i) => s + dist(pts[i], p), 0);
 function along(pts, t) {
@@ -161,7 +199,8 @@ function along(pts, t) {
   for (let i = 1; i < pts.length; i++) { const d = dist(pts[i - 1], pts[i]); if (acc + d >= L) { const f = d ? (L - acc) / d : 0; return { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * f, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * f }; } acc += d; }
   return { ...pts[pts.length - 1] };
 }
-const routeKm = (from, to) => Math.max(1.2, polyLen(route(ZONES[from], ZONES[to])) * KM_PER_UNIT);
+/* distance routière ≈ distance à vol d'oiseau × 1,3 (détours des rues) */
+const routeKm = (from, to) => Math.max(1.2, polyLen(route(ZONES[from], ZONES[to])) * KM_PER_UNIT * 1.3);
 
 /* positions et distances d'une mission */
 function legs(m) {
@@ -178,8 +217,18 @@ function posOf(m) {
     default: return { x: D.x, y: D.y };
   }
 }
+/* trajet restant d'une mission (pour l'itinéraire tracé sur la carte) */
+function restPath(m) {
+  const { l1, l2 } = legs(m); const p = posOf(m);
+  const cut = (pts, t) => { const L = polyLen(pts) * clamp(t || 0, 0, 1); let acc = 0, i = 1; for (; i < pts.length; i++) { acc += dist(pts[i - 1], pts[i]); if (acc >= L) break; } return [p, ...pts.slice(i)]; };
+  if (m.status === 'accepted' && l1) return [p, ...l1.slice(1), ...l2.slice(1)];
+  if (m.status === 'to_pickup' && l1) return [...cut(l1, m.progress), ...l2.slice(1)];
+  if (m.status === 'delivering') return cut(l2, m.progress);
+  if (m.status === 'at_dest' || m.status === 'done') return [];
+  return [p, ...l2.slice(1)];
+}
 function remainingKm(m) {
-  const { l1, l2 } = legs(m); const k = KM_PER_UNIT;
+  const { l1, l2 } = legs(m); const k = KM_PER_UNIT * 1.3;
   switch (m.status) {
     case 'open': return polyLen(l2) * k;
     case 'accepted': return (polyLen(l1) + polyLen(l2)) * k;
@@ -191,116 +240,9 @@ function remainingKm(m) {
 }
 const etaMin = kmv => Math.max(1, Math.ceil(kmv / 22 * 60)); // 22 km/h : vitesse moyenne prudente en ville
 
-/* ---------- rendu de carte SVG (Bamako schématique, simulée) ----------
-   Deux thèmes : clair par défaut (beige/ivoire), o.theme:'dark' (salle de commande).
-   Trame de rues générée de façon déterministe ; le fleuve masque les rues. */
-const MAP_T = {
-  light: { bg: '#EEE9E0', grid: '#FBF9F5', gridOp: .55, qFill: 'rgba(148,31,50,.035)', qLine: 'rgba(32,42,57,.13)', street: '#FFFFFF', streetOp: .9, art: '#FFFFFF', artCase: '#D9D0C1', hw: '#F4E7CC', hwCase: '#D6BF93', shore: '#D3DEE6', water: '#B9CCDB', core: '#C6D7E4', sheen: 'rgba(255,255,255,.7)', park: '#DCE2CC', label: '#5F6878', river: '#6F88A0', bridge: '#FFFFFF', bridgeCase: '#BFB5A5', route: '#941F32', lead: '#202A39', flow: '#2F7A56', ring: '#FFFFFF', agency: '#C6A56B', agencyInk: '#202A39' },
-  dark: { bg: '#0A0F17', grid: '#141C28', gridOp: 1, qFill: 'rgba(198,165,107,.035)', qLine: 'rgba(198,165,107,.24)', street: '#1A2432', streetOp: 1, art: '#273244', artCase: '#0A0F17', hw: '#4A4130', hwCase: '#0A0F17', shore: '#0F1C2B', water: '#0E2234', core: '#11293F', sheen: 'rgba(140,190,235,.22)', park: '#0D1915', label: '#8592A6', river: '#4F7397', bridge: '#3A4659', bridgeCase: '#0A0F17', route: '#E5484D', lead: '#C6A56B', flow: '#3DBE8B', ring: '#0B1018', agency: '#C6A56B', agencyInk: '#0B1018' },
-};
-const RIVER_D = 'M-300,312 C120,330 250,385 470,372 S650,352 800,398 S940,432 1300,425';
-const ARTERIALS = [
-  'M-300,150 C0,165 80,190 140,205', 'M140,205 C200,150 240,130 275,150', 'M275,150 C380,110 470,140 545,215',
-  'M545,215 C640,190 760,215 1300,200', 'M545,215 C560,140 590,40 620,-200', 'M275,150 C290,60 300,0 300,-200',
-  'M-300,300 C60,300 250,338 430,330 S640,318 780,360 S960,392 1300,385',
-  'M-300,560 C80,560 200,600 300,590', 'M300,590 C420,585 520,590 610,565', 'M610,565 C700,620 780,700 820,900',
-  'M455,470 C470,560 500,700 520,900', 'M860,520 C960,515 1080,505 1300,500', 'M715,480 C760,430 820,430 860,520',
-];
-function mapRng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-const QUARTERS = Object.entries(ZONES).map(([id, z], i) => {
-  const r = mapRng(97 + i * 31), n = 12, pts = [];
-  for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2 + (r() - .5) * .25, rad = 70 + r() * 20; pts.push([+(z.x + Math.cos(a) * rad * 1.15).toFixed(1), +(z.y + Math.sin(a) * rad * .92).toFixed(1)]); }
-  return { id, z, i, pts, ang: (r() - .5) * 0.9, gap: 12 + r() * 5 };
-});
-function gridLines(cx, cy, R, ang, gap) {
-  let d = ''; const c = Math.cos(ang), s = Math.sin(ang);
-  for (let t = -R; t <= R; t += gap) for (const [ux, uy, vx, vy] of [[c, s, -s, c], [-s, c, c, s]]) {
-    const ax = cx + vx * t - ux * R, ay = cy + vy * t - uy * R, bx = cx + vx * t + ux * R, by = cy + vy * t + uy * R;
-    d += `M${ax.toFixed(1)},${ay.toFixed(1)}L${bx.toFixed(1)},${by.toFixed(1)}`;
-  }
-  return d;
-}
-const MAP_CACHE = {};
-function mapBase(theme, k) {
-  const key = theme + '|' + k.toFixed(3); if (MAP_CACHE[key]) return MAP_CACHE[key];
-  if (Object.keys(MAP_CACHE).length > 40) for (const x in MAP_CACHE) delete MAP_CACHE[x];
-  const T = MAP_T[theme];
-  const defs = `<defs><mask id="gzm-riv" maskUnits="userSpaceOnUse" x="-600" y="-600" width="2400" height="2000"><rect x="-600" y="-600" width="2400" height="2000" fill="#fff"/><path d="${RIVER_D}" fill="none" stroke="#000" stroke-width="88"/></mask>
-  ${QUARTERS.map(q => `<clipPath id="gzm-q${q.i}"><polygon points="${q.pts.map(p => p.join(',')).join(' ')}"/></clipPath>`).join('')}
-  <path id="gzm-rivpath" d="${RIVER_D}"/></defs>`;
-  const global = gridLines(500, 350, 1100, -0.1, 26);
-  const quarters = QUARTERS.map(q => `<g clip-path="url(#gzm-q${q.i})"><path d="${gridLines(q.z.x, q.z.y, 130, q.ang, q.gap)}" stroke="${T.street}" stroke-width="${(.9 * k).toFixed(2)}" opacity="${T.streetOp}"/><path d="${gridLines(q.z.x, q.z.y, 130, q.ang, q.gap * 4)}" stroke="${T.street}" stroke-width="${(2 * k).toFixed(2)}"/></g>`).join('');
-  const roads = ROADS.map(([a, b]) => `M${ZONES[a].x},${ZONES[a].y}L${ZONES[b].x},${ZONES[b].y}`).join('')
-    + BRIDGES.map(b => { const n = Object.values(ZONES).filter(z => z.bank === 'N').sort((p, q) => dist(p, b) - dist(q, b))[0]; const s = Object.values(ZONES).filter(z => z.bank === 'S').sort((p, q) => dist(p, b) - dist(q, b))[0]; return `M${n.x},${n.y}L${b.x},${b.y - 40}M${b.x},${b.y + 40}L${s.x},${s.y}`; }).join('');
-  const art = ARTERIALS.join('');
-  const svg = `${defs}<rect x="-600" y="-600" width="2400" height="2000" fill="${T.bg}"/>
-  <path d="M360,60 C420,30 520,40 560,80 C590,115 520,140 450,130 C390,122 330,95 360,60Z M880,250 C930,230 990,250 1000,290 C960,310 900,300 880,250Z M150,470 C200,455 240,470 235,500 C200,515 160,505 150,470Z" fill="${T.park}"/>
-  <g mask="url(#gzm-riv)" fill="none" stroke-linecap="round">
-    <path d="${global}" stroke="${T.grid}" stroke-width="${(.8 * k).toFixed(2)}" opacity="${T.gridOp}"/>
-    ${QUARTERS.map(q => `<polygon points="${q.pts.map(p => p.join(',')).join(' ')}" fill="${T.qFill}"/>`).join('')}
-    ${quarters}
-    <path d="${art}${roads}" stroke="${T.artCase}" stroke-width="${(5.2 * k).toFixed(2)}" stroke-linejoin="round"/>
-    <path d="${art}" stroke="${T.art}" stroke-width="${(3.4 * k).toFixed(2)}" stroke-linejoin="round"/>
-    <path d="${roads}" stroke="${T.hw}" stroke-width="${(3.6 * k).toFixed(2)}" stroke-linejoin="round"/>
-  </g>
-  <path d="${RIVER_D}" fill="none" stroke="${T.shore}" stroke-width="80" stroke-linecap="round"/>
-  <path d="${RIVER_D}" fill="none" stroke="${T.water}" stroke-width="64" stroke-linecap="round"/>
-  <path d="${RIVER_D}" fill="none" stroke="${T.core}" stroke-width="30" stroke-linecap="round"/>
-  <g fill="none" stroke="${T.sheen}" stroke-width="${(1.1 * k).toFixed(2)}" stroke-linecap="round"><path d="${RIVER_D}" transform="translate(0 -14)" stroke-dasharray="${60 * k} ${90 * k}"/><path d="${RIVER_D}" transform="translate(30 9)" stroke-dasharray="${30 * k} ${120 * k}"/><path d="${RIVER_D}" transform="translate(-40 20)" stroke-dasharray="${18 * k} ${70 * k}" opacity=".6"/></g>
-  <text font-size="${(12 * k).toFixed(2)}" fill="${T.river}" font-style="italic" letter-spacing="${(1.5 * k).toFixed(2)}" style="font-family:var(--f-body)" dy="4"><textPath href="#gzm-rivpath" startOffset="20%">Fleuve Niger</textPath></text>
-  <g stroke-linecap="butt">${BRIDGES.map(b => `<line x1="${b.x}" y1="${b.y - 44}" x2="${b.x}" y2="${b.y + 44}" stroke="${T.bridgeCase}" stroke-width="${(7.5 * k).toFixed(2)}"/><line x1="${b.x}" y1="${b.y - 44}" x2="${b.x}" y2="${b.y + 44}" stroke="${T.bridge}" stroke-width="${(5 * k).toFixed(2)}"/>`).join('')}</g>
-  <g font-size="${(8.5 * k).toFixed(2)}" fill="${T.river}" style="font-family:var(--f-body)" font-style="italic">${BRIDGES.map(b => `<text x="${b.x + 7 * k}" y="${b.y + 3 * k}">${esc(b.name)}</text>`).join('')}</g>
-  <g fill="none" stroke="${T.qLine}" stroke-width="${(1 * k).toFixed(2)}" stroke-dasharray="${4 * k} ${3 * k}">${QUARTERS.map(q => `<polygon points="${q.pts.map(p => p.join(',')).join(' ')}"/>`).join('')}</g>`;
-  MAP_CACHE[key] = svg; return svg;
-}
-function mapSVG(o = {}) {
-  // o: { mission, routes:[missions], fleet:[{id,x,y,color,label}], focus:[points], aspect, pxWidth, agencies, theme:'dark', zoom, center, geofence }
-  const theme = o.theme === 'dark' ? 'dark' : 'light', T = MAP_T[theme];
-  const aspect = o.aspect || 1.2;
-  let pts = o.focus || [];
-  if (o.mission) { const m = o.mission; pts = pts.concat([ZONES[m.from], ZONES[m.to]]); if (m.start) pts.push(m.start); }
-  let vx = 0, vy = 0, vw = MAP_W, vh = MAP_H;
-  if (o.zoom) {
-    vw = MAP_W / o.zoom; vh = vw / aspect; const c = o.center || { x: 500, y: 370 }; vx = c.x - vw / 2; vy = c.y - vh / 2;
-  } else if (pts.length) {
-    const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
-    let x0 = Math.min(...xs) - 110, x1 = Math.max(...xs) + 110, y0 = Math.min(...ys) - 110, y1 = Math.max(...ys) + 110;
-    let w = x1 - x0, h = y1 - y0;
-    if (w / h > aspect) { const nh = w / aspect; y0 -= (nh - h) / 2; h = nh; } else { const nw = h * aspect; x0 -= (nw - w) / 2; w = nw; }
-    vx = x0; vy = y0; vw = w; vh = h;
-  } else { const h = MAP_W / aspect; vy = (MAP_H - h) / 2; vh = h; }
-  const k = Math.round(vw / (o.pxWidth || 360) * 1000) / 1000;
-  let svg = `<svg class="map map-${theme}" viewBox="${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Carte simulée de Bamako">${mapBase(theme, k)}`;
-  if (o.geofence) svg += `<g fill="none" stroke="${theme === 'dark' ? 'rgba(198,165,107,.5)' : 'rgba(148,31,50,.35)'}" stroke-width="${1.4 * k}">${QUARTERS.filter(q => S.settings.served[q.id] !== false).map(q => `<polygon points="${q.pts.map(p => p.join(',')).join(' ')}"/>`).join('')}</g>`;
-  svg += `<g font-size="${(10.5 * k).toFixed(2)}" fill="${T.label}" font-weight="600" letter-spacing="${(.3 * k).toFixed(2)}" text-anchor="middle" style="font-family:var(--f-body);paint-order:stroke" stroke="${T.bg}" stroke-width="${3 * k}" stroke-linejoin="round">${Object.values(ZONES).map(z => `<text x="${z.x}" y="${(z.y - 36 * k).toFixed(1)}">${esc(z.name)}</text>`).join('')}</g>`;
-  const pl = p => p.map(q => q.x.toFixed(1) + ',' + q.y.toFixed(1)).join(' ');
-  if (o.routes) for (const m of o.routes) {
-    const { l1, l2 } = legs(m); const p = posOf(m);
-    const rest = ['accepted', 'to_pickup'].includes(m.status) && l1 ? [p, ...l1.slice(1), ...l2.slice(1)] : [p, ...l2.slice(1)];
-    if (['delivering', 'at_dest'].includes(m.status)) { const L = polyLen(l2) * (m.progress || 0); let acc = 0, i = 1; for (; i < l2.length; i++) { acc += dist(l2[i - 1], l2[i]); if (acc >= L) break; } rest.splice(0, rest.length, p, ...l2.slice(i)); }
-    svg += `<polyline points="${pl(rest)}" fill="none" stroke="${T.flow}" stroke-width="${2 * k}" stroke-opacity=".75" stroke-dasharray="${2 * k} ${5 * k}" stroke-linecap="round" class="gz-flow"/>`;
-    const D = ZONES[m.to]; svg += `<circle cx="${D.x}" cy="${D.y}" r="${4 * k}" fill="${T.bg}" stroke="${T.flow}" stroke-width="${1.6 * k}"/>`;
-  }
-  if (o.mission) {
-    const m = o.mission; const { l1, l2 } = legs(m);
-    if (l1 && ['accepted', 'to_pickup'].includes(m.status)) svg += `<polyline points="${pl(l1)}" fill="none" stroke="${T.lead}" stroke-width="${2.6 * k}" stroke-dasharray="${5 * k} ${5 * k}" stroke-linecap="round" class="gz-flow"/>`;
-    svg += `<polyline points="${pl(l2)}" fill="none" stroke="${T.route}" stroke-width="${9 * k}" stroke-opacity=".18" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${pl(l2)}" fill="none" stroke="${T.route}" stroke-width="${3.6 * k}" stroke-linecap="round" stroke-linejoin="round" opacity="${m.status === 'done' ? .5 : 1}"/>`;
-    const P = ZONES[m.from], D = ZONES[m.to];
-    svg += pinSVG(P.x, P.y, theme === 'dark' ? '#C6A56B' : '#202A39', k, T.ring) + pinSVG(D.x, D.y, theme === 'dark' ? '#E5484D' : '#D83B48', k, T.ring);
-    if (m.status !== 'open' && m.status !== 'cancelled') { const p = posOf(m); svg += motoMarker(m.id, p.x, p.y, k, theme === 'dark' ? '#3DBE8B' : '#202A39', null, false, theme); }
-  }
-  if (o.agencies) for (const a of S.agencies) { const z = ZONES[a.zone]; svg += `<g transform="translate(${z.x + 38} ${z.y + 26}) scale(${k})"><title>${esc(a.name)}</title>${theme === 'dark' ? '<rect x="-17" y="-17" width="34" height="34" rx="10" fill="rgba(198,165,107,.14)"/>' : ''}<rect x="-11" y="-11" width="22" height="22" rx="6" fill="${T.agency}" stroke="${T.ring}" stroke-width="2"/><path d="M-6 6V-1l6-4 6 4v7" fill="none" stroke="${T.agencyInk}" stroke-width="1.8"/></g>`; }
-  if (o.fleet) for (const f of o.fleet) svg += motoMarker(f.id, f.x, f.y, k, f.color, f.action, f.selected, theme);
-  return svg + '</svg>';
-}
-function pinSVG(x, y, c, k, ring = '#fff') { return `<g transform="translate(${x} ${y}) scale(${k})"><ellipse cy="1" rx="6" ry="2.2" fill="rgba(0,0,0,.25)"/><path d="M0 0c-5-7-10-11-10-17a10 10 0 0 1 20 0c0 6-5 10-10 17z" fill="${c}" stroke="${ring}" stroke-width="2.2"/><circle cy="-17" r="3.6" fill="${ring}"/></g>`; }
-function motoMarker(id, x, y, k, c, action, selected, theme) {
-  const a = action ? ` data-a="${action}" data-id="${id}" style="cursor:pointer" tabindex="0" role="button" aria-label="Ouvrir la fiche ${id}"` : '';
-  const ring = theme === 'dark' ? '#0B1018' : '#fff';
-  const delay = ` style="animation-delay:-${(Date.now() % 2400) / 1000}s"`;
-  return `<g data-mk="${id}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"${a}><g transform="scale(${k})"><circle r="19" fill="${c}" opacity="${theme === 'dark' ? .18 : .14}"/>${selected ? `<circle class="gz-pulse" r="13" fill="none" stroke="${c}" stroke-width="2"${delay}/><circle r="25" fill="none" stroke="${c}" stroke-width="1.4" stroke-dasharray="3 3"/>` : ''}<circle r="11.5" fill="${c}" stroke="${ring}" stroke-width="2.5"/><g transform="translate(-6.6 -7) scale(.55)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ICONS.moto}</g></g></g>`;
-}
-
+/* La carte réelle (Leaflet + tuiles CARTO/OpenStreetMap) est dans js/map.js.
+   mapSVG() est conservé pour compatibilité : il renvoie le conteneur de carte réelle. */
+function mapSVG(o = {}) { return typeof mapHTML === 'function' ? mapHTML(o) : '<div class="gmap gmap-off" role="img" aria-label="Carte de Bamako"></div>'; }
 /* ---------- graphiques SVG (couleurs via variables CSS --ch-*, valeurs claires par défaut) ---------- */
 let CHART_UID = 0;
 function barChart(vals, labels, o = {}) {
@@ -379,6 +321,13 @@ document.addEventListener('change', e => {
   setPath(S, el.dataset.bind, el.value); commit();
 });
 
+/* après un rendu : rattacher les cartes réelles persistantes (js/map.js) dans leurs nouveaux conteneurs */
+let hydrateQueued = false;
+function scheduleHydrate() {
+  if (hydrateQueued || typeof hydrateMaps !== 'function') return; hydrateQueued = true;
+  requestAnimationFrame(() => { hydrateQueued = false; try { hydrateMaps(); } catch (e) { console.warn('Carte :', e); } });
+}
+
 /* rendu en conservant défilement et focus */
 function paint(container, html) {
   if (!container) return;
@@ -387,6 +336,7 @@ function paint(container, html) {
   const ae = document.activeElement; const focusBind = ae && container.contains(ae) ? (ae.dataset.bind || null) : null;
   const sel = focusBind && 'selectionStart' in ae ? [ae.selectionStart, ae.selectionEnd] : null;
   container.innerHTML = html;
+  scheduleHydrate();
   $$('[data-key]', container).forEach(el => { if (scrolls[el.dataset.key] != null) el.scrollTop = scrolls[el.dataset.key]; });
   if (focusBind) { const f = container.querySelector(`[data-bind="${focusBind}"]`); if (f) { f.focus(); if (sel) try { f.setSelectionRange(...sel); } catch (e) { } } }
 }

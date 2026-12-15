@@ -90,7 +90,7 @@ function ring(p, tone, sz = 44, label) {
 const head = (t, sub, right = '') => `<header class="cx-head"><div class="cx-head-t"><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div><div class="cx-head-r">${right}</div></header>`;
 const demoNote = '<span class="cx-demo" title="Aucun paiement, SMS ni GPS réel">Maquette · données simulées</span>';
 const mfc = n => n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace('.', ',')} M <small>FCFA</small>` : fcfa(n);
-const kc = (l, v, o = {}) => `<div class="cx-kpi${o.tone ? ' t-' + o.tone : ''}"><div class="cx-kpi-l">${o.ico ? ic(o.ico, 'sm') : ''}<span>${l}</span></div><div class="cx-kpi-v num">${v}</div><div class="cx-kpi-f">${o.d ? `<span class="cx-delta ${String(o.d).startsWith('−') ? (o.goodDown ? 'up' : 'down') : 'up'}">${o.d}</span>` : ''}${o.sub ? `<span class="cx-kpi-s">${o.sub}</span>` : ''}${o.spark ? spark(o.spark, o.sparkTone || 'accent') : ''}</div></div>`;
+const kc = (l, v, o = {}) => `<div class="cx-kpi${o.tone ? ' t-' + o.tone : ''}${o.ico ? ' has-ic' : ''}">${o.ico ? `<span class="cx-kpi-ic" aria-hidden="true">${ic(o.ico)}</span>` : ''}<div class="cx-kpi-l"><span>${l}</span></div><div class="cx-kpi-v num">${typeof v === 'number' ? `<span data-count="${Math.round(v)}">${fmt(v)}</span>` : v}</div><div class="cx-kpi-f">${o.d ? `<span class="cx-delta ${String(o.d).startsWith('−') ? (o.goodDown ? 'up' : 'down') : 'up'}">${o.d}</span>` : ''}${o.sub ? `<span class="cx-kpi-s">${o.sub}</span>` : ''}${o.spark ? spark(o.spark, o.sparkTone || 'accent') : ''}</div></div>`;
 const kpis = cells => `<div class="cx-kpis" style="--n:${cells.length}">${cells.join('')}</div>`;
 const kpi = (lbl, val, delta, ico) => kc(lbl, val, { d: delta, ico });
 const panel = (title, body, o = {}) => `<section class="cx-panel ${o.cls || ''}"${o.style ? ` style="${o.style}"` : ''}>${title ? `<div class="cx-ph"><h2>${title}</h2>${o.right ? `<div class="cx-ph-r">${o.right}</div>` : ''}</div>` : ''}<div class="cx-pb${o.flush ? ' flush' : ''}">${body}</div></section>`;
@@ -114,6 +114,7 @@ function fleetMarkers(sel, scopeAgency) {
 function fleetCounts() { const c = { mission: 0, free: 0, off: 0, alert: 0 }; fleetPool().forEach(p => c[fleetState(p)]++); return c; }
 
 /* ---------- coquille ---------- */
+let CX_LAST_PAGE = ''; // animation d'entrée seulement quand on change de page
 R.control = function () {
   cxInit();
   const k = K();
@@ -129,7 +130,7 @@ R.control = function () {
   const me = currentActor();
   const label = (groups.flatMap(g => g[1]).find(n => n[0] === page) || [, , 'Tableau'])[2];
   const side = `<aside class="cx-side" aria-label="Navigation GOZEN Control">
-    <div class="cx-brand">${logoMark(30)}<div class="cx-brand-t"><b>GOZEN Control</b><span>Centre des opérations · Bamako</span></div></div>
+    <div class="cx-brand"><img class="cx-brand-full" src="assets/logo-white.svg" width="113" height="25" alt="GOZEN"><img class="cx-brand-mini" src="assets/logo-mark-white.svg" width="38" height="28" alt="GOZEN"><span class="cx-brand-t">Control</span></div>
     <div class="cx-space" role="group" aria-label="Espace de travail"><button data-a="k_space" data-v="agency" aria-pressed="${space === 'agency'}">${ic('building', 'sm')}<span>Agence</span></button><button data-a="k_space" data-v="admin" aria-pressed="${space === 'admin'}">${ic(k.role !== 'admin' ? 'lock' : 'shield', 'sm')}<span>Administration</span></button></div>
     <nav class="cx-nav">${groups.map(([g, items]) => `<div class="cx-navg">${g}</div>${items.map(([id, i, l]) => `<button class="cx-navi${lockedNav ? ' is-locked' : ''}" data-a="k_page" data-p="${id}" ${page === id ? 'aria-current="page"' : ''} title="${l}">${ic(i)}<span class="t">${l}</span>${lockedNav ? ic('lock', 'sm') : counts[id] ? `<span class="cnt num">${counts[id]}</span>` : ''}</button>`).join('')}`).join('')}</nav>
     <div class="cx-side-foot"><div class="cx-sess">${ic('shield', 'sm')}<span class="t">Session 3 facteurs · expire dans 14 min</span></div><span class="cx-demo t">Maquette · données simulées</span></div></aside>`;
@@ -146,11 +147,12 @@ R.control = function () {
       <button class="cx-ib" data-a="k_lock" aria-label="Verrouiller la session" title="Verrouiller">${ic('lock')}</button>
       <button class="cx-ib" data-a="k_logout" aria-label="Se déconnecter" title="Se déconnecter">${ic('logout')}</button>
     </div>${k.bell ? bellPop() : ''}</header>`;
+  const pageKey = k.locked ? 'locked' : blocked ? 'blocked' : page; const enter = CX_LAST_PAGE !== pageKey; CX_LAST_PAGE = pageKey;
   let main;
   if (k.locked) main = `<div class="cx-state">${logoMark(56)}<h1>Session verrouillée</h1><p>Confirmez votre identité avec votre clé d’accès pour reprendre là où vous en étiez.</p><button class="btn dark" data-a="k_unlock">${ic('shield', 'sm')}Déverrouiller</button></div>`;
   else if (blocked) { const last = S.audit.find(a => a.action.startsWith('Tentative d’accès refusée')); main = `<div class="cx-state"><span class="cx-state-ic bad">${ic('lock', 'lg')}</span><h1>Accès refusé</h1><p>Votre rôle « ${esc(me.role)} » ne permet pas d’ouvrir l’Administration centrale. La tentative a été enregistrée dans le journal d’audit${last ? ` (${last.id}, ${hhmm(last.ts)})` : ''} et signalée aux administrateurs.</p><button class="btn dark" data-a="k_page" data-p="a_home">Retour au tableau agence</button></div>`; }
   else main = (PAGES[page] || PAGES.a_home)();
-  return `<div class="cx" data-theme="${k.theme}" data-nav="${k.navMini ? 'mini' : 'full'}">${side}<div class="cx-body">${top}<main class="cx-main${page === 'd_fleet' && !blocked && !k.locked ? ' is-bleed' : ''}" data-key="cx-main" id="cx-main">${main}</main></div>${k.sheet ? ctlDrawer(k.sheet) : ''}</div>`;
+  return tableLabels(`<div class="cx" data-theme="${k.theme}" data-nav="${k.navMini ? 'mini' : 'full'}" data-drawer="${k.navOpen ? 'open' : 'closed'}">${side}<button class="cx-scrim" data-a="k_nav" aria-label="Fermer le menu" tabindex="-1"></button><div class="cx-body">${top}<main class="cx-main${page === 'd_fleet' && !blocked && !k.locked ? ' is-bleed' : ''}" data-key="cx-main" id="cx-main"><div class="cx-page${enter ? ' is-enter' : ''}" data-key="page-${pageKey}">${main}</div></main></div>${k.sheet ? ctlDrawer(k.sheet) : ''}</div>`);
 };
 function globalSearch() {
   const q = (K().gq || '').trim().toLowerCase();
@@ -177,6 +179,17 @@ function bellPop() {
   return `<div class="cx-pop" role="dialog" aria-label="Notifications"><div class="cx-pop-h"><b>Notifications</b><span class="muted small">${bellCount()} à traiter</span></div>${bellItems().slice(0, 7).map(([t, h, b, ts, p]) => `<button class="cx-pop-i" data-a="k_page" data-p="${p}"><i class="cx-sev ${t}"></i><span class="grow"><b>${esc(h)}</b><span>${esc(b)}</span></span><span class="tiny muted">${when(ts)}</span></button>`).join('') || '<div class="cx-empty">Rien à traiter pour l’instant.</div>'}</div>`;
 }
 
+/* sur téléphone, les tableaux deviennent des cartes : chaque cellule reçoit le titre de sa colonne */
+function tableLabels(html) {
+  if (!html.includes('class="tbl"')) return html;
+  const t = document.createElement('template'); t.innerHTML = html;
+  for (const tb of t.content.querySelectorAll('table.tbl')) {
+    const hs = [...tb.querySelectorAll('thead th')].map(th => th.textContent.trim());
+    for (const tr of tb.querySelectorAll('tbody tr')) [...tr.children].forEach((td, i) => { if (hs[i] && !td.hasAttribute('colspan')) td.setAttribute('data-label', hs[i]); });
+  }
+  return t.innerHTML;
+}
+
 /* ---------- connexion forte : mot de passe + TOTP + clé d'accès ---------- */
 function ctlLogin() {
   const l = K().login; const step = l.step;
@@ -194,9 +207,9 @@ function ctlLogin() {
   const steps = ['Mot de passe', 'Code à usage unique', 'Clé d’accès'];
   return `<div class="cx-login">
   <section class="cx-login-art" aria-hidden="true">
-    <div class="cx-login-map">${mapSVG({ theme: 'dark', fleet: fleetPool().filter(p => p.online || activeOf(p.id)).map(p => { const m = activeOf(p.id); const pos = m ? posOf(m) : p.pos; return { id: m ? m.id : p.id, x: pos.x, y: pos.y, color: m ? '#3DBE8B' : '#E2A93B' }; }), routes: live, agencies: true, aspect: 0.95, zoom: 1.25, center: { x: 520, y: 390 }, pxWidth: 700 })}</div>
+    <div class="cx-login-map">${mapSVG({ key: 'login', theme: 'dark', noZoomUI: true, fleet: fleetPool().filter(p => p.online || activeOf(p.id)).map(p => { const m = activeOf(p.id); const pos = m ? posOf(m) : p.pos; return { id: m ? m.id : p.id, x: pos.x, y: pos.y, color: m ? '#FF4D5E' : '#8A97AD' }; }), routes: live, agencies: true, pad: [90, 40, 220, 40] })}</div>
     <div class="cx-login-veil"></div>
-    <div class="cx-login-top">${logoMark(38)}<div><b>GOZEN Control</b><span>Agences et administration centrale</span></div></div>
+    <div class="cx-login-top">${logoFull(30, 'white')}<div><b>Control</b><span>Agences et administration centrale</span></div></div>
     <div class="cx-login-copy"><h1>La ville en mouvement, sous contrôle.</h1><p>Accès réservé au personnel GOZEN. Trois facteurs à chaque connexion, droits limités au rôle et à l’agence, journal d’audit non modifiable.</p>
       <div class="cx-login-stats"><div><b class="num">${S.missions.filter(m => m.status !== 'done' && m.status !== 'cancelled').length}</b><span>missions ouvertes</span></div><div><b class="num">${fleetPool().filter(p => p.online).length}</b><span>partenaires en ligne</span></div><div><b class="num">${S.agencies.length}</b><span>agences à Bamako</span></div></div></div>
     <div class="cx-login-foot"><span>${ic('lock', 'sm')}Chiffrement TLS 1.3</span><span>${ic('shield', 'sm')}Authentification à 3 facteurs</span><span>${ic('eye', 'sm')}Actions journalisées</span></div>
@@ -424,41 +437,54 @@ PAGES.d_home = () => {
   const prev = days.map((v, i) => Math.round(v * .86 + Math.cos(i) * 20));
   const lbl = [...Array(14)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 13 + i); return d.getDate() + '/' + (d.getMonth() + 1); });
   const dk = isDark();
-  const svcSplit = [['colis', dk ? '#D83B48' : '#941F32', 38], ['moto', dk ? '#8FA3BF' : '#202A39', 27], ['docs', '#C6A56B', 12], ['courses', dk ? '#E58A92' : '#D83B48', 11], ['express', dk ? '#5E6B80' : '#5D6574', 8], ['objets', dk ? '#7C6A48' : '#B9A27A', 4]].map(([k, c, v]) => ({ l: SERVICES[k].short, c, v }));
+  const svcSplit = [['colis', dk ? '#FF4D5E' : '#C8102E', 38], ['moto', dk ? '#8FA3BF' : '#1B2436', 27], ['docs', dk ? '#E8A0A8' : '#E7A3AC', 12], ['courses', dk ? '#B3263A' : '#8E0B24', 11], ['express', dk ? '#5E6B80' : '#6B7385', 8], ['objets', dk ? '#3A4558' : '#C9CED8', 4]].map(([k, c, v]) => ({ l: SERVICES[k].short, c, v }));
   const fc = fleetCounts(); const col = FLEET_COL[dk ? 'dark' : 'light'];
   const live = S.missions.filter(m => ACTIVE.includes(m.status));
   const feed = [...S.audit.slice(0, 8).map(a => ({ ts: a.ts, t: a.action, s: a.who + ' · ' + a.target, tone: a.action.startsWith('Tentative') ? 'bad' : 'champ' })),
     ...S.missions.filter(m => m.log?.length).map(m => { const l = m.log[m.log.length - 1]; return { ts: l.ts, t: `${m.id} · ${STAGE_LABEL[l.s]}`, s: `${zoneName(m.from)} vers ${zoneName(m.to)}`, tone: mTone(l.s) }; })].sort((a, b) => b.ts - a.ts).slice(0, 8);
-  return head('Vue d’ensemble', `${dayLong()} · toutes agences`, `${demoNote}<button class="btn light sm" data-a="k_page" data-p="d_missions">${ic('list', 'sm')}Missions</button><button class="btn dark sm" data-a="k_page" data-p="d_fleet">${ic('map', 'sm')}Carte de flotte</button>`) +
-    kpis([kc('Missions du jour', fmt(today.length + 431), { d: '+9,4 %', spark: days, sparkTone: 'accent' }),
-      kc('Partenaires en ligne', fmt(S.partners.filter(p => p.online).length + B.active), { d: '+3,1 %', spark: serie(3, 14, 300, .1), sparkTone: 'ok' }),
-      kc('Missions terminées', fmt(done), { sub: '96 % réussies', spark: serie(8, 14, 400, .12), sparkTone: 'ok' }),
-      kc('Missions annulées', canc, { d: '−2 %', goodDown: true, sub: 'vs hier', spark: serie(9, 14, 20, .3, -.01), sparkTone: 'bad' }),
-      kc('Recharges de Zen', mfc(zenSold + 1840000), { spark: serie(12, 14, 100), sparkTone: 'champ' }),
-      kc('Transactions du mois', mfc(B.revenueMonth), { d: '+14 %', spark: serie(4, 14, 100, .1, .03), sparkTone: 'accent' })]) +
-    `<div class="cx-inline">${[['Clients inscrits', fmt(B.clients + S.clients.length - 7), '+12 % sur 30 j'], ['Partenaires inscrits', fmt(B.partners + S.partners.length - 10), '+8 %'], ['Partenaires vérifiés', fmt(B.verified + S.partners.filter(p => p.status === 'active').length - 7), ''], ['Agences', S.agencies.length, 'Bamako'], ['Zen consommés', fmt(zenUsed + 9620), '30 jours']].map(([l, v, s]) => `<div><span>${l}</span><b class="num">${v}</b>${s ? `<em>${s}</em>` : ''}</div>`).join('')}</div>
-  <div class="cx-grid g-21"><section class="cx-panel cx-mapcard"><div class="cx-ph"><h2>Flotte en direct</h2><div class="cx-ph-r"><div class="cx-legend">${['mission', 'free', 'off', 'alert'].map(s => `<span><i style="background:${col[s]}"></i>${FLEET_LBL[s]} <b class="num">${fc[s]}</b></span>`).join('')}</div><button class="cx-link" data-a="k_page" data-p="d_fleet">Plein écran</button></div></div>
-    <div class="cx-mapbox" style="height:420px">${mapSVG({ theme: dk ? 'dark' : 'light', fleet: fleetMarkers(), routes: live, aspect: 1.75, zoom: 1.08, center: { x: 500, y: 380 }, pxWidth: 820, agencies: true })}
-    <div class="cx-map-tag"><span class="cx-live"><i></i>GPS simulé</span><span class="num">${live.length} trajets actifs</span></div></div></section>
-  <div class="cx-col">${panel('Activité en direct', timeline(feed), { right: '<span class="cx-live"><i></i>Direct</span>', cls: 'cx-scrollp' })}
-  ${panel('Alertes', [...S.sec.alerts.slice(0, 2).map(a => [a.level === 'bad' ? 'bad' : 'warn', 'Sécurité', a.text, a.ts]), ...FLEET_ALERTS.slice(0, 2).map(([, h, b, t]) => [t, h, b, now() - 6 * 60000])].map(([t, h, b, ts]) => `<div class="cx-alert"><i class="cx-sev ${t}"></i><div class="grow"><b>${esc(h)}</b><span>${esc(b)}</span></div><span class="tiny muted">${when(ts)}</span></div>`).join(''), { right: `<button class="cx-link" data-a="k_page" data-p="d_security">Tout voir</button>` })}</div></div>
+  const week = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
+  const wLbl = week.map(d => d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', ''));
+  const wVals = [512, 604, 548, 689, 571, 742, 668].map((v, i) => v + (i === 6 ? today.length * 3 : 0)); // semaine type simulée
+  const recent = feed.slice(0, 6);
+  const agN = S.agencies.length;
+  return `<div class="cx-hello"><div><h1>Tableau de bord</h1><p>${dayLong()} · toutes agences · Bamako</p></div><div class="cx-head-r">${demoNote}<button class="btn light sm" data-a="k_page" data-p="d_missions">${ic('list', 'sm')}Missions</button><button class="btn primary sm" data-a="k_page" data-p="d_fleet">${ic('map', 'sm')}Carte de flotte</button></div></div>` +
+    `<div class="cx-bigkpis">${[
+      ['users', 'Clients', B.clients + S.clients.length - 7, '+12 %'],
+      ['moto', 'Partenaires actifs', B.active + S.partners.filter(p => p.online).length, '+8 %'],
+      ['building', 'Agences', agN, `${agN} ouvertes`],
+      ['wallet', 'Transactions du mois', String((B.revenueMonth / 1e6).toFixed(1)).replace('.', ',') + ' M', '+14 %', 'FCFA'],
+    ].map(([i, l, v, d, u], n) => `<div class="cx-bk" style="--i:${n}"><span class="cx-bk-ic" aria-hidden="true">${ic(i)}</span><div class="cx-bk-m"><b class="num">${typeof v === 'number' ? `<span data-count="${Math.round(v)}">${fmt(v)}</span>` : v}${u ? ` <small>${u}</small>` : ''}</b><span>${l}</span>${d.startsWith('+') ? `<em class="cx-delta up">${d}</em>` : `<em class="cx-bk-s">${d}</em>`}</div></div>`).join('')}</div>` +
+    kpis([kc('Missions du jour', today.length + 431, { ico: 'navi', d: '+9,4 %', spark: days, sparkTone: 'accent' }),
+      kc('Missions terminées', done, { ico: 'check', sub: '96 % réussies', spark: serie(8, 14, 400, .12), sparkTone: 'ok' }),
+      kc('Missions annulées', canc, { ico: 'x', d: '−2 %', goodDown: true, sub: 'vs hier', spark: serie(9, 14, 20, .3, -.01), sparkTone: 'bad' }),
+      kc('Recharges de Zen', mfc(zenSold + 1840000), { ico: 'bolt', spark: serie(12, 14, 100), sparkTone: 'champ' }),
+      kc('Zen consommés (30 j)', zenUsed + 9620, { ico: 'chart', sub: 'toutes agences' })]) +
+  `<div class="cx-grid g-home">
+    <section class="cx-panel cx-mapcard"><div class="cx-ph"><h2>Flotte en temps réel</h2><div class="cx-ph-r"><span class="cx-live"><i></i>${live.length} trajets actifs</span><button class="cx-link" data-a="k_page" data-p="d_fleet">Voir tout</button></div></div>
+      <div class="cx-mapbox cx-home-map">${mapSVG({ key: 'home', noZoomUI: true, theme: dk ? 'dark' : 'light', fleet: fleetMarkers(), routes: live, agencies: true, pad: [24, 24, 52, 24] })}
+      <div class="cx-legend cx-map-leg">${['mission', 'free', 'off', 'alert'].map(s => `<span><i style="background:${col[s]}"></i>${FLEET_LBL[s]} <b class="num">${fc[s]}</b></span>`).join('')}</div></div></section>
+    ${panel('Activité récente', `<ol class="cx-feed">${recent.map(r => `<li class="t-${r.tone}"><span class="cx-feed-ic">${ic(r.tone === 'bad' ? 'alert' : r.tone === 'champ' ? 'shield' : r.tone === 'ok' ? 'moto' : 'box', 'sm')}</span><div class="grow"><b>${esc(r.t)}</b><span>${esc(r.s)}</span></div><time class="num">${when(r.ts).replace('il y a ', '')}</time></li>`).join('')}</ol>`, { right: `<button class="cx-link" data-a="k_page" data-p="d_security">Voir tout</button>`, cls: 'cx-feedp' })}
+    ${panel('Graphique d’activité', `<div class="cx-actv"><b class="num">${fmt(wVals.reduce((a, b) => a + b, 0))}</b><span>commandes sur 7 jours</span><em class="cx-delta up">+9,4 %</em></div>` + areaChart(wVals, wLbl, { label: 'Commandes des 7 derniers jours', h: 196, w: 420 }), { right: '<span class="cx-pill">7 jours</span>' })}
+  </div>
   <div class="cx-grid g-3" style="margin-top:16px">${panel('Commandes par jour', areaChart(days, lbl, { label: 'Commandes par jour', h: 190, vals2: prev }) + '<div class="cx-legend"><span><i style="background:var(--ch-accent)"></i>14 derniers jours</span><span><i class="dash"></i>Période précédente</span></div>', { cls: 'span2', right: '<span class="muted small">Toutes agences</span>' })}
   ${panel('Répartition des services', `<div class="cx-donut">${donut(svcSplit, { center: '100 %', sub: 'des commandes', size: 132, thick: 14 })}<div class="grow">${legendHTML(svcSplit.map(p => ({ ...p, show: p.v + ' %' })))}</div></div>`)}</div>
-  ${panel('Agences', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Agence</th><th>Responsable</th><th class="r">Ventes de Zen (30 j)</th><th class="r">Activations</th><th>Tendance</th><th>Performance</th></tr></thead><tbody>${S.agencies.map(a => `<tr><td><b>${a.name}</b></td><td>${a.manager}</td><td class="r">${fcfa(a.sales)}</td><td class="r">${a.activations}</td><td>${spark(serie(hashStr(a.id), 12, 50), 'champ', 70, 22)}</td><td><div class="cx-bar sm"><i style="width:${Math.round(a.sales / 20000)}%"></i></div></td></tr>`).join('')}</tbody></table></div>`, { flush: true, style: 'margin-top:16px' })}`;
+  <div class="cx-grid g-21" style="margin-top:16px">${panel('Agences', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Agence</th><th>Responsable</th><th class="r">Ventes de Zen (30 j)</th><th class="r">Activations</th><th>Tendance</th><th>Performance</th></tr></thead><tbody>${S.agencies.map(a => `<tr><td><b>${a.name}</b></td><td>${a.manager}</td><td class="r">${fcfa(a.sales)}</td><td class="r">${a.activations}</td><td>${spark(serie(hashStr(a.id), 12, 50), 'accent', 70, 22)}</td><td><div class="cx-bar sm"><i style="width:${Math.round(a.sales / 20000)}%"></i></div></td></tr>`).join('')}</tbody></table></div>`, { flush: true })}
+  ${panel('Alertes', [...S.sec.alerts.slice(0, 2).map(a => [a.level === 'bad' ? 'bad' : 'warn', 'Sécurité', a.text, a.ts]), ...FLEET_ALERTS.slice(0, 2).map(([, h, b, t]) => [t, h, b, now() - 6 * 60000])].map(([t, h, b, ts]) => `<div class="cx-alert"><i class="cx-sev ${t}"></i><div class="grow"><b>${esc(h)}</b><span>${esc(b)}</span></div><span class="tiny muted">${when(ts)}</span></div>`).join(''), { right: `<button class="cx-link" data-a="k_page" data-p="d_security">Tout voir</button>` })}</div>`;
 };
 
+/* marges de la carte plein écran selon la place prise par les panneaux flottants */
+function fleetPad() { const w = window.innerWidth; return w <= 860 ? [120, 16, 190, 16] : w <= 1240 ? [96, 322, 170, 20] : [96, 360, 170, 24]; }
 PAGES.d_fleet = () => {
   const k = K(); const f = k.f; const selP = k.fleetSel && byId(S.partners, k.fleetSel); const m = selP && activeOf(selP.id);
   const dk = isDark(); const col = FLEET_COL[dk ? 'dark' : 'light'];
   const list = fleetPool().filter(p => p.online || activeOf(p.id));
   const fc = fleetCounts(); const z = k.zoom || 1;
   const selPos = selP ? (m ? posOf(m) : selP.pos) : null;
-  const center = z > 1 && selPos ? { x: selPos.x + 120 / z, y: selPos.y + 60 / z } : { x: 590, y: 410 };
   const live = S.missions.filter(x => ACTIVE.includes(x.status));
   const recent = selP ? S.missions.filter(x => x.partnerId === selP.id && x.status === 'done').slice(0, 3) : [];
   const st = selP ? fleetState(selP) : null;
   return `<div class="cx-fleet">
-    <div class="cx-fleet-map">${mapSVG({ theme: dk ? 'dark' : 'light', fleet: fleetMarkers(selP?.id), routes: live.filter(x => x !== m), mission: m || undefined, aspect: 1.55, zoom: .92 * z, center, pxWidth: 1200, agencies: true, geofence: true })}</div>
+    <div class="cx-fleet-map">${mapSVG({ key: 'fleet', theme: dk ? 'dark' : 'light', noZoomUI: true, fleet: fleetMarkers(selP?.id), routes: live.filter(x => x !== m), mission: m || undefined, keepView: true, agencies: true, geofence: true, pad: fleetPad(), follow: selPos, followId: selP ? selP.id : '' })}</div>
     <div class="cx-fl-top"><div class="cx-fl-title"><h1>Flotte en temps réel</h1><span class="cx-live"><i></i>GPS simulé · actualisé en continu</span></div>
       <div class="cx-fl-filters"><select class="input sm" aria-label="Agence" data-bind="ui.control.f.agency"><option value="all">Toutes les agences</option>${S.agencies.map(a => `<option value="${a.id}" ${f.agency === a.id ? 'selected' : ''}>${a.name}</option>`).join('')}</select><select class="input sm" aria-label="Statut" data-bind="ui.control.f.fst"><option value="all">Tous les statuts</option>${Object.entries(FLEET_LBL).map(([v, l]) => `<option value="${v}" ${f.fst === v ? 'selected' : ''}>${l}</option>`).join('')}</select><select class="input sm" aria-label="Type de véhicule" data-bind="ui.control.f.vtype"><option value="all">Tous véhicules</option><option value="perso" ${f.vtype === 'perso' ? 'selected' : ''}>Véhicule personnel</option><option value="location" ${f.vtype === 'location' ? 'selected' : ''}>Moto GOZEN louée</option></select></div></div>
     <div class="cx-fl-right">
@@ -486,7 +512,7 @@ PAGES.d_users = () => {
     panel('', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nom</th><th>Téléphone</th>${tab === 'partners' ? '<th>Agence</th><th class="r">Missions</th><th class="r">Note</th><th class="r">Zen</th>' : '<th>Quartier</th><th class="r">Commandes</th><th>Niveau</th>'}<th>Statut</th><th></th></tr></thead><tbody>${rows.map(u => `<tr><td><div class="row"><span class="avatar sm">${initials(u.name)}</span><b>${esc(u.name)}</b></div></td><td class="num">${esc(u.phone)}</td>${tab === 'partners' ? `<td>${agencyName(u.agency)}</td><td class="r">${u.missions}</td><td class="r">${u.rating || '—'}</td><td class="r">${fmt(u.zen)}</td>` : `<td>${zoneName(u.zone)}</td><td class="r">${u.orders}</td><td>${tierOf(u.points).n}</td>`}<td><span class="chip ${chipStatus[u.status][1]}">${chipStatus[u.status][0]}</span></td><td class="r"><button class="btn xs light" data-a="k_open" data-t="${tab === 'clients' ? 'client' : 'partner'}" data-id="${u.id}">Fiche</button></td></tr>`).join('') || emptyRow(9, 'Aucun résultat.')}</tbody></table></div>`, { flush: true });
 };
 PAGES.d_agencies = () => head('Agences', `${S.agencies.length} agences à Bamako`, `<button class="btn primary sm" data-a="k_newAgency">${ic('plus', 'sm')}Créer une agence</button>`) +
-  `<div class="cx-grid g-2">${S.agencies.map(a => `<section class="cx-panel"><div class="cx-ag-h"><div class="cx-mapbox sm">${mapSVG({ theme: isDark() ? 'dark' : 'light', focus: [ZONES[a.zone]], aspect: 1.3, pxWidth: 140, agencies: true })}</div><div class="grow"><h2>${a.name}</h2><p>${zoneName(a.zone)} · ${a.hours} · <span class="num">${a.phone}</span></p><span class="chip ok">Ouverte</span></div></div>
+  `<div class="cx-grid g-2">${S.agencies.map(a => `<section class="cx-panel"><div class="cx-ag-h"><div class="cx-mapbox sm">${mapSVG({ key: 'ag-' + a.id, lite: true, theme: isDark() ? 'dark' : 'light', focus: [ZONES[a.zone]], agencies: true })}</div><div class="grow"><h2>${a.name}</h2><p>${zoneName(a.zone)} · ${a.hours} · <span class="num">${a.phone}</span></p><span class="chip ok">Ouverte</span></div></div>
     <div class="cx-kv2"><div><span>Responsable</span><b>${a.manager}</b></div><div><span>Agents</span><b class="num">${a.agents}</b></div><div><span>Ventes de Zen (30 j)</span><b class="num">${fcfa(a.sales)}</b></div><div><span>Activations (30 j)</span><b class="num">${a.activations}</b></div><div><span>Motos rattachées</span><b class="num">${S.motos.filter(m => m.agency === a.id).length}</b></div><div><span>Litiges ouverts</span><b class="num">${S.disputes.filter(d => d.agency === a.id && ['open', 'review'].includes(d.status)).length}</b></div></div>
     <div class="row between small" style="margin-top:12px"><span class="muted">Performance relative au meilleur mois</span><b class="num">${Math.round(a.sales / 20000)} %</b></div><div class="cx-bar"><i style="width:${Math.round(a.sales / 20000)}%"></i></div></section>`).join('')}</div>`;
 
@@ -661,19 +687,19 @@ Object.assign(A, {
   k_logout: () => { audit('Déconnexion', 'GOZEN Control'); Object.assign(K(), { authed: false, sheet: null, locked: false, bell: false }); commit(); },
   k_lock: () => { K().locked = true; K().bell = false; commit(); },
   k_unlock: () => requireBio('control', 'Déverrouiller GOZEN Control', () => { K().locked = false; commit(); }),
-  k_space: d => { if (d.v === 'admin' && K().role !== 'admin') { denyAccess('Administration centrale'); K().page = 'd_home'; K().sheet = null; commit(); return toast('control', 'Accès refusé : réservé à l’administration centrale. Tentative journalisée.', 'bad'); } K().page = d.v === 'admin' ? 'd_home' : 'a_home'; K().bell = false; commit(); },
-  k_page: d => { if (!canAccess(d.p)) { denyAccess(d.p); } K().page = d.p; K().sheet = null; K().draft = null; K().bell = false; commit(); },
+  k_space: d => { if (d.v === 'admin' && K().role !== 'admin') { denyAccess('Administration centrale'); K().page = 'd_home'; K().sheet = null; commit(); return toast('control', 'Accès refusé : réservé à l’administration centrale. Tentative journalisée.', 'bad'); } K().page = d.v === 'admin' ? 'd_home' : 'a_home'; K().bell = false; K().navOpen = false; commit(); },
+  k_page: d => { if (!canAccess(d.p)) { denyAccess(d.p); } K().page = d.p; K().sheet = null; K().draft = null; K().bell = false; K().navOpen = false; commit(); const mn = document.getElementById('cx-main'); if (mn) mn.scrollTop = 0; if (window.matchMedia('(max-width: 860px)').matches) window.scrollTo(0, 0); },
   k_f: d => { K().f[d.k] = d.v; commit(); },
   k_open: d => { K().sheet = { type: d.t, id: d.id }; K().drawerErr = ''; K().idChecked = false; K().rejectReason = ''; K().dDec = null; K().dMsg = ''; if (d.t === 'dossier' || d.t === 'partner' || d.t === 'client') audit('Consultation de fiche' + (d.t === 'dossier' ? ' et documents' : ''), (d.t === 'client' ? byId(S.clients, d.id) : byId(S.partners, d.id)).name); if (d.t === 'dispute') audit('Consultation du litige', d.id); commit(); },
   k_gopen: d => { K().gq = ''; A.k_open(d); },
   k_close: () => { K().sheet = null; commit(); },
   k_toast: d => toast('control', d.m, 'info'),
   k_theme: () => { K().theme = isDark() ? 'light' : 'dark'; commit(); },
-  k_nav: () => { K().navMini = !K().navMini; commit(); },
+  k_nav: () => { if (window.matchMedia('(max-width: 860px)').matches) K().navOpen = !K().navOpen; else { K().navMini = !K().navMini; K().navOpen = false; } commit(); },
   k_bell: () => { K().bell = !K().bell; commit(); },
   k_print: () => window.print(),
   k_receipt: d => { K().sheet = { type: 'receipt', kind: d.k, id: d.id }; commit(); },
-  k_zoom: d => { const z = K().zoom || 1; K().zoom = d.v === 'in' ? Math.min(3, z * 1.4) : d.v === 'out' ? Math.max(1, z / 1.4) : 1; commit(); },
+  k_zoom: d => { if (d.v === 'reset') { K().fleetSel = null; commit(); } mapAction('fleet', d.v); },
   k_msel: d => { K().msel = d.id; commit(); },
   k_doc: d => { const p = byId(S.partners, d.id); if (!inScope(p.agency)) return; if (d.v === 'refused' && !K().rejectReason.trim()) { K().drawerErr = 'Indiquez le motif du refus : le partenaire le verra dans Mon dossier.'; return commit(); } p.docs[d.k] = d.v; if (d.v === 'refused') { (p.docNotes ||= {})[d.k] = K().rejectReason; notify('partner:' + p.id, 'Document refusé', `${DOC_TYPES[d.k].name} : ${K().rejectReason}`, 'warn', 'sms'); } K().drawerErr = ''; audit(`Document ${d.v === 'valid' ? 'validé' : 'refusé'} : ${DOC_TYPES[d.k].name}`, p.name); commit(); },
   k_activate: d => {
@@ -706,7 +732,7 @@ Object.assign(A, {
   k_reassign: d => { const m = byId(S.missions, d.id); const pid = K().reassign || S.partners.find(p => p.status === 'active' && p.online && !activeOf(p.id) && p.id !== m.partnerId)?.id; const np = byId(S.partners, pid); if (!np || zenAvail(np) < m.zenCost) return toast('control', 'Partenaire indisponible ou solde de Zen insuffisant.', 'bad'); const old = byId(S.partners, m.partnerId); old.reserved -= m.zenCost; S.tx.unshift({ id: seq('TX'), ts: now(), type: 'zen_release', partnerId: old.id, zen: m.zenCost, ref: m.id, note: 'Réaffectation', status: 'ok' }); np.reserved += m.zenCost; m.partnerId = np.id; m.auto = true; m.start = { ...np.pos }; m.status = 'accepted'; m.progress = 0; m.wait = now() + 1000; m.log.push({ s: 'accepted', ts: now() }); audit(`Mission ${m.id} réaffectée de ${old.name} à ${np.name}`, m.id); K().sheet = null; commit(); },
   k_cancelM: d => { const m = byId(S.missions, d.id); requireBio('control', `Annuler la mission ${m.id}`, () => { cancelMission(m, 'GOZEN', 'Annulée par le centre d’opérations'); audit('Mission annulée', m.id); K().sheet = null; commit(); }); },
   k_ticket: d => { const t = byId(S.tickets, d.id); t.status = d.v; t.agent = currentActor().name; audit(d.v === 'closed' ? 'Ticket résolu' : 'Ticket pris en charge', t.id); commit(); },
-  k_fleetSel: d => { let pid = d.id; const m = byId(S.missions, d.id); if (m) pid = m.partnerId; K().fleetSel = pid || null; if (!pid) K().zoom = 1; if (pid) audit('Consultation de la position GPS', byId(S.partners, pid).name); commit(); },
+  k_fleetSel: d => { let pid = d.id; const m = byId(S.missions, d.id); if (m) pid = m.partnerId; K().fleetSel = pid || null; if (pid) audit('Consultation de la position GPS', byId(S.partners, pid).name); commit(); },
   k_utab: d => { K().utab = d.v; commit(); },
   k_suspend: d => { const u = byId(d.t === 'client' ? S.clients : S.partners, d.id); requireBio('control', `${d.v === 'active' ? 'Réactiver' : 'Suspendre'} ${u.name}`, () => { u.status = d.v; if (d.v === 'suspended') { u.online = false; u.note = 'Suspendu par l’administration le ' + dmy(now()); } else u.note = ''; audit(d.v === 'active' ? 'Compte réactivé' : 'Compte suspendu', u.name); commit(); }); },
   k_newAgency: () => toast('control', 'Création d’agence : formulaire (nom, localisation, responsable) prévu dans la version suivante de la maquette', 'info'),

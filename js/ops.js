@@ -111,7 +111,7 @@ function tick() {
     }
   }
   // dérive GPS des partenaires en ligne sans mission (toutes les ~2 s)
-  if (tickN % 6 === 0) for (const p of S.partners) if (p.online && !activeOf(p.id)) { const z = ZONES[p.zone]; p.pos.x = clamp(p.pos.x + (Math.random() - .5) * 14, z.x - 70, z.x + 70); p.pos.y = clamp(p.pos.y + (Math.random() - .5) * 14, z.y - 55, z.y + 55); p.lastGps = now(); }
+  if (tickN % 6 === 0) for (const p of S.partners) if (p.online && !activeOf(p.id)) { const z = ZONES[p.zone]; const nx = clamp(p.pos.x + (Math.random() - .5) * 12, z.x - 60, z.x + 60), ny = clamp(p.pos.y + (Math.random() - .5) * 12, z.y - 45, z.y + 45); if (bankOf({ x: nx, y: ny }) === z.bank) { p.pos.x = nx; p.pos.y = ny; } p.lastGps = now(); }
   // la marketplace vit : une nouvelle mission de démo toutes les ~45 s
   if (tickN % 150 === 0 && S.missions.filter(m => m.status === 'open').length < 8) spawnMission();
   // flotte de démo : des partenaires simulés gardent ~5 courses en cours pour animer la carte
@@ -143,12 +143,11 @@ function spawnMission() {
 function liveUpdate() {
   for (const m of S.missions) {
     if (!ACTIVE.includes(m.status)) continue;
-    const p = posOf(m), r = remainingKm(m);
-    $$(`[data-mk="${m.id}"],[data-mk="${m.partnerId}"]`).forEach(el => el.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`));
+    const r = remainingKm(m);
     $$(`[data-eta="${m.id}"]`).forEach(el => el.textContent = etaMin(r) + ' min');
     $$(`[data-km="${m.id}"]`).forEach(el => el.textContent = km(r));
     $$(`[data-prog="${m.id}"]`).forEach(el => el.style.width = Math.round(m.progress * 100) + '%');
   }
-  for (const p of S.partners) if (p.online && !activeOf(p.id)) $$(`[data-mk="${p.id}"]`).forEach(el => el.setAttribute('transform', `translate(${p.pos.x.toFixed(1)} ${p.pos.y.toFixed(1)})`));
+  if (typeof updateMapMarkers === 'function') updateMapMarkers(); // motos sur la carte réelle (js/map.js)
   $$('[data-gps]').forEach(el => el.textContent = 'il y a ' + (1 + (tickN % 5)) + ' s');
 }

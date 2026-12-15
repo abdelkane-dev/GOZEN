@@ -2,10 +2,10 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>GOZEN — Maquette interactive</title>
 <meta name="description" content="Maquette interactive de GOZEN : application Client, application Partenaire et plateforme GOZEN Control. Données, paiements et GPS simulés.">
-<meta name="theme-color" content="#941F32">
+<meta name="theme-color" content="#C8102E">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://gozen-maquette.vercel.app/">
 <meta property="og:type" content="website">
@@ -37,9 +37,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="css/gozen.css">
 <link rel="stylesheet" href="css/platform.css">
 <link rel="stylesheet" href="css/control.css">
+<link rel="stylesheet" href="css/map.css">
 </head>
 <body>
 <header class="studio-bar">
@@ -52,7 +54,10 @@
 </header>
 <main class="stage" id="stage"></main>
 <noscript><p style="padding:2rem">La maquette GOZEN a besoin de JavaScript pour simuler les parcours.</p></noscript>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="vendor/morphdom/morphdom.min.js"></script>
 <script src="js/core.js"></script>
+<script src="js/map.js"></script>
 <script src="js/data.js"></script>
 <script src="js/ops.js"></script>
 <script src="js/sec.js"></script>

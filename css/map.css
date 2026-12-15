@@ -1,0 +1,60 @@
+/* GOZEN — carte réelle (Leaflet + tuiles CARTO). Marqueurs aux couleurs de la marque. */
+.gmap{position:relative;width:100%;height:100%;min-height:120px;background:#E9EAEC;overflow:hidden;isolation:isolate}
+.gmap.gmap-dark{background:#151A22}
+.mapbox>.gmap,.cx-mapbox>.gmap,.cx-fleet-map>.gmap,.cx-login-map>.gmap{position:absolute;inset:0;height:auto;min-height:0}
+.gmap-inner{position:absolute;inset:0;background:inherit;font-family:var(--f-body,'Instrument Sans',system-ui,sans-serif)}
+.gmap-inner.leaflet-container{background:#E9EAEC;outline:none}
+.gmap-inner.is-dark.leaflet-container{background:#151A22}
+.gmap .leaflet-control-attribution{font-size:9.5px;line-height:1.5;padding:1px 6px;border-radius:6px 0 0 0;background:rgba(255,255,255,.82);color:#4B5260}
+.gmap .leaflet-control-attribution a{color:#1B2436}
+.gmap .is-dark .leaflet-control-attribution{background:rgba(12,17,26,.78);color:#AEB7C6}
+.gmap .is-dark .leaflet-control-attribution a{color:#E3E8F0}
+.gmap .leaflet-bar{border:0;border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(16,22,34,.16)}
+.gmap .leaflet-bar a{width:30px;height:30px;line-height:30px;font-size:17px;color:#1B2436;border-bottom-color:#EEF0F3}
+.gmap .is-dark .leaflet-bar a{background:#1C2330;color:#E3E8F0;border-bottom-color:#283142}
+.gmap .leaflet-bar a:focus-visible{outline:2px solid #C8102E;outline-offset:-2px}
+/* petites cartes : pas de boutons de zoom */
+.cx-mapbox.sm .leaflet-control-zoom,.mapbox .leaflet-control-zoom{display:none}
+
+.gz-mk-wrap{background:none;border:0}
+/* moto : pastille de couleur, silhouette vue de dessus tournée selon le cap */
+.gz-moto{position:relative;width:44px;height:44px;display:grid;place-items:center;color:var(--c);cursor:default}
+.gz-moto[data-a]{cursor:pointer}
+.gz-moto-body{position:relative;z-index:1;width:28px;height:28px;border-radius:50%;background:var(--c);display:grid;place-items:center;box-shadow:0 0 0 2.5px #fff,0 3px 10px rgba(16,22,34,.35)}
+.is-dark .gz-moto-body{box-shadow:0 0 0 2.5px #0E141E,0 3px 12px rgba(0,0,0,.6)}
+.gz-moto-rot{display:block;width:22px;height:22px;transition:transform .35s ease;will-change:transform}
+.gz-moto-rot svg{display:block;width:100%;height:100%}
+.gz-halo{position:absolute;inset:4px;border-radius:50%;background:var(--c);opacity:.18}
+.gz-moto.is-sel .gz-halo{animation:gzHalo 1.8s ease-out infinite}
+.gz-moto.is-sel .gz-moto-body{width:32px;height:32px}
+.gz-moto[data-a]:focus-visible .gz-moto-body{outline:3px solid #1B2436;outline-offset:3px}
+@keyframes gzHalo{0%{transform:scale(.6);opacity:.45}100%{transform:scale(1.7);opacity:0}}
+
+.gz-pin{width:30px;height:40px;filter:drop-shadow(0 3px 4px rgba(16,22,34,.35))}
+.gz-pin svg{display:block;width:100%;height:100%}
+.gz-pin path{stroke:#fff;stroke-width:2.2}
+.gz-pin circle{fill:#fff}
+.gz-pin-from path{fill:#1B2436}
+.gz-pin-to path{fill:#C8102E}
+.is-dark .gz-pin-from path{fill:#E3E8F0;stroke:#0E141E}
+.is-dark .gz-pin-from circle{fill:#0E141E}
+.is-dark .gz-pin path{stroke:#0E141E}
+
+.gz-agency{width:30px;height:30px;border-radius:9px;background:#1B2436;color:#fff;display:grid;place-items:center;box-shadow:0 0 0 2px #fff,0 3px 8px rgba(16,22,34,.3)}
+.gz-agency svg{width:17px;height:17px}
+.is-dark .gz-agency{background:#C8102E;box-shadow:0 0 0 2px #0E141E,0 3px 10px rgba(0,0,0,.5)}
+
+/* itinéraires secondaires : pointillés qui avancent */
+.gz-flow{animation:gzFlow 1.2s linear infinite}
+@keyframes gzFlow{to{stroke-dashoffset:-18}}
+.is-zooming .gz-moto-rot{transition:none}
+/* vue de toute la ville : marqueurs plus petits pour limiter les chevauchements */
+.is-far .gz-moto{transform:scale(.78)}
+.is-far .gz-agency{transform:scale(.85)}
+/* fond en attente des tuiles */
+.gmap-inner .leaflet-tile-pane{transition:opacity .3s}
+
+@media (prefers-reduced-motion: reduce){
+  .gz-moto.is-sel .gz-halo,.gz-flow{animation:none}
+  .gz-moto-rot{transition:none}
+}
