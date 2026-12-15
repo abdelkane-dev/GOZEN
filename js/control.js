@@ -367,7 +367,7 @@ PAGES.a_dossiers = () => {
 
 PAGES.a_zen = () => {
   const k = K(); const q = (k.f.q || '').toLowerCase();
-  const found = q.length > 1 ? S.partners.filter(p => p.status === 'active' && (p.name.toLowerCase().includes(q) || p.phone.replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§'))) : [];
+  const found = q.length > 1 ? S.partners.filter(p => inScope(p.agency) && p.status === 'active' && (p.name.toLowerCase().includes(q) || p.phone.replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§'))) : [];
   const sel = k.sel && byId(S.partners, k.sel); const pack = byId(S.settings.packs, k.pack || 'p2');
   const reqs = S.rechargeReq.filter(r => r.status === 'pending' && inScope(r.agency));
   const hist = S.tx.filter(t => t.type === 'zen_buy' && t.by && (k.role === 'admin' || t.by === currentActor().name)).slice(0, 8);
@@ -431,7 +431,7 @@ PAGES.a_disputes = () => {
 
 PAGES.a_motos = () => {
   const motos = S.motos.filter(m => inScope(m.agency)); const st = { available: ['Disponible', 'ok'], rented: ['Louée', 'info'], maintenance: ['Maintenance', 'warn'] };
-  const reqs = S.rentals.filter(r => r.status === 'pending');
+  const reqs = S.rentals.filter(r => r.status === 'pending' && inScope(byId(S.partners, r.partnerId)?.agency));
   return head('Motos et locations', `${motos.length} motos GOZEN dans votre périmètre`) +
     kpis([kc('Disponibles', motos.filter(m => m.status === 'available').length, { ico: 'moto', tone: 'ok' }), kc('En location', motos.filter(m => m.status === 'rented').length, { ico: 'route' }), kc('En maintenance', motos.filter(m => m.status === 'maintenance').length, { ico: 'tool', tone: 'warn' }), kc('Location / jour', fcfa(S.settings.rentDay), { ico: 'tag', sub: 'caution ' + fcfa(S.settings.deposit) })]) +
     (reqs.length ? panel('Demandes de location', reqs.map(r => `<div class="cx-li static"><span class="grow"><b>${esc(byId(S.partners, r.partnerId).name)}</b><span>${byId(S.motos, r.motoId).model} (${byId(S.motos, r.motoId).plate}) · ${fcfa(S.settings.rentDay)} / jour · caution ${fcfa(S.settings.deposit)}</span></span><button class="btn xs primary" data-a="k_rentOk" data-id="${r.id}">Signer le contrat et remettre</button></div>`).join(''), { style: 'margin-bottom:16px' }) : '') +
@@ -444,13 +444,14 @@ PAGES.a_ops = () => {
   const freeP = S.partners.filter(p => inScope(p.agency) && p.status === 'active' && p.online && !activeOf(p.id));
   return head('Opérations en direct', 'Missions ouvertes et en cours, affectation manuelle et incidents', `<span class="cx-live"><i></i>${live.length} missions suivies</span>`) +
     panel('', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Mission</th><th>Service</th><th>Trajet</th><th>Statut</th><th>Progression</th><th>Partenaire</th><th class="r">Prix</th><th></th></tr></thead><tbody>${live.map(m => `<tr><td class="num"><button class="cx-idl" data-a="k_open" data-t="mission" data-id="${m.id}">${m.id}</button>${m.priority === 'urgent' ? ' <span class="chip bad">Urgent</span>' : ''}</td><td>${SERVICES[m.service].short}</td><td>${routeTxt(m.from, m.to)}</td><td>${mChip(m.status)}</td><td><div class="cx-bar sm"><i style="width:${Math.round(mProg(m) * 100)}%"></i></div></td><td>${m.partnerId ? esc(byId(S.partners, m.partnerId).name) : `<select class="input sm" aria-label="Affecter ${m.id}" data-bind="ui.control.assign.${m.id}"><option value="">Affecter à…</option>${freeP.map(p => `<option value="${p.id}">${esc(p.name)} (${fmt(zenAvail(p))} Zen)</option>`).join('')}</select>`}</td><td class="r">${fcfa(m.price)}</td><td class="r">${m.status === 'open' ? `<button class="btn xs dark" data-a="k_assign" data-id="${m.id}">Affecter</button>` : `<span class="small muted num" data-eta="${m.id}">${etaMin(remainingKm(m))} min</span>`}</td></tr>`).join('') || emptyRow(8, 'Aucune mission en cours.')}</tbody></table></div>`, { flush: true }) +
-    panel('Incidents signalés', ticketsTable(S.tickets.filter(t => t.type === 'incident')), { flush: true, style: 'margin-top:16px' });
+    panel('Incidents signalés', ticketsTable(S.tickets.filter(t => t.type === 'incident' && ticketInScope(t))), { flush: true, style: 'margin-top:16px' });
 };
+function ticketInScope(t) { const m = byId(S.missions, t.missionId); if (!m) return false; if (K().role === 'admin') return true; const p = m.partnerId && byId(S.partners, m.partnerId); return p ? inScope(p.agency) : m.from === byId(S.agencies, myAgency())?.zone; }
 function ticketsTable(list) {
   const st = { open: ['Ouvert', 'bad'], progress: ['En cours', 'warn'], closed: ['Résolu', 'ok'] };
   return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Ticket</th><th>Type</th><th>Émis par</th><th>Mission</th><th>Objet</th><th>Statut</th><th>Agent</th><th></th></tr></thead><tbody>${list.map(t => `<tr><td class="num"><b>${t.id}</b></td><td>${t.type === 'incident' ? 'Incident' : 'Réclamation'}</td><td>${esc(t.who)} <span class="tiny muted">(${t.from === 'client' ? 'client' : 'partenaire'})</span></td><td class="num">${t.missionId}</td><td>${esc(t.subject)}</td><td><span class="chip ${st[t.status][1]}">${st[t.status][0]}</span></td><td>${esc(t.agent || '—')}</td><td class="r">${t.status === 'open' ? `<button class="btn xs dark" data-a="k_ticket" data-id="${t.id}" data-v="progress">Prendre en charge</button>` : t.status === 'progress' ? `<button class="btn xs primary" data-a="k_ticket" data-id="${t.id}" data-v="closed">Résoudre</button>` : ''}</td></tr>`).join('') || emptyRow(8, 'Aucun ticket.')}</tbody></table></div>`;
 }
-PAGES.a_tickets = () => head('Réclamations et support', 'Clients et partenaires, avec suivi de l’agent responsable', `<button class="btn light sm" data-a="k_page" data-p="a_disputes">${ic('scale', 'sm')}Voir les litiges</button>`) + panel('', ticketsTable(S.tickets), { flush: true });
+PAGES.a_tickets = () => head('Réclamations et support', 'Clients et partenaires, avec suivi de l’agent responsable', `<button class="btn light sm" data-a="k_page" data-p="a_disputes">${ic('scale', 'sm')}Voir les litiges</button>`) + panel('', ticketsTable(S.tickets.filter(ticketInScope)), { flush: true });
 
 /* ---------- administration centrale ---------- */
 PAGES.d_home = () => {
@@ -724,7 +725,7 @@ Object.assign(A, {
   k_space: d => { if (d.v === 'admin' && K().role !== 'admin') { denyAccess('Administration centrale'); K().page = 'd_home'; K().sheet = null; commit(); return toast('control', 'Accès refusé : réservé à l’administration centrale. Tentative journalisée.', 'bad'); } K().page = d.v === 'admin' ? 'd_home' : 'a_home'; K().bell = false; K().navOpen = false; commit(); },
   k_page: d => { if (!canAccess(d.p)) { denyAccess(d.p); } K().page = d.p; K().sheet = null; K().draft = null; K().bell = false; K().navOpen = false; commit(); const mn = document.getElementById('cx-main'); if (mn) mn.scrollTop = 0; if (window.matchMedia('(max-width: 860px)').matches) window.scrollTo(0, 0); },
   k_f: d => { K().f[d.k] = d.v; commit(); },
-  k_open: d => { K().sheet = { type: d.t, id: d.id }; K().drawerErr = ''; K().idChecked = false; K().rejectReason = ''; K().dDec = null; K().dMsg = ''; if (d.t === 'dossier' || d.t === 'partner' || d.t === 'client') audit('Consultation de fiche' + (d.t === 'dossier' ? ' et documents' : ''), (d.t === 'client' ? byId(S.clients, d.id) : byId(S.partners, d.id)).name); if (d.t === 'dispute') audit('Consultation du litige', d.id); commit(); },
+  k_open: d => { if (['partner','dossier'].includes(d.t) && !inScope(byId(S.partners, d.id)?.agency)) { denyAccess('Fiche partenaire hors agence'); commit(); return toast('control', 'Accès refusé : partenaire hors de votre agence.', 'bad'); } if (d.t === 'mission') { const m = byId(S.missions, d.id); if (K().role !== 'admin' && !ticketInScope({ missionId: m?.id })) { denyAccess('Mission hors agence'); commit(); return toast('control', 'Accès refusé : mission hors de votre agence.', 'bad'); } } K().sheet = { type: d.t, id: d.id }; K().drawerErr = ''; K().idChecked = false; K().rejectReason = ''; K().dDec = null; K().dMsg = ''; if (d.t === 'dossier' || d.t === 'partner' || d.t === 'client') audit('Consultation de fiche' + (d.t === 'dossier' ? ' et documents' : ''), (d.t === 'client' ? byId(S.clients, d.id) : byId(S.partners, d.id)).name); if (d.t === 'dispute') audit('Consultation du litige', d.id); commit(); },
   k_gopen: d => { K().gq = ''; A.k_open(d); },
   k_close: () => { K().sheet = null; commit(); },
   k_toast: d => toast('control', d.m, 'info'),
