@@ -253,7 +253,7 @@ PAGES.a_home = () => {
   const agId = K().role === 'admin' ? 'AG-ACI' : K().agency; const ag = byId(S.agencies, agId);
   const sales = S.tx.filter(t => t.type === 'zen_buy' && t.by && now() - t.ts < 86400000);
   const pend = S.partners.filter(p => p.status === 'pending' && inScope(p.agency));
-  const live = S.missions.filter(m => ACTIVE.includes(m.status));
+  const live = S.missions.filter(m => ACTIVE.includes(m.status) && (K().role === 'admin' || (m.partnerId && inScope(byId(S.partners, m.partnerId)?.agency))));
   const motos = S.motos.filter(m => inScope(m.agency));
   const appts = S.appts.filter(a => inScope(a.agency) && isToday(a.ts)).sort((a, b) => a.ts - b.ts);
   const disp = S.disputes.filter(d => ['open', 'review'].includes(d.status) && inScope(d.agency));
@@ -261,7 +261,7 @@ PAGES.a_home = () => {
     kpis([kc('Dossiers à vérifier', pend.length, { ico: 'idcard', sub: 'dans votre périmètre', tone: pend.length ? 'warn' : '' }),
       kc('Ventes de Zen aujourd’hui', fcfa(sales.reduce((s, t) => s + t.fcfa, 0)), { ico: 'wallet', sub: sales.length + ' opérations', spark: serie(11, 14, 40), sparkTone: 'champ' }),
       kc('Litiges ouverts', disp.length, { ico: 'scale', sub: 'à traiter au guichet', tone: disp.length ? 'bad' : '' }),
-      kc('Missions en cours (ville)', live.length, { ico: 'navi', spark: serie(5, 14, 30), sparkTone: 'ok' }),
+      kc('Missions en cours', live.length, { ico: 'navi', sub: 'dans votre périmètre', spark: serie(5, 14, 30), sparkTone: 'ok' }),
       kc('Motos disponibles', `${motos.filter(m => m.status === 'available').length}<small> / ${motos.length}</small>`, { ico: 'moto', sub: motos.filter(m => m.status === 'maintenance').length + ' en maintenance' })]) +
     `<div class="cx-grid g-21">
       <div class="cx-col">${panel('File d’attente du guichet', queueTable(), { flush: true, right: `<span class="chip off num">${queueRows().length} demandes</span>` })}
@@ -273,7 +273,7 @@ function timeline(items) { return items.length ? `<ol class="cx-tl">${items.map(
 function queueRows() {
   return [...S.partners.filter(p => p.status === 'pending' && inScope(p.agency)).map(p => ({ t: 'Activation', tone: 'info', who: p.name, ref: p.id, ts: p.joined, a: `<button class="btn xs dark" data-a="k_open" data-t="dossier" data-id="${p.id}">Vérifier</button>` })),
   ...S.rechargeReq.filter(r => r.status === 'pending' && inScope(r.agency)).map(r => ({ t: 'Recharge Zen', tone: 'champ', who: byId(S.partners, r.partnerId).name, ref: r.id, ts: r.ts, a: `<button class="btn xs primary" data-a="k_page" data-p="a_zen">Encaisser</button>` })),
-  ...S.rentals.filter(r => r.status === 'pending').map(r => ({ t: 'Location moto', tone: 'off', who: byId(S.partners, r.partnerId).name, ref: r.id, ts: r.start, a: `<button class="btn xs dark" data-a="k_page" data-p="a_motos">Traiter</button>` })),
+  ...S.rentals.filter(r => r.status === 'pending' && inScope(byId(S.partners, r.partnerId)?.agency)).map(r => ({ t: 'Location moto', tone: 'off', who: byId(S.partners, r.partnerId).name, ref: r.id, ts: r.start, a: `<button class="btn xs dark" data-a="k_page" data-p="a_motos">Traiter</button>` })),
   ...S.disputes.filter(d => d.status === 'open' && inScope(d.agency)).map(d => ({ t: 'Litige', tone: 'bad', who: byId(S.clients, d.clientId)?.name || '—', ref: d.id, ts: d.ts, a: `<button class="btn xs dark" data-a="k_open" data-t="dispute" data-id="${d.id}">Instruire</button>` })),
   ...S.parcels.filter(p => p.status === 'stored' && inScope(p.agency)).map(p => ({ t: 'Colis déposé', tone: 'warn', who: byId(S.clients, p.clientId)?.name || '—', ref: p.id, ts: p.ts, a: `<button class="btn xs light" data-a="k_page" data-p="a_desk">Expédier</button>` }))].sort((a, b) => b.ts - a.ts);
 }
@@ -439,8 +439,9 @@ PAGES.a_motos = () => {
 };
 
 PAGES.a_ops = () => {
-  const live = S.missions.filter(m => ACTIVE.includes(m.status) || m.status === 'open');
-  const freeP = S.partners.filter(p => p.status === 'active' && p.online && !activeOf(p.id));
+  const agZone = byId(S.agencies, myAgency())?.zone;
+  const live = S.missions.filter(m => (ACTIVE.includes(m.status) || m.status === 'open') && (K().role === 'admin' || (m.partnerId ? inScope(byId(S.partners, m.partnerId)?.agency) : m.from === agZone)));
+  const freeP = S.partners.filter(p => inScope(p.agency) && p.status === 'active' && p.online && !activeOf(p.id));
   return head('Opérations en direct', 'Missions ouvertes et en cours, affectation manuelle et incidents', `<span class="cx-live"><i></i>${live.length} missions suivies</span>`) +
     panel('', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Mission</th><th>Service</th><th>Trajet</th><th>Statut</th><th>Progression</th><th>Partenaire</th><th class="r">Prix</th><th></th></tr></thead><tbody>${live.map(m => `<tr><td class="num"><button class="cx-idl" data-a="k_open" data-t="mission" data-id="${m.id}">${m.id}</button>${m.priority === 'urgent' ? ' <span class="chip bad">Urgent</span>' : ''}</td><td>${SERVICES[m.service].short}</td><td>${routeTxt(m.from, m.to)}</td><td>${mChip(m.status)}</td><td><div class="cx-bar sm"><i style="width:${Math.round(mProg(m) * 100)}%"></i></div></td><td>${m.partnerId ? esc(byId(S.partners, m.partnerId).name) : `<select class="input sm" aria-label="Affecter ${m.id}" data-bind="ui.control.assign.${m.id}"><option value="">Affecter à…</option>${freeP.map(p => `<option value="${p.id}">${esc(p.name)} (${fmt(zenAvail(p))} Zen)</option>`).join('')}</select>`}</td><td class="r">${fcfa(m.price)}</td><td class="r">${m.status === 'open' ? `<button class="btn xs dark" data-a="k_assign" data-id="${m.id}">Affecter</button>` : `<span class="small muted num" data-eta="${m.id}">${etaMin(remainingKm(m))} min</span>`}</td></tr>`).join('') || emptyRow(8, 'Aucune mission en cours.')}</tbody></table></div>`, { flush: true }) +
     panel('Incidents signalés', ticketsTable(S.tickets.filter(t => t.type === 'incident')), { flush: true, style: 'margin-top:16px' });
