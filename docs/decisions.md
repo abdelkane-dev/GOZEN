@@ -77,3 +77,19 @@ Format : une entrée par décision, datée, avec la raison.
 - L’administration peut réaffecter un agent, modifier son profil ou suspendre son accès. Les changements sont journalisés.
 - Les agents voient les pages correspondant à leur profil et les données d’opération de leur agence. Les fonctions globales restent réservées à l’administrateur.
 - Séparation simulée côté frontend, sans garantie de sécurité réelle avant un backend.
+
+
+## 2026-12-15 — Décisions de design (refonte)
+
+- Un seul produit : mêmes composants et même rythme pour Client, Partner et Control ; seul le thème change (ivoire, navy, clair/sombre). Raison : cohérence de marque.
+- Bordeaux = action principale dans les trois applications ; or = sélection et état actif ; corail en accent seulement. Raison : une seule couleur d'action, lisible partout.
+- Un seul bouton principal par écran, 52 px de haut ; zones tactiles de 44 px minimum. Raison : usage à une main, en extérieur.
+- Texte de 11,5 px minimum, contraste AA, chiffres tabulaires. Raison : lisibilité au soleil et des montants.
+- Listes : titre puis détail sur deux lignes, icône dans une pastille, valeur à droite. Raison : lecture rapide, plus de textes collés.
+- Cartes de mission Partner lues de haut en bas (type, trajet, gain net, distance, action). Raison : décider en deux secondes.
+- Barre d'onglets Partner à 5 entrées sur fond sombre, onglet actif souligné en or. Raison : cohérence avec le thème navy.
+- Plein écran téléphone : l'application occupe tout l'écran, poignée discrète à droite pour revenir au choix des applis. Raison : rendu d'application native en démonstration.
+- Photo du pilote recadrée (assets/rider-crop.jpg) sans le texte de l'affiche d'origine. Raison : image propre sur l'accueil.
+- Cartes : tuiles OpenStreetMap adoucies par filtre CSS (ivoire / navy) au lieu de CARTO, qui exige désormais une clé d'API. Raison : le site en ligne affichait « API KEY REQUIRED » ; OSM est déjà permis par la CSP.
+- Finitions dans des feuilles chargées en dernier (finish.css et une par application). Raison : petites modifications sans réécrire le design system existant.
+- Control : détails dans un tiroir latéral, tableaux à chiffres alignés à droite et en-têtes collants. Raison : densité organisée, sans changer de page.

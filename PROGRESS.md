@@ -15,6 +15,13 @@ Dernière mise à jour : 2026-12-15
 - [x] Données de démo marquées comme simulées, bouton Réinitialiser.
 - [x] Documentation : README, CLAUDE.md, docs/decisions.md.
 
+- [x] Refonte design premium des trois applications (direction artistique : docs/design-system.md, inventaire : docs/inventaire-ecrans.md).
+- [x] Client : portefeuille Zen, historique filtrable, « Commander à nouveau », notifications et préférences, FAQ et réclamations.
+- [x] Partner : mission en 7 étapes, refus de mission, disponibilité, retrait et location simulés.
+- [x] Control : postes de travail, accueil physique complet, rapports filtrables et export CSV local.
+- [x] Cartes : tuiles OpenStreetMap (CARTO exige désormais une clé).
+- [x] Captures automatiques de tous les écrans (tools/captures.js) : 360, 390, 412, 768, 1440, 1920 px.
+
 ## Reste à faire
 
 - [ ] Backend Django + DRF réel (domaines, PostgreSQL, transactions atomiques pour les Zen).
@@ -42,3 +49,8 @@ Dernière mise à jour : 2026-12-15
 - Administration centrale : affectation, changement de profil, suspension et réactivation avec confirmation simulée.
 - Pages d’agence limitées selon les habilitations ; fonctions de contrôle global réservées à l’administration.
 - Comptes, permissions et journaux restent une simulation locale dans le navigateur.
+
+## 2026-12-15 — Refonte design et finitions
+
+- Lots 1 à 3 livrés sur la branche de session, captures vérifiées écran par écran.
+- Reste (mineur) : barre d'onglets Client serrée à 360 px ; date de naissance affichée selon la langue du navigateur ; dans Control, la transmission d'un ticket peut viser l'agent connecté s'il est aussi responsable de l'agence.

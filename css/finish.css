@@ -134,3 +134,9 @@
 /* Cartes : tuiles OpenStreetMap adoucies aux couleurs GOZEN (ivoire en clair, navy en sombre) */
 .gmap-inner .leaflet-tile-pane{filter:grayscale(.88) sepia(.14) saturate(1.15) brightness(1.04) contrast(.9)}
 .gmap-inner.is-dark .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) grayscale(.82) brightness(.78) contrast(.92) sepia(.08)}
+
+/* Mode téléphone ou tablette tactile : pas de barre du studio (le lanceur a son bouton Réinitialiser) */
+body.mode-phone .studio-bar{display:none!important}
+/* Control en plein écran (téléphone, tablette) : toute la hauteur, sans la barre du studio */
+.stage.fs-stage>.fs-control{flex:1 1 auto;min-width:0;width:100%}
+body.mode-phone .fs-control .cx{height:100vh;height:100dvh}

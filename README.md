@@ -20,7 +20,9 @@ python3 -m http.server
 
 puis ouvrir http://localhost:8000.
 
-Pas de dépendance, pas d'installation. Il faut une connexion internet seulement pour charger les polices (Google Fonts).
+Pas de dépendance, pas d'installation. Il faut une connexion internet seulement pour les polices (Google Fonts) et le fond de carte (tuiles OpenStreetMap).
+
+Captures de tous les écrans (Playwright) : `node tools/captures.js <dossier> <c|p|k|all> [largeur hauteur]`, puis `python3 tools/planche.py` pour une planche.
 
 ## Comptes de démo
 
@@ -46,7 +48,10 @@ Pas de dépendance, pas d'installation. Il faut une connexion internet seulement
 - Parcours complets Client, Partenaire et Control, reliés par un même état.
 - Missions : commande, acceptation, étapes, fin, annulation, recharge.
 - **Zen** (crédits internes des partenaires) : 1 Zen = 50 FCFA. Réservé à l'acceptation d'une mission, consommé à la fin, rendu en cas d'annulation. Jamais de solde négatif.
-- Simulation GPS et carte SVG de Bamako.
+- Carte réelle de Bamako (Leaflet, tuiles OpenStreetMap) ; positions des motos simulées.
+- Client : portefeuille Zen (recharge simulée), historique filtrable et « Commander à nouveau », notifications et préférences, FAQ et réclamations.
+- Partner : mission en 7 étapes, refus de mission, disponibilité (planning, zones, pauses), retrait et location simulés.
+- Control : postes de travail par agence, accueil physique (ticket, file, transmission, reçu), rapports filtrables et export CSV local.
 - Sécurité simulée : OTP SMS, biométrie, verrouillage de session, droits par poste et par agence, journal d'audit, blocage après 3 échecs.
 - GOZEN Control : six profils agents de démonstration sur quatre agences, habilitations configurables par l'administration, suspension/réactivation et journal nominatif.
 
@@ -54,7 +59,10 @@ Pas de dépendance, pas d'installation. Il faut une connexion internet seulement
 
 ```
 index.html        Point d'entrée (studio de présentation)
-css/gozen.css     Design system (palette, composants)
+css/gozen.css     Design system de base (palette, composants)
+css/finish*.css   Finitions de la refonte (commun, Client, Partner, Control)
+docs/design-system.md   Direction artistique
+tools/captures.js Captures de tous les écrans
 js/core.js        État partagé, actions, icônes, carte, graphiques
 js/data.js        Données de démo (fictives) et règles tarifaires
 js/ops.js         « Backend » simulé : opérations atomiques
