@@ -68,3 +68,12 @@ Format : une entrée par décision, datée, avec la raison.
 - L'administration centrale dispose d'une vue transversale sur les clients, partenaires, missions, agences, agents, opérations, finances et journaux d'audit. Elle seule conserve les actions sensibles globales (tarification, suspension/réactivation globale, paramètres, droits et arbitrages financiers).
 - Les clients et partenaires peuvent être reçus au guichet : l'agent agit comme opérateur assisté, sélectionne le profil concerné, enregistre la demande et remet un reçu ou un numéro de suivi de démonstration.
 - Toutes les actions d'agent sont journalisées dans la maquette avec l'identité de l'agent, l'agence, l'heure, l'objet concerné et le résultat. Les rôles et contrôles restent simulés côté navigateur.
+
+
+## 2026-12-15 — Habilitations multi-agences GOZEN Control
+
+- Six agents de démonstration répartis sur ACI 2000, Hamdallaye, Badalabougou et Faladié.
+- Profils : accueil/responsable, caisse, dossiers partenaires, opérations terrain, support et polyvalent.
+- L’administration peut réaffecter un agent, modifier son profil ou suspendre son accès. Les changements sont journalisés.
+- Les agents voient les pages correspondant à leur profil et les données d’opération de leur agence. Les fonctions globales restent réservées à l’administrateur.
+- Séparation simulée côté frontend, sans garantie de sécurité réelle avant un backend.
