@@ -50,6 +50,8 @@ function pLogin() {
   <div class="field"><label for="p-phone">Numéro de téléphone</label><div class="gz-phone"><span class="gz-cc"><i class="flag-ml" aria-hidden="true"></i>+223</span><input id="p-phone" class="input num" type="tel" inputmode="tel" maxlength="18" placeholder="76 45 12 08" data-bind="ui.partner.auth.phone" value="${esc(u.auth.phone)}" autocomplete="tel-national"></div></div>
   ${fieldErr(u.auth.err)}
   <button class="btn gz-btn red block" data-a="p_sendOtp">Recevoir le code par SMS</button>
+  <div class="gz-auth2-or"><span>ou</span></div>
+  <div class="gz-auth2-alt">${altLoginBtn('partner')}</div>
   <div class="gz-auth2-or"><span>Nouveau sur GOZEN ?</span></div>
   <button class="btn gz-btn outline block" data-a="p_startOb">Devenir Pilote GOZEN</button>
   <ul class="gz-auth2-trust dark">${[['shield', 'Paiement garanti par GOZEN'], ['bolt', 'Zen en app ou en agence']].map(([i, t]) => `<li>${ic(i, 'sm')}${t}</li>`).join('')}</ul>

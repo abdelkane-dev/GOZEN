@@ -191,7 +191,7 @@ R.control = function () {
   const me = currentActor();
   const label = blocked ? 'Accès refusé' : (groups.flatMap(g => g[1]).find(n => n[0] === page) || [, , 'Tableau'])[2];
   const side = `<aside class="cx-side" aria-label="Navigation GOZEN Control">
-    <div class="cx-brand"><img class="cx-brand-full" src="assets/logo-white.svg" width="113" height="25" alt="GOZEN"><img class="cx-brand-mini" src="assets/logo-mark-white.svg" width="38" height="28" alt="GOZEN"><span class="cx-brand-t">Control</span></div>
+    <div class="cx-brand"><img class="cx-brand-full" src="assets/logo-white.svg" width="113" height="25" alt="GOZEN"><img class="cx-brand-mini" src="assets/logo-mark-white.svg" width="38" height="28" alt="GOZEN"><span class="cx-brand-t">${K().portal === 'admin' ? 'Admin' : 'Agent'}</span></div>
     ${k.role === 'admin' ? `<div class="cx-space" role="group" aria-label="Espace de travail"><button data-a="k_space" data-v="agency" aria-pressed="${space === 'agency'}">${ic('building', 'sm')}<span>Agence</span></button><button data-a="k_space" data-v="admin" aria-pressed="${space === 'admin'}">${ic('shield', 'sm')}<span>Administration</span></button></div>` : ''}
     <nav class="cx-nav">${groups.map(([g, items]) => `<div class="cx-navg">${g}</div>${items.map(([id, i, l]) => `<button class="cx-navi${lockedNav ? ' is-locked' : ''}" data-a="k_page" data-p="${id}" ${page === id ? 'aria-current="page"' : ''} title="${l}">${ic(i)}<span class="t">${l}</span>${lockedNav ? ic('lock', 'sm') : counts[id] ? `<span class="cnt num">${counts[id]}</span>` : ''}</button>`).join('')}`).join('')}</nav>
     <div class="cx-side-foot"><div class="cx-sess">${ic('shield', 'sm')}<span class="t">Session 3 facteurs · expire dans 14 min</span></div><span class="cx-demo t">Maquette · données simulées</span><span class="cx-aken t">Conçu et développé par <img src="assets/aken/aken-logo-dark-bg.webp" alt="Aken" width="54" height="18"></span></div></aside>`;
@@ -257,36 +257,36 @@ function tableLabels(html) {
 function ctlLogin() {
   const l = K().login; const step = l.step;
   const left = 30 - Math.floor(Date.now() / 1000) % 30;
-  const sp = K().lspace === 'admin' ? 'admin' : 'agent';
-  const body = step === 1 ? `<div class="cx-lspace" role="tablist" aria-label="Choisir l’espace">${[['agent', 'building', 'Espace Agence', 'Agents et guichets'], ['admin', 'shield', 'Administration', 'Direction centrale']].map(([k, i, t, u]) => `<button role="tab" aria-selected="${sp === k}" data-a="k_lspace" data-v="${k}">${ic(i, 'sm')}<span><b>${t}</b><small>${u}</small></span></button>`).join('')}</div>
-    <div class="field"><label for="k-em">Adresse professionnelle</label><input id="k-em" class="input" type="email" autocomplete="username" data-bind="ui.control.login.email" value="${esc(l.email)}" placeholder="prenom.nom@gozen.ml"></div>
+  const sp = K().portal === 'admin' ? 'admin' : 'agent';
+  const body = step === 1 ? `${sp === 'admin' ? `<div class="cx-device ok">${ic('shield', 'sm')}<span><b>Appareil enrôlé par GOZEN</b><small>Application interne · non publiée sur les stores</small></span></div>` : `<div class="cx-device">${ic('idcard', 'sm')}<span><b>Accès réservé aux agents GOZEN</b><small>Pas d’inscription libre : vos identifiants vous sont remis par GOZEN.</small></span></div>`}
+    <div class="field"><label for="k-em">${sp === 'admin' ? 'Identifiant administrateur' : 'Matricule ou adresse professionnelle'}</label><input id="k-em" class="input" autocomplete="username" autocapitalize="none" spellcheck="false" data-bind="ui.control.login.email" value="${esc(l.email)}" placeholder="${sp === 'admin' ? 'prenom.nom@gozen.ml' : 'AGT-01 ou prenom.nom@gozen.ml'}"></div>
     <div class="field"><label for="k-pw">Mot de passe</label><input id="k-pw" class="input" type="password" autocomplete="current-password" data-bind="ui.control.login.pass" value="${esc(l.pass)}"></div>
     <button class="btn dark block" data-a="k_login1">Continuer</button>
     <details class="cx-demo-acc"${sp === 'admin' ? ' open' : ''}><summary class="cx-demo-h">${ic('info', 'sm')}Comptes de démonstration · mot de passe <b>Gozen#2026</b></summary>
-      ${sp === 'agent' ? `<button data-a="k_fill" data-e="awa.traore@gozen.ml"><span class="avatar sm">AT</span><span class="grow"><b>awa.traore@gozen.ml</b><span>Responsable accueil · ACI 2000</span></span>${ic('chev', 'sm')}</button>
-      <button data-a="k_fill" data-e="m.diarra@gozen.ml"><span class="avatar sm">MD</span><span class="grow"><b>m.diarra@gozen.ml</b><span>Caisse et Zen · ACI 2000</span></span>${ic('chev', 'sm')}</button>
-      <button data-a="k_fill" data-e="f.kone@gozen.ml"><span class="avatar sm">FK</span><span class="grow"><b>f.kone@gozen.ml</b><span>Dossiers pilotes · Hamdallaye</span></span>${ic('chev', 'sm')}</button>
-      <button data-a="k_fill" data-e="s.coulibaly@gozen.ml"><span class="avatar sm">SC</span><span class="grow"><b>s.coulibaly@gozen.ml</b><span>Opérations terrain · Badalabougou</span></span>${ic('chev', 'sm')}</button>
-      <button data-a="k_fill" data-e="r.samake@gozen.ml"><span class="avatar sm">RS</span><span class="grow"><b>r.samake@gozen.ml</b><span>Accueil et support · Faladié</span></span>${ic('chev', 'sm')}</button>
-      <button data-a="k_fill" data-e="i.traore@gozen.ml"><span class="avatar sm">IT</span><span class="grow"><b>i.traore@gozen.ml</b><span>Agent polyvalent · ACI 2000</span></span>${ic('chev', 'sm')}</button>` : `<button data-a="k_fill" data-e="k.keita@gozen.ml"><span class="avatar sm">KK</span><span class="grow"><b>k.keita@gozen.ml</b><span>Administratrice centrale</span></span>${ic('chev', 'sm')}</button>`}</details>`
+      ${sp === 'agent' ? `<button data-a="k_fill" data-e="awa.traore@gozen.ml"><span class="avatar sm">AT</span><span class="grow"><b>AGT-01 · awa.traore@gozen.ml</b><span>Responsable accueil · ACI 2000</span></span>${ic('chev', 'sm')}</button>
+      <button data-a="k_fill" data-e="m.diarra@gozen.ml"><span class="avatar sm">MD</span><span class="grow"><b>AGT-02 · m.diarra@gozen.ml</b><span>Caisse et Zen · ACI 2000</span></span>${ic('chev', 'sm')}</button>
+      <button data-a="k_fill" data-e="f.kone@gozen.ml"><span class="avatar sm">FK</span><span class="grow"><b>AGT-03 · f.kone@gozen.ml</b><span>Dossiers pilotes · Hamdallaye</span></span>${ic('chev', 'sm')}</button>
+      <button data-a="k_fill" data-e="s.coulibaly@gozen.ml"><span class="avatar sm">SC</span><span class="grow"><b>AGT-04 · s.coulibaly@gozen.ml</b><span>Opérations terrain · Badalabougou</span></span>${ic('chev', 'sm')}</button>
+      <button data-a="k_fill" data-e="r.samake@gozen.ml"><span class="avatar sm">RS</span><span class="grow"><b>AGT-05 · r.samake@gozen.ml</b><span>Accueil et support · Faladié</span></span>${ic('chev', 'sm')}</button>
+      <button data-a="k_fill" data-e="i.traore@gozen.ml"><span class="avatar sm">IT</span><span class="grow"><b>AGT-06 · i.traore@gozen.ml</b><span>Agent polyvalent · ACI 2000</span></span>${ic('chev', 'sm')}</button>` : `<button data-a="k_fill" data-e="k.keita@gozen.ml"><span class="avatar sm">KK</span><span class="grow"><b>k.keita@gozen.ml</b><span>Administratrice centrale</span></span>${ic('chev', 'sm')}</button>`}</details>`
     : step === 2 ? `<p class="cx-lead">Ouvrez votre application d’authentification et saisissez le code à 6 chiffres associé à GOZEN Control.</p><div class="field"><label for="k-totp">Code de vérification</label><input id="k-totp" class="input num cx-otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" data-bind="ui.control.login.totp" value="${esc(l.totp)}" placeholder="000000"></div><button class="btn dark block" data-a="k_login2">Vérifier le code</button>
     <div class="cx-authapp">${ring(left / 30, 'champ', 40, '<tspan data-totp-left>' + left + '</tspan>')}<div class="grow"><span>Application d’authentification simulée</span><b class="num">${totpNow().replace(/(\d{3})(\d{3})/, '$1 $2')}</b></div></div>`
       : `<div class="cx-passkey${K().bioScan ? ' is-scan' : ''}">${ic('shield', 'lg')}</div><p class="cx-lead" style="text-align:center">Dernier facteur : la clé d’accès liée à cet ordinateur (Windows Hello, Touch ID ou clé de sécurité).</p><button class="btn dark block" data-a="k_login3" ${K().bioScan ? 'disabled' : ''}>${K().bioScan ? 'Vérification…' : 'Utiliser ma clé d’accès'}</button>`;
   const live = S.missions.filter(m => ACTIVE.includes(m.status));
-  const steps = ['Mot de passe', 'Code à usage unique', 'Clé d’accès'];
-  const SPX = { agent: ['Espace Agence', 'Le guichet GOZEN, partout à Bamako.', 'Accueil des clients et des pilotes, vente de Zen, dossiers, assistance. Vos droits sont limités à votre agence.'], admin: ['Administration centrale', 'La ville en mouvement, sous contrôle.', 'Pilotage de la plateforme : finances, séquestre, agents, sécurité. Accès réservé à la direction GOZEN.'] }[sp];
+  const steps = ['Mot de passe', 'Code à usage unique', 'Biométrie'];
+  const SPX = { agent: ['GOZEN Agent', 'Le guichet GOZEN, partout à Bamako.', 'Accueil des clients et des pilotes, vente de Zen, dossiers, assistance. Vos droits sont limités à votre agence.'], admin: ['GOZEN Admin · interne', 'Le centre névralgique de la plateforme.', 'Pilotage de la plateforme : finances, séquestre, agents, sécurité. Accès réservé à la direction GOZEN.'] }[sp];
   return `<div class="cx-login" data-space="${sp}">
   <section class="cx-login-art" aria-hidden="true">
     <div class="cx-login-map">${mapSVG({ key: 'login', theme: 'dark', noZoomUI: true, fleet: fleetPool().filter(p => p.online || activeOf(p.id)).map(p => { const m = activeOf(p.id); const pos = m ? posOf(m) : p.pos; return { id: m ? m.id : p.id, x: pos.x, y: pos.y, color: m ? '#FF4D5E' : '#8A97AD' }; }), routes: live, agencies: true, pad: [90, 40, 220, 40] })}</div>
     <div class="cx-login-veil"></div>
-    <div class="cx-login-top">${logoFull(30, 'white')}<div><b>Control</b><span>${SPX[0]}</span></div></div>
+    <div class="cx-login-top">${logoFull(30, 'white')}<div><b>${sp === 'admin' ? 'Admin' : 'Agent'}</b><span>${sp === 'admin' ? 'Application interne' : 'Agences GOZEN'}</span></div></div>
     <div class="cx-login-copy"><span class="cx-login-kick">${SPX[0]}</span><h1>${SPX[1]}</h1><p>${SPX[2]}</p>
       <div class="cx-login-stats"><div><b class="num">${S.missions.filter(m => m.status !== 'done' && m.status !== 'cancelled').length}</b><span>missions ouvertes</span></div><div><b class="num">${fleetPool().filter(p => p.online).length}</b><span>pilotes en ligne</span></div><div><b class="num">${S.agencies.length}</b><span>agences à Bamako</span></div></div></div>
     <div class="cx-login-foot"><span>${ic('lock', 'sm')}Chiffrement TLS 1.3</span><span>${ic('shield', 'sm')}Authentification à 3 facteurs</span><span>${ic('eye', 'sm')}Actions journalisées</span></div>
   </section>
   <section class="cx-login-form"><div class="cx-login-box">
     <ol class="cx-steps">${steps.map((s, i) => `<li class="${i + 1 < step ? 'done' : i + 1 === step ? 'cur' : ''}"><i>${i + 1 < step ? ic('check', 'sm') : i + 1}</i><span>${s}</span></li>`).join('')}</ol>
-    <h2>${['Connexion', 'Double authentification', 'Clé d’accès'][step - 1]}</h2><p class="cx-login-sub">${step === 1 ? (sp === 'admin' ? 'Réservé à la direction. Toute tentative d’un compte agent est bloquée et signalée.' : 'Connectez-vous avec votre adresse professionnelle GOZEN.') : 'Étape ' + step + ' sur 3 · ' + esc(l.email)}</p>
+    <h2>${['Connexion', 'Double authentification', 'Biométrie'][step - 1]}</h2><p class="cx-login-sub">${step === 1 ? (sp === 'admin' ? 'Réservé à la direction GOZEN. Toute tentative d’un autre compte est bloquée et signalée.' : 'Matricule ou adresse professionnelle, mot de passe, code à usage unique, puis biométrie.') : 'Étape ' + step + ' sur 3 · ' + esc(l.email)}</p>
     ${l.err ? `<div class="err" role="alert">${ic('alert', 'sm')}${esc(l.err)}</div>` : ''}${body}
     <p class="cx-login-legal">Maquette · données simulées. Aucun mot de passe, SMS ni identifiant réel n’est transmis.</p>${akenCredit()}</div></section></div>`;
 }
@@ -873,11 +873,12 @@ function orderFor(clientId, d) { const prev = S.ui.client.current; S.ui.client.c
 Object.assign(A, {
   k_fill: d => { K().login.email = d.e; K().login.pass = 'Gozen#2026'; commit(); },
   k_login1: () => {
-    const l = K().login; const acc = ACCOUNTS[l.email.trim().toLowerCase()];
+    const l = K().login; const idn = l.email.trim().toLowerCase(); const byMat = (S.staff || []).find(x => x.id.toLowerCase() === idn); if (byMat) l.email = byMat.email;
+    const acc = ACCOUNTS[l.email.trim().toLowerCase()];
     const staff = acc && acc.role === 'agent' ? (S.staff || []).find(x => x.email === l.email.trim().toLowerCase()) : null;
     if (!acc || (staff && !staff.active) || l.pass !== 'Gozen#2026') { l.tries = (l.tries || 0) + 1; l.err = l.tries >= 3 ? 'Trop d’essais : compte bloqué 15 minutes et alerte envoyée à l’administration.' : 'Adresse ou mot de passe incorrect.'; S.sec.failed.unshift({ ts: now(), app: 'GOZEN Control', who: l.email || '(vide)', reason: 'Mot de passe incorrect' }); if (l.tries >= 3) { S.sec.alerts.unshift({ id: seq('AL'), ts: now(), level: 'bad', text: `3 échecs de connexion pour ${l.email || '(vide)'} : compte bloqué 15 min` }); l.tries = 0; } return commit(); }
-    if (acc.role !== (K().lspace === 'admin' ? 'admin' : 'agent')) {
-      l.err = acc.role === 'agent' ? 'Ce compte agent n’a pas accès à l’Administration. Tentative enregistrée.' : 'Compte administrateur : choisissez l’espace Administration.';
+    if (acc.role !== (K().portal === 'admin' ? 'admin' : 'agent')) {
+      l.err = acc.role === 'agent' ? 'Ce compte n’a pas accès à cette application. Tentative enregistrée et signalée.' : 'Identifiant ou mot de passe incorrect.';
       if (acc.role === 'agent') { S.sec.failed.unshift({ ts: now(), app: 'GOZEN Control', who: l.email, reason: 'Agent vers Administration refusé' }); S.sec.alerts.unshift({ id: seq('AL'), ts: now(), level: 'warn', text: `${l.email} a tenté d’ouvrir l’Administration : refusé` }); }
       return commit();
     }
@@ -892,7 +893,7 @@ Object.assign(A, {
       const staff = acc.role === 'agent' ? (S.staff || []).find(x => x.email === l.email.trim().toLowerCase()) : null;
       Object.assign(K(), { bioScan: false, authed: true, locked: false, role: acc.role, agency: staff?.agency || acc.agency || 'AG-ACI', email: l.email.trim().toLowerCase(), page: acc.role === 'admin' ? 'd_home' : 'a_home', sheet: null, sel: null, draft: null, bell: false, gq: '' });
       K().login = { email: '', pass: '', totp: '', step: 1 };
-      S.sec.sessions.unshift({ id: seq('SE'), who: acc.name, app: 'GOZEN Control', device: 'Navigateur · ' + (acc.agency ? agencyName(acc.agency) : 'Siège'), ts: now(), method: 'Mot de passe + TOTP + clé d’accès' });
+      S.sec.sessions.unshift({ id: seq('SE'), who: acc.name, app: K().portal === 'admin' ? 'GOZEN Admin (interne)' : 'GOZEN Agent', device: (K().portal === 'admin' ? 'Appareil enrôlé · ' : 'Navigateur · ') + (acc.agency ? agencyName(acc.agency) : 'Siège'), ts: now(), method: 'Mot de passe + code + biométrie' });
       audit('Connexion réussie (3 facteurs)', 'GOZEN Control'); commit(); toast('control', `Bienvenue ${acc.name}`);
     }, 1100);
   },

@@ -2,11 +2,11 @@
    rendu par morph DOM (les animations ne redémarrent pas, le clavier mobile reste ouvert). */
 'use strict';
 
-const VIEWS = [['duo', 'Client + Pilote'], ['client', 'GOZEN Client'], ['partner', 'GOZEN Pilote'], ['control', 'GOZEN Control']];
+const VIEWS = [['duo', 'Client + Pilote'], ['client', 'GOZEN Client'], ['partner', 'GOZEN Pilote'], ['control', 'GOZEN Agent'], ['admin', 'Admin · interne']];
 const APPS = {
   client: ['GOZEN Client', 'Commander une course, une livraison ou des achats, et suivre le pilote en direct.'],
   partner: ['GOZEN Pilote', 'L’application des pilotes : missions, Zen et revenus.'],
-  control: ['GOZEN Control', 'Agences et administration. Plus confortable sur ordinateur.'],
+  control: ['GOZEN Agent', 'L’application des agents GOZEN : guichet, caisse, dossiers et service client.'],
 };
 const GUIDES = {
   client: ['GOZEN Client', 'L’application des particuliers et des entreprises qui commandent un trajet, une livraison ou des courses.', [
@@ -26,9 +26,16 @@ const isPhone = () => MQ_PHONE.matches;
 let FS_APP = null;            // application ouverte en plein écran (téléphone)
 const SPLASH = {};            // fin de l'écran de démarrage, par application (non persisté)
 
-function urlApp() { const a = new URLSearchParams(location.search).get('app'); return ['client', 'partner', 'control'].includes(a) ? a : null; }
+function urlApp() { let a = new URLSearchParams(location.search).get('app'); if (a === 'agent') a = 'control'; return ['client', 'partner', 'control', 'admin'].includes(a) ? a : null; }
+/* Deux applications distinctes sur le même moteur : GOZEN Agent (publique, stores) et GOZEN Admin (interne, appareils enrôlés).
+   Changer d'application ferme la session si le rôle ne correspond pas. */
+function setPortal(p) {
+  const k = S.ui.control; if (k.portal === p) return;
+  k.portal = p; k.login = { email: '', pass: '', totp: '', step: 1 };
+  if (k.authed && (p === 'admin') !== (k.role === 'admin')) Object.assign(k, { authed: false, locked: false, sheet: null });
+}
 function startSplash(app) {
-  if (app === 'control') return;
+  if (app === 'control' || app === 'admin') return;
   const ms = REDUCED() ? 500 : 2100; SPLASH[app] = Date.now() + ms;
   setTimeout(() => { SPLASH[app] = 0; renderApps(); }, ms + 20);
 }
@@ -43,16 +50,17 @@ function renderStage() {
   if (phone) return renderPhone(stage);
   const v = S.ui.view; const os = S.ui.os;
   $('#studio-brand').innerHTML = `<img src="assets/logo-white.svg" alt="GOZEN" width="132" height="29"><span class="studio-sep"></span><small>Maquette interactive</small>`;
-  $('#studio-tabs').innerHTML = VIEWS.map(([k, l]) => `<button data-a="view" data-v="${k}" aria-pressed="${v === k}">${l}</button>`).join('');
+  $('#studio-tabs').innerHTML = VIEWS.map(([k, l]) => `<button data-a="view" data-v="${k}" aria-pressed="${v === k}"${k === 'admin' ? ' class="studio-internal" title="Application interne : non publiée, installée par GOZEN sur les appareils de la direction"' : ''}>${k === 'admin' ? ic('lock', 'sm') : ''}${l}</button>`).join('');
   let osw = $('#os-switch');
   if (!osw) { osw = document.createElement('div'); osw.id = 'os-switch'; osw.className = 'os-switch'; osw.setAttribute('role', 'group'); osw.setAttribute('aria-label', 'Habillage du téléphone'); const tools = $('.studio-tools'); tools.insertBefore(osw, tools.querySelector('[data-a="resetDemo"]')); }
-  osw.hidden = v === 'control';
+  const ctl = v === 'control' || v === 'admin'; if (ctl) setPortal(v === 'admin' ? 'admin' : 'agent');
+  osw.hidden = ctl;
   osw.innerHTML = [['ios', 'iPhone'], ['android', 'Android']].map(([k, l]) => `<button data-a="os" data-v="${k}" aria-pressed="${os === k}">${l}</button>`).join('');
-  stage.className = 'stage' + (v === 'control' ? ' control-mode' : '') + (v === 'duo' ? ' duo' : '');
+  stage.className = 'stage' + (ctl ? ' control-mode' : '') + (v === 'duo' ? ' duo' : '');
   const device = (app, label) => `<div class="device" data-app="${app}"><div class="device-label">${label}</div><div class="phone os-${os}"><div class="screen"><div class="app-root" id="root-${app}"></div><div class="toast-wrap" data-toasts="${app}" aria-live="polite"></div></div></div></div>`;
   const steps = list => `<ol class="g-steps">${list.map(([t, d]) => `<li class="g-step"><span class="g-no"></span><div><b>${t}</b><span>${d}</span></div></li>`).join('')}</ol>`;
   if (v === 'duo') stage.innerHTML = device('client', 'GOZEN Client') + `<aside class="guide"><h1>Une commande, deux applications.</h1><p>Commandez à gauche, acceptez à droite : la carte, le temps d’arrivée et les Zen se mettent à jour des deux côtés.</p>${steps([['Commandez', 'Dans GOZEN Client : service, trajet, paiement.'], ['Acceptez', 'Dans GOZEN Pilote : la mission arrive, les Zen sont réservés.'], ['Suivez', 'Carte, temps d’arrivée et preuve de livraison côté client.']])}<div class="note">Paiements, SMS, biométrie et GPS sont simulés dans le navigateur. Données fictives.</div><button class="btn light sm" data-a="view" data-v="control">Ouvrir le centre de contrôle</button></aside>` + device('partner', 'GOZEN Pilote');
-  else if (v === 'control') stage.innerHTML = `<div id="root-control"></div><div class="toast-wrap" data-toasts="control" aria-live="polite"></div>`;
+  else if (ctl) stage.innerHTML = `<div id="root-control"></div><div class="toast-wrap" data-toasts="control" aria-live="polite"></div>`;
   else { const g = GUIDES[v]; stage.innerHTML = `<aside class="guide"><h1>${g[0]}</h1><p>${g[1]}</p>${steps(g[2])}<div class="note">Données de démonstration. Paiements, SMS, biométrie et GPS simulés.</div></aside>` + device(v, g[0]); }
   renderApps();
 }
@@ -76,7 +84,8 @@ function renderPhone(stage) {
       <div class="launch-foot"><span class="demo-flag">Maquette · données simulées</span><button class="launch-reset" data-a="resetDemo">Réinitialiser la démo</button></div>${akenCredit()}</div>`;
     return;
   }
-  if (FS_APP === 'control') stage.innerHTML = `<div class="fs-control"><div id="root-control"></div><div class="toast-wrap" data-toasts="control" aria-live="polite"></div></div>`;
+  if (FS_APP === 'control' || FS_APP === 'admin') setPortal(FS_APP === 'admin' ? 'admin' : 'agent');
+  if (FS_APP === 'control' || FS_APP === 'admin') stage.innerHTML = `<div class="fs-control"><div id="root-control"></div><div class="toast-wrap" data-toasts="control" aria-live="polite"></div></div>`;
   else stage.innerHTML = `<div class="device fs" data-app="${FS_APP}"><div class="screen fs os-${os}"><div class="app-root" id="root-${FS_APP}"></div><div class="toast-wrap" data-toasts="${FS_APP}" aria-live="polite"></div></div></div>`;
   stage.insertAdjacentHTML('beforeend', `<button class="fs-home" data-a="fsHome" aria-label="Revenir au choix des applications">${ic('grid', 'sm')}</button>`);
   renderApps();

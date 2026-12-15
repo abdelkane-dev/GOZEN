@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const [out, filt = 'all', W = '390', H = '844'] = process.argv.slice(2);
 const LC = `const u=C(); u.current='C-01'; u.authed=true; u.locked=false; u.screen='home'; u.sheet=null;`;
 const LP = `const u=PU(); u.current='P-01'; u.authed=true; u.locked=false; u.screen='home'; u.sheet=null;`;
-const LK = (role, email, ag, page) => `Object.assign(K(),{authed:true,locked:false,role:'${role}',agency:'${ag}',email:'${email}',page:'${page}',sheet:null,bell:false,navOpen:false});`;
+const LK = (role, email, ag, page) => `Object.assign(K(),{authed:true,locked:false,role:'${role}',portal:'${role === 'admin' ? 'admin' : 'agent'}',agency:'${ag}',email:'${email}',page:'${page}',sheet:null,bell:false,navOpen:false});`;
 const ADM = p => LK('admin', 'k.keita@gozen.ml', 'AG-ACI', p);
 const AG = p => LK('agent', 'awa.traore@gozen.ml', 'AG-ACI', p);
 const ORD = st => `${LC} A.c_start({svc:'colis'}); C().draft.to='badalabougou'; C().draft.recName='Awa'; C().draft.recPhone='70 11 22 33'; C().draft.step=${st};`;
@@ -164,7 +164,7 @@ const SC = {
   pd06_lock: ['partner', `PU().theme='dark'; ${LP} PU().locked=true`],
   k00_login: ['control', `K().authed=false`],
   ...Object.fromEntries(['d_home','d_fleet','d_missions','d_users','d_staff','d_agencies','d_finance','d_pricing','d_analytics','d_notifs','d_security','d_treasury'].map(p => ['k_' + p, ['control', ADM(p)]])),
-  k_a_wallet: ['control', AG('a_wallet')], p_debtpay: ['partner', `${LP} PU().screen='earnings'; PU().sheet={type:'debtpay'}`], k_dispute_dec: ['control', `${ADM('d_disputes')} K().sheet={type:'dispute',id:S.disputes[0].id}`],
+  k_a_wallet: ['control', AG('a_wallet')], k00b_adminlogin: ['control', `K().authed=false; K().portal='admin'; K().login={email:'',pass:'',totp:'',step:1};`], p_debtpay: ['partner', `${LP} PU().screen='earnings'; PU().sheet={type:'debtpay'}`], k_dispute_dec: ['control', `${ADM('d_disputes')} K().sheet={type:'dispute',id:S.disputes[0].id}`],
   ...Object.fromEntries(['a_home','a_desk','a_ops','a_cash','a_zen','a_dossiers','a_onboard','a_motos','a_tickets','a_disputes'].map(p => ['k_' + p, ['control', AG(p)]])),
   k_drawer_mission: ['control', `${ADM('d_missions')} K().sheet={type:'mission',id:S.missions[0].id}`],
   k_denied: ['control', `${AG('d_home')}`],

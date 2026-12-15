@@ -123,6 +123,11 @@ function cWelcome() {
 }
 const authHead = back => `<header class="gz-bar auth"><button class="gz-icbtn" data-a="c_go" data-s="${back}" aria-label="Retour">${ic('back')}</button><img class="gz-bar-logo" src="assets/logo.svg" alt="GOZEN" width="92" height="20"><span class="gz-icbtn ghost"></span></header>`;
 const authFoot = () => `<ul class="gz-trust" aria-label="Nos engagements">${[['shield', 'Compte protégé par SMS et biométrie'], ['check', 'Pilotes vérifiés en agence'], ['tag', 'Prix fixe, affiché avant validation']].map(([i, t]) => `<li>${ic(i, 'sm')}<span>${t}</span></li>`).join('')}</ul><p class="simnote">Maquette · données simulées</p>`;
+/* Connexion Apple (iPhone) ou Google (Android), simulée. Client et Pilote seulement : jamais pour les agents. */
+function altLoginBtn(app) {
+  const ios = (S.ui.os || 'ios') === 'ios';
+  return `<button class="btn gz-btn outline block" data-a="altLogin" data-app="${app}" data-v="${ios ? 'Apple' : 'Google'}">${ios ? '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.1-1.2 2.9-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.4-1-2.4-4zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg>Continuer avec Apple' : '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9c-.3 1.4-1 2.5-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8C3.9 20.6 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.8 14.2c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V7H2.1C1.4 8.5 1 10.2 1 12s.4 3.5 1.1 5l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2C17.5 2.1 15 1 12 1 7.7 1 3.9 3.4 2.1 7l3.7 2.8c.9-2.6 3.3-4.4 6.2-4.4z"/></svg>Continuer avec Google'}</button>`;
+}
 function cLogin() {
   const u = C(); const ios = (S.ui.os || 'ios') === 'ios';
   return statusBar('red') + `<main class="gz-view gz-auth2" data-key="c-login">
@@ -134,7 +139,7 @@ function cLogin() {
     ${fieldErr(u.auth.err)}
     <button class="btn gz-btn red block" data-a="c_sendOtp">Recevoir le code par SMS</button>
     <div class="gz-auth2-or"><span>ou</span></div>
-    <div class="gz-auth2-alt"><button class="btn gz-btn outline block" data-a="c_altLogin" data-v="${ios ? 'Apple' : 'Google'}">${ios ? '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.1-1.2 2.9-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.4-1-2.4-4zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg>Continuer avec Apple' : '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9c-.3 1.4-1 2.5-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8C3.9 20.6 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.8 14.2c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V7H2.1C1.4 8.5 1 10.2 1 12s.4 3.5 1.1 5l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2C17.5 2.1 15 1 12 1 7.7 1 3.9 3.4 2.1 7l3.7 2.8c.9-2.6 3.3-4.4 6.2-4.4z"/></svg>Continuer avec Google'}</button></div>
+    <div class="gz-auth2-alt">${altLoginBtn('client')}</div>
     <p class="gz-auth2-legal">En continuant, vous acceptez les <button class="gz-link" data-a="c_altLogin" data-v="cgu">Conditions d’utilisation</button> et la <button class="gz-link" data-a="c_altLogin" data-v="privacy">Politique de confidentialité</button> de GOZEN.</p>
     <details class="gz-auth2-demo"><summary>${ic('info', 'sm')}Comptes de démonstration</summary><p><b class="num">76 12 34 56</b> ouvre le compte d’Aminata. Tout autre numéro crée un nouveau compte, séparé. Code SMS : <b class="num">2580</b>.</p></details>
     <p class="simnote">Maquette · données simulées</p>
@@ -480,6 +485,7 @@ function cSheet(t) {
 /* ---------- actions ---------- */
 Object.assign(A, {
   c_go: d => { C().screen = d.s; C().sheet = null; commit(); },
+  altLogin: d => toast(d.app, `Connexion ${d.v} : prévue à la mise en production (simulée ici). Utilisez votre numéro.`),
   c_altLogin: d => toast('client', d.v === 'cgu' || d.v === 'privacy' ? 'Document disponible à la mise en production' : `Connexion ${d.v} : prévue à la mise en production (simulée ici)`),
   c_sendOtp: () => {
     const v = phone8(C().auth.phone);
