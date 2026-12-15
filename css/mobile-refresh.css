@@ -346,3 +346,55 @@
 @media(prefers-reduced-motion:reduce){
  .gzapp *, .gzapp *::before,.gzapp *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
 }
+
+
+
+/* ---------- Premium polish: Client welcome and Partner authentication ---------- */
+.gzapp .gz-onb{background:radial-gradient(ellipse at 82% 18%,rgba(224,116,126,.22),transparent 34%),linear-gradient(155deg,#8D2034 0%,#74182B 55%,#4D1020 100%);padding:0 22px 22px}
+.gzapp .gz-onb-top{padding:16px 0 10px}
+.gzapp .gz-onb-top img{width:126px;height:auto;filter:drop-shadow(0 4px 10px rgba(0,0,0,.12))}
+.gzapp .gz-onb-car{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.gzapp .gz-onb-car .gz-carousel{width:100%;height:100%;align-items:stretch;gap:0}
+.gzapp .gz-onb-car .gz-carousel .gz-slide{flex:0 0 100%;min-width:100%;width:100%;justify-content:space-between;padding:14px 0 20px}
+.gzapp .gz-onb-car .ob-art{height:auto;min-height:0;flex:1 1 auto;margin:8px 0 18px}
+.gzapp .gz-onb-car .ob-art.rider img{height:100%;width:auto;max-height:clamp(250px,38vh,340px);max-width:100%;object-fit:contain;object-position:center bottom;border-radius:24px;filter:drop-shadow(0 18px 25px rgba(20,5,10,.22))}
+.gzapp .gz-onb-car .ob-art.route svg{max-height:220px}
+.gzapp .gz-onb-car .gz-slide h1{font-size:clamp(26px,7vw,31px);line-height:1.06;letter-spacing:-.035em;max-width:330px;margin:0 0 9px}
+.gzapp .gz-onb-car .gz-slide p{font-size:14px;line-height:1.5;max-width:330px;color:rgba(255,255,255,.82)}
+.gzapp .gz-onb-car .gz-dots{padding:12px 0 16px}
+.gzapp .gz-onb-cta{gap:10px}
+.gzapp .gz-onb-cta .btn{min-height:50px;border-radius:15px;font-size:14px}
+.gzapp .gz-onb-cta .simnote{font-size:10px;letter-spacing:.02em;margin:2px 0 0}
+.gzapp .gz-plogin{justify-content:flex-start;padding:16px 18px 22px;gap:20px;background:linear-gradient(180deg,#141B26 0%,#111823 100%)}
+.gzapp .gz-plogin-h{margin:0 -18px;padding:19px 18px 16px;text-align:left;border-radius:0 0 25px 25px;background:radial-gradient(circle at 90% 0,rgba(221,176,117,.2),transparent 34%),linear-gradient(140deg,#8D2034,#5D1527);box-shadow:0 12px 28px -22px rgba(0,0,0,.65)}
+.gzapp .gz-plogin-h .gz-brand{margin:0 2px 20px}
+.gzapp .gz-plogin-h .gz-carousel{width:100%;gap:0;overflow:hidden}
+.gzapp .gz-plogin-h .gz-pslide{flex:0 0 100%;width:100%;min-width:100%;min-height:94px;padding:14px 15px;border:1px solid rgba(255,255,255,.14);border-radius:18px;background:rgba(255,255,255,.10);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.gzapp .gz-plogin-h .gz-pslide-ic{width:46px;height:46px;flex:none;border-radius:15px;background:rgba(255,255,255,.14);color:#F5DDAF}
+.gzapp .gz-plogin-h .gz-pslide b{font:700 14px/1.2 "Bricolage Grotesque",sans-serif;color:#fff}
+.gzapp .gz-plogin-h .gz-pslide>span:last-child{font-size:11.5px;line-height:1.4;color:rgba(255,255,255,.78)}
+.gzapp .gz-plogin-h .gz-dots{padding:10px 0 0;justify-content:flex-start}
+.gzapp .gz-plogin-h .gz-dots i{background:rgba(255,255,255,.34)}
+.gzapp .gz-plogin-h .gz-dots i.on{background:#E5C98F}
+.gzapp .gz-plogin-b{gap:13px;padding:0 2px}
+.gzapp .gz-plogin-b .gz-h1{font-size:26px;letter-spacing:-.035em}
+.gzapp .gz-plogin-b .gz-sub{font-size:13px;line-height:1.45}
+.gzapp .gz-plogin-b .field{gap:7px}
+.gzapp .gz-plogin-b .input,.gzapp .gz-plogin-b .gz-phone{min-height:52px;border-radius:14px}
+.gzapp .gz-plogin-b .hint{margin:0;padding:11px 12px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.07);color:#B7C0CE}
+.gzapp .gz-plogin-b .hint b{color:#F4DDAF}
+.gzapp .gz-plogin-b .gz-btn{min-height:50px;border-radius:15px;font-size:13px}
+.gzapp .gz-plogin-b .gz-btn.outline{border-color:#526075;color:#E6EAF0;background:transparent}
+.gzapp .gz-plogin-b .simnote{font-size:10px;color:#8793A5}
+@media(max-height:720px){
+ .gzapp .gz-onb{padding-bottom:14px}
+ .gzapp .gz-onb-car .ob-art{margin:3px 0 10px}
+ .gzapp .gz-onb-car .ob-art.rider img{max-height:clamp(180px,30vh,250px)}
+ .gzapp .gz-plogin{gap:12px;padding-top:10px}
+ .gzapp .gz-plogin-h{padding-top:12px;padding-bottom:12px}
+ .gzapp .gz-plogin-h .gz-brand{margin-bottom:12px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .gzapp .gz-onb-car .ob-art.rider img{animation:gz-arrive .75s cubic-bezier(.2,.8,.2,1) both}
+ @keyframes gz-arrive{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+}
