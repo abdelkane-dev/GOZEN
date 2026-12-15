@@ -20,6 +20,7 @@
 .gzapp .gz-end{height:26px;flex:none}.gzapp .gz-end.s{height:12px}
 .gzapp .gz-top{display:flex;align-items:center;gap:12px;padding:9px 18px;min-height:54px;background:var(--gz-paper);color:var(--gz-ink);border-bottom:1px solid var(--gz-line);flex:none}
 .gzapp .gz-top.red{background:var(--gz-burg);color:#fff;border:0}
+.toast-wrap.partner-toast{top:108px}
 .gzapp .gz-top.plain{background:transparent;border:0;justify-content:space-between;padding:14px 20px 8px}
 .gzapp .gz-brand{display:flex;align-items:center;gap:8px;flex:1;min-width:0;font-weight:700;color:var(--gz-burg);font-family:"Bricolage Grotesque",sans-serif}
 .gzapp .gz-brand span{font-size:11px;color:var(--gz-muted);font-family:"Instrument Sans",sans-serif;font-weight:600}
