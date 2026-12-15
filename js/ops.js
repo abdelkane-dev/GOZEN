@@ -17,7 +17,7 @@ function createOrder(d) {
     note: d.note || '', recipient: { name: d.recName || '', phone: d.recPhone || '' }, size: d.size, budget: d.budget || '', progress: 0, log: [{ s: 'open', ts: now() }], proof: {}, chat: [], promo: q.promo, discount: q.disc,
   };
   S.missions.unshift(m);
-  S.tx.unshift({ id: seq('TX'), ts: now(), type: 'order_pay', clientId: cid(), fcfa: m.price, fee: m.feeIn, method: PAYMENTS[d.pay].name + ' · D-Cash', ref: m.id, note: 'Conservé par GOZEN (séquestre)', status: 'ok' });
+  S.tx.unshift({ id: seq('TX'), ts: now(), type: 'order_pay', clientId: cid(), fcfa: m.price, fee: m.feeIn, method: PAYMENTS[d.pay].name + ' · LigdiCash', ref: m.id, note: 'Conservé par GOZEN (séquestre)', status: 'ok' });
   notify('client:' + m.clientId, 'Paiement reçu et protégé', `${fcfa(m.price)} conservés par GOZEN. Versés au pilote seulement quand la mission est terminée, sinon remboursés.`, 'ok');
   for (const p of S.partners.filter(p => p.status === 'active' && p.online)) notify('partner:' + p.id, 'Nouvelle mission disponible', `${m.id} · ${zoneName(m.from)} vers ${zoneName(m.to)} · ${zen(m.zenCost)}`, 'info');
   return m;
@@ -61,8 +61,10 @@ function completeMission(m) {
   p.reserved = Math.max(0, p.reserved - m.zenCost); p.zen -= m.zenCost;
   S.tx.unshift({ id: seq('TX'), ts: now(), type: 'zen_consume', partnerId: p.id, zen: m.zenCost, ref: m.id, status: 'ok' });
   m.escrow = 'released'; m.releasedAt = now();
-  p.earn.push({ ts: now(), gross: m.price, commission: m.commission, fee: m.feeIn || 0, net: pilotNet(m), zen: m.zenCost, ref: m.id });
-  S.tx.unshift({ id: seq('TX'), ts: now(), type: 'escrow_release', partnerId: p.id, fcfa: pilotNet(m), ref: m.id, note: `Commission GOZEN ${fcfa(m.commission)} · frais D-Cash ${fcfa(m.feeIn || 0)}`, status: 'ok' });
+  const owed = debtLeft(p.id); const hold = owed ? Math.min(owed, Math.round(pilotNet(m) * PENALTY_HOLD / 25) * 25) : 0;
+  p.earn.push({ ts: now(), gross: m.price, commission: m.commission, fee: m.feeIn || 0, net: pilotNet(m), withheld: hold, zen: m.zenCost, ref: m.id });
+  if (hold) debtRepay(p.id, hold, 'Retenue sur gains ' + m.id);
+  S.tx.unshift({ id: seq('TX'), ts: now(), type: 'escrow_release', partnerId: p.id, fcfa: pilotNet(m), ref: m.id, note: `Commission GOZEN ${fcfa(m.commission)} · frais LigdiCash ${fcfa(m.feeIn || 0)}`, status: 'ok' });
   p.missions++; p.points += 10;
     const c = byId(S.clients, m.clientId); const pts = Math.floor(m.price / 100);
   if (c) { c.points += pts; c.orders++; m.pointsEarned = pts; }
@@ -79,8 +81,16 @@ function cancelMission(m, by, reason) {
     notify('partner:' + p.id, 'Mission annulée', `${m.id} annulée (${by}). ${zen(m.zenCost)} vous sont rendus.`, 'warn');
   }
   m.status = 'cancelled'; m.cancelBy = by; m.cancelReason = reason || ''; m.log.push({ s: 'cancelled', ts: now() });
-  if (m.escrow !== 'refunded') { m.escrow = 'refunded'; m.refundedAt = now(); S.tx.unshift({ id: seq('TX'), ts: now(), type: 'refund', clientId: m.clientId, fcfa: m.price, method: payName(m.payment) + ' · D-Cash', ref: m.id, note: 'Mission non accomplie', status: 'ok' }); }
-  notify('client:' + m.clientId, 'Commande annulée, vous êtes remboursé', `${m.id}${by !== 'client' ? ' : ' + (reason || 'annulée par GOZEN') : ''}. ${fcfa(m.price)} retournés sur ${payName(m.payment)}.`, 'warn');
+  // Règle de remboursement : le client qui annule récupère le prix moins les frais LigdiCash (déjà perçus par l'agrégateur).
+  // Si l'annulation vient du pilote, le client est remboursé en entier et le pilote supporte les frais (pénalité).
+  // Si GOZEN annule, GOZEN rembourse en entier et absorbe les frais.
+  if (m.escrow !== 'refunded') {
+    const fee = m.feeIn ?? dcashFee(m.price); const amt = by === 'client' ? m.price - fee : m.price;
+    m.escrow = 'refunded'; m.refundedAt = now(); m.refund = amt; m.refundFee = by === 'client' ? fee : 0;
+    S.tx.unshift({ id: seq('TX'), ts: now(), type: 'refund', clientId: m.clientId, fcfa: amt, method: payName(m.payment) + ' · LigdiCash', ref: m.id, note: by === 'client' ? `Frais LigdiCash non remboursables : ${fcfa(fee)}` : 'Mission non accomplie', status: 'ok' });
+    if (by === 'pilote' && m.partnerId) pilotPenalty(m.partnerId, fee + dcashOutFee(m.price), m.id, 1, 'Annulation par le pilote : frais LigdiCash à sa charge', 'Système', true);
+    notify('client:' + m.clientId, 'Commande annulée, vous êtes remboursé', `${m.id}${by !== 'client' ? ' : ' + (reason || 'annulée par GOZEN') : ''}. ${fcfa(amt)} retournés sur ${payName(m.payment)}${by === 'client' && fee ? ` (frais de paiement LigdiCash de ${fcfa(fee)} non remboursables)` : ''}.`, 'warn');
+  }
 }
 
 function creditZen(pid, pack, method, by, ref) {
@@ -91,13 +101,40 @@ function creditZen(pid, pack, method, by, ref) {
   return S.tx[0];
 }
 
-/* ---------- argent : D-Cash + séquestre GOZEN ----------
-   Le client paie chaque prestation via D-Cash (Orange Money, Moov Money, Wave, carte).
+/* ---------- argent : LigdiCash + séquestre GOZEN ----------
+   Le client paie chaque prestation via LigdiCash (Orange Money, Moov Money, Wave, carte).
    GOZEN conserve l'argent jusqu'à la fin de la mission : versé au pilote si accomplie, sinon remboursé au client.
-   D-Cash prend un pourcentage au pay-in et au pay-out ; GOZEN prend sa commission seulement si la mission est accomplie.
-   Les Zen ne servent qu'aux pilotes, pour accéder aux missions. Taux simulés, à confirmer avec D-Cash. */
+   LigdiCash prend un pourcentage au pay-in et au pay-out ; GOZEN prend sa commission seulement si la mission est accomplie.
+   Les Zen ne servent qu'aux pilotes, pour accéder aux missions. Taux simulés, à confirmer avec LigdiCash. */
 const dcashRate = k => (k === 'out' ? S.settings.dcashOut : S.settings.dcashIn) ?? (k === 'out' ? 0.01 : 0.02);
 const dcashFee = price => Math.round(price * dcashRate('in') / 25) * 25;
+const dcashOutFee = amount => Math.round(amount * dcashRate('out') / 25) * 25;
+/* Pénalité pilote : quand un litige ou une annulation est à sa charge, GOZEN rembourse le client puis récupère
+   la somme auprès du pilote, frais LigdiCash compris, étalée sur 1 à 6 mois. Retenue automatique de 30 % sur chaque gain. */
+const PENALTY_HOLD = 0.3;
+const debtsSeed = () => [{ id: 'PN-1001', partnerId: 'P-01', ref: 'LT-104', amount: 3050, refund: 3000, fee: 50, paid: 1200, months: 3, monthly: 1025, ts: now() - 20 * 86400000, due: now() + 70 * 86400000, reason: 'Litige : colis remis abîmé, client remboursé', by: 'Kadiatou Keïta', status: 'open' }];
+const debtsOf = pid => (S.debts ||= debtsSeed()).filter(d => d.partnerId === pid);
+const debtLeft = pid => debtsOf(pid).reduce((s, d) => s + Math.max(0, d.amount - d.paid), 0);
+function pilotPenalty(pid, amount, ref, months, reason, by, raw) {
+  const p = byId(S.partners, pid); if (!p || !(amount > 0)) return null;
+  const fee = raw ? 0 : dcashOutFee(amount); const total = amount + fee; months = [1, 3, 6].includes(+months) ? +months : 3;
+  const d = { id: seq('PN'), partnerId: pid, ref, amount: total, refund: amount, fee, paid: 0, months, monthly: Math.ceil(total / months / 25) * 25, ts: now(), due: now() + months * 30 * 86400000, reason, by, status: 'open' };
+  (S.debts ||= debtsSeed()).unshift(d);
+  S.tx.unshift({ id: seq('TX'), ts: now(), type: 'penalty', partnerId: pid, fcfa: total, ref, note: reason, status: 'ok' });
+  notify('partner:' + pid, 'Pénalité à rembourser à GOZEN', `${ref} : ${fcfa(total)} sur ${months} mois (${fcfa(d.monthly)} par mois). 30 % de vos gains sont retenus jusqu’au solde.`, 'bad');
+  audit(`Pénalité ${d.id} de ${fcfa(total)} (${reason})`, p.name, by);
+  return d;
+}
+function debtRepay(pid, amount, how) {
+  let left = Math.round(amount); if (!(left > 0)) return { err: 'Montant invalide.' };
+  if (left > debtLeft(pid)) return { err: 'Montant supérieur à la somme due.' };
+  for (const d of debtsOf(pid).filter(d => d.status === 'open').reverse()) {
+    const k = Math.min(left, d.amount - d.paid); d.paid += k; left -= k; if (d.paid >= d.amount) { d.status = 'paid'; d.paidAt = now(); }
+    if (!left) break;
+  }
+  S.tx.unshift({ id: seq('TX'), ts: now(), type: 'debt_pay', partnerId: pid, fcfa: Math.round(amount), method: how, status: 'ok' });
+  return { ok: true };
+}
 const pilotNet = m => m.price - m.commission - (m.feeIn ?? dcashFee(m.price));
 const escrowOf = m => m.escrow || (m.status === 'done' ? 'released' : m.status === 'cancelled' ? 'refunded' : 'held');
 const ESCROW_TXT = { held: ['Conservé par GOZEN', 'warn', 'Versé au pilote seulement quand la mission est terminée. Sinon, remboursé.'], released: ['Versé au pilote', 'ok', 'Mission accomplie : le pilote a été payé.'], refunded: ['Remboursé', 'info', 'Mission non accomplie : l’argent est retourné sur votre compte.'] };
@@ -191,16 +228,16 @@ function restoreMission(mid, pid) {
 /* Retrait : le montant disponible est le net des 30 derniers jours moins les retraits déjà demandés. */
 function payoutAvailable(p) {
   const since = now() - 30 * 86400000;
-  return Math.max(0, p.earn.filter(e => e.ts > since).reduce((s, e) => s + e.net, 0) - S.payouts.filter(x => x.partnerId === p.id && x.ts > since).reduce((s, x) => s + x.amount, 0));
+  return Math.max(0, p.earn.filter(e => e.ts > since).reduce((s, e) => s + e.net - (e.withheld || 0), 0) - S.payouts.filter(x => x.partnerId === p.id && x.ts > since).reduce((s, x) => s + x.amount, 0));
 }
 function requestPayout(pid, amount, method) {
   const p = byId(S.partners, pid);
   if (!(amount >= 5000)) return { err: 'Le retrait minimum est de 5 000 FCFA.' };
   if (amount > payoutAvailable(p)) return { err: 'Montant supérieur à votre solde disponible.' };
-  const fee = Math.round(amount * dcashRate('out') / 25) * 25;
+  const fee = dcashOutFee(amount);
   const x = { id: seq('PO'), partnerId: pid, amount, fee, net: amount - fee, method, ts: now(), status: 'pending' };
   S.payouts.unshift(x); audit(`Demande de retrait ${x.id} : ${amount} FCFA`, p.name);
-  notify('partner:' + pid, 'Retrait en traitement', `${x.id} : ${fcfa(amount - fee)} reçus sur ${method} (frais D-Cash ${fcfa(fee)}). Délai habituel : 24 h.`, 'info');
+  notify('partner:' + pid, 'Retrait en traitement', `${x.id} : ${fcfa(amount - fee)} reçus sur ${method} (frais LigdiCash ${fcfa(fee)}). Délai habituel : 24 h.`, 'info');
   return { ok: true, x };
 }
 /* Location : demande avec choix de formule, annulation tant que l'agence n'a pas répondu. */

@@ -108,12 +108,12 @@ Format : une entrée par décision, datée, avec la raison.
 
 - 2026-12-15 — « Partenaire » devient « Pilote » (GOZEN Pilote) : mot courant pour les conducteurs de moto, couvre courses et livraisons. Mode clair par défaut dans les trois applications, rouge GOZEN en couleur principale ; mode sombre au choix.
 
-## 2026-12-15 · Modèle d'argent : D-Cash, séquestre GOZEN, Zen réservés aux pilotes
-- Le client ne possède plus de Zen ni de portefeuille. Il paie chaque prestation via D-Cash (Orange Money, Moov Money, Wave, carte). Le paiement en espèces est retiré du parcours client.
-- GOZEN conserve l'argent (séquestre, `m.escrow` : held, released, refunded). Si la mission est accomplie, le pilote reçoit prix − commission GOZEN − frais D-Cash pay-in. Sinon, le client est remboursé.
-- Le retrait du pilote supporte les frais D-Cash pay-out. Taux simulés : `settings.dcashIn` 2 %, `dcashOut` 1 %, modifiables par l'administration (Tarifs).
+## 2026-12-15 · Modèle d'argent : LigdiCash, séquestre GOZEN, Zen réservés aux pilotes
+- Le client ne possède plus de Zen ni de portefeuille. Il paie chaque prestation via LigdiCash (Orange Money, Moov Money, Wave, carte). Le paiement en espèces est retiré du parcours client.
+- GOZEN conserve l'argent (séquestre, `m.escrow` : held, released, refunded). Si la mission est accomplie, le pilote reçoit prix − commission GOZEN − frais LigdiCash pay-in. Sinon, le client est remboursé.
+- Le retrait du pilote supporte les frais LigdiCash pay-out. Taux simulés : `settings.dcashIn` 2 %, `dcashOut` 1 %, modifiables par l'administration (Tarifs).
 - Les Zen restent le droit d'accès des pilotes aux missions (achat en app ou en agence, consommés à chaque mission).
-- Raison : demande du client GOZEN. Nom exact de l'agrégateur à confirmer (« D-Cash »).
+- Raison : demande du client GOZEN. Nom exact de l'agrégateur à confirmer (« LigdiCash »).
 
 ## 2026-12-15 · Pages de connexion premium
 - Client : bandeau rouge, carte de connexion, connexion Apple ou Google (simulée), mentions légales, comptes de démo repliables.

@@ -59,6 +59,7 @@ function canAccess(page) {
   if (!page.startsWith('a_')) return false;
   const staff = (S.staff || []).find(x => x.email === k.email);
   if (!staff || !staff.active) return false;
+  if (page === 'a_wallet') return true;
   const profiles = {
     lead: ['a_home','a_desk','a_onboard','a_dossiers','a_zen','a_cash','a_ops','a_motos','a_disputes','a_tickets','a_fiche','a_guide'],
     cash: ['a_home','a_desk','a_zen','a_cash','a_fiche','a_guide'],

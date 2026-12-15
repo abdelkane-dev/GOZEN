@@ -108,3 +108,30 @@
 .cx-demo-acc summary::after{content:"+";margin-left:auto;font-size:16px;color:var(--tx-3,#6B7383)}
 .cx-demo-acc[open] summary::after{content:"–"}
 .cx-demo-acc:not([open]) summary{border-bottom:0}
+
+/* ---------- Trésorerie, portefeuille agent, pénalité pilote ---------- */
+.cx-tr-acc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.cx-tr-card{position:relative;padding:16px 18px;border-radius:16px;background:var(--panel,#fff);border:1px solid var(--line,#E3E6EC);display:flex;flex-direction:column;gap:4px}
+.cx-tr-card .cx-kpi-ic{position:static;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:var(--sunk,#F1F2F5);color:var(--tx-2);margin-bottom:6px}
+.cx-tr-card.t-ok .cx-kpi-ic{background:rgba(35,135,92,.1);color:#23875C}
+.cx-tr-card.t-warn .cx-kpi-ic{background:rgba(176,138,74,.14);color:#8A6A33}
+.cx-tr-l{font-size:12.5px;color:var(--tx-2,#4A5263);font-weight:600}
+.cx-tr-card b{font-family:var(--f-display);font-size:22px;letter-spacing:-.02em}
+.cx-tr-card p{margin:2px 0 0;font-size:12px;line-height:1.45;color:var(--tx-3,#6B7383)}
+.cx-tr-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line-2,#EEF0F3);font-size:13px}
+.cx-tr-rules{display:grid;gap:8px;margin:4px 0 14px;padding:12px;border-radius:12px;background:var(--sunk,#F6F7F9);font-size:12.5px;color:var(--tx-2,#4A5263)}
+.cx-tr-rules span{display:flex;gap:8px;align-items:center}
+.cx-tr-rules svg{color:#941F32;flex:none}
+.cx-aw-bal{margin-bottom:16px}
+.cx-aw-bal b{font-size:30px}
+.cx-li-ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--sunk,#F1F2F5);flex:none;margin-right:10px}
+.cx-li-ic.ok{background:rgba(35,135,92,.1);color:#23875C}
+.cx-pos{color:#23875C}
+@media (max-width:1100px){.cx-tr-acc{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.cx-tr-acc{grid-template-columns:1fr}}
+.gzapp .gz-debt{border:1px solid rgba(196,50,62,.25);background:linear-gradient(180deg,rgba(196,50,62,.05),transparent 60%)}
+.gzapp .gz-debt .gz-tag{display:inline-flex;gap:6px;align-items:center}
+.gzapp .gz-debt-n{display:block;font-family:var(--f-display,'Bricolage Grotesque');font-size:28px;letter-spacing:-.03em;margin:10px 0 2px}
+.gzapp .gz-debt-bar{height:8px;border-radius:8px;background:rgba(127,127,127,.18);margin:12px 0 8px;overflow:hidden}
+.gzapp .gz-debt-bar i{display:block;height:100%;border-radius:8px;background:#23875C}
+.gzapp .gz-debt .btn{margin-top:10px}

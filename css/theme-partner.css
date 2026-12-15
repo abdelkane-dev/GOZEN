@@ -111,3 +111,5 @@
 .gz-partner[data-theme=light] .gz-phead .gz-seg{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.22)}
 .gz-partner[data-theme=light] .gz-phead .gz-seg button{color:rgba(255,255,255,.9)}
 .gz-partner[data-theme=light] .gz-phead .gz-seg button[aria-pressed=true]{background:#fff;color:#941F32}
+.gz-partner[data-theme=light] .gz-chip2{color:#1B2230;border-color:#D9DCE3;background:#fff}
+.gz-partner[data-theme=light] .gz-chip2[aria-pressed=true]{color:#fff;background:#941F32;border-color:#941F32}

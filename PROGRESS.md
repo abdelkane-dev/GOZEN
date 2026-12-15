@@ -66,6 +66,6 @@ Reste à faire :
 
 
 ## 15/12/2026
-- Fait : modèle D-Cash et séquestre (client sans Zen, versement au pilote à la fin de la mission, remboursement sinon, frais D-Cash, finances Control).
+- Fait : modèle LigdiCash et séquestre (client sans Zen, versement au pilote à la fin de la mission, remboursement sinon, frais LigdiCash, finances Control).
 - Fait : connexions premium Client, Pilote, Control (Agence et Administration), écran de démarrage avec un seul logo.
-- À faire : confirmer le nom exact de l'agrégateur et ses taux ; mettre à jour le devis (paiement D-Cash).
+- À faire : confirmer le nom exact de l'agrégateur et ses taux ; mettre à jour le devis (paiement LigdiCash).

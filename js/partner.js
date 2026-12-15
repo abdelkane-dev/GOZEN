@@ -195,7 +195,7 @@ function pExec() {
     ${fieldErr(PU().execErr)}
     <button class="btn gz-btn red block" data-a="p_finish" data-id="${m.id}">Valider la livraison</button>`;
   }
-  if (m.status === 'done') panel = `<div class="gz-pdone">${confetti()}${checkDraw()}<h2 class="gz-h2 c">Mission terminée</h2><p class="gz-fine c">Merci ${esc(p.first)}, le client a été prévenu.</p><div class="gz-card flat"><div class="kv"><span>Rémunération brute</span><b>${fcfa(m.price)}</b></div><div class="kv"><span>Commission GOZEN (${pct(S.settings.commission)})</span><b>−${fcfa(m.commission)}</b></div><div class="kv"><span>Frais D-Cash (${pct(dcashRate('in'))})</span><b>−${fcfa(m.feeIn ?? dcashFee(m.price))}</b></div><div class="kv total"><span>Revenu net</span><b class="ok num">+<span data-count="${pilotNet(m)}">${fmt(pilotNet(m))}</span> FCFA</b></div><div class="kv"><span>Zen consommés</span><b>${zen(m.zenCost)}</b></div></div><button class="btn gz-btn red block" data-a="p_go" data-s="missions">Voir d’autres missions</button><button class="btn gz-btn outline block" style="margin-top:10px" data-a="p_go" data-s="home">Retour à l’accueil</button></div>`;
+  if (m.status === 'done') panel = `<div class="gz-pdone">${confetti()}${checkDraw()}<h2 class="gz-h2 c">Mission terminée</h2><p class="gz-fine c">Merci ${esc(p.first)}, le client a été prévenu.</p><div class="gz-card flat"><div class="kv"><span>Rémunération brute</span><b>${fcfa(m.price)}</b></div><div class="kv"><span>Commission GOZEN (${pct(S.settings.commission)})</span><b>−${fcfa(m.commission)}</b></div><div class="kv"><span>Frais LigdiCash (${pct(dcashRate('in'))})</span><b>−${fcfa(m.feeIn ?? dcashFee(m.price))}</b></div><div class="kv total"><span>Revenu net</span><b class="ok num">+<span data-count="${pilotNet(m)}">${fmt(pilotNet(m))}</span> FCFA</b></div><div class="kv"><span>Zen consommés</span><b>${zen(m.zenCost)}</b></div></div><button class="btn gz-btn red block" data-a="p_go" data-s="missions">Voir d’autres missions</button><button class="btn gz-btn outline block" style="margin-top:10px" data-a="p_go" data-s="home">Retour à l’accueil</button></div>`;
   const big = m.status === 'at_dest' && !s.person;
   return statusBar('red') + redHead('Mission ' + m.id, 'p_go', 'home', `<span class="gz-idchip">${s.short}</span>`) + `<main class="gz-view gz-exec ${big ? 'big' : ''}" data-key="p-exec">
   <div class="gz-trk-steps">${pTimeline(m)}</div>
@@ -230,6 +230,17 @@ function pWallet() {
   <div class="gz-list">${histMap[w.hist].map(t => `<button class="gz-row" data-a="p_sheet" data-t="txr" data-id="${t.id}"><span class="gz-row-ic ${plus(t) ? 'ok' : ''}">${ic(t.type === 'zen_buy' ? 'plus' : t.type === 'zen_release' ? 'refresh' : 'moto')}</span><span class="grow"><b>${lbl[t.type]}</b><span class="num">${esc(t.method || t.ref)} · ${dmy(t.ts)} ${hhmm(t.ts)}</span></span><b class="num ${plus(t) ? 'ok' : ''}">${plus(t) ? '+' : '−'}${t.zen}</b></button>`).join('') || emptyState('wallet', 'Aucune opération', 'Vos recharges et consommations de Zen apparaîtront ici.')}</div>${simNote()}<div class="gz-end"></div></div></main>`;
 }
 
+/* ---------- pénalité en cours (litige ou annulation à la charge du pilote) ---------- */
+function pDebtCard(p) {
+  const left = debtLeft(p.id); if (!left) return '';
+  const ds = debtsOf(p.id).filter(d => d.status === 'open'); const tot = ds.reduce((s, d) => s + d.amount, 0); const d0 = ds[ds.length - 1];
+  return `<div class="gz-card gz-debt"><div class="row between"><span class="gz-tag bad">${ic('alert', 'sm')}Pénalité en cours</span><span class="gz-fine num">${ds.length} dossier${ds.length > 1 ? 's' : ''}</span></div>
+  <b class="gz-debt-n num">${fcfa(left)}</b><span class="gz-fine">à rembourser à GOZEN · ${fcfa(d0.monthly)} par mois sur ${d0.months} mois</span>
+  <div class="gz-debt-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round((1 - left / tot) * 100)}"><i style="width:${Math.round((1 - left / tot) * 100)}%"></i></div>
+  <p class="gz-fine">${esc(d0.reason)} (${esc(d0.ref)}). GOZEN a remboursé le client, frais LigdiCash compris. ${Math.round(PENALTY_HOLD * 100)} % de chaque gain est retenu jusqu’au solde.</p>
+  <button class="btn gz-btn dark block" data-a="p_sheet" data-t="debtpay">Rembourser maintenant</button></div>`;
+}
+
 /* ---------- revenus ---------- */
 function pEarnings() {
   const p = me(); const tab = PU().earnTab;
@@ -244,8 +255,8 @@ function pEarnings() {
   <div class="seg gz-seg light">${[['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois']].map(([k, l]) => `<button data-a="p_earnTab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>
   <div class="gz-bigamt num"><span data-count="${gross - com}">${fmt(gross - com)}</span> <small>FCFA</small></div><div class="gz-bigsub num">Revenu net · ${rows.length} missions</div></div>
   <div class="pad"><div class="gz-card">${tab === 'month' ? areaChart(vals, lbls, { w: 330, h: 150, label: 'Revenus nets sur 30 jours', color: '#E5C98F' }) : barChart(vals, lbls, { w: 330, h: 150, label: 'Revenus nets', color: '#E5C98F', soft: '#3A4558' })}</div>
-  <div class="gz-card gz-kvs"><div class="kv"><span>Rémunération brute</span><b>${fcfa(gross)}</b></div><div class="kv"><span>Commissions GOZEN</span><b>−${fcfa(com - fees)}</b></div><div class="kv"><span>Frais D-Cash</span><b>−${fcfa(fees)}</b></div><div class="kv"><span>Revenus nets</span><b class="ok">${fcfa(gross - com)}</b></div><div class="kv"><span>Missions réalisées</span><b>${rows.length}</b></div><div class="kv"><span>Revenu moyen par mission</span><b>${fcfa(rows.length ? (gross - com) / rows.length : 0)}</b></div></div>
-  <div class="hint">${ic('shield', 'sm')}<span>Le client paie à la commande. GOZEN garde l’argent et vous le verse dès que la mission est terminée. Retrait : frais D-Cash de ${pct(dcashRate('out'))}.</span></div><div class="gz-card gz-wd"><div class="grow"><span class="gz-fine">Disponible au retrait</span><b class="gz-earn-v num">${fcfa(avail)}</b>${pend ? `<span class="gz-fine num">${fcfa(pend)} en traitement</span>` : ''}</div><button class="btn gz-btn dark" data-a="p_sheet" data-t="payout" ${avail >= 5000 ? '' : 'disabled'}>Retirer</button></div>
+  <div class="gz-card gz-kvs"><div class="kv"><span>Rémunération brute</span><b>${fcfa(gross)}</b></div><div class="kv"><span>Commissions GOZEN</span><b>−${fcfa(com - fees)}</b></div><div class="kv"><span>Frais LigdiCash</span><b>−${fcfa(fees)}</b></div><div class="kv"><span>Revenus nets</span><b class="ok">${fcfa(gross - com)}</b></div><div class="kv"><span>Missions réalisées</span><b>${rows.length}</b></div><div class="kv"><span>Revenu moyen par mission</span><b>${fcfa(rows.length ? (gross - com) / rows.length : 0)}</b></div></div>
+  ${pDebtCard(p)}<div class="hint">${ic('shield', 'sm')}<span>Le client paie à la commande. GOZEN garde l’argent et vous le verse dès que la mission est terminée. Retrait : frais LigdiCash de ${pct(dcashRate('out'))}.</span></div><div class="gz-card gz-wd"><div class="grow"><span class="gz-fine">Disponible au retrait</span><b class="gz-earn-v num">${fcfa(avail)}</b>${pend ? `<span class="gz-fine num">${fcfa(pend)} en traitement</span>` : ''}</div><button class="btn gz-btn dark" data-a="p_sheet" data-t="payout" ${avail >= 5000 ? '' : 'disabled'}>Retirer</button></div>
   <h3 class="gz-h3">Paiements reçus</h3>
   <div class="gz-list">${S.payouts.filter(x => x.partnerId === p.id).map(x => `<div class="gz-row">${payLogo({ 'Orange Money': 'orange', 'Moov Money': 'moov', Wave: 'wave' }[x.method] || 'orange')}<span class="grow"><b>${x.method}</b><span class="num">${x.id} · ${dmy(x.ts)}</span></span><span class="gz-row-r"><b class="num">${fcfa(x.amount)}</b><span class="gz-tag ${x.status === 'paid' ? 'ok' : 'warn'}">${x.status === 'paid' ? 'Payé' : 'En traitement'}</span></span></div>`).join('') || emptyState('cash', 'Aucun paiement', 'Vos retraits apparaîtront ici.')}</div>${simNote()}<div class="gz-end"></div></div></main>`;
 }
@@ -409,7 +420,7 @@ function pSheet(t) {
     const s = SERVICES[m.service]; const c = byId(S.clients, m.clientId);
     h = `<div class="gz-mcard-h"><span class="gz-tag red">${s.name}</span>${m.priority === 'urgent' ? '<span class="gz-tag urgent">Urgent</span>' : '<span class="gz-tag">Normale</span>'}</div><h2 class="gz-h2">${zoneName(m.from)} → ${zoneName(m.to)}</h2><div class="gz-fine num">${m.id} · ${km(m.km)} · environ ${etaMin(m.km)} min · ${VEHICLES[m.vehicle].name}</div>
     <div class="mapbox gz-mapcard">${mapSVG({ mission: m, aspect: 350 / 150, pxWidth: 350 })}</div>
-    <div class="gz-card flat"><div class="kv"><span>Montant brut</span><b>${fcfa(m.price)}</b></div><div class="kv"><span>Commission GOZEN (${pct(S.settings.commission)})</span><b>−${fcfa(m.commission)}</b></div><div class="kv"><span>Frais D-Cash (${pct(dcashRate('in'))})</span><b>−${fcfa(m.feeIn ?? dcashFee(m.price))}</b></div><div class="kv"><span>Revenu net estimé</span><b class="ok">${fcfa(pilotNet(m))}</b></div><div class="kv"><span>Coût d’accès</span><b class="red">${zen(m.zenCost)}</b></div><div class="kv"><span>Paiement client</span><b class="gz-kvpay">${payLogo(m.payment)}${payName(m.payment)}</b></div><div class="kv"><span>Client</span><b>${esc(c ? c.name.split(' ')[0] + ' ' + (c.name.split(' ')[1] || ' ')[0] + '.' : 'Client')}</b></div></div>
+    <div class="gz-card flat"><div class="kv"><span>Montant brut</span><b>${fcfa(m.price)}</b></div><div class="kv"><span>Commission GOZEN (${pct(S.settings.commission)})</span><b>−${fcfa(m.commission)}</b></div><div class="kv"><span>Frais LigdiCash (${pct(dcashRate('in'))})</span><b>−${fcfa(m.feeIn ?? dcashFee(m.price))}</b></div><div class="kv"><span>Revenu net estimé</span><b class="ok">${fcfa(pilotNet(m))}</b></div><div class="kv"><span>Coût d’accès</span><b class="red">${zen(m.zenCost)}</b></div><div class="kv"><span>Paiement client</span><b class="gz-kvpay">${payLogo(m.payment)}${payName(m.payment)}</b></div><div class="kv"><span>Client</span><b>${esc(c ? c.name.split(' ')[0] + ' ' + (c.name.split(' ')[1] || ' ')[0] + '.' : 'Client')}</b></div></div>
     ${m.note ? `<div class="hint">${ic('info', 'sm')}<span>${esc(m.note)}</span></div>` : ''}
     ${PU().acceptErr ? fieldErr(PU().acceptErr) : ''}
     ${PU().acceptErr && PU().needZen ? `<button class="btn gz-btn dark block" style="margin-bottom:8px" data-a="p_go" data-s="wallet">Recharger ${PU().needZen} Zen ou plus</button>` : ''}
@@ -422,12 +433,20 @@ function pSheet(t) {
     <p class="gz-fine">Paiement simulé. Confirmation Face ID demandée avant chaque achat.</p>`;
   }
   if (t.type === 'decline') h = `<h2 class="gz-h2">Pourquoi refuser ?</h2><p class="gz-fine">Un motif court nous aide à mieux vous proposer des missions. Aucune pénalité.</p><div class="gz-list">${['Trop loin de moi', 'Prix trop bas', 'Véhicule non adapté', 'Je ne suis plus disponible', 'Autre raison'].map(s => `<button class="gz-row" data-a="p_decline" data-s="${s}" data-id="${t.id}"><span class="grow"><b>${s}</b></span>${ic('chev', 'sm')}</button>`).join('')}</div>`;
+  if (t.type === 'debtpay') {
+    const left = debtLeft(p.id); const dv = PU().debtPay || (PU().debtPay = { amt: Math.min(left, debtsOf(p.id).find(d => d.status === 'open')?.monthly || left), method: 'Orange Money' });
+    h = `<h2 class="gz-h2">Rembourser GOZEN</h2><p class="gz-fine num">Reste à rembourser : ${fcfa(left)}. Payer plus tôt arrête la retenue de 30 % sur vos gains.</p>
+    <div class="gz-chips">${[...new Set([debtsOf(p.id).find(d => d.status === 'open')?.monthly, left].filter(v => v > 0 && v <= left))].map(v => `<button class="gz-chip2" aria-pressed="${dv.amt === v}" data-a="p_debtAmt" data-v="${v}">${v === left ? 'Tout · ' + fcfa(v) : 'Mensualité · ' + fcfa(v)}</button>`).join('')}</div>
+    <div class="gz-list" role="radiogroup" aria-label="Moyen de paiement">${[['orange', 'Orange Money'], ['moov', 'Moov Money'], ['wave', 'Wave'], ['card', 'Carte bancaire']].map(([lg, n]) => `<button class="gz-row" role="radio" aria-checked="${dv.method === n}" data-a="p_debtMethod" data-v="${n}">${payLogo(lg)}<span class="grow"><b>${n}</b><span>Via LigdiCash</span></span><span class="radio"></span></button>`).join('')}</div>
+    <button class="btn gz-btn red block" data-a="p_debtPay">Payer ${fcfa(dv.amt)}</button><p class="gz-fine c">Vous pouvez aussi payer en espèces dans une agence GOZEN. Simulation : aucun argent réel.</p>`;
+  }
   if (t.type === 'payout') {
     const av = payoutAvailable(p); const w = PU().payout || (PU().payout = { amt: Math.min(av, 25000), method: 'Orange Money' });
     h = `<h2 class="gz-h2">Retirer mes revenus</h2><p class="gz-fine num">Disponible : ${fcfa(av)}. Retrait minimum 5 000 FCFA.</p>
     <div class="field"><label for="wd-a">Montant (FCFA)</label><input id="wd-a" class="input num" inputmode="numeric" data-bind="ui.partner.payout.amt" value="${esc(w.amt)}"></div>
     <div class="gz-chips">${[10000, 25000, av].filter((v, i, a) => v >= 5000 && v <= av && a.indexOf(v) === i).map(v => `<button class="gz-chip2" data-a="p_wdAmt" data-v="${v}">${v === av ? 'Tout' : fmt(v)}</button>`).join('')}</div>
     <div class="gz-list" role="radiogroup" aria-label="Moyen de retrait">${[['orange', 'Orange Money'], ['moov', 'Moov Money'], ['wave', 'Wave']].map(([lg, n]) => `<button class="gz-row" role="radio" aria-checked="${w.method === n}" data-a="p_wdMethod" data-v="${n}">${payLogo(lg)}<span class="grow"><b>${n}</b><span>+223 ${esc(p.phone.slice(5))}</span></span><span class="radio"></span></button>`).join('')}</div>
+    <div class="gz-card flat"><div class="kv"><span>Frais LigdiCash (${pct(dcashRate('out'))})</span><b class="num">−${fcfa(dcashOutFee(parseInt(String(w.amt).replace(/\D/g, ''), 10) || 0))}</b></div><div class="kv total"><span>Vous recevez</span><b class="num ok">${fcfa(Math.max(0, (parseInt(String(w.amt).replace(/\D/g, ''), 10) || 0) - dcashOutFee(parseInt(String(w.amt).replace(/\D/g, ''), 10) || 0)))}</b></div></div>
     ${PU().payoutErr ? fieldErr(PU().payoutErr) : ''}
     <button class="btn gz-btn red block" data-a="p_payout">Demander le retrait</button><p class="gz-fine c">Simulation : aucun argent réel n’est versé. Face ID demandé.</p>`;
   }
@@ -525,6 +544,9 @@ Object.assign(A, {
   p_earnTab: d => { PU().earnTab = d.v; commit(); },
   p_wdAmt: d => { PU().payout.amt = +d.v; PU().payoutErr = ''; commit(); },
   p_wdMethod: d => { PU().payout.method = d.v; commit(); },
+  p_debtAmt: d => { PU().debtPay.amt = +d.v; commit(); },
+  p_debtMethod: d => { PU().debtPay.method = d.v; commit(); },
+  p_debtPay: () => { const dv = PU().debtPay; requireBio('partner', `Autoriser le paiement de ${fcfa(dv.amt)} à GOZEN par ${dv.method}`, () => { const r = debtRepay(me().id, dv.amt, dv.method + ' · LigdiCash'); PU().sheet = null; PU().debtPay = null; commit(); toast('partner', r.err || `Paiement reçu : ${fcfa(dv.amt)}. Merci.`, r.err ? 'bad' : 'ok'); }); },
   p_payout: () => {
     const w = PU().payout; const amt = parseInt(String(w.amt).replace(/\D/g, ''), 10) || 0;
     const chk = requestPayoutCheck(me(), amt); if (chk) { PU().payoutErr = chk; return commit(); }
