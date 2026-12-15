@@ -40,12 +40,12 @@ const ACCOUNTS = {
   'k.keita@gozen.ml': { role: 'admin', agency: null, name: 'Kadiatou Keïta' }
 };
 const STAFF_SEED = [
-  ['awa.traore@gozen.ml','AG-ACI','Responsable accueil','Accueil, dossiers, réclamations'],
-  ['m.diarra@gozen.ml','AG-ACI','Caisse et Zen','Vente de Zen, encaissements, clôture'],
-  ['f.kone@gozen.ml','AG-HAM','Dossiers partenaires','Inscription, documents, rendez-vous'],
-  ['s.coulibaly@gozen.ml','AG-BAD','Opérations terrain','Missions, flotte, incidents'],
-  ['r.samake@gozen.ml','AG-FAL','Accueil et support','Accueil, réclamations, dépôts'],
-  ['i.traore@gozen.ml','AG-ACI','Agent polyvalent','Accueil, caisse, opérations']
+  ['awa.traore@gozen.ml','AG-ACI','Responsable accueil','Accueil, dossiers, réclamations','lead'],
+  ['m.diarra@gozen.ml','AG-ACI','Caisse et Zen','Vente de Zen, encaissements, clôture','cash'],
+  ['f.kone@gozen.ml','AG-HAM','Dossiers partenaires','Inscription, documents, rendez-vous','onboard'],
+  ['s.coulibaly@gozen.ml','AG-BAD','Opérations terrain','Missions, flotte, incidents','ops'],
+  ['r.samake@gozen.ml','AG-FAL','Accueil et support','Accueil, réclamations, dépôts','support'],
+  ['i.traore@gozen.ml','AG-ACI','Agent polyvalent','Accueil, caisse, opérations','multi']
 ];
 const chipStatus = { active: ['Actif', 'ok'], pending: ['À vérifier', 'warn'], suspended: ['Suspendu', 'bad'] };
 const mTone = s => s === 'done' ? 'off' : s === 'cancelled' ? 'bad' : s === 'open' ? 'warn' : 'ok';
@@ -90,7 +90,7 @@ function cxInit() {
     { id: 'CA-488', ts: ago(60), agency: 'AG-FAL', dir: 'in', label: 'Vente de 110 Zen · Kadiatou Dembélé', amount: 5000, method: 'Espèces', by: 'Rokia Samaké', ref: 'AG-55140' },
   ];
   S.cashClosures ||= [];
-  if (!S.staff) S.staff = STAFF_SEED.map((x, i) => ({ id: 'AGT-' + String(i + 1).padStart(2, '0'), email: x[0], name: ACCOUNTS[x[0]].name, agency: x[1], post: x[2], tasks: x[3], active: true }));
+  if (!S.staff) S.staff = STAFF_SEED.map((x, i) => ({ id: 'AGT-' + String(i + 1).padStart(2, '0'), email: x[0], name: ACCOUNTS[x[0]].name, agency: x[1], post: x[2], tasks: x[3], profile: x[4], active: true }));
 }
 
 /* ---------- petits composants ---------- */
@@ -140,7 +140,7 @@ R.control = function () {
   const page = k.page;
   const blocked = !canAccess(page);
   const space = page.startsWith('d_') ? 'admin' : 'agency';
-  const groups = space === 'admin' ? ADMIN_GROUPS : AGENT_GROUPS;
+  const groups = (space === 'admin' ? ADMIN_GROUPS : AGENT_GROUPS).map(([g, items]) => [g, items.filter(([id]) => K().role === 'admin' || canAccess(id))]).filter(([, items]) => items.length);
   const lockedNav = k.role !== 'admin' && space === 'admin';
   const pend = S.partners.filter(p => p.status === 'pending' && inScope(p.agency)).length;
   const counts = { a_dossiers: pend, a_zen: S.rechargeReq.filter(r => r.status === 'pending' && inScope(r.agency)).length, a_tickets: S.tickets.filter(t => t.status !== 'closed').length, a_disputes: S.disputes.filter(d => ['open', 'review'].includes(d.status) && inScope(d.agency)).length, d_security: S.sec.alerts.length };
@@ -703,7 +703,7 @@ Object.assign(A, {
     setTimeout(() => {
       const l = K().login; const acc = ACCOUNTS[l.email.trim().toLowerCase()];
       const staff = acc.role === 'agent' ? (S.staff || []).find(x => x.email === l.email.trim().toLowerCase()) : null;
-      Object.assign(K(), { bioScan: false, authed: true, locked: false, role: acc.role, agency: staff?.agency || acc.agency || 'AG-ACI', page: acc.role === 'admin' ? 'd_home' : 'a_home', sheet: null, sel: null, draft: null, bell: false, gq: '' });
+      Object.assign(K(), { bioScan: false, authed: true, locked: false, role: acc.role, agency: staff?.agency || acc.agency || 'AG-ACI', email: l.email.trim().toLowerCase(), page: acc.role === 'admin' ? 'd_home' : 'a_home', sheet: null, sel: null, draft: null, bell: false, gq: '' });
       K().login = { email: '', pass: '', totp: '', step: 1 };
       S.sec.sessions.unshift({ id: seq('SE'), who: acc.name, app: 'GOZEN Control', device: 'Navigateur · ' + (acc.agency ? agencyName(acc.agency) : 'Siège'), ts: now(), method: 'Mot de passe + TOTP + clé d’accès' });
       audit('Connexion réussie (3 facteurs)', 'GOZEN Control'); commit(); toast('control', `Bienvenue ${acc.name}`);
