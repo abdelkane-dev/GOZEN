@@ -301,6 +301,38 @@ function bindSignature(canvas, onDone) {
   canvas.onpointerup = canvas.onpointercancel = () => { down = false; SIG_DRAWING = false; if (drawn > 8) onDone(canvas.toDataURL('image/png')); };
 }
 
+/* ---------- feuille de suivi : ouverture/fermeture au glissement ---------- */
+let TRACK_SHEET_DRAG = null;
+document.addEventListener('pointerdown', e => {
+  const grip = e.target.closest('.gz-dsheet-grab[data-a="c_trk"]');
+  if (!grip || e.button > 0) return;
+  const sheet = grip.closest('.gz-dsheet');
+  if (!sheet) return;
+  TRACK_SHEET_DRAG = { sheet, y: e.clientY, state: sheet.dataset.state || 'closed', moved: false };
+  sheet.classList.add('dragging');
+  try { grip.setPointerCapture(e.pointerId); } catch (_) {}
+});
+document.addEventListener('pointermove', e => {
+  const drag = TRACK_SHEET_DRAG;
+  if (!drag) return;
+  const dy = e.clientY - drag.y;
+  if (Math.abs(dy) > 4) drag.moved = true;
+  if (!drag.moved) return;
+  const offset = drag.state === 'open' ? Math.max(0, dy) : Math.min(0, dy);
+  drag.sheet.style.setProperty('--drag', offset + 'px');
+});
+function finishTrackSheetDrag(e) {
+  const drag = TRACK_SHEET_DRAG;
+  if (!drag) return;
+  TRACK_SHEET_DRAG = null;
+  const dy = e.clientY - drag.y;
+  drag.sheet.classList.remove('dragging');
+  drag.sheet.style.removeProperty('--drag');
+  if (drag.moved && Math.abs(dy) > 48 && typeof A.c_trk === 'function') A.c_trk();
+}
+document.addEventListener('pointerup', finishTrackSheetDrag);
+document.addEventListener('pointercancel', finishTrackSheetDrag);
+
 /* ---------- délégation d'événements ---------- */
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
