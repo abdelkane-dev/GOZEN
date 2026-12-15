@@ -105,3 +105,5 @@ Format : une entrée par décision, datée, avec la raison.
 - Control : fiche client/partenaire avec 19 outils, guide de résolution, plafond agent (10 000 FCFA, 100 Zen) puis validation admin ; espace Administration jamais visible pour un agent ; identités visuelles Agence et Administration distinctes.
 - Profils Client et Partenaire complets (identité, sécurité, confidentialité, documents, performance, formation).
 - Déploiement : gozen-maquette n'est plus relié à GitHub (le projet « gozen » reçoit les poussées) ; publication par le connecteur Vercel depuis ccr-fe13a414-6cigun-wip.
+
+- 2026-12-15 — « Partenaire » devient « Pilote » (GOZEN Pilote) : mot courant pour les conducteurs de moto, couvre courses et livraisons. Mode clair par défaut dans les trois applications, rouge GOZEN en couleur principale ; mode sombre au choix.
