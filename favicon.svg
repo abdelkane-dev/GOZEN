@@ -1,1 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="#941F32"/><path d="M33.6 15.2A12.6 12.6 0 1 0 36.6 26H25" fill="none" stroke="#fff" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="35.4" cy="14" r="3.1" fill="#C6A56B"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="GOZEN"><title>GOZEN</title><rect width="64" height="64" rx="14" fill="#C8102E"/><g transform="translate(7 12) scale(0.0735) translate(-30 -30)" fill="#fff"><path d="M640 45H405C330 45 262 95 222 192H292C318 152 360 130 420 130H545Z"/>
+<path d="M432 214H692C686 372 600 506 440 510H262L318 420H452C515 420 562 372 578 300H392Z"/>
+<path d="M132 206H278L264 240H120C110 240 108 206 132 206Z"/>
+<path d="M66 290H246L232 324H54C40 324 44 290 66 290Z"/>
+<path d="M118 384H332L312 420H104C90 420 96 384 118 384Z"/></g></svg>
