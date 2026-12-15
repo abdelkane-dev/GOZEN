@@ -30,6 +30,17 @@ const SC = {
   c24_support: ['client', `${LC} C().screen='profile'; C().sheet={type:'support'}`],
   c25_settings: ['client', `${LC} C().screen='profile'; C().sheet={type:'settings'}`],
   c26_payments: ['client', `${LC} C().screen='profile'; C().sheet={type:'payments'}`],
+  c27_wallet: ['client', `${LC} C().screen='wallet'`],
+  c28_walletempty: ['client', `${LC} C().current='C-02'; C().screen='wallet'`],
+  c29_topup: ['client', `${LC} C().screen='wallet'; C().sheet={type:'topup'}`],
+  c30_move: ['client', `${LC} C().screen='wallet'; C().sheet={type:'move',id:'ZW-2'}`],
+  c31_zenhelp: ['client', `${LC} C().screen='wallet'; C().sheet={type:'zenhelp'}`],
+  c32_ordersship: ['client', `${LC} C().screen='orders'; C().ofilter='deliv'`],
+  c33_notifsunread: ['client', `${LC} C().screen='notifs'; C().ntab='unread'`],
+  c34_faq: ['client', `${LC} C().screen='profile'; C().faq=1; C().sheet={type:'support'}`],
+  c35_claims: ['client', `${LC} S.tickets.unshift({id:'TK-900',type:'reclamation',from:'client',who:'Aminata Coulibaly',missionId:'GZ-1054',subject:'Mon envoi est en retard',status:'progress',ts:Date.now()-3600000}); C().screen='profile'; C().supTab='claims'; C().sheet={type:'support'}`],
+  c36_order7zen: ['client', `${ORD(7)}`],
+  c37_homewallet: ['client', `${LC}`],
   p01_login: ['partner', `PU().authed=false; PU().screen='login'`],
   p02_otp: ['partner', `PU().authed=false; PU().auth.phone='76 45 12 08'; PU().screen='otp'`],
   p03_ob1: ['partner', `PU().authed=false; A.p_startOb()`],
@@ -47,11 +58,23 @@ const SC = {
   p20_profile: ['partner', `${LP} PU().screen='profile'`],
   p21_notifs: ['partner', `${LP} PU().screen='notifs'`],
   p22_lock: ['partner', `${LP} PU().locked=true`],
+  p23_avail: ['partner', `${LP} PU().screen='availability'`],
+  p24_decline: ['partner', `${LP} PU().screen='missions'; const mm=S.missions.find(m=>m.status==='open'); PU().sheet={type:'decline',id:mm.id}`],
+  p25_payout: ['partner', `${LP} PU().screen='earnings'; PU().sheet={type:'payout'}`],
+  p26_declined: ['partner', `${LP} PU().screen='missions'; const mm=S.missions.find(m=>m.status==='open'); declineMission(mm.id,'P-01','Trop loin de moi'); PU().filters.type='declined'`],
+  p27_rental: ['partner', `${LP} PU().screen='vehicles'; requestRental('P-01', S.motos.find(x=>x.status==='available').id,'jour')`],
+  p28_exec_drop: ['partner', `${ACT} setStage(S.missions.find(m=>m.partnerId==='P-01'&&m.status==='accepted'),'at_dest')`],
+  p29_done: ['partner', `${ACT} const q=S.missions.find(m=>m.partnerId==='P-01'&&m.status==='accepted'); setStage(q,'at_dest'); PU().proof[q.id]={drop:true,sig:'x',pickup:true}; PU().code=q.otp; A.p_finish({id:q.id})`],
+  p30_home2: ['partner', `${LP} PU().screen='home'`],
   k00_login: ['control', `K().authed=false`],
   ...Object.fromEntries(['d_home','d_fleet','d_missions','d_users','d_staff','d_agencies','d_finance','d_pricing','d_analytics','d_notifs','d_security'].map(p => ['k_' + p, ['control', ADM(p)]])),
   ...Object.fromEntries(['a_home','a_desk','a_ops','a_cash','a_zen','a_dossiers','a_onboard','a_motos','a_tickets','a_disputes'].map(p => ['k_' + p, ['control', AG(p)]])),
   k_drawer_mission: ['control', `${ADM('d_missions')} K().sheet={type:'mission',id:S.missions[0].id}`],
   k_denied: ['control', `${AG('d_home')}`],
+  k_a_deskq: ['control', `${AG('a_desk')} K().deskTab='queue';`],
+  k_d_posts: ['control', `${ADM('d_agencies')} K().agTab='posts';`],
+  k_d_postform: ['control', `${ADM('d_agencies')} K().agTab='posts'; A.k_postOpen({});`],
+  k_dark_home: ['control', `${ADM('d_home')} K().theme='dark';`],
 };
 (async () => {
   const b = await chromium.launch(); const errs = [];
@@ -65,8 +88,10 @@ const SC = {
     if (+W >= 800 && app === 'control') await p.evaluate(`S.ui.view='control'; renderStage && renderStage()`);
     try { await p.evaluate(`(()=>{${setup}})(); commit();`); } catch (e) { errs.push(name + ' setup: ' + e.message.split('\n')[0]); }
     await p.waitForTimeout(app === 'control' ? 1000 : 1000);
-    const ov = await p.evaluate(() => { const w = innerWidth; return [...document.querySelectorAll('#stage *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > w + 1 && getComputedStyle(e).position !== 'fixed'; }).length; });
-    if (ov) errs.push(name + ` : ${ov} éléments débordent à droite`);
+    // vrai débordement : la page ou un écran défile horizontalement (les carrousels et cartes rognés ne comptent pas)
+    const ov = await p.evaluate(() => { const w = innerWidth; let n = document.scrollingElement.scrollWidth > w + 1 ? 1 : 0;
+      document.querySelectorAll('.gz-view, .cx-main, .app-root, .gzapp').forEach(e => { if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'hidden') n++; }); return n; });
+    if (ov) errs.push(name + ` : défilement horizontal (${ov})`);
     await p.screenshot({ path: `${out}/${name}.png` }); await ctx.close();
   }
   console.log(errs.join('\n') || 'aucune erreur'); await b.close();

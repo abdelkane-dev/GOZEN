@@ -96,6 +96,36 @@ function cxInit() {
   if (!S.staff) S.staff = STAFF_SEED.map((x, i) => ({ id: 'AGT-' + String(i + 1).padStart(2, '0'), email: x[0], name: ACCOUNTS[x[0]].name, agency: x[1], post: x[2], tasks: x[3], profile: x[4], active: true }));
 }
 
+/* postes de travail et arrivées au guichet : créés au premier rendu s'ils sont absents (simulés) */
+const DESK_QUEUE = { insc_client: 'accueil', insc_partner: 'dossiers', assist: 'accueil', docs: 'dossiers', claim: 'support', pay: 'caisse', trip: 'colis', wallet: 'caisse', rental: 'location', other: 'accueil' };
+function pxInit() {
+  if (S.posts && S.visits) return;
+  const tpl = [['Accueil 1', 'accueil', '07:00 – 14:00'], ['Accueil 2', 'accueil', '14:00 – 20:00'], ['Dossiers partenaires', 'dossiers', '08:00 – 16:00'], ['Caisse et Zen', 'caisse', '08:00 – 17:00'], ['Réclamations', 'support', '09:00 – 17:00'], ['Colis et dépôts', 'colis', '08:00 – 16:00']];
+  if (!S.posts) {
+    S.posts = [];
+    S.agencies.forEach(a => {
+      const staff = (S.staff || []).filter(x => x.agency === a.id);
+      tpl.forEach((t, i) => {
+        if (a.id !== 'AG-ACI' && i === 5) return;
+        const ag = [0, 1, 1, 2, null, null][i] == null ? null : staff[[0, 1, 1, 2, 0, 0][i]];
+        S.posts.push({ id: 'PO-' + a.id.slice(3) + '-0' + (i + 1), agency: a.id, name: t[0], fn: t[1], queue: t[1], hours: t[2], agentId: ag ? ag.id : null, status: a.id === 'AG-HAM' && i === 1 ? 'off' : 'active' });
+      });
+    });
+  }
+  if (!S.visits) {
+    const t0 = now(), ago = m => t0 - m * 60000; const cl = i => S.clients[i % S.clients.length];
+    const pt = S.partners.find(p => p.status === 'pending') || S.partners[0];
+    const mk = (id, no, agency, kind, who, reason, prio, min, status, o = {}) => Object.assign({ id, no, agency, kind, personId: who.id, name: who.name, reason, prio, ts: ago(min), status, by: 'Awa Traoré', post: null, log: [{ s: 'waiting', ts: ago(min), who: 'Awa Traoré' }] }, o);
+    S.visits = [
+      mk('AC-s1', 'C-004', 'AG-ACI', 'client', cl(2), 'assist', 'normal', 18, 'waiting', { est: 12 }),
+      mk('AC-s2', 'P-002', 'AG-ACI', 'partner', pt, 'docs', 'prio', 9, 'waiting', { est: 6 }),
+      mk('AC-s3', 'C-003', 'AG-ACI', 'client', cl(4), 'wallet', 'normal', 14, 'serving', { post: 'PO-ACI-01', startedTs: ago(4), servedBy: 'Awa Traoré' }),
+      mk('AC-s4', 'C-001', 'AG-ACI', 'client', cl(1), 'insc_client', 'normal', 70, 'closed', { post: 'PO-ACI-01', startedTs: ago(62), closedTs: ago(51), issue: 'solved', closedBy: 'Awa Traoré', receipt: 'RA-s4', note: 'Compte créé, application installée.' }),
+      mk('AC-s5', 'C-001', 'AG-HAM', 'client', cl(3), 'trip', 'normal', 12, 'waiting', { est: 5, by: 'Fatou Koné' }),
+    ];
+  }
+}
+
 /* ---------- petits composants ---------- */
 function serie(seed, n = 16, base = 50, vol = .2, trend = .02) { const r = mapRng(Math.abs(seed)); let v = base; const out = []; for (let i = 0; i < n; i++) { v = Math.max(1, v * (1 + trend + (r() - .5) * vol)); out.push(v); } return out; }
 function spark(vals, tone = 'accent', w = 84, h = 26) {
@@ -109,11 +139,20 @@ function ring(p, tone, sz = 44, label) {
 }
 const head = (t, sub, right = '') => `<header class="cx-head"><div class="cx-head-t"><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div><div class="cx-head-r">${right}</div></header>`;
 const demoNote = '<span class="cx-demo" title="Aucun paiement, SMS ni GPS réel">Maquette · données simulées</span>';
+/* export CSV local : Blob + lien de téléchargement, séparateur « ; » et BOM pour Excel (aucun envoi réseau) */
+function csvDownload(name, rows) {
+  const cell = v => { const t = String(v ?? ''); return /[";\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const blob = new Blob(['\ufeff' + rows.map(r => r.map(cell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000); return rows.length;
+}
+const csvStamp = () => new Date().toISOString().slice(0, 10);
 const mfc = n => n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace('.', ',')} M <small>FCFA</small>` : fcfa(n);
 const kc = (l, v, o = {}) => `<div class="cx-kpi${o.tone ? ' t-' + o.tone : ''}${o.ico ? ' has-ic' : ''}">${o.ico ? `<span class="cx-kpi-ic" aria-hidden="true">${ic(o.ico)}</span>` : ''}<div class="cx-kpi-l"><span>${l}</span></div><div class="cx-kpi-v num">${typeof v === 'number' ? `<span data-count="${Math.round(v)}">${fmt(v)}</span>` : v}</div><div class="cx-kpi-f">${o.d ? `<span class="cx-delta ${String(o.d).startsWith('−') ? (o.goodDown ? 'up' : 'down') : 'up'}">${o.d}</span>` : ''}${o.sub ? `<span class="cx-kpi-s">${o.sub}</span>` : ''}${o.spark ? spark(o.spark, o.sparkTone || 'accent') : ''}</div></div>`;
 const kpis = cells => `<div class="cx-kpis" style="--n:${cells.length}">${cells.join('')}</div>`;
 const kpi = (lbl, val, delta, ico) => kc(lbl, val, { d: delta, ico });
 const panel = (title, body, o = {}) => `<section class="cx-panel ${o.cls || ''}"${o.style ? ` style="${o.style}"` : ''}>${title ? `<div class="cx-ph"><h2>${title}</h2>${o.right ? `<div class="cx-ph-r">${o.right}</div>` : ''}</div>` : ''}<div class="cx-pb${o.flush ? ' flush' : ''}">${body}</div></section>`;
+const cxEmpty = (icon, title, txt, action = '') => `<div class="cx-empty cx-empty-rich"><span class="cx-empty-ic">${ic(icon, 'lg')}</span><b>${title}</b><p>${txt}</p>${action}</div>`;
 const emptyRow = (cols, txt) => `<tr><td colspan="${cols}"><div class="cx-empty">${txt}</div></td></tr>`;
 const routeTxt = (a, b) => `<span class="cx-route">${esc(zoneName(a))}${ic('chev', 'sm')}${esc(zoneName(b))}</span>`;
 const dayLong = () => new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -136,19 +175,19 @@ function fleetCounts() { const c = { mission: 0, free: 0, off: 0, alert: 0 }; fl
 /* ---------- coquille ---------- */
 let CX_LAST_PAGE = ''; // animation d'entrée seulement quand on change de page
 R.control = function () {
-  cxInit();
+  cxInit(); pxInit();
   const k = K();
   if (!k.theme) k.theme = 'light';
   if (!k.authed) return `<div class="cx cx-auth" data-theme="${k.theme}">${ctlLogin()}</div>`;
   const page = k.page;
   const blocked = !canAccess(page);
-  const space = page.startsWith('d_') ? 'admin' : 'agency';
+  const space = page.startsWith('d_') && !blocked ? 'admin' : 'agency';
   const groups = (space === 'admin' ? ADMIN_GROUPS : AGENT_GROUPS).map(([g, items]) => [g, items.filter(([id]) => K().role === 'admin' || canAccess(id))]).filter(([, items]) => items.length);
   const lockedNav = k.role !== 'admin' && space === 'admin';
   const pend = S.partners.filter(p => p.status === 'pending' && inScope(p.agency)).length;
-  const counts = { a_dossiers: pend, a_zen: S.rechargeReq.filter(r => r.status === 'pending' && inScope(r.agency)).length, a_tickets: S.tickets.filter(t => t.status !== 'closed').length, a_disputes: S.disputes.filter(d => ['open', 'review'].includes(d.status) && inScope(d.agency)).length, d_security: S.sec.alerts.length };
+  const counts = { a_dossiers: pend, a_zen: S.rechargeReq.filter(r => r.status === 'pending' && inScope(r.agency)).length, a_tickets: S.tickets.filter(t => t.status !== 'closed' && ticketInScope(t)).length, a_desk: S.visits.filter(v => ['waiting', 'escalated'].includes(v.status) && inScope(v.agency)).length, a_disputes: S.disputes.filter(d => ['open', 'review'].includes(d.status) && inScope(d.agency)).length, d_security: S.sec.alerts.length };
   const me = currentActor();
-  const label = (groups.flatMap(g => g[1]).find(n => n[0] === page) || [, , 'Tableau'])[2];
+  const label = blocked ? 'Accès refusé' : (groups.flatMap(g => g[1]).find(n => n[0] === page) || [, , 'Tableau'])[2];
   const side = `<aside class="cx-side" aria-label="Navigation GOZEN Control">
     <div class="cx-brand"><img class="cx-brand-full" src="assets/logo-white.svg" width="113" height="25" alt="GOZEN"><img class="cx-brand-mini" src="assets/logo-mark-white.svg" width="38" height="28" alt="GOZEN"><span class="cx-brand-t">Control</span></div>
     <div class="cx-space" role="group" aria-label="Espace de travail"><button data-a="k_space" data-v="agency" aria-pressed="${space === 'agency'}">${ic('building', 'sm')}<span>Agence</span></button><button data-a="k_space" data-v="admin" aria-pressed="${space === 'admin'}">${ic(k.role !== 'admin' ? 'lock' : 'shield', 'sm')}<span>Administration</span></button></div>
@@ -270,26 +309,28 @@ PAGES.a_home = () => {
       ${panel('Mes dernières opérations', timeline(S.audit.filter(a => a.who === currentActor().name).slice(0, 6).map(a => ({ ts: a.ts, t: a.action, s: a.target, tone: 'ok' }))) || '<div class="cx-empty">Aucune opération aujourd’hui.</div>')}</div></div>`;
 };
 function timeline(items) { return items.length ? `<ol class="cx-tl">${items.map(i => `<li class="t-${i.tone || 'off'}"><i></i><div class="grow"><b>${esc(i.t)}</b><span>${esc(i.s)}</span></div><time class="num">${hhmm(i.ts)}</time></li>`).join('')}</ol>` : ''; }
-function queueRows() {
-  return [...S.partners.filter(p => p.status === 'pending' && inScope(p.agency)).map(p => ({ t: 'Activation', tone: 'info', who: p.name, ref: p.id, ts: p.joined, a: `<button class="btn xs dark" data-a="k_open" data-t="dossier" data-id="${p.id}">Vérifier</button>` })),
+function queueRows(withVisits = true) {
+  return [...(withVisits ? S.visits.filter(v => ['waiting', 'escalated'].includes(v.status) && inScope(v.agency)).map(v => ({ visit: true, t: v.status === 'escalated' ? 'Transmis' : 'Accueil', tone: v.status === 'escalated' ? 'warn' : 'info', who: v.name, ref: v.no, ts: v.ts, a: `<button class="btn xs dark" data-a="k_page" data-p="a_desk">${v.status === 'escalated' ? 'Reprendre' : 'Prendre en charge'}</button>` })) : []), ...S.partners.filter(p => p.status === 'pending' && inScope(p.agency)).map(p => ({ t: 'Activation', tone: 'info', who: p.name, ref: p.id, ts: p.joined, a: `<button class="btn xs dark" data-a="k_open" data-t="dossier" data-id="${p.id}">Vérifier</button>` })),
   ...S.rechargeReq.filter(r => r.status === 'pending' && inScope(r.agency)).map(r => ({ t: 'Recharge Zen', tone: 'champ', who: byId(S.partners, r.partnerId).name, ref: r.id, ts: r.ts, a: `<button class="btn xs primary" data-a="k_page" data-p="a_zen">Encaisser</button>` })),
   ...S.rentals.filter(r => r.status === 'pending' && inScope(byId(S.partners, r.partnerId)?.agency)).map(r => ({ t: 'Location moto', tone: 'off', who: byId(S.partners, r.partnerId).name, ref: r.id, ts: r.start, a: `<button class="btn xs dark" data-a="k_page" data-p="a_motos">Traiter</button>` })),
   ...S.disputes.filter(d => d.status === 'open' && inScope(d.agency)).map(d => ({ t: 'Litige', tone: 'bad', who: byId(S.clients, d.clientId)?.name || '—', ref: d.id, ts: d.ts, a: `<button class="btn xs dark" data-a="k_open" data-t="dispute" data-id="${d.id}">Instruire</button>` })),
   ...S.parcels.filter(p => p.status === 'stored' && inScope(p.agency)).map(p => ({ t: 'Colis déposé', tone: 'warn', who: byId(S.clients, p.clientId)?.name || '—', ref: p.id, ts: p.ts, a: `<button class="btn xs light" data-a="k_page" data-p="a_desk">Expédier</button>` }))].sort((a, b) => b.ts - a.ts);
 }
-function queueTable() {
-  const rows = queueRows();
+function queueTable(rows = queueRows()) {
   return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Demande</th><th>Personne</th><th>Référence</th><th>Reçue</th><th></th></tr></thead><tbody>${rows.map(r => `<tr><td><span class="chip ${r.tone}">${r.t}</span></td><td><b>${esc(r.who)}</b></td><td class="num muted">${r.ref}</td><td class="muted">${when(r.ts)}</td><td class="r">${r.a}</td></tr>`).join('') || emptyRow(5, 'Aucune demande en attente. Les nouveaux dossiers, recharges et litiges arrivent ici.')}</tbody></table></div>`;
 }
 
 /* ----- accueil guichet : clients, commandes, accès, dépôt de colis ----- */
 PAGES.a_desk = () => {
-  const k = K(); const tab = k.deskTab || 'client'; const q = (k.deskQ || '').toLowerCase().trim();
+  const k = K(); const tab = k.deskTab || 'queue'; const q = (k.deskQ || '').toLowerCase().trim();
   const cl = k.deskClient && byId(S.clients, k.deskClient);
   const found = q.length > 1 ? S.clients.filter(c => c.name.toLowerCase().includes(q) || c.phone.replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§')).slice(0, 6) : [];
-  const tabs = `<div class="seg"><button data-a="k_deskTab" data-v="client" aria-pressed="${tab === 'client'}">Client au guichet</button><button data-a="k_deskTab" data-v="parcel" aria-pressed="${tab === 'parcel'}">Dépôt de colis</button></div>`;
+  const nWait = S.visits.filter(v => ['waiting', 'escalated'].includes(v.status) && v.agency === myAgency()).length;
+  const agSel = k.role === 'admin' ? `<select class="input sm" aria-label="Agence" data-bind="ui.control.cashAg">${S.agencies.map(a => `<option value="${a.id}" ${myAgency() === a.id ? 'selected' : ''}>${a.name}</option>`).join('')}</select>` : '';
+  const tabs = `${agSel}<div class="seg"><button data-a="k_deskTab" data-v="queue" aria-pressed="${tab === 'queue'}">Arrivées et file${nWait ? ` <span class="num">${nWait}</span>` : ''}</button><button data-a="k_deskTab" data-v="client" aria-pressed="${tab === 'client'}">Client au guichet</button><button data-a="k_deskTab" data-v="parcel" aria-pressed="${tab === 'parcel'}">Dépôt de colis</button></div>`;
   let body = '';
-  if (tab === 'client') {
+  if (tab === 'queue') body = deskQueue();
+  else if (tab === 'client') {
     const o = k.order || (k.order = { svc: 'colis', from: byId(S.agencies, myAgency())?.zone || 'aci', to: '', pay: 'cash', note: '' });
     const qt = o.to && o.to !== o.from ? quote(o.svc, o.from, o.to) : null;
     const orders = cl ? S.missions.filter(m => m.clientId === cl.id).slice(0, 6) : [];
@@ -323,8 +364,52 @@ PAGES.a_desk = () => {
       <button class="btn primary block" data-a="k_parcel" style="margin-top:12px">${ic('box', 'sm')}Enregistrer et imprimer l’étiquette</button>`)}</div>
       <div class="cx-col">${panel('Colis déposés dans l’agence', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Dépôt</th><th>Expéditeur</th><th>Destinataire</th><th>Statut</th><th></th></tr></thead><tbody>${list.map(p => `<tr><td class="num"><b>${p.id}</b><br><span class="tiny muted">${when(p.ts)} · ${String(p.weight).replace('.', ',')} kg</span></td><td>${esc(byId(S.clients, p.clientId)?.name || '—')}</td><td>${esc(p.rec.name)}<br><span class="tiny muted">${zoneName(p.to)}</span></td><td><span class="chip ${pst[p.status][1]}">${pst[p.status][0]}</span></td><td class="r"><div class="cx-actions end">${p.status === 'stored' ? `<button class="btn xs dark" data-a="k_parcelSend" data-id="${p.id}">Expédier</button>` : ''}<button class="btn xs light" data-a="k_receipt" data-k="parcel" data-id="${p.id}" aria-label="Étiquette ${p.id}">${ic('printer', 'sm')}</button></div></td></tr>`).join('') || emptyRow(5, 'Aucun colis en agence.')}</tbody></table></div>`, { flush: true })}</div></div>`;
   }
-  return head('Accueil clients', 'Clients présents au guichet : commandes, accès au compte et dépôt de colis', tabs) + body;
+  return head('Accueil clients', `${agencyName(myAgency())} · arrivées, file d’attente, commandes, accès au compte et dépôt de colis`, tabs) + body;
 };
+
+/* ----- accueil physique : arrivée, ticket, file, prise en charge, transmission, clôture, reçu ----- */
+const V_ST = { waiting: ['En attente', 'warn'], serving: ['En cours', 'info'], escalated: ['Transmis', 'bad'], closed: ['Clôturé', 'ok'] };
+const myStaffId = () => (S.staff || []).find(x => x.email === K().email)?.id;
+function deskDefaultPost(v) {
+  const posts = S.posts.filter(p => p.agency === v.agency && p.status === 'active'); const busy = id => S.visits.some(x => x.status === 'serving' && x.post === id);
+  const free = posts.filter(p => !busy(p.id)); const mine = free.find(p => p.agentId && p.agentId === myStaffId() && p.fn === DESK_QUEUE[v.reason]);
+  return (mine || free.find(p => p.fn === DESK_QUEUE[v.reason]) || free.find(p => p.agentId === myStaffId()) || free[0] || {}).id || '';
+}
+function visitRow(v) {
+  const prio = DESK_PRIO[v.prio]; const [stL, stT] = V_ST[v.status]; const post = v.post && byId(S.posts, v.post); const agent = post?.agentId && (S.staff || []).find(x => x.id === post.agentId);
+  const posts = S.posts.filter(p => p.agency === v.agency && p.status === 'active'); const busy = id => S.visits.some(x => x.status === 'serving' && x.post === id);
+  const sel = getPath(S, 'ui.control.vpost.' + v.id) || deskDefaultPost(v);
+  let act = '';
+  if (['waiting', 'escalated'].includes(v.status)) act = `<select class="input sm" aria-label="Poste pour ${v.no}" data-bind="ui.control.vpost.${v.id}">${posts.map(p => `<option value="${p.id}" ${sel === p.id ? 'selected' : ''} ${busy(p.id) ? 'disabled' : ''}>${esc(p.name)}${busy(p.id) ? ' (occupé)' : ''}</option>`).join('') || '<option value="">Aucun poste ouvert</option>'}</select><button class="btn xs dark" data-a="k_vTake" data-id="${v.id}" ${sel ? '' : 'disabled'}>${v.status === 'escalated' ? 'Reprendre' : 'Prendre en charge'}</button>`;
+  else if (v.status === 'serving') act = `${v.personId ? `<button class="btn xs light" data-a="k_vFiche" data-id="${v.id}">Ouvrir la fiche</button>` : ''}<button class="btn xs light" data-a="k_vOpen" data-id="${v.id}" data-m="escalate">Transmettre</button><button class="btn xs primary" data-a="k_vOpen" data-id="${v.id}" data-m="close">Clôturer</button>`;
+  else act = `<button class="btn xs light" data-a="k_vReceipt" data-id="${v.id}">${ic('printer', 'sm')}Reçu ${v.receipt}</button>`;
+  const meta = v.status === 'waiting' ? `Arrivé à ${hhmm(v.ts)} · attente estimée ≈ ${v.est || deskWaitEst(v)} min` : v.status === 'serving' ? `${post ? esc(post.name) : '—'}${agent ? ' · ' + esc(agent.name) : ''} · depuis ${hhmm(v.startedTs)}` : v.status === 'escalated' ? `Transmis à ${esc(v.escalation.to)} : ${esc(v.escalation.note)}` : `${DESK_ISSUE[v.issue]} · ${hhmm(v.ts)} à ${hhmm(v.closedTs)}`;
+  return `<div class="cx-vt s-${v.status}"><b class="cx-vt-no num">${v.no}</b><div class="cx-vt-m"><div class="row"><b>${esc(v.name)}</b><span class="tiny muted">${v.kind === 'partner' ? 'partenaire' : 'client'}</span>${v.prio !== 'normal' ? `<span class="chip ${prio[1]}">${prio[0]}</span>` : ''}<span class="chip ${stT}">${stL}</span></div><span class="small muted">${DESK_REASONS[v.reason]} · ${meta}</span></div><div class="cx-vt-a">${act}</div></div>`;
+}
+function deskQueue() {
+  const k = K(); const ag = myAgency(); const vd = k.vd || (k.vd = { kind: 'client', q: '', personId: '', name: '', reason: 'assist', prio: 'normal' });
+  const all = S.visits.filter(v => v.agency === ag); const today = all.filter(v => isToday(v.ts));
+  const wait = all.filter(v => v.status === 'waiting').sort(deskOrder), srv = all.filter(v => v.status === 'serving'), esc2 = all.filter(v => v.status === 'escalated'), done = today.filter(v => v.status === 'closed');
+  const avg = done.length ? Math.round(done.reduce((s, v) => s + ((v.startedTs || v.closedTs) - v.ts) / 60000, 0) / done.length) : 0;
+  const q = (vd.q || '').toLowerCase().trim(); const dig = q.replace(/\D/g, '') || '§';
+  const found = !vd.personId && q.length > 1 ? (vd.kind === 'partner' ? S.partners.filter(p => inScope(p.agency)) : S.clients).filter(c => c.name.toLowerCase().includes(q) || String(c.phone || '').replace(/\D/g, '').includes(dig)).slice(0, 5) : [];
+  const chosen = vd.personId && byId(vd.kind === 'partner' ? S.partners : S.clients, vd.personId);
+  const seg = (a, key, opts) => `<div class="seg">${opts.map(([v, l]) => `<button data-a="${a}" data-v="${v}" aria-pressed="${vd[key] === v}">${l}</button>`).join('')}</div>`;
+  const order = [...srv, ...esc2, ...wait], closed = done.sort((a, b) => b.closedTs - a.closedTs);
+  return kpis([kc('En attente', wait.length, { ico: 'clock', tone: wait.length > 3 ? 'warn' : '', sub: wait.some(v => v.prio !== 'normal') ? 'dont des priorités' : 'file ordinaire' }), kc('En traitement', srv.length, { ico: 'desk', sub: `${S.posts.filter(p => p.agency === ag && p.status === 'active').length} postes ouverts` }), kc('Transmis au responsable', esc2.length, { ico: 'alert', tone: esc2.length ? 'bad' : '' }), kc('Clôturés aujourd’hui', done.length, { ico: 'check', tone: 'ok' }), kc('Attente moyenne', avg ? avg + ' min' : '—', { ico: 'clock', sub: 'avant prise en charge' })]) +
+    `<div class="cx-grid g-12"><div class="cx-col">${panel('Enregistrer une arrivée', `
+      <div class="field"><label>Qui se présente ?</label>${seg('k_vKind', 'kind', [['client', 'Client'], ['partner', 'Partenaire']])}</div>
+      ${chosen ? `<div class="cx-idcard"><span class="avatar">${initials(chosen.name)}</span><div class="grow"><b>${esc(chosen.name)}</b><span>${esc(chosen.phone)}</span></div><button class="btn xs light" data-a="k_vPick" data-id="">Changer</button></div>` : `<div class="field"><label for="k-vq">Rechercher ${vd.kind === 'partner' ? 'un partenaire' : 'un client'} (nom ou téléphone)</label><input id="k-vq" class="input" data-bind="ui.control.vd.q" data-live value="${esc(vd.q)}" placeholder="Ex. Aminata ou 76 12"></div>
+        ${found.length ? `<div class="cx-list">${found.map(c => `<button class="cx-li" data-a="k_vPick" data-id="${c.id}"><span class="avatar sm">${initials(c.name)}</span><span class="grow"><b>${esc(c.name)}</b><span>${esc(c.phone)}</span></span></button>`).join('')}</div>` : ''}
+        <div class="field"><label for="k-vn">Ou nom d’une personne non inscrite</label><input id="k-vn" class="input" data-bind="ui.control.vd.name" value="${esc(vd.name)}" placeholder="Prénom et nom"></div>`}
+      <div class="field"><label for="k-vr">Motif de la visite</label><select id="k-vr" class="input" data-bind="ui.control.vd.reason">${Object.entries(DESK_REASONS).map(([v, l]) => `<option value="${v}" ${vd.reason === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div class="field"><label>Priorité</label>${seg('k_vPrio', 'prio', Object.entries(DESK_PRIO).map(([v, p]) => [v, p[0]]))}</div>
+      ${K().vErr ? `<div class="err" role="alert">${ic('alert', 'sm')}${esc(K().vErr)}</div>` : ''}
+      <button class="btn primary block" data-a="k_vCheckIn">${ic('plus', 'sm')}Délivrer un ticket</button><p class="cx-note">Ticket numéroté dans la file de ${esc(agencyName(ag))}. Attente estimée selon les postes ouverts. Les priorités passent devant.</p>`)}
+      ${panel('Autres demandes de l’agence', queueTable(queueRows(false)), { flush: true, right: `<span class="chip off num">${queueRows(false).length}</span>` })}</div>
+    <div class="cx-col">${panel('File d’accueil', order.length ? `<div class="cx-vts">${order.map(visitRow).join('')}</div>` : `<div class="cx-empty">Personne n’attend. Enregistrez l’arrivée d’un client ou d’un partenaire pour lui délivrer un ticket.</div>`, { flush: true, right: `<span class="chip off num">${order.length} ticket${order.length > 1 ? 's' : ''}</span>` })}
+      ${closed.length ? panel('Clôturés aujourd’hui', `<div class="cx-vts">${closed.map(visitRow).join('')}</div>`, { flush: true }) : ''}</div></div>`;
+}
 
 /* ----- inscription partenaire au guichet et rendez-vous ----- */
 PAGES.a_onboard = () => {
@@ -442,16 +527,27 @@ PAGES.a_ops = () => {
   const agZone = byId(S.agencies, myAgency())?.zone;
   const live = S.missions.filter(m => (ACTIVE.includes(m.status) || m.status === 'open') && (K().role === 'admin' || (m.partnerId ? inScope(byId(S.partners, m.partnerId)?.agency) : m.from === agZone)));
   const freeP = S.partners.filter(p => inScope(p.agency) && p.status === 'active' && p.online && !activeOf(p.id));
+  const inc = S.tickets.filter(t => t.type === 'incident' && ticketInScope(t));
   return head('Opérations en direct', 'Missions ouvertes et en cours, affectation manuelle et incidents', `<span class="cx-live"><i></i>${live.length} missions suivies</span>`) +
+    kpis([kc('Missions suivies', live.length, { ico: 'navi', sub: 'ouvertes et en cours' }), kc('Sans partenaire', live.filter(m => !m.partnerId).length, { ico: 'clock', tone: live.some(m => !m.partnerId) ? 'warn' : '', sub: 'à affecter à la main' }), kc('Partenaires libres', freeP.length, { ico: 'moto', tone: 'ok', sub: 'en ligne, sans mission' }), kc('Incidents ouverts', inc.filter(t => t.status !== 'closed').length, { ico: 'alert', tone: inc.some(t => t.status === 'open') ? 'bad' : '', sub: 'signalés par les partenaires' })]) +
     panel('', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Mission</th><th>Service</th><th>Trajet</th><th>Statut</th><th>Progression</th><th>Partenaire</th><th class="r">Prix</th><th></th></tr></thead><tbody>${live.map(m => `<tr><td class="num"><button class="cx-idl" data-a="k_open" data-t="mission" data-id="${m.id}">${m.id}</button>${m.priority === 'urgent' ? ' <span class="chip bad">Urgent</span>' : ''}</td><td>${SERVICES[m.service].short}</td><td>${routeTxt(m.from, m.to)}</td><td>${mChip(m.status)}</td><td><div class="cx-bar sm"><i style="width:${Math.round(mProg(m) * 100)}%"></i></div></td><td>${m.partnerId ? esc(byId(S.partners, m.partnerId).name) : `<select class="input sm" aria-label="Affecter ${m.id}" data-bind="ui.control.assign.${m.id}"><option value="">Affecter à…</option>${freeP.map(p => `<option value="${p.id}">${esc(p.name)} (${fmt(zenAvail(p))} Zen)</option>`).join('')}</select>`}</td><td class="r">${fcfa(m.price)}</td><td class="r">${m.status === 'open' ? `<button class="btn xs dark" data-a="k_assign" data-id="${m.id}">Affecter</button>` : `<span class="small muted num" data-eta="${m.id}">${etaMin(remainingKm(m))} min</span>`}</td></tr>`).join('') || emptyRow(8, 'Aucune mission en cours.')}</tbody></table></div>`, { flush: true }) +
-    panel('Incidents signalés', ticketsTable(S.tickets.filter(t => t.type === 'incident' && ticketInScope(t))), { flush: true, style: 'margin-top:16px' });
+    `<div class="cx-grid g-21" style="margin-top:16px">${panel('Incidents signalés', inc.length ? ticketsTable(inc) : cxEmpty('shield', 'Aucun incident signalé', 'Un partenaire peut signaler un incident pendant une mission (client injoignable, accident, colis refusé). Il apparaît ici avec l’agent responsable.'), { flush: true })}
+    ${panel('Partenaires disponibles', freeP.length ? freeP.slice(0, 8).map(p => `<div class="cx-li static"><span class="avatar sm">${initials(p.name)}</span><span class="grow"><b>${esc(p.name)}</b><span>${zoneName(p.zone)} · ${esc(p.vehicle.model)}</span></span><b class="num small">${fmt(zenAvail(p))} Zen</b></div>`).join('') : cxEmpty('moto', 'Aucun partenaire libre', 'Tous les partenaires en ligne de votre agence ont une mission en cours.'), { right: `<span class="chip ${freeP.length ? 'ok' : 'off'} num">${freeP.length}</span>` })}</div>`;
 };
-function ticketInScope(t) { const m = byId(S.missions, t.missionId); if (!m) return false; if (K().role === 'admin') return true; const p = m.partnerId && byId(S.partners, m.partnerId); return p ? inScope(p.agency) : m.from === byId(S.agencies, myAgency())?.zone; }
+function ticketInScope(t) { if (t.agency) return inScope(t.agency); const m = byId(S.missions, t.missionId); if (!m) return false; if (K().role === 'admin') return true; const p = m.partnerId && byId(S.partners, m.partnerId); return p ? inScope(p.agency) : m.from === byId(S.agencies, myAgency())?.zone; }
 function ticketsTable(list) {
   const st = { open: ['Ouvert', 'bad'], progress: ['En cours', 'warn'], closed: ['Résolu', 'ok'] };
   return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Ticket</th><th>Type</th><th>Émis par</th><th>Mission</th><th>Objet</th><th>Statut</th><th>Agent</th><th></th></tr></thead><tbody>${list.map(t => `<tr><td class="num"><b>${t.id}</b></td><td>${t.type === 'incident' ? 'Incident' : 'Réclamation'}</td><td>${esc(t.who)} <span class="tiny muted">(${t.from === 'client' ? 'client' : 'partenaire'})</span></td><td class="num">${t.missionId}</td><td>${esc(t.subject)}</td><td><span class="chip ${st[t.status][1]}">${st[t.status][0]}</span></td><td>${esc(t.agent || '—')}</td><td class="r">${t.status === 'open' ? `<button class="btn xs dark" data-a="k_ticket" data-id="${t.id}" data-v="progress">Prendre en charge</button>` : t.status === 'progress' ? `<button class="btn xs primary" data-a="k_ticket" data-id="${t.id}" data-v="closed">Résoudre</button>` : ''}</td></tr>`).join('') || emptyRow(8, 'Aucun ticket.')}</tbody></table></div>`;
 }
-PAGES.a_tickets = () => head('Réclamations et support', 'Clients et partenaires, avec suivi de l’agent responsable', `<button class="btn light sm" data-a="k_page" data-p="a_disputes">${ic('scale', 'sm')}Voir les litiges</button>`) + panel('', ticketsTable(S.tickets.filter(ticketInScope)), { flush: true });
+PAGES.a_tickets = () => {
+  const all = S.tickets.filter(ticketInScope); const fs = K().tkf || 'open'; const n = x => all.filter(t => x === 'all' ? true : x === 'open' ? t.status !== 'closed' : t.status === x).length;
+  const list = all.filter(t => fs === 'all' ? true : fs === 'open' ? t.status !== 'closed' : t.status === fs);
+  const empty = all.length ? cxEmpty('check', 'Rien à traiter dans cette vue', 'Changez de filtre pour retrouver les réclamations résolues.') : cxEmpty('help', 'Aucune réclamation dans votre périmètre', 'Les réclamations des clients et des partenaires arrivent ici, avec l’agent qui les suit. Une personne présente au guichet peut aussi en déposer une depuis « Accueil clients » (motif « Réclamation »).', `<div class="cx-actions" style="justify-content:center"><button class="btn dark sm" data-a="k_page" data-p="a_desk">${ic('desk', 'sm')}Accueillir un client</button><button class="btn light sm" data-a="k_page" data-p="a_disputes">${ic('scale', 'sm')}Voir les litiges</button></div>`);
+  return head('Réclamations et support', 'Clients et partenaires, avec suivi de l’agent responsable', `<button class="btn light sm" data-a="k_page" data-p="a_disputes">${ic('scale', 'sm')}Voir les litiges</button>`) +
+    kpis([kc('À prendre en charge', n('open') - n('progress'), { ico: 'help', tone: n('open') - n('progress') ? 'bad' : '' }), kc('En cours', n('progress'), { ico: 'clock', tone: 'warn' }), kc('Résolues', n('closed'), { ico: 'check', tone: 'ok' }), kc('Délai de première réponse', '28 min', { ico: 'clock', sub: 'objectif 30 min', d: '−6 min', goodDown: true })]) +
+    `<div class="cx-tabs">${[['open', 'À traiter'], ['closed', 'Résolues'], ['all', 'Toutes']].map(([v, l]) => `<button data-a="k_tkf" data-v="${v}" aria-pressed="${fs === v}">${l}<span class="num">${n(v)}</span></button>`).join('')}</div>` +
+    panel('', list.length ? ticketsTable(list) : empty, { flush: true });
+};
 
 /* ---------- administration centrale ---------- */
 PAGES.d_home = () => {
@@ -542,12 +638,34 @@ PAGES.d_staff = () => {
   const staff = S.staff || [];
   return head('Équipe et habilitations', 'Six postes de démonstration répartis entre les agences. Les droits et changements sont simulés.', demoNote) +
     kpis([kc('Agents enregistrés', staff.length, { ico: 'users' }), kc('En service', staff.filter(x => x.active).length, { ico: 'check', tone: 'ok' }), kc('Agences couvertes', new Set(staff.map(x => x.agency)).size, { ico: 'building' })]) +
-    panel('Équipe opérationnelle', '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Agent</th><th>Poste principal</th><th>Agence</th><th>Habilitations opérationnelles</th><th>État</th><th></th></tr></thead><tbody>' + staff.map(x => '<tr><td><b>' + esc(x.name) + '</b><br><span class="tiny muted">' + esc(x.email) + '</span></td><td>' + esc(x.post) + '</td><td><select class="input sm" data-bind="ui.control.staffAgency.' + x.id + '"><option value="' + x.agency + '">' + agencyName(x.agency) + '</option>' + S.agencies.filter(a => a.id !== x.agency).map(a => '<option value="' + a.id + '">' + a.name + '</option>').join('') + '</select><button class="cx-link" data-a="k_staffAgency" data-id="' + x.id + '">Enregistrer</button></td><td class="small">' + esc(x.tasks) + '<br><select class="input sm" data-bind="ui.control.staffProfile.' + x.id + '"><option value="' + x.profile + '">' + x.profile + '</option>' + ['lead','cash','onboard','ops','support','multi'].filter(p => p !== x.profile).map(p => '<option value="' + p + '">' + p + '</option>').join('') + '</select><button class="cx-link" data-a="k_staffProfile" data-id="' + x.id + '">Habiliter</button></td><td><span class="chip ' + (x.active ? 'ok' : 'bad') + '">' + (x.active ? 'Actif' : 'Suspendu') + '</span></td><td class="r"><button class="btn xs ' + (x.active ? 'light cx-danger' : 'primary') + '" data-a="k_staffToggle" data-id="' + x.id + '">' + (x.active ? 'Suspendre' : 'Réactiver') + '</button></td></tr>').join('') + '</tbody></table></div><p class="cx-note pad">Un agent travaille dans son agence et consulte uniquement les dossiers de son périmètre. Les tarifs, les droits globaux, la sécurité centrale et les arbitrages financiers restent réservés à l’administration.</p>', { flush: true });
+    panel('Équipe opérationnelle', '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Agent</th><th>Poste principal</th><th>Agence</th><th>Habilitations opérationnelles</th><th>État</th><th></th></tr></thead><tbody>' + staff.map(x => '<tr><td><b>' + esc(x.name) + '</b><br><span class="tiny muted">' + esc(x.email) + '</span></td><td>' + esc(x.post) + '</td><td><div class="cx-inl"><select class="input sm" data-bind="ui.control.staffAgency.' + x.id + '"><option value="' + x.agency + '">' + agencyName(x.agency) + '</option>' + S.agencies.filter(a => a.id !== x.agency).map(a => '<option value="' + a.id + '">' + a.name + '</option>').join('') + '</select><button class="cx-link" data-a="k_staffAgency" data-id="' + x.id + '">Enregistrer</button></div></td><td class="small">' + esc(x.tasks) + '<br><div class="cx-inl"><select class="input sm" data-bind="ui.control.staffProfile.' + x.id + '"><option value="' + x.profile + '">' + x.profile + '</option>' + ['lead','cash','onboard','ops','support','multi'].filter(p => p !== x.profile).map(p => '<option value="' + p + '">' + p + '</option>').join('') + '</select><button class="cx-link" data-a="k_staffProfile" data-id="' + x.id + '">Habiliter</button></div></td><td><span class="chip ' + (x.active ? 'ok' : 'bad') + '">' + (x.active ? 'Actif' : 'Suspendu') + '</span></td><td class="r"><button class="btn xs ' + (x.active ? 'light cx-danger' : 'primary') + '" data-a="k_staffToggle" data-id="' + x.id + '">' + (x.active ? 'Suspendre' : 'Réactiver') + '</button></td></tr>').join('') + '</tbody></table></div><p class="cx-note pad">Un agent travaille dans son agence et consulte uniquement les dossiers de son périmètre. Les tarifs, les droits globaux, la sécurité centrale et les arbitrages financiers restent réservés à l’administration.</p>', { flush: true });
 };
-PAGES.d_agencies = () => head('Agences', `${S.agencies.length} agences à Bamako`, `<button class="btn primary sm" data-a="k_newAgency">${ic('plus', 'sm')}Créer une agence</button>`) +
-  `<div class="cx-grid g-2">${S.agencies.map(a => `<section class="cx-panel"><div class="cx-ag-h"><div class="cx-mapbox sm">${mapSVG({ key: 'ag-' + a.id, lite: true, theme: isDark() ? 'dark' : 'light', focus: [ZONES[a.zone]], agencies: true })}</div><div class="grow"><h2>${a.name}</h2><p>${zoneName(a.zone)} · ${a.hours} · <span class="num">${a.phone}</span></p><span class="chip ok">Ouverte</span></div></div>
+PAGES.d_agencies = () => {
+  const k = K(); const tab = k.agTab || 'agencies';
+  const right = `<div class="seg"><button data-a="k_agTab" data-v="agencies" aria-pressed="${tab === 'agencies'}">Agences</button><button data-a="k_agTab" data-v="posts" aria-pressed="${tab === 'posts'}">Postes de travail <span class="num">${S.posts.length}</span></button></div><button class="btn primary sm" data-a="${tab === 'posts' ? 'k_postOpen' : 'k_newAgency'}">${ic('plus', 'sm')}${tab === 'posts' ? 'Créer un poste' : 'Créer une agence'}</button>`;
+  return head('Agences', `${S.agencies.length} agences à Bamako${tab === 'posts' ? ` · ${S.posts.filter(p => p.status === 'active').length} postes ouverts sur ${S.posts.length}` : ''}`, right) + (tab === 'posts' ? postsView() : agenciesView());
+};
+function agenciesView() {
+  return `<div class="cx-grid g-2">${S.agencies.map(a => `<section class="cx-panel"><div class="cx-ag-h"><div class="cx-mapbox sm">${mapSVG({ key: 'ag-' + a.id, lite: true, theme: isDark() ? 'dark' : 'light', focus: [ZONES[a.zone]], agencies: true })}</div><div class="grow"><h2>${a.name}</h2><p>${zoneName(a.zone)} · ${a.hours} · <span class="num">${a.phone}</span></p><span class="chip ok">Ouverte</span></div></div>
     <div class="cx-kv2"><div><span>Responsable</span><b>${a.manager}</b></div><div><span>Agents</span><b class="num">${a.agents}</b></div><div><span>Ventes de Zen (30 j)</span><b class="num">${fcfa(a.sales)}</b></div><div><span>Activations (30 j)</span><b class="num">${a.activations}</b></div><div><span>Motos rattachées</span><b class="num">${S.motos.filter(m => m.agency === a.id).length}</b></div><div><span>Litiges ouverts</span><b class="num">${S.disputes.filter(d => d.agency === a.id && ['open', 'review'].includes(d.status)).length}</b></div></div>
     <div class="row between small" style="margin-top:12px"><span class="muted">Performance relative au meilleur mois</span><b class="num">${Math.round(a.sales / 20000)} %</b></div><div class="cx-bar"><i style="width:${Math.round(a.sales / 20000)}%"></i></div></section>`).join('')}</div>`;
+}
+/* postes de travail : liste par agence, création, modification, désactivation, réaffectation (administration) */
+function postsView() {
+  const k = K(); const sel = k.agSel || 'all'; const list = S.agencies.filter(a => sel === 'all' || a.id === sel);
+  const filter = `<div class="cx-toolbar"><select class="input sm" aria-label="Agence" data-bind="ui.control.agSel"><option value="all">Toutes les agences</option>${S.agencies.map(a => `<option value="${a.id}" ${sel === a.id ? 'selected' : ''}>${a.name}</option>`).join('')}</select><span class="muted small">Un poste est tenu par un agent de la même agence. Chaque changement est journalisé.</span></div>`;
+  return filter + list.map(a => {
+    const posts = S.posts.filter(p => p.agency === a.id); const staff = (S.staff || []).filter(x => x.agency === a.id);
+    const rows = posts.map(p => {
+      const agent = staff.find(x => x.id === p.agentId); const cur = S.visits.find(v => v.status === 'serving' && v.post === p.id);
+      const wait = S.visits.filter(v => v.agency === a.id && v.status === 'waiting' && DESK_QUEUE[v.reason] === p.fn).length;
+      const st = p.status !== 'active' ? ['Désactivé', 'off'] : cur ? ['Occupé', 'info'] : !agent ? ['Non pourvu', 'warn'] : ['Ouvert', 'ok'];
+      const cs = getPath(S, 'ui.control.postAgent.' + p.id);
+      return `<tr><td><b>${esc(p.name)}</b><br><span class="tiny muted num">${p.id}</span></td><td>${POST_FN[p.fn]}</td><td class="num nw">${esc(p.hours)}</td><td><div class="cx-inl"><select class="input sm" aria-label="Agent du poste ${esc(p.name)}" data-bind="ui.control.postAgent.${p.id}"><option value="">Aucun agent</option>${staff.map(x => `<option value="${x.id}" ${(cs !== undefined ? cs : p.agentId) === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select><button class="cx-link" data-a="k_postAssign" data-id="${p.id}">Réaffecter</button></div></td><td><span class="chip ${st[1]}">${st[0]}</span></td><td class="r"><span>${cur ? `<span class="num">${cur.no}</span> en cours` : ''}${cur && wait ? ' · ' : ''}${wait ? `<span class="num">${wait}</span> en attente` : cur ? '' : '<span class="muted">Vide</span>'}</span></td><td class="r"><div class="cx-actions end"><button class="btn xs light" data-a="k_postOpen" data-id="${p.id}">Modifier</button><button class="btn xs ${p.status === 'active' ? 'light cx-danger' : 'primary'}" data-a="k_postToggle" data-id="${p.id}">${p.status === 'active' ? 'Désactiver' : 'Réactiver'}</button></div></td></tr>`;
+    }).join('');
+    return panel(`${a.name} <span class="muted num">· ${posts.filter(p => p.status === 'active').length} / ${posts.length} postes ouverts</span>`, `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Poste</th><th>Fonction</th><th>Horaires</th><th>Agent affecté</th><th>Statut</th><th class="r">File</th><th></th></tr></thead><tbody>${rows || emptyRow(7, 'Aucun poste : créez le premier poste de cette agence.')}</tbody></table></div>`, { flush: true, style: 'margin-bottom:16px', right: `<button class="cx-link" data-a="k_postOpen" data-ag="${a.id}">Ajouter un poste</button>` });
+  }).join('');
+}
 
 PAGES.d_missions = () => {
   const k = K(); const f = k.f; let list = S.missions; const mst = f.mst || 'all';
@@ -588,7 +706,7 @@ PAGES.d_finance = () => {
   const commissions = S.partners.reduce((s, p) => s + p.earn.reduce((a, e) => a + e.commission, 0), 0);
   const lbl = { zen_buy: 'Achat de Zen', zen_consume: 'Consommation Zen', zen_reserve: 'Réservation Zen', zen_release: 'Remboursement Zen', order_pay: 'Paiement commande', refund: 'Remboursement client', credit: 'Avoir client' };
   const wk = ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.']; const vals = serie(77, 7, 620, .3).map(v => Math.round(v));
-  return head('Finances', 'Crédits Zen et rémunérations sont deux circuits séparés', demoNote) +
+  return head('Finances', 'Crédits Zen et rémunérations sont deux circuits séparés', `<button class="btn light sm" data-a="k_exportFinance">${ic('doc', 'sm')}Exporter le journal (CSV)</button>${demoNote}`) +
     kpis([kc('Paiements clients', fcfa(sum('order_pay') + 18400000), { ico: 'cash', spark: serie(31, 14, 100), d: '+11 %' }), kc('Ventes de Zen', fcfa(sum('zen_buy') + 4730000), { ico: 'wallet', spark: serie(32, 14, 100), sparkTone: 'champ' }), kc('Commissions GOZEN', fcfa(commissions + 1620000), { ico: 'tag', spark: serie(33, 14, 100), sparkTone: 'ok' }), kc('Retraits en attente', S.payouts.filter(p => p.status === 'pending').length, { ico: 'clock', tone: S.payouts.some(p => p.status === 'pending') ? 'warn' : '' })]) +
     `<div class="cx-grid g-21"><div class="cx-col">${S.payouts.filter(p => p.status === 'pending').length ? panel('Retraits à valider', S.payouts.filter(p => p.status === 'pending').map(p => `<div class="cx-li static"><span class="grow"><b>${esc(byId(S.partners, p.partnerId).name)}</b><span>${fcfa(p.amount)} vers ${p.method}</span></span><button class="btn xs primary" data-a="k_payout" data-id="${p.id}">Valider le paiement</button></div>`).join('')) : ''}
     ${panel('Journal des transactions', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Réf.</th><th>Date</th><th>Type</th><th>Compte</th><th>Moyen</th><th class="r">Zen</th><th class="r">FCFA</th></tr></thead><tbody>${tx.slice(0, 30).map(t => `<tr><td class="num muted">${t.id}</td><td class="num">${dmy(t.ts)} ${hhmm(t.ts)}</td><td>${lbl[t.type] || t.type}</td><td>${esc(t.partnerId ? byId(S.partners, t.partnerId)?.name : byId(S.clients, t.clientId)?.name)}</td><td>${esc(t.method || t.ref)}${t.by ? ` · ${esc(t.by)}` : ''}</td><td class="r">${t.zen || ''}</td><td class="r">${t.fcfa ? fcfa(t.fcfa) : ''}</td></tr>`).join('')}</tbody></table></div><p class="cx-note pad">Chaque écriture est atomique et horodatée : réservation, consommation et remboursement de Zen ne peuvent jamais rendre un solde négatif.</p>`, { flush: true })}</div>
@@ -605,15 +723,30 @@ PAGES.d_pricing = () => {
   ${panel('Codes promo', S.settings.promos.map((p, i) => `<div class="cx-li static"><span class="grow"><b class="num">${p.code}</b><span>${esc(p.desc)}</span></span><button class="toggle" role="switch" aria-checked="${p.active}" aria-label="Activer ${p.code}" data-a="k_promo" data-i="${i}"></button></div>`).join(''))}
   ${panel('Zones desservies', `<div class="cx-zones"><div class="cx-mapbox" style="height:200px">${mapSVG({ theme: isDark() ? 'dark' : 'light', geofence: true, aspect: 1.6, pxWidth: 300, zoom: 1.1 })}</div><div>${Object.entries(ZONES).map(([k, z]) => `<div class="cx-li static"><span class="grow">${z.name}</span><button class="toggle" role="switch" aria-checked="${S.settings.served[k]}" aria-label="Desservir ${z.name}" data-a="k_zone" data-z="${k}"></button></div>`).join('')}</div></div><p class="cx-note">Une zone désactivée disparaît des choix du client et des missions du partenaire.</p>`)}</div>`;
 };
+/* rapports : chiffres simulés mais cohérents avec l'agence et la période choisies (même graine = mêmes valeurs) */
+const REP_PER = { '7': '7 derniers jours', '30': '30 derniers jours', '90': '3 derniers mois' };
+function reportData(ag, per) {
+  const n = +per || 30; const tot = S.agencies.reduce((a, x) => a + x.sales, 0); const agObj = byId(S.agencies, ag);
+  const share = agObj ? agObj.sales / tot : 1; const sd = hashStr(ag + per);
+  const nb = n === 7 ? 7 : 6; const days = n / nb; const daily = 25.6 / 30 * share;
+  const labels = n === 7 ? [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', ''); }) : n === 30 ? ['0-5 j', '6-10 j', '11-15 j', '16-20 j', '21-25 j', '26-30 j'] : ['Quinz. 1', 'Quinz. 2', 'Quinz. 3', 'Quinz. 4', 'Quinz. 5', 'Quinz. 6'];
+  const ca = serie(sd, nb, daily * days, .1, .015).map(v => Math.round(v * 100) / 100);
+  const f = n / 30 * share; const parts = S.partners.filter(p => p.status === 'active' && (!agObj || p.agency === ag));
+  const rate = parts.length ? parts.reduce((x, p) => x + (p.rating || 0), 0) / parts.length : 0;
+  const zones = Object.values(ZONES).map((z, i) => ({ l: z.name, v: Math.round([420, 610, 980, 760, 540, 380, 470, 690, 300][i] * f * (agObj ? 3 : 1)) }));
+  return { n, share, labels, ca, caTotal: ca.reduce((a, b) => a + b, 0), missions: Math.round(431 * n * share), conv: 71 + (Math.abs(sd) % 5) - 2, cancel: 4.2 + ((Math.abs(sd) >> 3) % 7) / 10 - .3, loyal: 38 + (Math.abs(sd) >> 5) % 6 - 3, rating: rate, zones, ags: S.agencies.filter(a => !agObj || a.id === ag), parts: [...parts].sort((a, b) => b.missions - a.missions).slice(0, 6) };
+}
+const mFmt = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',') + ' M';
 PAGES.d_analytics = () => {
-  const months = ['Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.']; const ca = [9.8, 12.1, 14.6, 17.9, 21.3, 25.6];
-  const zones = Object.values(ZONES).map((z, i) => ({ l: z.name, v: [420, 610, 980, 760, 540, 380, 470, 690, 300][i] }));
-  return head('Analytics', 'Tendances, performance des agences et des partenaires', demoNote) +
-    kpis([kc('Taux de conversion', '71 %', { d: '+3 pts', spark: serie(41, 12, 60, .08), sparkTone: 'ok' }), kc('Taux d’annulation', '4,2 %', { d: '−0,6 pt', goodDown: true, spark: serie(42, 12, 6, .15, -.02), sparkTone: 'bad' }), kc('Clients fidélisés (3+ commandes)', '38 %', { d: '+5 pts', spark: serie(43, 12, 30, .1), sparkTone: 'champ' }), kc('Note moyenne partenaires', '4,7 / 5', { spark: serie(44, 12, 4.6, .02, 0), sparkTone: 'accent' })]) +
-    `<div class="cx-grid g-21">${panel('Chiffre d’affaires (millions FCFA)', barChart(ca, months, { w: 600, h: 220, label: 'Chiffre d’affaires mensuel', fmt: v => String(v).replace('.', ',') + ' M' }))}
-  ${panel('Activité par quartier', zones.sort((a, b) => b.v - a.v).map(z => `<div class="cx-hbar"><div class="row between small"><span>${z.l}</span><b class="num">${fmt(z.v)}</b></div><div class="cx-bar sm"><i style="width:${z.v / 10}%"></i></div></div>`).join(''))}</div>
-  <div class="cx-grid g-2" style="margin-top:16px">${panel('Performance des agences', `<table class="tbl"><thead><tr><th>Agence</th><th class="r">Ventes Zen</th><th class="r">Activations</th></tr></thead><tbody>${S.agencies.map(a => `<tr><td>${a.name}</td><td class="r">${fcfa(a.sales)}</td><td class="r">${a.activations}</td></tr>`).join('')}</tbody></table>`, { flush: true })}
-  ${panel('Meilleurs partenaires', `<table class="tbl"><thead><tr><th>Partenaire</th><th class="r">Missions</th><th class="r">Note</th><th class="r">Ponctualité</th></tr></thead><tbody>${[...S.partners].filter(p => p.status === 'active').sort((a, b) => b.missions - a.missions).slice(0, 6).map(p => `<tr><td>${esc(p.name)}</td><td class="r">${p.missions}</td><td class="r">${p.rating}</td><td class="r">${pct(p.metrics.punct)}</td></tr>`).join('')}</tbody></table>`, { flush: true })}</div>`;
+  const rp = K().rep || (K().rep = { ag: 'all', per: '30' }); const R = reportData(rp.ag, rp.per);
+  const agL = rp.ag === 'all' ? 'Toutes les agences' : agencyName(rp.ag);
+  const filters = `<select class="input sm" aria-label="Agence" data-bind="ui.control.rep.ag"><option value="all">Toutes les agences</option>${S.agencies.map(a => `<option value="${a.id}" ${rp.ag === a.id ? 'selected' : ''}>${a.name}</option>`).join('')}</select><select class="input sm" aria-label="Période" data-bind="ui.control.rep.per">${Object.entries(REP_PER).map(([v, l]) => `<option value="${v}" ${rp.per === v ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="btn light sm" data-a="k_exportReport">${ic('doc', 'sm')}Exporter (CSV)</button>`;
+  return head('Analytics', `${agL} · ${REP_PER[rp.per]}. Tendances, performance des agences et des partenaires`, filters + demoNote) +
+    kpis([kc('Chiffre d’affaires', mFmt(R.caTotal) + '<small> FCFA</small>', { ico: 'cash', d: '+11 %', spark: R.ca, sparkTone: 'accent' }), kc('Missions', fmt(R.missions), { ico: 'navi', sub: 'sur la période', spark: serie(hashStr(rp.ag) + 3, 12, 50), sparkTone: 'ok' }), kc('Taux de conversion', R.conv + ' %', { d: '+3 pts', spark: serie(41, 12, 60, .08), sparkTone: 'ok' }), kc('Taux d’annulation', String(R.cancel.toFixed(1)).replace('.', ',') + ' %', { d: '−0,6 pt', goodDown: true, spark: serie(42, 12, 6, .15, -.02), sparkTone: 'bad' }), kc('Clients fidélisés (3+ commandes)', R.loyal + ' %', { d: '+5 pts', spark: serie(43, 12, 30, .1), sparkTone: 'champ' }), kc('Note moyenne partenaires', R.rating ? String(R.rating.toFixed(1)).replace('.', ',') + ' / 5' : '—', { spark: serie(44, 12, 4.6, .02, 0), sparkTone: 'accent' })]) +
+    `<div class="cx-grid g-21">${panel('Chiffre d’affaires (millions FCFA)', barChart(R.ca, R.labels, { w: 600, h: 220, label: 'Chiffre d’affaires sur la période', fmt: mFmt }), { right: `<span class="muted small">${REP_PER[rp.per]}</span>` })}
+  ${panel('Activité par quartier', [...R.zones].sort((a, b) => b.v - a.v).map(z => `<div class="cx-hbar"><div class="row between small"><span>${z.l}</span><b class="num">${fmt(z.v)}</b></div><div class="cx-bar sm"><i style="width:${Math.min(100, z.v / Math.max(...R.zones.map(x => x.v), 1) * 100)}%"></i></div></div>`).join(''), { right: '<span class="muted small">commandes</span>' })}</div>
+  <div class="cx-grid g-2" style="margin-top:16px">${panel('Performance des agences', `<table class="tbl"><thead><tr><th>Agence</th><th class="r">Ventes Zen (30 j)</th><th class="r">Activations</th></tr></thead><tbody>${R.ags.map(a => `<tr><td>${a.name}</td><td class="r">${fcfa(a.sales)}</td><td class="r">${a.activations}</td></tr>`).join('')}</tbody></table>`, { flush: true })}
+  ${panel('Meilleurs partenaires', `<table class="tbl"><thead><tr><th>Partenaire</th><th class="r">Missions</th><th class="r">Note</th><th class="r">Ponctualité</th></tr></thead><tbody>${R.parts.map(p => `<tr><td>${esc(p.name)}</td><td class="r">${p.missions}</td><td class="r">${p.rating}</td><td class="r">${pct(p.metrics.punct)}</td></tr>`).join('') || emptyRow(4, 'Aucun partenaire actif pour cette agence.')}</tbody></table>`, { flush: true })}</div>`;
 };
 PAGES.d_security = () => {
   const roles = [['Administrateur central', [1, 1, 1, 1, 1, 1, 1]], ['Responsable d’agence', [1, 1, 1, 1, 0, 0, 0]], ['Agent d’agence', [1, 1, 1, 0, 0, 0, 0]], ['Support client', [0, 0, 0, 1, 0, 0, 0]], ['Finance', [0, 1, 0, 0, 1, 1, 0]]];
@@ -685,6 +818,32 @@ ${K().role === 'admin' ? `<h3 class="cx-h3">Décision administrative</h3><div cl
     <div class="cx-actions sticky">${d.status === 'open' ? `<button class="btn light sm" data-a="k_dReview" data-id="${d.id}">Prendre en charge</button>` : ''}<button class="btn primary sm" data-a="k_dDecide" data-id="${d.id}">Appliquer la décision</button></div>` : `<h3 class="cx-h3">Transmission à l’administration</h3><p class="cx-note">Vous pouvez instruire le dossier, échanger avec les parties et transmettre le litige. Les remboursements, avoirs et arbitrages sont réservés à l’administration centrale.</p><div class="field"><label for="k-dn">Motif de transmission</label><input id="k-dn" class="input" data-bind="ui.control.dDec.note" value="${esc(dec.note)}" placeholder="Résumez les vérifications et le motif d’escalade"></div>${K().drawerErr ? `<div class="err" role="alert">${ic('alert', 'sm')}${esc(K().drawerErr)}</div>` : ''}<div class="cx-actions sticky">${d.status === 'open' ? `<button class="btn light sm" data-a="k_dReview" data-id="${d.id}">Prendre en charge</button>` : ''}<button class="btn primary sm" data-a="k_escalate" data-id="${d.id}">Transmettre à l’administration</button></div>`}`
       : d.decision ? `<h3 class="cx-h3">Décision</h3><div class="cx-claim"><b>${DECISIONS[d.decision.type]}${d.decision.amount ? ' · ' + (d.decision.type === 'zen_back' ? d.decision.amount + ' Zen' : fcfa(d.decision.amount)) : ''}</b><p>${esc(d.decision.note || '')}</p><span class="tiny muted">${esc(d.decision.by)} · ${dmy(d.decision.ts)} ${hhmm(d.decision.ts)}${d.decision.channel ? ' · ' + esc(d.decision.channel) : ''}</span></div>` : `<div class="cx-hint">${ic('info', 'sm')}<span>Litige escaladé : la décision revient à l’administration centrale.</span></div>${K().role === 'admin' && d.status === 'escalated' ? `<div class="cx-actions"><button class="btn dark sm" data-a="k_dReopen" data-id="${d.id}">Reprendre l’instruction</button></div>` : ''}`}`;
   }
+  if (t.type === 'post') {
+    if (K().role !== 'admin') return '';
+    const d = K().postDraft; if (!d) return '';
+    const staff = (S.staff || []).filter(x => x.agency === d.agency); const isNew = !d.id;
+    if (d.agentId && !staff.some(x => x.id === d.agentId)) d.agentId = '';
+    h = dHead(`<span class="muted small">Poste de travail</span><h2>${isNew ? 'Nouveau poste' : esc(d.name || 'Poste')}</h2>`, isNew ? 'Créez un poste et affectez-lui un agent de l’agence.' : `${agencyName(d.agency)} · ${esc(d.id)}`) +
+    `<div class="cx-form2"><div class="field"><label for="k-pn">Nom du poste</label><input id="k-pn" class="input" data-bind="ui.control.postDraft.name" value="${esc(d.name)}" placeholder="Ex. Accueil 3"></div>
+      <div class="field"><label for="k-pag">Agence</label><select id="k-pag" class="input" data-bind="ui.control.postDraft.agency" ${isNew ? '' : 'disabled'}>${S.agencies.map(a => `<option value="${a.id}" ${d.agency === a.id ? 'selected' : ''}>${a.name}</option>`).join('')}</select></div>
+      <div class="field"><label for="k-pfn">Fonction et file</label><select id="k-pfn" class="input" data-bind="ui.control.postDraft.fn">${Object.entries(POST_FN).map(([v, l]) => `<option value="${v}" ${d.fn === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div class="field"><label for="k-pas">Agent affecté</label><select id="k-pas" class="input" data-bind="ui.control.postDraft.agentId"><option value="">Aucun agent</option>${staff.map(x => `<option value="${x.id}" ${d.agentId === x.id ? 'selected' : ''}>${esc(x.name)} · ${esc(x.post)}</option>`).join('')}</select></div>
+      <div class="field"><label for="k-pfr">Début de service</label><input id="k-pfr" class="input num" inputmode="numeric" maxlength="5" placeholder="07:30" data-bind="ui.control.postDraft.from" value="${esc(d.from)}"></div>
+      <div class="field"><label for="k-pto2">Fin de service</label><input id="k-pto2" class="input num" inputmode="numeric" maxlength="5" placeholder="16:00" data-bind="ui.control.postDraft.to" value="${esc(d.to)}"></div></div>
+    <div class="cx-hint">${ic('info', 'sm')}<span>Le poste reçoit les tickets de sa file : ${POST_FN[d.fn].toLowerCase()}. Désactiver un poste le retire de la file sans effacer son historique.</span></div>
+    ${K().drawerErr ? `<div class="err" role="alert">${ic('alert', 'sm')}${esc(K().drawerErr)}</div>` : ''}
+    <div class="cx-actions sticky"><button class="btn primary sm" data-a="k_postSave">${isNew ? 'Créer le poste' : 'Enregistrer'}</button><button class="btn light sm" data-a="k_close">Annuler</button></div>`;
+  }
+  if (t.type === 'visit') {
+    const v = byId(S.visits, t.id); if (!v || !inScope(v.agency)) return '';
+    const post = v.post && byId(S.posts, v.post); const esca = t.mode === 'escalate'; const ag = byId(S.agencies, v.agency);
+    h = dHead(`<span class="muted small">${esca ? 'Transmettre à un responsable' : 'Clôturer la visite'}</span><h2 class="num">Ticket ${v.no}</h2>`, `${esc(v.name)} · ${DESK_REASONS[v.reason]}`, `<div style="margin-top:6px"><span class="chip ${DESK_PRIO[v.prio][1]}">${DESK_PRIO[v.prio][0]}</span></div>`) +
+    `<div class="cx-kv2"><div><span>Arrivée</span><b class="num">${hhmm(v.ts)}</b></div><div><span>Poste</span><b>${post ? esc(post.name) : '—'}</b></div><div><span>Personne</span><b>${v.kind === 'partner' ? 'Partenaire' : 'Client'}</b></div><div><span>Responsable de l’agence</span><b>${esc(ag.manager)}</b></div></div>
+    ${esca ? `<p class="cx-note">Le responsable reçoit le ticket dans sa file avec votre motif. Le client reste dans la file, marqué « Transmis ».</p><div class="field" style="margin-top:12px"><label for="k-vn2">Motif de transmission (obligatoire)</label><input id="k-vn2" class="input" data-bind="ui.control.vNote" value="${esc(K().vNote || '')}" placeholder="Ex. remboursement à autoriser, document douteux"></div>`
+      : `<div class="field" style="margin-top:12px"><label for="k-vi">Issue de la visite</label><select id="k-vi" class="input" data-bind="ui.control.vIssue">${Object.entries(DESK_ISSUE).map(([x, l]) => `<option value="${x}" ${(K().vIssue || 'solved') === x ? 'selected' : ''}>${l}</option>`).join('')}</select></div><div class="field"><label for="k-vn2">Note pour le dossier (facultatif)</label><input id="k-vn2" class="input" data-bind="ui.control.vNote" value="${esc(K().vNote || '')}" placeholder="Ce qui a été fait ou convenu"></div><p class="cx-note">Un reçu fictif est généré : il prouve la visite, sans valeur comptable.</p>`}
+    ${K().drawerErr ? `<div class="err" role="alert">${ic('alert', 'sm')}${esc(K().drawerErr)}</div>` : ''}
+    <div class="cx-actions sticky"><button class="btn primary sm" data-a="${esca ? 'k_vEscalate' : 'k_vClose'}" data-id="${v.id}">${esca ? 'Transmettre au responsable' : 'Clôturer et éditer le reçu'}</button><button class="btn light sm" data-a="k_close">Annuler</button></div>`;
+  }
   return `<div class="drawer-back" data-a="k_close"><div class="drawer cx-drawer" role="dialog" aria-modal="true" data-a="noop">${h}</div></div>`;
 }
 function receiptHTML(t) {
@@ -693,6 +852,7 @@ function receiptHTML(t) {
   if (t.kind === 'cash') { const x = byId(S.cashOps, t.id); ref = x.ref || x.id; ts = x.ts; title = x.dir === 'out' ? 'Bon de remboursement' : 'Reçu d’encaissement'; lines = [['Opération', x.label], ['Moyen', x.method], ['Agence', agencyName(x.agency)], ['Agent', x.by]]; total = (x.dir === 'out' ? '−' : '') + fcfa(x.amount); }
   if (t.kind === 'close') { const x = byId(S.cashClosures, t.id); ref = x.id; ts = x.ts; title = 'Bordereau de clôture de caisse'; lines = [['Agence', agencyName(x.agency)], ['Espèces attendues', fcfa(x.expected)], ['Espèces comptées', fcfa(x.counted)], ['Agent', x.by], ...(x.note ? [['Justification', x.note]] : [])]; total = (x.diff > 0 ? '+' : x.diff < 0 ? '−' : '') + fcfa(Math.abs(x.diff)); extra = 'Écart'; }
   if (t.kind === 'parcel') { const x = byId(S.parcels, t.id); ref = x.id; ts = x.ts; title = 'Étiquette de dépôt'; lines = [['Expéditeur', byId(S.clients, x.clientId)?.name], ['Destinataire', x.rec.name + ' · ' + x.rec.phone], ['Livraison', zoneName(x.to)], ['Contenu', x.desc + ' · ' + String(x.weight).replace('.', ',') + ' kg'], ['Agence de dépôt', agencyName(x.agency)]]; total = x.missionId || 'En attente'; extra = 'Mission'; }
+  if (t.kind === 'visit') { const x = byId(S.visits, t.id); const post = x.post && byId(S.posts, x.post); ref = x.receipt; ts = x.closedTs; title = 'Reçu de passage à l’accueil'; lines = [['Ticket', x.no], ['Personne', x.name + (x.kind === 'partner' ? ' (partenaire)' : ' (client)')], ['Motif', DESK_REASONS[x.reason]], ['Poste', post ? post.name : '—'], ['Agent', x.closedBy || x.servedBy || '—'], ['Attente', Math.max(0, Math.round(((x.startedTs || x.closedTs) - x.ts) / 60000)) + ' min'], ['Issue', DESK_ISSUE[x.issue]], ...(x.escalation ? [['Transmis à', x.escalation.to]] : []), ...(x.note ? [['Note', x.note]] : [])]; total = x.no; extra = 'Ticket'; }
   return `<div class="cx-receipt"><div class="cx-rc-h">${logoMark(30)}<div><b>GOZEN</b><span>${esc(ag)} · Bamako</span></div></div><h2>${title}</h2><div class="cx-rc-ref num">${esc(ref)} · ${dmy(ts)} ${hhmm(ts)}</div>${lines.map(([a, b]) => `<div class="cx-rc-l"><span>${a}</span><b>${esc(b ?? '—')}</b></div>`).join('')}<div class="cx-rc-tot"><span>${extra || 'Total'}</span><b class="num">${esc(total)}</b></div><div class="cx-rc-code">${[...Array(36)].map((_, i) => `<i style="width:${1 + (hashStr(ref + i) & 3)}px"></i>`).join('')}</div><p>Document simulé, sans valeur comptable · Maquette GOZEN</p></div>`;
 }
 
@@ -870,6 +1030,44 @@ Object.assign(A, {
     };
     if (['refund_full', 'refund_part', 'credit', 'zen_back'].includes(type)) requireBio('control', `${DECISIONS[type]} : ${type === 'zen_back' ? amount + ' Zen' : fcfa(amount)} (litige ${x.id})`, apply); else apply();
   },
+});
+
+/* postes de travail, accueil physique, exports (opérations métier dans ops.js) */
+const needAdmin = what => { if (K().role === 'admin') return false; denyAccess(what); commit(); toast('control', 'Action réservée à l’administration centrale.', 'bad'); return true; };
+const visitOK = id => { const v = byId(S.visits, id); if (v && inScope(v.agency)) return v; denyAccess('Ticket d’accueil hors agence'); commit(); toast('control', 'Ticket hors de votre agence.', 'bad'); return null; };
+Object.assign(A, {
+  k_tkf: d => { K().tkf = d.v; commit(); },
+  k_agTab: d => { K().agTab = d.v; commit(); },
+  k_postOpen: d => {
+    if (needAdmin('Gestion des postes de travail')) return;
+    const p = d.id && byId(S.posts, d.id); const h = p ? p.hours.match(/\d{1,2}:\d{2}/g) || [] : ['07:30', '16:00']; const pad = x => x.length < 5 ? '0' + x : x;
+    K().postDraft = p ? { id: p.id, name: p.name, agency: p.agency, fn: p.fn, agentId: p.agentId || '', from: pad(h[0] || '07:30'), to: pad(h[1] || '16:00') } : { id: '', name: '', agency: d.ag || (K().agSel && K().agSel !== 'all' ? K().agSel : 'AG-ACI'), fn: 'accueil', agentId: '', from: '07:30', to: '16:00' };
+    K().drawerErr = ''; K().sheet = { type: 'post', id: d.id || '' }; commit();
+  },
+  k_postSave: () => { if (needAdmin('Gestion des postes de travail')) return; const r = postSave(K().postDraft, currentActor()); if (r.err) { K().drawerErr = r.err; return commit(); } K().sheet = null; K().postDraft = null; K().drawerErr = ''; commit(); toast('control', `Poste « ${r.name} » enregistré`); },
+  k_postToggle: d => { if (needAdmin('Désactivation de poste')) return; const r = postToggle(d.id); commit(); toast('control', r.err || `Poste « ${r.name} » ${r.status === 'active' ? 'réactivé' : 'désactivé'}`, r.err ? 'bad' : 'ok'); },
+  k_postAssign: d => { if (needAdmin('Réaffectation de poste')) return; const v = getPath(S, 'ui.control.postAgent.' + d.id); const p = byId(S.posts, d.id); const r = postAssign(d.id, v === undefined ? p?.agentId : v); if (!r.err) setPath(S, 'ui.control.postAgent.' + d.id, undefined); commit(); toast('control', r.err || `Poste « ${r.name} » réaffecté`, r.err ? 'bad' : 'ok'); },
+  k_vKind: d => { Object.assign(K().vd, { kind: d.v, personId: '', q: '', name: '' }); commit(); },
+  k_vPrio: d => { K().vd.prio = d.v; commit(); },
+  k_vPick: d => { const vd = K().vd; if (!d.id) { Object.assign(vd, { personId: '', name: '', q: '' }); return commit(); } const u = byId(vd.kind === 'partner' ? S.partners : S.clients, d.id); if (!u || (vd.kind === 'partner' && !inScope(u.agency))) { denyAccess('Partenaire hors agence'); commit(); return toast('control', 'Partenaire hors de votre agence.', 'bad'); } Object.assign(vd, { personId: u.id, name: u.name, q: '' }); commit(); },
+  k_vCheckIn: () => {
+    const vd = K().vd; const u = vd.personId && byId(vd.kind === 'partner' ? S.partners : S.clients, vd.personId);
+    const r = deskCheckIn({ agency: myAgency(), kind: vd.kind, personId: vd.personId, name: u ? u.name : vd.name, reason: vd.reason, prio: vd.prio }, currentActor());
+    if (r.err) { K().vErr = r.err; return commit(); }
+    K().vErr = ''; Object.assign(vd, { personId: '', name: '', q: '', prio: 'normal' }); commit(); toast('control', `Ticket ${r.no} délivré · attente estimée ≈ ${r.est} min`);
+  },
+  k_vTake: d => { const v = visitOK(d.id); if (!v) return; const pid = getPath(S, 'ui.control.vpost.' + v.id) || deskDefaultPost(v); const r = deskTake(v.id, pid, currentActor()); if (r.err) return toast('control', r.err, 'bad'); setPath(S, 'ui.control.vpost.' + v.id, undefined); commit(); toast('control', `Ticket ${r.no} pris en charge`); },
+  k_vOpen: d => { if (!visitOK(d.id)) return; Object.assign(K(), { sheet: { type: 'visit', id: d.id, mode: d.m }, vNote: '', vIssue: 'solved', drawerErr: '' }); commit(); },
+  k_vEscalate: d => { if (!visitOK(d.id)) return; const r = deskEscalate(d.id, K().vNote, currentActor()); if (r.err) { K().drawerErr = r.err; return commit(); } K().sheet = null; K().vNote = ''; commit(); toast('control', `Ticket ${r.no} transmis à ${r.escalation.to}`); },
+  k_vClose: d => { if (!visitOK(d.id)) return; const r = deskClose(d.id, K().vIssue || 'solved', K().vNote, currentActor()); if (r.err) { K().drawerErr = r.err; return commit(); } K().vNote = ''; K().sheet = { type: 'receipt', kind: 'visit', id: r.id }; commit(); },
+  k_vReceipt: d => { if (!visitOK(d.id)) return; K().sheet = { type: 'receipt', kind: 'visit', id: d.id }; commit(); },
+  k_vFiche: d => { const v = visitOK(d.id); if (!v) return; if (v.kind === 'client') { K().deskClient = v.personId; K().deskTab = 'client'; K().deskIdOk = false; audit('Client reçu au guichet (ticket ' + v.no + ')', v.name); commit(); } else A.k_open({ t: byId(S.partners, v.personId)?.status === 'pending' ? 'dossier' : 'partner', id: v.personId }); },
+  k_exportFinance: () => { if (needAdmin('Export du journal des transactions')) return; const lbl = { zen_buy: 'Achat de Zen', zen_consume: 'Consommation Zen', zen_reserve: 'Réservation Zen', zen_release: 'Remboursement Zen', order_pay: 'Paiement commande', refund: 'Remboursement client', credit: 'Avoir client' };
+    const n = csvDownload(`gozen-transactions-${csvStamp()}.csv`, [['Réf.', 'Date', 'Heure', 'Type', 'Compte', 'Moyen', 'Agent', 'Zen', 'FCFA'], ...S.tx.map(t => [t.id, new Date(t.ts).toLocaleDateString('fr-FR'), hhmm(t.ts), lbl[t.type] || t.type, (t.partnerId ? byId(S.partners, t.partnerId)?.name : byId(S.clients, t.clientId)?.name) || '', t.method || t.ref || '', t.by || '', t.zen || '', t.fcfa || ''])]);
+    audit('Export CSV du journal des transactions', `${n - 1} lignes (données simulées)`); commit(); toast('control', `Journal exporté : ${n - 1} transactions (fichier local, données simulées)`); },
+  k_exportReport: () => { if (needAdmin('Export de rapport')) return; const rp = K().rep || { ag: 'all', per: '30' }; const R = reportData(rp.ag, rp.per); const agL = rp.ag === 'all' ? 'Toutes les agences' : agencyName(rp.ag);
+    const rows = [['Rapport GOZEN (données simulées)'], ['Agence', agL], ['Période', REP_PER[rp.per]], ['Édité le', new Date().toLocaleDateString('fr-FR')], [], ['Indicateur', 'Valeur'], ['Chiffre d’affaires (M FCFA)', R.caTotal.toFixed(2)], ['Missions', R.missions], ['Taux de conversion (%)', R.conv], ['Taux d’annulation (%)', R.cancel.toFixed(1)], ['Clients fidélisés (%)', R.loyal], ['Note moyenne partenaires', R.rating.toFixed(1)], [], ['Tranche', 'Chiffre d’affaires (M FCFA)'], ...R.labels.map((l, i) => [l, R.ca[i].toFixed(2)]), [], ['Quartier', 'Commandes'], ...R.zones.map(z => [z.l, z.v]), [], ['Agence', 'Ventes Zen 30 j (FCFA)', 'Activations'], ...R.ags.map(a => [a.name, a.sales, a.activations]), [], ['Partenaire', 'Missions', 'Note'], ...R.parts.map(p => [p.name, p.missions, p.rating])];
+    csvDownload(`gozen-rapport-${rp.ag === 'all' ? 'toutes-agences' : rp.ag.slice(3).toLowerCase()}-${rp.per}j-${csvStamp()}.csv`, rows); audit('Export CSV du rapport Analytics', `${agL} · ${REP_PER[rp.per]}`); commit(); toast('control', 'Rapport exporté (fichier local, données simulées)'); },
 });
 
 /* horloge de Bamako et compte à rebours du code TOTP (mise à jour du texte seulement) */

@@ -9,13 +9,17 @@ function statusBar(theme = '') {
   return `<div class="statusbar ${theme}" aria-hidden="true"><span class="sb-t">9:41</span><span class="sb-r sb-ios"><svg width="18" height="11" viewBox="0 0 18 11" fill="currentColor"><rect y="7" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="6" rx="1"/><rect x="10" y="2.5" width="3" height="8.5" rx="1"/><rect x="15" width="3" height="11" rx="1"/></svg><svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="17" height="8" rx="2" fill="currentColor"/><rect x="23.5" y="4" width="2" height="4" rx="1" fill="currentColor" opacity=".5"/></svg></span><span class="sb-r sb-and"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M1 8.5a16 16 0 0 1 22 0L12 21z" opacity=".95"/></svg><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M22 2v20H2z"/></svg><svg width="9" height="15" viewBox="0 0 9 15" fill="currentColor"><rect x="2.5" width="4" height="1.6" rx=".6"/><rect y="1.2" width="9" height="13.8" rx="2"/></svg><b>100%</b></span></div>`;
 }
 if (!PAYMENTS.wave) PAYMENTS.wave = { name: 'Wave', icon: 'wallet', color: '#1DC8FF' };
+if (!PAYMENTS.zen) PAYMENTS.zen = { name: 'Portefeuille Zen', icon: 'bolt', color: '#8A6A33' };
+if (!ICONS.down) { ICONS.down = '<path d="M12 4v15M6 13l6 6 6-6"/>'; ICONS.up = '<path d="M12 20V5M6 11l6-6 6 6"/>'; }
 const PAY_ORDER = ['orange', 'moov', 'wave', 'card', 'cash'];
+const PAY_CHOICES = ['zen', ...PAY_ORDER];
 /* Logos réels (assets/pay, voir SOURCES.md) ; à défaut, nom de la marque sur sa couleur officielle. Jamais de faux logo. */
 function payLogo(k) {
   if (k === 'orange') return `<span class="pay-logo"><img src="assets/pay/orange.svg" alt="Orange" width="30" height="30"></span>`;
   if (k === 'card') return `<span class="pay-logo card"><img src="assets/pay/visa.svg" alt="Visa" width="30" height="30"><img src="assets/pay/mastercard.svg" alt="Mastercard" width="26" height="18"></span>`;
   if (k === 'wave') return `<span class="pay-logo pill" style="background:#1DC8FF;color:#fff">Wave</span>`;
   if (k === 'moov') return `<span class="pay-logo pill" style="background:#0066B3;color:#fff">Moov<i style="color:#F7A41D">·</i></span>`;
+  if (k === 'zen') return `<span class="pay-logo zen">${ic('bolt')}</span>`;
   return `<span class="pay-logo cash">${ic('cash')}</span>`;
 }
 const payName = k => k === 'cash' ? 'Espèces' : PAYMENTS[k].name;
@@ -75,7 +79,7 @@ function navDir(app, scr, depth, tabs) {
 
 /* ---------- application ---------- */
 const C_TABS = ['home', 'orders', 'addresses', 'profile'];
-const C_DEPTH = { welcome: 0, login: 1, otp: 2, signup: 3, home: 0, orders: 0, addresses: 0, profile: 0, loyalty: 1, services: 1, notifs: 1, order: 2, track: 3 };
+const C_DEPTH = { welcome: 0, login: 1, otp: 2, signup: 3, home: 0, orders: 0, addresses: 0, profile: 0, loyalty: 1, wallet: 1, services: 1, notifs: 1, order: 2, track: 3 };
 R.client = function () {
   const u = C(); let scr = u.screen;
   if (splashOn('client')) return `<div class="gzapp gz-client">${splashHTML('client')}</div>`;
@@ -85,7 +89,7 @@ R.client = function () {
   const dir = navDir('client', key, Object.assign({}, C_DEPTH, scr === 'order' ? { [key]: 2 + (u.draft?.step || 1) / 10 } : {}), C_TABS);
   const body = {
     welcome: cWelcome, login: cLogin, otp: cOtp, signup: cSignup, home: cHome, services: cServices, order: cOrder, track: cTrack,
-    orders: cOrders, addresses: cAddresses, loyalty: cLoyalty, profile: cProfile, notifs: () => notifScreen('client', 'c_go', 'home'),
+    orders: cOrders, addresses: cAddresses, loyalty: cLoyalty, wallet: cWallet, profile: cProfile, notifs: () => notifScreen('client', 'c_go', 'home'),
   }[scr]?.() || cHome();
   const tabs = C_TABS.includes(scr) ? cTabbar(scr) : '';
   return `<div class="gzapp gz-client" data-nav="${dir}">${body}${tabs}${u.sheet ? cSheet(u.sheet) : ''}</div>`;
@@ -107,9 +111,11 @@ function cWelcome() {
     <div class="gz-onb-car"><div class="gz-carousel" data-auto="3800" aria-roledescription="carrousel">${slides.map(([t, s, art], i) => `<section class="gz-slide" aria-label="${i + 1} sur 3">${art}<h1>${t}</h1><p>${s}</p></section>`).join('')}</div><div class="gz-dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div></div>
     <div class="gz-onb-cta"><button class="btn gz-btn white block" data-a="c_go" data-s="login">Créer mon compte</button><button class="btn gz-btn ghost-light block" data-a="c_go" data-s="login">J’ai déjà un compte</button><p class="simnote light">Maquette · données simulées</p></div></main>`;
 }
+const authHead = back => `<header class="gz-bar auth"><button class="gz-icbtn" data-a="c_go" data-s="${back}" aria-label="Retour">${ic('back')}</button><img class="gz-bar-logo" src="assets/logo.svg" alt="GOZEN" width="92" height="20"><span class="gz-icbtn ghost"></span></header>`;
+const authFoot = () => `<ul class="gz-trust" aria-label="Nos engagements">${[['shield', 'Compte protégé par SMS et biométrie'], ['check', 'Partenaires vérifiés en agence'], ['tag', 'Prix fixe, affiché avant validation']].map(([i, t]) => `<li>${ic(i, 'sm')}<span>${t}</span></li>`).join('')}</ul><p class="simnote">Maquette · données simulées</p>`;
 function cLogin() {
   const u = C();
-  return statusBar() + `<main class="gz-view gz-auth" data-key="c-login">${backHead('', 'c_go', 'welcome')}
+  return statusBar() + `<main class="gz-view gz-auth" data-key="c-login">${authHead('welcome')}
   <div class="gz-auth-in">
   <div class="gz-auth-mark"><img src="assets/logo-mark.svg" alt="" width="56" height="41"></div>
   <h1 class="gz-h1">Votre numéro de téléphone</h1>
@@ -117,11 +123,11 @@ function cLogin() {
   <div class="field"><label for="c-phone">Numéro au Mali</label><div class="gz-phone"><span class="gz-cc"><i class="flag-ml" aria-hidden="true"></i>+223</span><input id="c-phone" class="input num" type="tel" inputmode="tel" placeholder="76 12 34 56" maxlength="18" data-bind="ui.client.auth.phone" value="${esc(u.auth.phone)}" autocomplete="tel-national"></div></div>
   ${fieldErr(u.auth.err)}
   <div class="hint">${ic('info', 'sm')}<span>Démo : <b>76 12 34 56</b> ouvre le compte d’Aminata. Tout autre numéro crée un nouveau compte, séparé.</span></div>
-  </div></main><div class="cta-bar gz-cta"><button class="btn gz-btn red block" data-a="c_sendOtp">Recevoir le code</button></div>`;
+  </div>${authFoot()}</main><div class="cta-bar gz-cta"><button class="btn gz-btn red block" data-a="c_sendOtp">Recevoir le code</button></div>`;
 }
 function cOtp() {
   const u = C(); const v = digits4(u.auth.otp);
-  return statusBar() + `<main class="gz-view gz-auth" data-key="c-otp">${backHead('', 'c_go', 'login')}
+  return statusBar() + `<main class="gz-view gz-auth" data-key="c-otp">${authHead('login')}
   <div class="gz-auth-in">
   <div class="gz-auth-mark sms">${ic('sms', 'lg')}</div>
   <h1 class="gz-h1">Entrez le code reçu</h1>
@@ -130,7 +136,7 @@ function cOtp() {
   ${fieldErr(u.auth.err)}
   <div class="hint">${ic('sms', 'sm')}<span>SMS simulé : votre code GOZEN est <b>2580</b>.</span></div>
   <button class="gz-link" data-a="c_resend">Renvoyer le code</button>
-  </div></main><div class="cta-bar gz-cta"><button class="btn gz-btn red block" data-a="c_verifyOtp">Vérifier et continuer</button></div>`;
+  </div>${authFoot()}</main><div class="cta-bar gz-cta"><button class="btn gz-btn red block" data-a="c_verifyOtp">Vérifier et continuer</button></div>`;
 }
 function clientLogin(id, isNew) {
   requireBio('client', isNew ? 'Activez Face ID pour protéger votre compte (2e facteur)' : 'Deuxième facteur : confirmez votre identité', () => {
@@ -141,14 +147,14 @@ function clientLogin(id, isNew) {
 }
 function cSignup() {
   const s = C().signup;
-  return statusBar() + `<main class="gz-view gz-auth" data-key="c-signup">${backHead('', 'c_go', 'login')}
+  return statusBar() + `<main class="gz-view gz-auth" data-key="c-signup">${authHead('login')}
   <div class="gz-auth-in">
   <h1 class="gz-h1">Créons votre compte</h1><p class="gz-sub">Numéro vérifié : <b class="num">+223 ${esc(C().auth.phone)}</b>. Ce compte est personnel et séparé de tous les autres.</p>
   <div class="field"><label for="su-f">Prénom</label><input id="su-f" class="input" data-bind="ui.client.signup.first" value="${esc(s.first)}" autocomplete="given-name"></div>
   <div class="field"><label for="su-l">Nom</label><input id="su-l" class="input" data-bind="ui.client.signup.last" value="${esc(s.last)}" autocomplete="family-name"></div>
   ${fieldErr(s.err)}
   <div class="hint">${ic('shield', 'sm')}<span>Étape suivante : Face ID ou empreinte, demandés à chaque connexion et pour les paiements.</span></div>
-  </div></main><div class="cta-bar gz-cta"><button class="btn gz-btn red block" data-a="c_signup">Créer mon compte</button></div>`;
+  </div>${authFoot()}</main><div class="cta-bar gz-cta"><button class="btn gz-btn red block" data-a="c_signup">Créer mon compte</button></div>`;
 }
 
 /* ---------- accueil ---------- */
@@ -170,6 +176,7 @@ function cHome() {
     <div class="gz-rider" aria-hidden="true"><img src="assets/rider-crop.jpg" alt="" width="206" height="452" decoding="async"></div>
   </section>
   ${act ? `<button class="gz-live" data-a="c_track" data-id="${act.id}"><span class="gz-live-ic">${ic(SERVICES[act.service].icon)}</span><span class="grow"><span class="gz-live-t"><i class="live"></i>${STAGE_LABEL[act.status]}</span><span class="gz-live-s num">${act.id} · vers ${zoneName(act.to)}${act.status !== 'open' ? ` · arrivée <b data-eta="${act.id}">${etaMin(remainingKm(act))} min</b>` : ''}</span></span>${ic('chev')}</button>` : `<button class="gz-search" data-a="c_quickRide">${ic('search')}<span class="grow">Où allez-vous ?</span><span class="gz-search-k">Moto-taxi</span></button>`}
+  <button class="gz-wcard" data-a="c_wallet" data-from="home" aria-label="Portefeuille Zen, solde ${walletBalance(cid())} Zen"><span class="gz-wcard-ic">${ic('bolt')}</span><span class="grow"><small>Portefeuille Zen</small><b class="num">${fmt(walletBalance(cid()))} Zen</b></span><span class="gz-wcard-r">Recharger${ic('chev', 'sm')}</span></button>
   <section class="gz-svcs" aria-label="Services">${tiles.map(([k, i, l]) => `<button class="gz-svc" ${k ? `data-a="c_start" data-svc="${k}"` : 'data-a="c_go" data-s="services"'}><span class="gz-svc-ic">${ic(i)}</span><span>${l}</span></button>`).join('')}</section>
   <section class="gz-promos"><div class="gz-carousel" data-auto="4500" data-step=".86">${cards.join('')}</div><div class="gz-dots" aria-hidden="true">${cards.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div></section>
   <div class="gz-sec"><h2>Mes dernières commandes</h2><button class="gz-link" data-a="c_go" data-s="orders">Voir tout</button></div>
@@ -218,22 +225,28 @@ function cOrder() {
   if (st === 5) body = vehiclesFor(d.service).map(v => opt(d.veh === v, 'c_set', `data-k="veh" data-v="${v}"`, ico(v === 'tri' ? 'box' : 'moto'), VEHICLES[v].name, VEHICLES[v].desc, `<b class="gz-price-s num">${fcfa(quote(d.service, d.from, d.to, v).total)}</b>`)).join('');
   if (st === 6) {
     const q = quote(d.service, d.from, d.to, d.veh, d.promo || '');
-    body = `<div class="mapbox gz-mapcard">${mapSVG({ mission: { from: d.from, to: d.to, status: 'open', id: 'preview' }, aspect: 350 / 170, pxWidth: 350 })}</div>
-    <div class="gz-card gz-quote"><div class="gz-quote-r">${zoneName(d.from)} → ${zoneName(d.to)} · ${km(q.km)} · environ ${etaMin(q.km)} min</div>
-    <div class="gz-price num" data-count="${q.total}">${fmt(q.total)}</div><div class="gz-price-u">FCFA, prix fixe</div>
-    <div class="kv"><span>Prise en charge</span><b>${fcfa(q.base)}</b></div><div class="kv"><span>Distance (${km(q.km)})${d.veh !== 'std' ? ', ' + VEHICLES[d.veh].name.toLowerCase() : ''}</span><b>${fcfa(q.dist)}</b></div>
-    ${q.urgent ? `<div class="kv"><span>Priorité express</span><b>${fcfa(q.urgent)}</b></div>` : ''}${q.disc ? `<div class="kv"><span>Code ${q.promo}</span><b class="ok">−${fcfa(q.disc)}</b></div>` : ''}</div>
-    <div class="field" style="margin-top:16px"><label for="promo">Code promo</label><div class="gz-inline"><input id="promo" class="input" style="text-transform:uppercase" data-bind="ui.client.promoInput" value="${esc(C().promoInput)}" placeholder="Ex. BIENVENUE"><button class="btn gz-btn dark sm" data-a="c_promo">Appliquer</button></div></div>
+    const eta = etaMin(q.km);
+    body = `<div class="mapbox gz-mapcard">${mapSVG({ mission: { from: d.from, to: d.to, status: 'open', id: 'preview' }, aspect: 350 / 130, pxWidth: 350 })}</div>
+    <div class="gz-card gz-est"><div class="gz-est-route"><div><i class="a"></i><b>${zoneName(d.from)}</b></div><div><i class="b"></i><b>${zoneName(d.to)}</b></div></div>
+    <div class="gz-est-meta"><span>${ic('navi', 'sm')}${km(q.km)}</span><span>${ic('clock', 'sm')}environ ${eta} min</span><span>${ic(d.veh === 'tri' ? 'box' : 'moto', 'sm')}${VEHICLES[d.veh].name}</span></div>
+    <div class="gz-est-price"><b class="num" data-count="${q.total}">${fmt(q.total)}</b><span>FCFA<small>Prix fixe</small></span></div>
+    <div class="gz-est-det"><div class="kv"><span>Prise en charge</span><b class="num">${fcfa(q.base)}</b></div><div class="kv"><span>Distance (${km(q.km)})${d.veh !== 'std' ? ', ' + VEHICLES[d.veh].name.toLowerCase() : ''}</span><b class="num">${fcfa(q.dist)}</b></div>
+    ${q.urgent ? `<div class="kv"><span>Priorité express</span><b class="num">${fcfa(q.urgent)}</b></div>` : ''}${q.disc ? `<div class="kv"><span>Code ${q.promo}</span><b class="ok num">−${fcfa(q.disc)}</b></div>` : ''}</div></div>
+    <div class="field"><label for="promo">Code promo</label><div class="gz-inline"><input id="promo" class="input" style="text-transform:uppercase" data-bind="ui.client.promoInput" value="${esc(C().promoInput)}" placeholder="Ex. BIENVENUE"><button class="btn gz-btn dark sm" data-a="c_promo">Appliquer</button></div></div>
     ${fieldErr(d.err)}<p class="gz-fine">Le prix est fixé à la confirmation. Il ne change pas en cas d’embouteillage.</p>`;
   }
-  if (st === 7) body = PAY_ORDER.map(k => opt(d.pay === k, 'c_set', `data-k="pay" data-v="${k}"`, payLogo(k), PAYMENTS[k].name, k === 'orange' ? '+223 76 •• •• 56 · solde suffisant' : k === 'moov' ? 'Associer un compte Moov Money' : k === 'wave' ? 'Paiement par l’application Wave' : k === 'cash' ? 'Payez le partenaire à l’arrivée' : 'Visa, Mastercard')).join('') + `<div class="hint">${ic('info', 'sm')}<span>Maquette : aucun paiement réel n’est effectué.</span></div>`;
+  if (st === 7) {
+    const bal = walletBalance(cid()); const need = zenOfPrice(quote(d.service, d.from, d.to, d.veh, d.promo || '').total);
+    const subs = { zen: bal >= need ? `Solde ${fmt(bal)} Zen · cette course ${fmt(need)} Zen` : `Solde ${fmt(bal)} Zen, il en faut ${fmt(need)}`, orange: '+223 76 •• •• 56 · solde suffisant', moov: 'Associer un compte Moov Money', wave: 'Paiement par l’application Wave', cash: 'Payez le partenaire à l’arrivée', card: 'Visa, Mastercard' };
+    body = PAY_CHOICES.map(k => opt(d.pay === k, 'c_set', `data-k="pay" data-v="${k}"` + (k === 'zen' && bal < need ? ' disabled' : ''), payLogo(k), PAYMENTS[k].name, subs[k])).join('') + `<div class="hint">${ic('info', 'sm')}<span>Maquette : aucun paiement réel n’est effectué.</span></div>`;
+  }
   if (st === 8) {
     const q = quote(d.service, d.from, d.to, d.veh, d.promo || '');
     body = `<div class="gz-ticket"><div class="gz-ticket-h"><span class="gz-row-ic">${ic(svc.icon)}</span><div class="grow"><b>${svc.name}</b><span>${VEHICLES[d.veh].name}</span></div><span class="gz-tag red">${km(q.km)}</span></div>
     <div class="gz-route"><div><i class="a"></i><span><small>Collecte</small><b>${zoneName(d.from)}</b></span></div><div><i class="b"></i><span><small>Destination</small><b>${zoneName(d.to)}</b></span></div></div>
     <div class="gz-perf"></div>${svc.person ? '' : `<div class="kv"><span>Destinataire</span><b>${esc(d.recName || '—')}</b></div>`}<div class="kv"><span>Paiement</span><b class="gz-kvpay">${payLogo(d.pay)}${PAYMENTS[d.pay].name}</b></div><div class="kv total"><span>Total à payer</span><b class="num">${fcfa(q.total)}</b></div></div>
     <p class="gz-fine">En confirmant, vous acceptez les conditions de transport GOZEN. Annulation gratuite tant qu’aucun partenaire n’a accepté.</p>`;
-    cta = d.pay === 'cash' ? 'Confirmer la commande' : `Confirmer et payer ${fcfa(q.total)}`;
+    cta = d.pay === 'cash' ? 'Confirmer la commande' : d.pay === 'zen' ? `Confirmer et payer ${zen(zenOfPrice(q.total))}` : `Confirmer et payer ${fcfa(q.total)}`;
   }
   return statusBar() + head + `<main class="gz-view pad gz-order" data-key="c-order-${st}">${body}<div class="gz-end s"></div></main><div class="cta-bar gz-cta"><button class="btn gz-btn red block" data-a="${st === 8 ? 'c_confirm' : 'c_next'}" ${ctaDis ? 'disabled' : ''}>${cta}</button></div>`;
 }
@@ -291,18 +304,24 @@ function cDone(m) {
   <h3 class="gz-h3">Notez ${esc(p.first)}</h3>
   ${m.rated ? `<div class="gz-card row">${stars(m.rating)}<span class="small muted grow">Merci, votre avis aide toute la communauté.</span></div>` : `<div class="gz-card"><div class="gz-stars">${[1, 2, 3, 4, 5].map(i => `<button data-a="c_rate" data-v="${i}" aria-label="${i} étoile${i > 1 ? 's' : ''}" class="${i <= u.rating ? 'on' : ''}"><svg viewBox="0 0 24 24">${ICONS.star}</svg></button>`).join('')}</div>
   <textarea class="input" style="margin-top:12px" placeholder="Un commentaire (facultatif)" aria-label="Commentaire" data-bind="ui.client.ratingText">${esc(u.ratingText)}</textarea><button class="btn gz-btn red block" style="margin-top:12px" data-a="c_sendRating" data-id="${m.id}" ${u.rating ? '' : 'disabled'}>Envoyer mon avis</button></div>`}
-  <div class="gz-inline" style="margin-top:14px"><button class="btn gz-btn outline sm grow" data-a="c_sheet" data-t="receipt" data-id="${m.id}">${ic('receipt', 'sm')}Reçu</button><button class="btn gz-btn outline sm grow" data-a="c_sheet" data-t="support">${ic('help', 'sm')}Réclamation</button></div>
-  <button class="btn gz-btn red block" style="margin-top:12px" data-a="c_go" data-s="home">Retour à l’accueil</button><div class="gz-end s"></div></div></main>`;
+  <div class="gz-inline gz-done-acts"><button class="btn gz-btn outline sm grow" data-a="c_sheet" data-t="receipt" data-id="${m.id}">${ic('receipt', 'sm')}Reçu</button><button class="btn gz-btn outline sm grow" data-a="c_sheet" data-t="support">${ic('help', 'sm')}Réclamation</button></div>
+  <button class="btn gz-btn red block gz-reorder" data-a="c_reorder" data-id="${m.id}">${ic('moto', 'sm')}Commander à nouveau</button>
+  <button class="gz-link gz-done-home" data-a="c_go" data-s="home">Retour à l’accueil</button><div class="gz-end s"></div></div></main>`;
 }
 
 /* ---------- commandes, adresses, fidélité, profil ---------- */
+const O_FILTERS = [['all', 'Toutes'], ['ride', 'Courses'], ['deliv', 'Livraisons'], ['shop', 'Achats']];
+const oKind = m => SERVICES[m.service].person ? 'ride' : m.service === 'courses' ? 'shop' : 'deliv';
 function cOrders() {
+  const f = C().ofilter || 'all';
   const all = S.missions.filter(m => m.clientId === cid());
-  const live = all.filter(m => m.status === 'open' || ACTIVE.includes(m.status));
-  const past = all.filter(m => !live.includes(m));
-  return statusBar() + `<main class="gz-view" data-key="c-orders"><header class="gz-top plain"><h1 class="gz-title">Mes commandes</h1></header><div class="pad">
+  const mine = all.filter(m => f === 'all' || oKind(m) === f);
+  const live = mine.filter(m => m.status === 'open' || ACTIVE.includes(m.status));
+  const past = mine.filter(m => !live.includes(m));
+  return statusBar() + `<main class="gz-view" data-key="c-orders"><header class="gz-top plain"><h1 class="gz-title">Mes commandes</h1></header>
+  <div class="gz-filters" role="group" aria-label="Filtrer mes commandes">${O_FILTERS.map(([k, l]) => `<button data-a="c_ofilter" data-v="${k}" aria-pressed="${f === k}">${l}</button>`).join('')}</div><div class="pad">
   ${skel('c-orders') ? skelRows(4) : `${live.length ? `<h3 class="gz-h3">En cours</h3><div class="gz-orders">${live.map(orderCard).join('')}</div>` : ''}
-  <h3 class="gz-h3">Historique</h3><div class="gz-orders">${past.map(orderCard).join('') || emptyState('box', 'Aucune commande', 'Votre première commande apparaîtra ici avec son suivi et son reçu.', `<button class="btn gz-btn red sm" data-a="c_new">Commander</button>`)}</div>`}
+  <h3 class="gz-h3">Historique</h3><div class="gz-orders">${past.map(orderCard).join('') || (f === 'all' ? emptyState('box', 'Aucune commande', 'Votre première commande apparaîtra ici avec son suivi et son reçu.', `<button class="btn gz-btn red sm" data-a="c_new">Commander</button>`) : emptyState('search', 'Rien dans « ' + O_FILTERS.find(x => x[0] === f)[1] + ' »', 'Aucune commande de ce type pour l’instant. Essayez un autre filtre.', `<button class="btn gz-btn outline sm" data-a="c_ofilter" data-v="all">Voir toutes les commandes</button>`))}</div>`}
   ${simNote()}<div class="gz-end"></div></div></main>`;
 }
 const ADDRS = [['home', 'Maison', 'aci', 'Rue 314, porte 22'], ['building', 'Bureau', 'centre', 'Immeuble Kanaga, 3e étage'], ['heart', 'Chez maman', 'badalabougou', 'Près de la mosquée']];
@@ -330,10 +349,10 @@ function cLoyalty() {
 }
 function cProfile() {
   const me = client();
-  const rows = [['gift', 'GOZEN Fidélité', 'c_go', 'loyalty'], ['wallet', 'Moyens de paiement', 'c_sheet', 'payments'], ['receipt', 'Factures et reçus', 'c_sheet', 'receipts'], ['help', 'Aide et réclamations', 'c_sheet', 'support'], ['shield', 'Confidentialité et sécurité', 'c_sheet', 'privacy'], ['gear', 'Paramètres', 'c_sheet', 'settings']];
+  const rows = [['bolt', 'Portefeuille Zen', 'c_wallet', 'profile', fmt(walletBalance(cid())) + ' Zen'], ['gift', 'GOZEN Fidélité', 'c_go', 'loyalty'], ['wallet', 'Moyens de paiement', 'c_sheet', 'payments'], ['receipt', 'Factures et reçus', 'c_sheet', 'receipts'], ['help', 'Aide et réclamations', 'c_sheet', 'support'], ['shield', 'Confidentialité et sécurité', 'c_sheet', 'privacy'], ['gear', 'Paramètres', 'c_sheet', 'settings']];
   return statusBar() + `<main class="gz-view" data-key="c-prof"><header class="gz-top plain"><h1 class="gz-title">Profil</h1></header><div class="pad">
   <div class="gz-card gz-me"><div class="gz-avatar lg">${initials(me.name)}</div><div class="grow"><b>${esc(me.name)}</b><span class="num">${me.phone}</span><span class="gz-tag gold">${tierOf(me.points).n} · ${fmt(me.points)} pts</span></div></div>
-  <div class="gz-list" style="margin-top:14px">${rows.map(([i, l, a, t]) => `<button class="gz-row" data-a="${a}" ${a === 'c_go' ? `data-s="${t}"` : `data-t="${t}"`}><span class="gz-row-ic">${ic(i)}</span><span class="grow"><b>${l}</b></span>${ic('chev', 'sm')}</button>`).join('')}</div>
+  <div class="gz-list" style="margin-top:14px">${rows.map(([i, l, a, t, v]) => `<button class="gz-row" data-a="${a}" ${a === 'c_go' ? `data-s="${t}"` : a === 'c_wallet' ? `data-from="${t}"` : `data-t="${t}"`}><span class="gz-row-ic">${ic(i)}</span><span class="grow"><b>${l}</b></span>${v ? `<b class="gz-row-v num">${v}</b>` : ''}${ic('chev', 'sm')}</button>`).join('')}</div>
   <h3 class="gz-h3">Sécurité du compte</h3>
   <div class="gz-list"><div class="gz-row"><span class="gz-row-ic ok">${ic('shield')}</span><span class="grow"><b>Face ID et empreinte</b><span>Connexion et paiements confirmés par biométrie</span></span><span class="toggle" role="switch" aria-checked="true" aria-label="Biométrie"></span></div><div class="gz-row"><span class="gz-row-ic ok">${ic('lock')}</span><span class="grow"><b>Double authentification</b><span>Code SMS + biométrie sur chaque nouvel appareil</span></span></div><div class="gz-row"><span class="gz-row-ic">${ic('eye')}</span><span class="grow"><b>Compte isolé</b><span>Vos commandes et paiements ne sont visibles que par vous</span></span></div></div>
   <button class="btn gz-btn outline block" style="margin-top:16px" data-a="lockApp" data-app="client">${ic('lock', 'sm')}Verrouiller l’application</button>
@@ -341,26 +360,68 @@ function cProfile() {
 }
 function notifScreen(app, act, back) {
   const key = app === 'client' ? 'client:' + cid() : 'partner:' + S.ui.partner.current;
-  const list = S.notifs.filter(n => n.to === key);
+  const all = S.notifs.filter(n => n.to === key);
   const kindIco = { ok: 'check', warn: 'alert', info: 'bell' };
-  return statusBar() + `<main class="gz-view" data-key="${app}-notifs">${backHead('Notifications', act, back, list.some(n => !n.read) ? `<button class="gz-link" data-a="markRead" data-to="${key}">Tout lire</button>` : '')}<div class="pad">
-  <div class="gz-list">${list.map(n => `<div class="gz-row top"><span class="gz-row-ic ${n.kind === 'ok' ? 'ok' : n.kind === 'warn' ? 'gold' : ''}">${ic(kindIco[n.kind] || 'bell')}</span><span class="grow"><b>${esc(n.title)}</b><span>${esc(n.body)}</span><small>${when(n.ts)} · ${n.channel === 'sms' ? 'SMS simulé' : 'Notification push'}</small></span>${n.read ? '' : '<i class="gz-unread"></i>'}</div>`).join('') || emptyState('bell', 'Rien de nouveau', 'Les confirmations de commande et de livraison arriveront ici.')}</div><div class="gz-end s"></div></div></main>`;
+  const isC = app === 'client'; const nUn = all.filter(n => !n.read).length;
+  const tab = isC ? (C().ntab || 'all') : 'all';
+  const list = tab === 'unread' ? all.filter(n => !n.read) : all;
+  const row = n => { const inner = `<span class="gz-row-ic ${n.kind === 'ok' ? 'ok' : n.kind === 'warn' ? 'gold' : ''}">${ic(kindIco[n.kind] || 'bell')}</span><span class="grow"><b>${esc(n.title)}</b><span>${esc(n.body)}</span><small>${when(n.ts)} · ${n.channel === 'sms' ? 'SMS simulé' : 'Notification push'}</small></span>${n.read ? '' : '<i class="gz-unread" aria-label="Non lue"></i>'}`;
+    return isC ? `<button class="gz-row top ${n.read ? '' : 'unread'}" data-a="c_readOne" data-id="${n.id}">${inner}</button>` : `<div class="gz-row top">${inner}</div>`; };
+  const tabs = isC ? `<div class="gz-tabs" role="tablist" aria-label="Filtrer les notifications">${[['unread', 'Non lues', nUn], ['all', 'Toutes', all.length]].map(([k, l, c]) => `<button role="tab" aria-selected="${tab === k}" data-a="c_ntab" data-v="${k}">${l}<i class="num">${c}</i></button>`).join('')}</div>` : '';
+  const empty = tab === 'unread' ? emptyState('check', 'Vous êtes à jour', 'Aucune notification non lue. Retrouvez les anciennes dans l’onglet Toutes.') : emptyState('bell', 'Rien de nouveau', 'Les confirmations de commande et de livraison arriveront ici.');
+  const prefs = isC ? `<button class="gz-row gz-prefs" data-a="c_sheet" data-t="settings"><span class="gz-row-ic">${ic('gear')}</span><span class="grow"><b>Préférences de notifications</b><span>Choisissez ce que vous recevez</span></span>${ic('chev', 'sm')}</button>` : '';
+  return statusBar() + `<main class="gz-view" data-key="${app}-notifs">${backHead('Notifications', act, back, nUn ? `<button class="gz-link" data-a="markRead" data-to="${key}">Tout lire</button>` : '')}<div class="pad">${tabs}
+  <div class="gz-list">${list.map(row).join('') || empty}</div>${prefs}${isC ? simNote() : ''}<div class="gz-end s"></div></div></main>`;
+}
+
+/* ---------- portefeuille Zen Client (simulé) ---------- */
+const ZEN_PACKS = [50, 100, 200, 400];
+function cWallet() {
+  const id = cid(); const w = walletOf(id); const bal = walletBalance(id);
+  const mo = Date.now() - 30 * 86400000; const recent = w.moves.filter(x => x.ts >= mo);
+  const sum = k => recent.filter(x => x.kind === k).reduce((a, x) => a + x.zen, 0);
+  return statusBar() + `<main class="gz-view gz-wallet" data-key="c-wallet">${backHead('Portefeuille Zen', 'c_go', C().wback || 'home')}<div class="pad">
+  <section class="gz-zcard" aria-label="Solde Zen"><div class="row between"><span class="gz-zcard-k">Solde disponible</span><img src="assets/logo-white.svg" alt="GOZEN" width="64" height="14"></div>
+  <b class="gz-zcard-n num"><span data-count="${bal}">${fmt(bal)}</span> <small>Zen</small></b><span class="gz-zcard-s num">soit ${fcfa(bal * ZEN_FCFA)} · 1 Zen = ${fcfa(ZEN_FCFA)}</span>
+  <div class="gz-zcard-b"><button class="gz-btn white" data-a="c_sheet" data-t="topup">${ic('plus', 'sm')}Recharger</button><button class="gz-btn ghost-light" data-a="c_sheet" data-t="zenhelp">${ic('info', 'sm')}En savoir plus</button></div></section>
+  <div class="gz-stats"><div class="gz-stat"><span>${ic('down', 'sm')}Entrées · 30 jours</span><b class="num ${sum('in') ? 'ok' : ''}">${sum('in') ? '+' : ''}${fmt(sum('in'))} Zen</b></div><div class="gz-stat"><span>${ic('up', 'sm')}Sorties · 30 jours</span><b class="num">${sum('out') ? '−' : ''}${fmt(sum('out'))} Zen</b></div></div>
+  <div class="gz-sec in"><h2>Mouvements</h2></div>
+  <div class="gz-list">${w.moves.map(x => `<button class="gz-row gz-move" data-a="c_sheet" data-t="move" data-id="${x.id}"><span class="gz-row-ic ${x.kind === 'in' ? 'ok' : ''}">${ic(x.kind === 'in' ? 'down' : 'up')}</span><span class="grow"><b>${esc(x.label)}</b><span>${dmy(x.ts)} · ${esc(x.method)}</span></span><b class="gz-mv num ${x.kind === 'in' ? 'ok' : ''}">${x.kind === 'in' ? '+' : '−'}${fmt(x.zen)} Zen</b></button>`).join('') || emptyState('bolt', 'Aucun mouvement', 'Rechargez votre portefeuille pour payer vos courses en Zen. Vos entrées et sorties apparaîtront ici.', `<button class="btn gz-btn red sm" data-a="c_sheet" data-t="topup">Recharger</button>`)}</div>
+  ${simNote()}<div class="gz-end"></div></div></main>`;
 }
 
 /* ---------- feuilles ---------- */
+const FAQ = [
+  ['Comment est calculé le prix ?', 'Le prix dépend de la distance et du type de transport. Il est affiché avant la validation et ne change pas en cas d’embouteillage.'],
+  ['Puis-je annuler ma commande ?', 'Oui, gratuitement tant qu’aucun partenaire n’a accepté. Ensuite, contactez le support depuis le suivi.'],
+  ['Comment payer avec mes Zen ?', 'Rechargez votre portefeuille Zen, puis choisissez « Portefeuille Zen » à l’étape Paiement si votre solde suffit.'],
+  ['Que faire si mon colis est en retard ?', 'Ouvrez l’onglet Aide, touchez « Mon envoi est en retard » : un conseiller vous répond sous 30 minutes.'],
+  ['À quoi sert le code de réception ?', 'Vous le donnez au partenaire seulement quand vous avez votre envoi en main. Il prouve que la livraison a bien eu lieu.'],
+  ['Mes données sont-elles protégées ?', 'Votre compte est séparé des autres et protégé par SMS et biométrie. Votre position n’est utilisée que pendant une commande.'],
+];
+const PREFS = [['orders', 'Commandes et suivi', 'Partenaire trouvé, arrivée, livraison'], ['pay', 'Paiements et reçus', 'Recharges, paiements, remboursements'], ['promo', 'Offres et promotions', 'Codes promo et avantages fidélité'], ['sms', 'Doubler par SMS', 'Recevoir aussi les étapes clés par SMS']];
+const prefsOf = () => { S.cprefs = S.cprefs || {}; return S.cprefs[cid()] = Object.assign({ orders: true, pay: true, promo: false, sms: true }, S.cprefs[cid()]); };
 const sheetWrap = (inner, close, dark = false) => `<div class="gz-sheet-back" data-exit ${close ? `data-a="${close}"` : ''}><div class="gz-sheet ${dark ? 'dark' : ''}" role="dialog" aria-modal="true" data-a="noop" data-sheet="modal" ${close ? `data-close="${close}"` : ''}><div class="gz-sheet-grab" data-drag><i></i></div>${inner}</div></div>`;
 function cSheet(t) {
   if (t.type === 'bio') return sheetWrap(bioSheetHTML('client', t.purpose, false), '');
   const m = byId(S.missions, C().active);
   let h = '';
-  if (t.type === 'menu') h = `<div class="gz-menu-h"><img src="assets/logo.svg" alt="GOZEN" width="96" height="21"><span class="gz-tag">${esc(client().name)}</span></div><div class="gz-list">${[['grid', 'Tous les services', 'c_go', 'services'], ['gift', 'GOZEN Fidélité', 'c_go', 'loyalty'], ['list', 'Mes commandes', 'c_go', 'orders'], ['bell', 'Notifications', 'c_go', 'notifs'], ['user', 'Mon profil', 'c_go', 'profile']].map(([i, l, a, s]) => `<button class="gz-row" data-a="${a}" data-s="${s}"><span class="gz-row-ic">${ic(i)}</span><span class="grow"><b>${l}</b></span>${ic('chev', 'sm')}</button>`).join('')}</div>`;
+  if (t.type === 'menu') h = `<div class="gz-menu-h"><img src="assets/logo.svg" alt="GOZEN" width="96" height="21"><span class="gz-tag">${esc(client().name)}</span></div><div class="gz-list">${[['grid', 'Tous les services', 'c_go', 'services'], ['bolt', 'Portefeuille Zen', 'c_wallet', 'home'], ['gift', 'GOZEN Fidélité', 'c_go', 'loyalty'], ['list', 'Mes commandes', 'c_go', 'orders'], ['bell', 'Notifications', 'c_go', 'notifs'], ['user', 'Mon profil', 'c_go', 'profile']].map(([i, l, a, s]) => `<button class="gz-row" data-a="${a}" data-s="${s}"><span class="gz-row-ic">${ic(i)}</span><span class="grow"><b>${l}</b></span>${ic('chev', 'sm')}</button>`).join('')}</div>`;
   if (t.type === 'chat') {
     const p = byId(S.partners, m.partnerId);
     h = `<h2 class="gz-h2">Messages avec ${esc(p.first)}</h2><p class="gz-fine">Numéros masqués des deux côtés.</p><div class="gz-chat">${m.chat.map(c => `<div class="msg ${c.from === 'client' ? 'me' : ''}">${esc(c.text)}<small>${hhmm(c.ts)}</small></div>`).join('') || '<p class="small muted">Écrivez au partenaire, il voit le message dans son application.</p>'}</div>
     <div class="gz-quick">${['Je suis devant le portail', 'Pouvez-vous appeler en arrivant ?', 'Merci !'].map(q => `<button class="gz-chip" data-a="c_chat" data-text="${q}">${q}</button>`).join('')}</div>
     <div class="gz-inline"><input class="input" data-bind="ui.client.chatText" placeholder="Votre message" aria-label="Votre message" value="${esc(C().chatText || '')}"><button class="gz-round red" data-a="c_chat" aria-label="Envoyer">${ic('send', 'sm')}</button></div>`;
   }
-  if (t.type === 'support') h = `<h2 class="gz-h2">Comment pouvons-nous aider ?</h2><p class="gz-fine">Une réclamation est transmise à GOZEN Control et suivie jusqu’à sa résolution.</p><div class="gz-list">${['Mon envoi est en retard', 'Le partenaire ne répond pas', 'Problème de paiement', 'Envoi endommagé', 'Objet oublié'].map(s => `<button class="gz-row" data-a="c_ticket" data-s="${s}"><span class="grow"><b>${s}</b></span>${ic('chev', 'sm')}</button>`).join('')}</div><button class="btn gz-btn outline block" style="margin-top:12px" data-a="c_call">${ic('phone', 'sm')}Appeler le support (7 h – 22 h)</button>`;
+  if (t.type === 'support') {
+    const u = C(); const tab = u.supTab || 'help';
+    const mine = S.tickets.filter(x => x.from === 'client' && x.who === client().name);
+    const TK = { open: ['Ouverte', 'info'], progress: ['En cours', 'warn'], closed: ['Résolue', 'ok'] };
+    const faq = FAQ.map(([q, a], i) => `<div class="gz-faq ${u.faq === i ? 'open' : ''}"><button data-a="c_faq" data-i="${i}" aria-expanded="${u.faq === i}" id="faq-q${i}" aria-controls="faq-a${i}"><span class="grow">${q}</span>${ic('chev', 'sm')}</button>${u.faq === i ? `<p id="faq-a${i}" role="region" aria-labelledby="faq-q${i}">${a}</p>` : ''}</div>`).join('');
+    h = `<h2 class="gz-h2">Aide et réclamations</h2><div class="gz-tabs in" role="tablist">${[['help', 'Aide'], ['claims', 'Mes réclamations', mine.length]].map(([k, l, c]) => `<button role="tab" aria-selected="${tab === k}" data-a="c_suptab" data-v="${k}">${l}${c !== undefined ? `<i class="num">${c}</i>` : ''}</button>`).join('')}</div>` +
+      (tab === 'help' ? `<h3 class="gz-h3 s">Questions fréquentes</h3><div class="gz-faqs">${faq}</div><h3 class="gz-h3 s">Signaler un problème</h3><p class="gz-fine">Une réclamation est transmise à GOZEN Control et suivie jusqu’à sa résolution.</p><div class="gz-list">${['Mon envoi est en retard', 'Le partenaire ne répond pas', 'Problème de paiement', 'Envoi endommagé', 'Objet oublié'].map(x => `<button class="gz-row" data-a="c_ticket" data-s="${x}"><span class="grow"><b>${x}</b></span>${ic('chev', 'sm')}</button>`).join('')}</div><button class="btn gz-btn outline block" style="margin-top:12px" data-a="c_call">${ic('phone', 'sm')}Appeler le support (7 h – 22 h)</button>`
+      : `<div class="gz-list">${mine.map(x => `<div class="gz-row top gz-claim"><span class="gz-row-ic">${ic('help')}</span><span class="grow"><b>${esc(x.subject)}</b><span class="num">${x.id} · ${x.missionId && x.missionId !== '—' ? 'commande ' + x.missionId : 'sans commande liée'} · ${when(x.ts)}</span></span><span class="gz-tag ${TK[x.status][1]}">${TK[x.status][0]}</span></div>`).join('') || emptyState('help', 'Aucune réclamation', 'Vous n’avez rien signalé. En cas de souci avec une commande, ouvrez l’onglet Aide.', `<button class="btn gz-btn outline sm" data-a="c_suptab" data-v="help">Signaler un problème</button>`)}</div>${simNote()}`);
+  }
   if (t.type === 'receipt') {
     const r = byId(S.missions, t.id) || m;
     h = `<div class="gz-menu-h"><img src="assets/logo.svg" alt="GOZEN" width="96" height="21"><b class="num">Reçu ${r.id}</b></div><div class="gz-card"><div class="kv"><span>Date</span><b>${dmy(r.createdAt)} ${hhmm(r.createdAt)}</b></div><div class="kv"><span>Service</span><b>${SERVICES[r.service].name}</b></div><div class="kv"><span>Trajet</span><b>${zoneName(r.from)} → ${zoneName(r.to)}</b></div><div class="kv"><span>Distance</span><b>${km(r.km)}</b></div>${r.discount ? `<div class="kv"><span>Remise ${r.promo}</span><b>−${fcfa(r.discount)}</b></div>` : ''}<div class="kv"><span>Payé par ${payName(r.payment)}</span><b>${fcfa(r.price)}</b></div></div><p class="gz-fine">Reçu de démonstration, sans valeur fiscale.</p><button class="btn gz-btn dark block" data-a="c_dl">Télécharger le PDF</button>`;
@@ -368,7 +429,24 @@ function cSheet(t) {
   if (t.type === 'payments') h = `<h2 class="gz-h2">Moyens de paiement</h2><div class="gz-list" style="margin-top:12px">${PAY_ORDER.map(k => `<div class="gz-row">${payLogo(k)}<span class="grow"><b>${PAYMENTS[k].name}</b><span>${k === 'orange' ? 'Par défaut · +223 76 •• •• 56' : k === 'cash' ? 'Toujours disponible' : 'Non associé'}</span></span></div>`).join('')}</div>`;
   if (t.type === 'receipts') h = `<h2 class="gz-h2">Factures et reçus</h2><div class="gz-list" style="margin-top:12px">${S.missions.filter(x => x.clientId === cid() && x.status === 'done').map(x => `<button class="gz-row" data-a="c_sheet" data-t="receipt" data-id="${x.id}"><span class="gz-row-ic">${ic('receipt')}</span><span class="grow"><b>${x.id}</b><span>${dmy(x.createdAt)} · ${SERVICES[x.service].short}</span></span><b class="small num">${fcfa(x.price)}</b></button>`).join('') || emptyState('receipt', 'Aucun reçu', 'Les reçus apparaissent après chaque commande terminée.')}</div>`;
   if (t.type === 'privacy') h = `<h2 class="gz-h2">Confidentialité</h2><div class="gz-list" style="margin-top:12px">${[['Partager ma position pendant une commande', true], ['Recevoir les offres par SMS', false], ['Masquer mon numéro au partenaire', true]].map(([l, v]) => `<div class="gz-row"><span class="grow"><b>${l}</b></span><span class="toggle" role="switch" aria-checked="${v}"></span></div>`).join('')}</div><p class="gz-fine">Votre position n’est utilisée que pendant une commande. Historique conservé ${S.settings.gpsRetention} jours, puis supprimé.</p><button class="btn gz-btn outline block" data-a="c_toast" data-m="Demande d’export de données enregistrée (maquette)">Télécharger mes données</button>`;
-  if (t.type === 'settings') h = `<h2 class="gz-h2">Paramètres</h2><div class="gz-list" style="margin-top:12px"><div class="gz-row"><span class="grow"><b>Langue</b></span><span class="small">Français</span></div><div class="gz-row"><span class="grow"><b>Devise</b></span><span class="small">FCFA (XOF)</span></div><div class="gz-row"><span class="grow"><b>Version</b></span><span class="small">Maquette 2.0</span></div></div>`;
+  if (t.type === 'settings') {
+    const pr = prefsOf();
+    h = `<h2 class="gz-h2">Paramètres</h2><h3 class="gz-h3 s">Notifications</h3><div class="gz-list">${PREFS.map(([k, l, d]) => `<button class="gz-row" role="switch" aria-checked="${!!pr[k]}" data-a="c_pref" data-k="${k}"><span class="grow"><b>${l}</b><span>${d}</span></span><span class="toggle" aria-hidden="true" aria-checked="${!!pr[k]}"></span></button>`).join('')}</div><p class="gz-fine">Les alertes de sécurité restent actives pour protéger votre compte.</p>
+    <h3 class="gz-h3 s">Application</h3><div class="gz-list"><div class="gz-row"><span class="grow"><b>Langue</b></span><span class="small">Français</span></div><div class="gz-row"><span class="grow"><b>Devise</b></span><span class="small">FCFA (XOF)</span></div><div class="gz-row"><span class="grow"><b>Version</b></span><span class="small">Maquette 2.0</span></div></div>`;
+  }
+  if (t.type === 'topup') {
+    const tp = C().topup = Object.assign({ zen: 100, pay: 'orange' }, C().topup);
+    h = `<h2 class="gz-h2">Recharger mon portefeuille</h2><p class="gz-fine">Simulation : aucun argent réel n’est débité. 1 Zen = ${fcfa(ZEN_FCFA)}.</p><h3 class="gz-h3 s">Montant</h3><div class="gz-packs">${ZEN_PACKS.map(z => `<button class="gz-pack" aria-pressed="${tp.zen === z}" data-a="c_topset" data-k="zen" data-v="${z}"><b class="num">${z} Zen</b><span class="num">${fcfa(z * ZEN_FCFA)}</span></button>`).join('')}</div>
+    <h3 class="gz-h3 s">Payer avec</h3><div class="gz-list">${['orange', 'moov', 'wave', 'card'].map(k => `<button class="gz-opt" role="radio" aria-checked="${tp.pay === k}" data-a="c_topset" data-k="pay" data-v="${k}">${payLogo(k)}<span class="grow"><b>${PAYMENTS[k].name}</b></span><span class="radio"></span></button>`).join('')}</div>
+    <button class="btn gz-btn red block" style="margin-top:16px" data-a="c_topup">Recharger ${tp.zen} Zen · ${fcfa(tp.zen * ZEN_FCFA)}</button>`;
+  }
+  if (t.type === 'move') {
+    const x = walletOf(cid()).moves.find(v => v.id === t.id);
+    h = x ? `<div class="gz-mvhead"><span class="gz-row-ic ${x.kind === 'in' ? 'ok' : ''}">${ic(x.kind === 'in' ? 'down' : 'up')}</span><h2 class="gz-h2">${esc(x.label)}</h2><b class="gz-mvamt num ${x.kind === 'in' ? 'ok' : ''}">${x.kind === 'in' ? '+' : '−'}${fmt(x.zen)} Zen</b><span class="gz-fine">soit ${fcfa(x.zen * ZEN_FCFA)}</span></div>
+    <div class="gz-card flat"><div class="kv"><span>Date</span><b>${dmy(x.ts)} à ${hhmm(x.ts)}</b></div><div class="kv"><span>Type</span><b>${x.kind === 'in' ? 'Entrée' : 'Sortie'}</b></div><div class="kv"><span>Moyen</span><b>${esc(x.method)}</b></div>${x.fcfa ? `<div class="kv"><span>Montant payé</span><b class="num">${fcfa(x.fcfa)}</b></div>` : ''}${x.ref ? `<div class="kv"><span>Commande</span><b class="num">${esc(x.ref)}</b></div>` : ''}<div class="kv"><span>Référence</span><b class="num">${esc(x.id)}</b></div></div>
+    <p class="gz-fine">Mouvement simulé, sans valeur comptable.</p>${x.ref && byId(S.missions, x.ref) ? `<button class="btn gz-btn outline block" data-a="c_sheet" data-t="receipt" data-id="${x.ref}">${ic('receipt', 'sm')}Voir le reçu de la commande</button>` : ''}` : emptyState('wallet', 'Mouvement introuvable', 'Il n’existe plus dans votre portefeuille.');
+  }
+  if (t.type === 'zenhelp') h = `<h2 class="gz-h2">Les Zen, c’est quoi ?</h2><p class="gz-sub">Le Zen est le crédit GOZEN. Vous le rechargez une fois, puis vous payez vos courses sans sortir d’argent.</p><div class="gz-list">${[['tag', '1 Zen = ' + fcfa(ZEN_FCFA), 'Le prix d’une course est converti en Zen, au même tarif pour tous.'], ['plus', 'Recharge simple', 'Orange Money, Moov Money, Wave ou carte bancaire, dès 50 Zen.'], ['bolt', 'Paiement en un geste', 'À l’étape Paiement, choisissez Portefeuille Zen si votre solde suffit.'], ['shield', 'Vos Zen vous suivent', 'Ils n’expirent pas et ne sont visibles que par vous.']].map(([i, a, b]) => `<div class="gz-row top"><span class="gz-row-ic">${ic(i)}</span><span class="grow"><b>${a}</b><span>${b}</span></span></div>`).join('')}</div><p class="gz-fine">Maquette · données simulées. Aucun paiement réel.</p><button class="btn gz-btn red block" data-a="c_sheet" data-t="topup">Recharger</button>`;
   if (t.type === 'paying') { const k = C().draft?.pay || 'orange'; h = `<div class="gz-paying"><div class="gz-radar sm" aria-hidden="true"><span></span><span></span><div class="gz-radar-core">${payLogo(k)}</div></div><h2 class="gz-h2 c">Validation du paiement</h2><p class="gz-fine c">Confirmez sur votre téléphone ${PAYMENTS[k].name}. Simulation : la validation arrive automatiquement.</p></div>`; }
   return sheetWrap(h, t.type === 'paying' ? '' : 'c_closeSheet');
 }
@@ -413,7 +491,8 @@ Object.assign(A, {
   c_promo: () => { const dr = C().draft; const code = (C().promoInput || '').trim().toUpperCase(); const ok = S.settings.promos.find(p => p.code === code && p.active); if (!ok) { dr.err = `Le code « ${code || '…'} » n’existe pas ou a expiré.`; dr.promo = ''; } else { dr.err = ''; dr.promo = code; toast('client', `Code ${code} appliqué`); } commit(); },
   c_confirm: () => {
     const dr = C().draft;
-    const go = () => { const m = createOrder(dr); C().active = m.id; C().draft = null; C().sheet = null; C().screen = 'track'; C().trkOpen = false; commit(); toast('client', dr.pay === 'cash' ? 'Commande confirmée' : 'Paiement accepté, commande confirmée'); };
+    const go = () => { const m = createOrder(dr); if (dr.pay === 'zen') walletPay(cid(), m); C().active = m.id; C().draft = null; C().sheet = null; C().screen = 'track'; C().trkOpen = false; commit(); toast('client', dr.pay === 'cash' ? 'Commande confirmée' : 'Paiement accepté, commande confirmée'); };
+    if (dr.pay === 'zen' && walletBalance(cid()) < zenOfPrice(quote(dr.service, dr.from, dr.to, dr.veh, dr.promo || '').total)) { dr.err = 'Solde Zen insuffisant : rechargez votre portefeuille ou choisissez un autre moyen de paiement.'; dr.step = 7; return commit(); }
     if (dr.pay === 'cash') return go();
     requireBio('client', `Autoriser le paiement de ${fcfa(quote(dr.service, dr.from, dr.to, dr.veh, dr.promo || '').total)} par ${PAYMENTS[dr.pay].name}`, () => { C().sheet = { type: 'paying' }; commit(); setTimeout(go, 1600); });
   },
@@ -430,7 +509,7 @@ Object.assign(A, {
   c_sheet: d => { C().sheet = { type: d.t, id: d.id }; commit(); },
   c_closeSheet: () => { C().sheet = null; commit(); },
   c_chat: d => { const m = byId(S.missions, C().active); const text = (d.text || C().chatText || '').trim(); if (!text) return; m.chat.push({ from: 'client', text, ts: now() }); C().chatText = ''; commit(); setTimeout(() => { if (m.auto && ACTIVE.includes(m.status)) { m.chat.push({ from: 'partner', text: 'Bien reçu, j’arrive.', ts: now() }); commit(); } }, 1800); },
-  c_ticket: d => { const m = byId(S.missions, C().active); S.tickets.unshift({ id: seq('TK'), type: 'reclamation', from: 'client', who: client().name, missionId: m?.id || '—', subject: d.s, status: 'open', ts: now() }); C().sheet = null; notify('client:' + cid(), 'Réclamation enregistrée', `« ${d.s} » : un conseiller vous répond sous 30 minutes.`, 'info'); commit(); toast('client', 'Réclamation transmise au support GOZEN'); },
+  c_ticket: d => { const m = byId(S.missions, C().active); S.tickets.unshift({ id: seq('TK'), type: 'reclamation', from: 'client', who: client().name, missionId: m?.id || '—', subject: d.s, status: 'open', ts: now() }); C().supTab = 'claims'; notify('client:' + cid(), 'Réclamation enregistrée', `« ${d.s} » : un conseiller vous répond sous 30 minutes.`, 'info'); commit(); toast('client', 'Réclamation transmise au support GOZEN'); },
   c_rate: d => { C().rating = +d.v; commit(); },
   c_sendRating: d => { const m = byId(S.missions, d.id); const p = byId(S.partners, m.partnerId); m.rating = C().rating; m.rated = true; m.review = C().ratingText; p.rating = Math.round(((p.rating * p.reviews) + m.rating) / (p.reviews + 1) * 10) / 10; p.reviews++; commit(); toast('client', 'Merci pour votre avis'); },
   c_redeem: d => { const me = client(); me.points -= +d.c; S.settings.promos.push({ code: 'FID' + seq('').replace('-', ''), pct: .5, max: 1500, active: true, desc: d.l }); commit(); toast('client', 'Récompense activée : elle s’applique à votre prochaine commande'); },
@@ -438,6 +517,27 @@ Object.assign(A, {
   c_toast: d => toast('client', d.m, 'info'),
   c_dl: () => toast('client', 'PDF de démonstration généré', 'info'),
   c_trk: () => { C().trkOpen = !C().trkOpen; commit(); },
+  c_wallet: d => { C().wback = d.from || 'home'; C().screen = 'wallet'; C().sheet = null; commit(); },
+  c_topset: d => { C().topup = Object.assign({ zen: 100, pay: 'orange' }, C().topup, { [d.k]: d.k === 'zen' ? +d.v : d.v }); commit(); },
+  c_topup: () => {
+    const tp = Object.assign({ zen: 100, pay: 'orange' }, C().topup);
+    requireBio('client', `Autoriser la recharge de ${tp.zen} Zen (${fcfa(tp.zen * ZEN_FCFA)}) par ${PAYMENTS[tp.pay].name}`, () => {
+      const r = walletTopup(cid(), tp.zen, tp.pay); C().sheet = null; C().topup = null; commit();
+      toast('client', r.err || `${tp.zen} Zen ajoutés à votre portefeuille (simulé)`, r.err ? 'bad' : 'ok');
+    });
+  },
+  c_reorder: d => {
+    const m = byId(S.missions, d.id); if (!m || m.clientId !== cid()) return toast('client', 'Cette commande n’est pas disponible.', 'bad');
+    const pay = m.payment === 'zen' && walletBalance(cid()) < zenOfPrice(m.price) ? 'orange' : (PAYMENTS[m.payment] ? m.payment : 'orange');
+    C().draft = { step: 6, service: m.service, from: m.from, to: m.to, veh: m.vehicle || 'std', pay, size: m.size || 'm', recName: m.recipient?.name || '', recPhone: m.recipient?.phone || '', note: m.note || '', budget: m.budget || '', promo: '' };
+    C().search = ''; C().promoInput = ''; C().screen = 'order'; C().sheet = null; commit(); toast('client', 'Commande préremplie : vérifiez le prix puis confirmez', 'info');
+  },
+  c_ofilter: d => { C().ofilter = d.v; commit(); },
+  c_ntab: d => { C().ntab = d.v; commit(); },
+  c_readOne: d => { const n = byId(S.notifs, d.id); if (n && !n.read) { n.read = true; commit(); } },
+  c_faq: d => { C().faq = C().faq === +d.i ? -1 : +d.i; commit(); },
+  c_suptab: d => { C().supTab = d.v; commit(); },
+  c_pref: d => { const p = prefsOf(); p[d.k] = !p[d.k]; commit(); },
   markRead: d => { S.notifs.forEach(n => { if (n.to === d.to) n.read = true; }); commit(); },
 });
 /* code SMS : validation automatique dès le 4e chiffre */

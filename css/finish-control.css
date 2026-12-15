@@ -1,1 +1,105 @@
 /* GOZEN — finitions control (chargé après finish.css). Présentation uniquement. */
+
+/* ---- mode sombre : une déclaration manquait un « ; » dans control.css (ombres et teinte info perdues) ---- */
+.cx[data-theme=dark]{--off-bg:rgba(133,146,166,.13);--info-bg:rgba(121,166,218,.13);--sh:0 0 0 1px rgba(255,255,255,.035),0 1px 2px rgba(0,0,0,.3);--sh-pop:0 24px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.06)}
+
+/* ---- en-têtes de page : un seul gabarit (titre 24, sous-titre 13, actions alignées en bas à droite) ---- */
+.cx-head,.cx-hello{min-height:48px;margin-bottom:16px;align-items:flex-end}
+.cx-head h1,.cx-hello h1{font-family:var(--f-display);font-weight:700;font-size:24px;letter-spacing:-.025em;line-height:1.15;margin:0}
+.cx-head p,.cx-hello p{margin:4px 0 0;font-size:13px;color:var(--tx-2);max-width:72ch}
+.cx-head-t,.cx-head .cx-head-t{min-width:0}
+.cx-head-r{justify-content:flex-end}
+.cx-head-r .input.sm{height:34px;width:auto;max-width:210px}
+.cx-head-r .seg{flex:none}
+
+/* ---- gabarit de page : rien ne dépasse de la colonne ---- */
+.cx-page,.cx-col,.cx-grid > *,.cx-panel,.cx-pb{min-width:0}
+.cx-pb.flush{overflow:hidden}
+
+/* ---- tableaux : hauteur de ligne, chiffres à droite, en-têtes collants ---- */
+.cx .tbl td{height:46px;vertical-align:middle}
+.cx .tbl td.num,.cx .tbl td .num,.cx .tbl td.nw,.cx .tbl th.r,.cx .tbl td.r{white-space:nowrap}
+.cx .tbl td.r,.cx .tbl th.r{text-align:right;font-variant-numeric:tabular-nums}
+.cx .tbl th{white-space:nowrap;letter-spacing:.005em;z-index:1}
+.cx .tbl td .cx-actions{margin-top:0}
+.cx .tbl td .btn.xs,.cx .tbl td .cx-link{white-space:nowrap}
+.cx-inl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
+.cx-inl .input{min-width:0;max-width:100%}
+@media (min-width:861px){
+  .cx-pb.flush .tbl-wrap{max-height:min(620px,68vh);overflow:auto;scrollbar-width:thin}
+  .cx-pb.flush .tbl-wrap .tbl{min-width:100%}
+  .cx-pb.flush .tbl-wrap .tbl th{box-shadow:0 1px 0 var(--line)}
+}
+
+/* ---- onglets : défilement horizontal au lieu de déborder ---- */
+.cx-tabs{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cx-tabs::-webkit-scrollbar{display:none}
+.cx-tabs button{flex:none;white-space:nowrap}
+.cx-toolbar .muted.small{flex:1 1 240px}
+
+/* ---- états vides utiles ---- */
+.cx-empty-rich{display:flex;flex-direction:column;align-items:center;gap:6px;padding:34px 20px 30px;color:var(--tx-2)}
+.cx-empty-rich b{font-size:14px;color:var(--tx);font-weight:600}
+.cx-empty-rich p{margin:0;max-width:52ch;font-size:12.5px;line-height:1.55;color:var(--tx-3)}
+.cx-empty-rich .cx-actions{margin-top:10px}
+.cx-empty-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--sunk);border:1px solid var(--line-2);color:var(--tx-3);margin-bottom:4px}
+.cx-empty-ic svg{width:22px;height:22px}
+
+/* ---- accueil physique : tickets de la file ---- */
+.cx-vts{display:flex;flex-direction:column}
+.cx-vt{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line-2);position:relative}
+.cx-vt:last-child{border-bottom:0}
+.cx-vt::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--line-3)}
+.cx-vt.s-waiting::before{background:var(--warn)} .cx-vt.s-serving::before{background:var(--info)} .cx-vt.s-escalated::before{background:var(--bad)} .cx-vt.s-closed::before{background:var(--ok)}
+.cx-vt-no{display:grid;place-items:center;height:36px;border-radius:9px;background:var(--sunk);border:1px solid var(--line-2);font-family:var(--f-display);font-size:14px;font-weight:700;letter-spacing:-.01em}
+.cx-vt-m{min-width:0;display:flex;flex-direction:column;gap:3px}
+.cx-vt-m .row{gap:8px;flex-wrap:wrap}
+.cx-vt-m > .small{overflow-wrap:anywhere}
+.cx-vt-a{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:340px}
+.cx-vt-a .input.sm{width:150px;max-width:100%}
+.cx .field .seg{display:inline-flex;flex-wrap:wrap}
+.cx .field > label:not([for]){display:block;margin-bottom:6px}
+.cx .err{display:flex;gap:8px;align-items:center;color:var(--bad);background:var(--bad-bg);border-radius:9px;padding:8px 10px;font-size:12.5px;margin:8px 0}
+
+/* ---- tiroirs : défilement interne, aucune barre horizontale ---- */
+.cx .drawer.cx-drawer{overflow-x:hidden;max-width:100vw}
+.cx-drawer .cx-kv2 b,.cx-drawer .cx-kv2 span{overflow-wrap:anywhere}
+.cx-drawer .cx-form2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.cx-drawer .cx-route{white-space:normal}
+
+/* ---- grandes largeurs ---- */
+@media (min-width:1700px){
+  .cx-main{padding-left:max(28px,calc((100% - 1560px)/2));padding-right:max(28px,calc((100% - 1560px)/2))}
+}
+
+/* ---- tablette ---- */
+@media (max-width:1100px){
+  .cx-vt{grid-template-columns:54px minmax(0,1fr)}
+  .cx-vt-a{grid-column:1/-1;justify-content:flex-start;max-width:none}
+}
+
+/* ---- téléphone ---- */
+@media (max-width:860px){
+  .cx-head,.cx-hello{align-items:flex-start}
+  .cx-head-r{justify-content:flex-start;width:100%}
+  .cx-head-r .input.sm{flex:1 1 140px;max-width:none}
+  .cx .tbl td{height:auto;flex-wrap:wrap;overflow-wrap:anywhere}
+  .cx .tbl td .cx-inl{justify-content:flex-end}
+  .cx .tbl td .cx-actions{justify-content:flex-end}
+  .cx-mcard{flex-wrap:wrap;gap:10px}
+  .cx-mcard .grow{flex:1 1 180px;min-width:0}
+  .cx-mcard .row.between{flex-wrap:wrap;gap:6px}
+  .cx-mcard b.num{white-space:nowrap}
+  .cx-mmeta{white-space:normal;flex-wrap:wrap}
+  .cx-mprice{flex-direction:row;gap:10px;align-items:baseline;margin-left:auto}
+  .cx-vt-a .input.sm{flex:1 1 140px;width:auto}
+  .cx-drawer .cx-form2{grid-template-columns:1fr}
+}
+@media (min-width:861px){
+  .cx .tbl td .cx-actions.end{flex-wrap:nowrap;justify-content:flex-end}
+}
+.cx-head-r .input.sm{min-width:150px;max-width:250px}
+@media (max-width:860px){
+  .cx-tabs{flex-wrap:wrap;overflow:visible}
+  .cx-tabs button{padding:8px 10px}
+}

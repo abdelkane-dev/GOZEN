@@ -130,3 +130,7 @@
 .gzapp .gz-bar-t{font-size:17px}
 .gzapp .gz-ocard .gz-ocard-r{justify-content:flex-start;text-align:left;margin-left:0}
 .gzapp .grow>.gz-tag,.gzapp .grow>.gz-chip{display:inline-flex;width:auto;margin-top:6px}
+
+/* Cartes : tuiles OpenStreetMap adoucies aux couleurs GOZEN (ivoire en clair, navy en sombre) */
+.gmap-inner .leaflet-tile-pane{filter:grayscale(.88) sepia(.14) saturate(1.15) brightness(1.04) contrast(.9)}
+.gmap-inner.is-dark .leaflet-tile-pane{filter:invert(1) hue-rotate(185deg) grayscale(.82) brightness(.78) contrast(.92) sepia(.08)}

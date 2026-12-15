@@ -7,8 +7,10 @@
 
 const GMAP = { cache: {}, used: {}, pending: {}, clock: 0 };
 const GMAP_REDUCED = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const TILE_URL = { light: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', dark: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png' };
-const TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>';
+// Tuiles OpenStreetMap (CARTO exige désormais une clé d'API). Le style sobre clair / sombre
+// est obtenu par un filtre CSS (css/finish.css, .gmap-inner et .gmap-inner.is-dark).
+const TILE_URL = { light: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', dark: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png' };
+const TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
 const BAMAKO = [12.6235, -7.9930];
 const ZONE_BOUNDS = () => Object.values(ZONES).map(z => [z.lat, z.lng]);
 
@@ -51,7 +53,8 @@ function createMap(key, o) {
   if (!lite && !o.noZoomUI) L.control.zoom({ position: 'bottomright', zoomInTitle: 'Zoomer', zoomOutTitle: 'Dézoomer' }).addTo(map);
   if (lite) el.classList.add('is-lite');
   const theme = o.theme === 'dark' ? 'dark' : 'light';
-  const tiles = L.tileLayer(TILE_URL[theme], { attribution: lite ? '© OSM © CARTO' : TILE_ATTR, subdomains: 'abcd', maxZoom: 19 }).addTo(map);
+  el.classList.toggle('is-dark', theme === 'dark');
+  const tiles = L.tileLayer(TILE_URL[theme], { attribution: lite ? '© OpenStreetMap' : TILE_ATTR, maxZoom: 19 }).addTo(map);
   const e = { key, el, map, tiles, theme, view: '', layers: { static: L.layerGroup().addTo(map), routes: L.layerGroup().addTo(map), marks: L.layerGroup().addTo(map) }, motos: {}, o, seen: ++GMAP.clock };
   map.on('zoomstart', () => el.classList.add('is-zooming'));
   const far = () => el.classList.toggle('is-far', map.getZoom() < 13.25);
