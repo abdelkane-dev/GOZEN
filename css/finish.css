@@ -8,10 +8,12 @@
 .screen.fs>.app-root{flex:1 1 auto;min-width:0;min-height:0}
 .gzapp,.gzapp .gz-view{min-width:0}
 /* Retour au choix des applications : poignée discrète sur le bord droit, zone tactile 44 px */
-.fs-home{position:fixed;right:0;top:50%;z-index:60;width:26px;height:52px;display:grid;place-items:center;padding:0;border:0;border-radius:12px 0 0 12px;background:rgba(32,42,57,.5);color:#fff;transform:translateY(-50%);opacity:.6;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:opacity .2s}
-.fs-home::after{content:"";position:absolute;inset:-4px 0 -4px -18px}  /* zone tactile 44 x 60 px */
-.fs-home:hover,.fs-home:focus-visible{opacity:1}
-.fs-home svg{width:15px;height:15px}
+.fs-home{position:fixed;right:0;top:50%;z-index:60;width:10px;height:60px;display:block;padding:0;border:0;border-radius:8px 0 0 8px;background:rgba(32,42,57,.38);color:transparent;transform:translateY(-50%);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:opacity .2s,background-color .2s}
+.fs-home::before{content:"";position:absolute;left:3px;top:18px;bottom:18px;width:2px;border-radius:2px;background:rgba(255,255,255,.75)}
+.fs-home::after{content:"";position:absolute;inset:-2px 0 -2px -14px}  /* zone tactile 24 x 64 px, dans la marge de l'écran */
+.fs-home:hover,.fs-home:focus-visible{background:rgba(148,31,50,.85)}
+.fs-home:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.fs-home svg{display:none}
 
 /* ---------- Lot 1 · corrections de base Client et Partner ---------- */
 
