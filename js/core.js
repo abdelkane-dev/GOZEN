@@ -303,7 +303,14 @@ function bindSignature(canvas, onDone) {
 
 /* ---------- feuille de suivi : ouverture/fermeture au glissement ---------- */
 let TRACK_SHEET_DRAG = null;
+let TRACK_SHEET_SUPPRESS_CLICK = false;
+document.addEventListener('click', e => {
+  if (!TRACK_SHEET_SUPPRESS_CLICK) return;
+  TRACK_SHEET_SUPPRESS_CLICK = false;
+  if (e.target.closest('.gz-dsheet-grab[data-a="c_trk"]')) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
 document.addEventListener('pointerdown', e => {
+  TRACK_SHEET_SUPPRESS_CLICK = false;
   const grip = e.target.closest('.gz-dsheet-grab[data-a="c_trk"]');
   if (!grip || e.button > 0) return;
   const sheet = grip.closest('.gz-dsheet');
@@ -328,7 +335,7 @@ function finishTrackSheetDrag(e) {
   const dy = e.clientY - drag.y;
   drag.sheet.classList.remove('dragging');
   drag.sheet.style.removeProperty('--drag');
-  if (drag.moved && Math.abs(dy) > 48 && typeof A.c_trk === 'function') A.c_trk();
+  if (drag.moved && Math.abs(dy) > 48 && typeof A.c_trk === 'function') { TRACK_SHEET_SUPPRESS_CLICK = true; A.c_trk(); }
 }
 document.addEventListener('pointerup', finishTrackSheetDrag);
 document.addEventListener('pointercancel', finishTrackSheetDrag);
