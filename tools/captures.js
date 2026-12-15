@@ -1,0 +1,73 @@
+// Captures de tous les écrans. Lancer le site (python3 -m http.server) puis : node tools/captures.js <dossier> <préfixes|all> [largeur hauteur]
+const { chromium } = require('playwright');
+const [out, filt = 'all', W = '390', H = '844'] = process.argv.slice(2);
+const LC = `const u=C(); u.current='C-01'; u.authed=true; u.locked=false; u.screen='home'; u.sheet=null;`;
+const LP = `const u=PU(); u.current='P-01'; u.authed=true; u.locked=false; u.screen='home'; u.sheet=null;`;
+const LK = (role, email, ag, page) => `Object.assign(K(),{authed:true,locked:false,role:'${role}',agency:'${ag}',email:'${email}',page:'${page}',sheet:null,bell:false,navOpen:false});`;
+const ADM = p => LK('admin', 'k.keita@gozen.ml', 'AG-ACI', p);
+const AG = p => LK('agent', 'awa.traore@gozen.ml', 'AG-ACI', p);
+const ORD = st => `${LC} A.c_start({svc:'colis'}); C().draft.to='badalabougou'; C().draft.recName='Awa'; C().draft.recPhone='70 11 22 33'; C().draft.step=${st};`;
+const ACT = `${LP} const m=S.missions.find(m=>m.status==='open'); acceptMission(m.id,'P-01'); PU().screen='exec';`;
+const SC = {
+  c01_welcome: ['client', `C().authed=false; C().screen='welcome'`],
+  c02_login: ['client', `C().authed=false; C().screen='login'`],
+  c03_otp: ['client', `C().authed=false; C().auth.phone='76 12 34 56'; C().screen='otp'`],
+  c04_signup: ['client', `C().authed=false; C().signup={first:'',last:''}; C().screen='signup'`],
+  c05_lock: ['client', `${LC} C().locked=true`],
+  c06_home: ['client', LC],
+  c07_services: ['client', `${LC} C().screen='services'`],
+  c08_order1: ['client', `${ORD(1)}`],
+  c09_order2: ['client', ORD(2)], c10_order3: ['client', ORD(3)], c11_order4: ['client', ORD(4)], c12_order5: ['client', ORD(5)],
+  c13_order6: ['client', ORD(6)], c14_order7: ['client', ORD(7)], c15_order8: ['client', ORD(8)],
+  c16_track: ['client', `${LC} const m=createOrder(Object.assign({},C().draft||{}, {step:8,service:'colis',from:'aci',to:'badalabougou',veh:'std',pay:'orange',size:'m',recName:'Awa',recPhone:'70 11 22 33',note:'',budget:'',promo:''})); acceptMission(m.id,'P-01'); C().active=m.id; C().screen='track';`],
+  c17_trackdone: ['client', `${LC} const m=S.missions.find(m=>m.clientId==='C-01'&&m.status==='done'); C().active=m.id; C().screen='track';`],
+  c18_orders: ['client', `${LC} C().screen='orders'`],
+  c19_addresses: ['client', `${LC} C().screen='addresses'`],
+  c20_loyalty: ['client', `${LC} C().screen='loyalty'`],
+  c21_profile: ['client', `${LC} C().screen='profile'`],
+  c22_notifs: ['client', `${LC} C().screen='notifs'`],
+  c23_menu: ['client', `${LC} C().sheet={type:'menu'}`],
+  c24_support: ['client', `${LC} C().screen='profile'; C().sheet={type:'support'}`],
+  c25_settings: ['client', `${LC} C().screen='profile'; C().sheet={type:'settings'}`],
+  c26_payments: ['client', `${LC} C().screen='profile'; C().sheet={type:'payments'}`],
+  p01_login: ['partner', `PU().authed=false; PU().screen='login'`],
+  p02_otp: ['partner', `PU().authed=false; PU().auth.phone='76 45 12 08'; PU().screen='otp'`],
+  p03_ob1: ['partner', `PU().authed=false; A.p_startOb()`],
+  ...Object.fromEntries([2,3,4,5,6,7,8,9].map(i => ['p0' + (3 + i - 1 > 9 ? '' : '') + 'ob' + i, ['partner', `PU().authed=false; A.p_startOb(); PU().ob.step=${i}`]])),
+  p10_home: ['partner', LP],
+  p11_missions: ['partner', `${LP} PU().screen='missions'`],
+  p12_detail: ['partner', `${LP} PU().screen='missions'; PU().sheet={type:'detail',id:S.missions.find(m=>m.status==='open').id}`],
+  p13_exec: ['partner', ACT],
+  p14_wallet: ['partner', `${LP} PU().screen='wallet'`],
+  p15_buy: ['partner', `${LP} PU().screen='wallet'; PU().sheet={type:'buy'}`],
+  p16_earnings: ['partner', `${LP} PU().screen='earnings'`],
+  p17_progress: ['partner', `${LP} PU().screen='progress'`],
+  p18_vehicles: ['partner', `${LP} PU().screen='vehicles'`],
+  p19_dossier: ['partner', `${LP} PU().screen='dossier'`],
+  p20_profile: ['partner', `${LP} PU().screen='profile'`],
+  p21_notifs: ['partner', `${LP} PU().screen='notifs'`],
+  p22_lock: ['partner', `${LP} PU().locked=true`],
+  k00_login: ['control', `K().authed=false`],
+  ...Object.fromEntries(['d_home','d_fleet','d_missions','d_users','d_staff','d_agencies','d_finance','d_pricing','d_analytics','d_notifs','d_security'].map(p => ['k_' + p, ['control', ADM(p)]])),
+  ...Object.fromEntries(['a_home','a_desk','a_ops','a_cash','a_zen','a_dossiers','a_onboard','a_motos','a_tickets','a_disputes'].map(p => ['k_' + p, ['control', AG(p)]])),
+  k_drawer_mission: ['control', `${ADM('d_missions')} K().sheet={type:'mission',id:S.missions[0].id}`],
+  k_denied: ['control', `${AG('d_home')}`],
+};
+(async () => {
+  const b = await chromium.launch(); const errs = [];
+  for (const [name, [app, setup]] of Object.entries(SC)) {
+    if (filt !== 'all' && !filt.split(',').some(f => name.startsWith(f))) continue;
+    const ctx = await b.newContext({ viewport: { width: +W, height: +H }, deviceScaleFactor: +W > 800 ? 1 : 2, isMobile: +W < 800, hasTouch: +W < 800, reducedMotion: 'reduce' });
+    const p = await ctx.newPage(); p.on('pageerror', e => errs.push(name + ': ' + e.message));
+    p.on('console', m => { if (m.type() === 'error' && !/tile|cartocdn|openstreetmap|fonts|ERR_TUNNEL/.test(m.text())) errs.push(name + ' console: ' + m.text().slice(0, 120)); });
+    await p.goto('http://localhost:8000/?app=' + app); await p.waitForTimeout(600);
+    if (+W >= 800 && app !== 'control') await p.evaluate(`S.ui.view='${app}'; renderStage && renderStage()`);
+    if (+W >= 800 && app === 'control') await p.evaluate(`S.ui.view='control'; renderStage && renderStage()`);
+    try { await p.evaluate(`(()=>{${setup}})(); commit();`); } catch (e) { errs.push(name + ' setup: ' + e.message.split('\n')[0]); }
+    await p.waitForTimeout(app === 'control' ? 1000 : 1000);
+    const ov = await p.evaluate(() => { const w = innerWidth; return [...document.querySelectorAll('#stage *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > w + 1 && getComputedStyle(e).position !== 'fixed'; }).length; });
+    if (ov) errs.push(name + ` : ${ov} éléments débordent à droite`);
+    await p.screenshot({ path: `${out}/${name}.png` }); await ctx.close();
+  }
+  console.log(errs.join('\n') || 'aucune erreur'); await b.close();
+})();

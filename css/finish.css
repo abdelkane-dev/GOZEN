@@ -73,3 +73,60 @@
 .gzapp .gz-plogin-h .gz-pslide{display:grid;grid-template-columns:46px minmax(0,1fr);grid-template-rows:auto auto;column-gap:13px;row-gap:3px;align-content:center}
 .gzapp .gz-plogin-h .gz-pslide-ic{grid-row:1/3;align-self:center;display:grid;place-items:center}
 .gzapp .gz-hero-btn{white-space:nowrap}
+
+/* =====================================================================
+   Design system commun (voir docs/design-system.md)
+   ===================================================================== */
+.gzapp{--gz-r-card:20px;--gz-r-ctl:16px;--gz-gap:12px;--gz-pad:20px;--gz-ease:cubic-bezier(.2,.8,.2,1)}
+
+/* Listes : titre puis sous-titre, toujours sur deux lignes */
+.gzapp .grow>b,.gzapp .grow>span{display:block}
+.gzapp .grow>b{font-size:15px;line-height:1.3;font-weight:700}
+.gzapp .grow>b+span{margin-top:2px;font-size:13px;line-height:1.4;color:var(--gz-muted);font-weight:500}
+.gzapp .gz-opt{min-height:64px;padding:12px 14px;gap:12px;border-radius:18px}
+
+/* Cartes de commande (accueil, Mes commandes) */
+.gzapp .gz-ocard{align-items:center;gap:12px;padding:14px 14px 14px 12px}
+.gzapp .gz-ocard-ic{width:44px;height:44px;border-radius:14px}
+.gzapp .gz-ocard-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px}
+.gzapp .gz-ocard-h b{font-size:15px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gzapp .gz-ocard-r{display:flex;align-items:center;gap:4px;margin-top:5px;font-size:13px;color:var(--gz-ink)}
+.gzapp .gz-ocard-r svg{color:var(--gz-coral);flex:none}
+.gzapp .gz-ocard-r i{font-style:normal;color:var(--gz-muted)}
+.gzapp .gz-ocard-p{margin-top:4px;font-size:12px}
+.gzapp .gz-ocard-p b{color:var(--gz-ink)}
+.gzapp .gz-orders{display:flex;flex-direction:column;gap:10px}
+
+/* Sections : marges d'écran de 20 px */
+.gzapp .gz-view>.gz-sec{padding:20px 20px 10px}
+.gzapp .gz-sec h2,.gzapp .gz-title{font-size:19px;letter-spacing:-.02em}
+.gzapp .gz-link{min-height:44px;padding:0 4px;font-size:13.5px;font-weight:700;color:var(--gz-burg);background:none;border:0;text-decoration:none}
+.gz-partner .gz-link{color:#E8C9CF}
+.gzapp .gz-view>.gz-orders{padding:0 20px}
+
+/* Étiquettes de statut et petits textes : lisibles (11,5 px minimum) */
+.gzapp .gz-tag{min-height:24px;padding:3px 9px;font-size:11.5px;font-weight:700;border-radius:999px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.gzapp .gz-fine,.gzapp .simnote{font-size:12px}
+.gzapp .gz-filters button{min-height:40px;padding:0 15px;font-size:12.5px}
+
+/* Bouton principal : 52 px, une seule action forte par écran */
+.gzapp .gz-cta .gz-btn,.gzapp .gz-btn.block{min-height:52px;border-radius:var(--gz-r-ctl);font-size:15px;font-weight:700;letter-spacing:-.005em}
+.gzapp .gz-cta .gz-btn.dark{background:var(--gz-burg);color:#fff;box-shadow:0 8px 18px -12px rgba(148,31,50,.8)}
+.gz-partner .gz-cta{background:#141B26;border-top-color:#2A3547}
+.gzapp .gz-btn:focus-visible,.gzapp .gz-icbtn:focus-visible,.gzapp button:focus-visible{outline:3px solid var(--gz-gold);outline-offset:2px}
+
+/* Champs : 52 px, libellé lisible */
+.gzapp .field label{font-size:13px;font-weight:600}
+.gzapp .gz-view .input:not(.sm),.gzapp .gz-view select.input:not(.sm){min-height:52px;border-radius:14px;font-size:16px}
+.gz-partner .gz-view .input{background:#1B2432;border-color:#354154;color:#F2F4F7}
+.gz-partner .gz-view .input::placeholder{color:#7F8A9C}
+
+/* Code SMS sur fond sombre */
+.gz-partner .gz-otp-boxes i{background:#1B2432;border-color:#354154;color:#fff}
+.gz-partner .gz-otp-boxes i.cur{border-color:#E5C98F}
+
+/* Barre de titre des écrans internes */
+.gzapp .gz-bar{min-height:60px;padding:8px 12px;gap:8px}
+.gzapp .gz-bar-t{font-size:17px}
+.gzapp .gz-ocard .gz-ocard-r{justify-content:flex-start;text-align:left;margin-left:0}
+.gzapp .grow>.gz-tag,.gzapp .grow>.gz-chip{display:inline-flex;width:auto;margin-top:6px}
