@@ -5,7 +5,7 @@ const SERVICES = {
   moto: { name: 'Moto-taxi', short: 'Moto-taxi', icon: 'moto', person: true, desc: 'Un trajet en moto, casque fourni' },
   colis: { name: 'Livraison de colis', short: 'Colis', icon: 'box', desc: 'Jusqu’à 20 kg, remis en main propre' },
   docs: { name: 'Transport de documents', short: 'Documents', icon: 'doc', desc: 'Plis et dossiers, sous enveloppe scellée' },
-  courses: { name: 'Courses et achats', short: 'Courses', icon: 'cart', desc: 'Le partenaire achète et vous livre' },
+  courses: { name: 'Courses et achats', short: 'Courses', icon: 'cart', desc: 'Le pilote achète et vous livre' },
   express: { name: 'Livraison express', short: 'Express', icon: 'bolt', desc: 'Prise en charge prioritaire' },
   objets: { name: 'Transport de petits objets', short: 'Petits objets', icon: 'bag', desc: 'Objets fragiles ou encombrants légers' },
   perso: { name: 'Service sur mesure', short: 'Sur mesure', icon: 'spark', desc: 'Décrivez votre besoin, on s’adapte' },
@@ -175,16 +175,16 @@ function seed() {
   s.audit.push(
     { id: 'AU-1', ts: t0 - 30 * 60000, who: 'Awa Traoré', role: 'Agente · Agence ACI 2000', action: 'Vente de 110 Zen (5 000 FCFA, espèces)', target: 'Issa Maïga' },
     { id: 'AU-2', ts: t0 - 3 * 3600000, who: 'Kadiatou Keïta', role: 'Administratrice centrale', action: 'Commission modifiée : 12 % → 10 %', target: 'Tarifs' },
-    { id: 'AU-3', ts: t0 - 3 * day, who: 'Modibo Kanté', role: 'Responsable · Agence Hamdallaye', action: 'Compte partenaire suspendu', target: 'Souleymane Kanté' });
+    { id: 'AU-3', ts: t0 - 3 * day, who: 'Modibo Kanté', role: 'Responsable · Agence Hamdallaye', action: 'Compte pilote suspendu', target: 'Souleymane Kanté' });
 
   s.notifs.push(
     { id: 'NT-1', to: 'client:C-01', title: 'Votre code BKO500 est actif', body: '−20 % sur vos 3 prochaines livraisons.', kind: 'info', channel: 'push', ts: t0 - 2 * 3600000, read: false },
     { id: 'NT-2', to: 'partner:P-01', title: 'Assurance à renouveler', body: 'Votre attestation expire dans 12 jours. Téléversez la nouvelle dans Mon dossier.', kind: 'warn', channel: 'push', ts: t0 - 5 * 3600000, read: false },
     { id: 'NT-3', to: 'partner:P-01', title: 'Recharge confirmée', body: '110 Zen ajoutés par l’Agence ACI 2000. Reçu AG-55102.', kind: 'ok', channel: 'sms', ts: t0 - 3 * day, read: true });
 
-  s.sec.failed.push({ ts: t0 - 40 * 60000, app: 'GOZEN Control', who: 'inconnu@gmail.com', reason: 'Mot de passe incorrect (3 essais, IP bloquée 15 min)' }, { ts: t0 - 6 * 3600000, app: 'GOZEN Partner', who: '+223 66 •• •• 12', reason: 'OTP incorrect' });
-  s.sec.sessions.push({ id: 'SE-1', who: 'Rokia Samaké', app: 'GOZEN Control', device: 'Windows · Chrome · Agence Faladié', ts: t0 - 25 * 60000, method: 'Mot de passe + TOTP + clé d’accès' }, { id: 'SE-2', who: 'Adama Konaté', app: 'GOZEN Partner', device: 'Tecno Spark · Badalabougou', ts: t0 - 70 * 60000, method: 'OTP SMS + empreinte' });
-  s.sec.alerts.push({ id: 'AL-1', ts: t0 - 40 * 60000, level: 'bad', text: '3 échecs de connexion sur GOZEN Control depuis une IP inconnue : IP bloquée 15 min' }, { id: 'AL-2', ts: t0 - 2 * 3600000, level: 'warn', text: 'Vente de Zen inhabituelle : 4 recharges en 10 min pour un même partenaire (Agence Hamdallaye)' });
+  s.sec.failed.push({ ts: t0 - 40 * 60000, app: 'GOZEN Control', who: 'inconnu@gmail.com', reason: 'Mot de passe incorrect (3 essais, IP bloquée 15 min)' }, { ts: t0 - 6 * 3600000, app: 'GOZEN Pilote', who: '+223 66 •• •• 12', reason: 'OTP incorrect' });
+  s.sec.sessions.push({ id: 'SE-1', who: 'Rokia Samaké', app: 'GOZEN Control', device: 'Windows · Chrome · Agence Faladié', ts: t0 - 25 * 60000, method: 'Mot de passe + TOTP + clé d’accès' }, { id: 'SE-2', who: 'Adama Konaté', app: 'GOZEN Pilote', device: 'Tecno Spark · Badalabougou', ts: t0 - 70 * 60000, method: 'OTP SMS + empreinte' });
+  s.sec.alerts.push({ id: 'AL-1', ts: t0 - 40 * 60000, level: 'bad', text: '3 échecs de connexion sur GOZEN Control depuis une IP inconnue : IP bloquée 15 min' }, { id: 'AL-2', ts: t0 - 2 * 3600000, level: 'warn', text: 'Vente de Zen inhabituelle : 4 recharges en 10 min pour un même pilote (Agence Hamdallaye)' });
   s.chats = {};
   return s;
 }

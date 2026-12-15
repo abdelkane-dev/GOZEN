@@ -1,0 +1,107 @@
+/* GOZEN Partner — mode clair (par défaut). Le sombre reste le style de finish-partner.css.
+   Palette : fond #F7F5F1, surfaces #FFF, lignes #E7E1D8, texte #1B2230, secondaire #5E6675, bordeaux #941F32, or #8A6A33 (texte) / #C6A56B (décor). */
+.gz-partner[data-theme=light]{--pg:#8A6A33;--pcard:#FFFFFF;--pcard2:#F1EDE6;--pline:#E7E1D8;--pmuted:#5E6675;--pok:#18865B;--pwarn:#8A5F0E;--pbad:#B42335;--pinfo:#2D5A8C;
+  --gz-bg:#F7F5F1;--gz-paper:#FFFFFF;--gz-ink:#1B2230;--gz-muted:#5E6675;--gz-line:#E7E1D8;--gz-burg:#941F32;--gz-coral:#D83B48;background:#F7F5F1;color:#1B2230;color-scheme:light}
+.gz-partner[data-theme=light] .gz-view{background:#F7F5F1;color:#1B2230}
+/* barres, cartes, rangées */
+.gz-partner[data-theme=light] .gz-card,.gz-partner[data-theme=light] .gz-mcard,.gz-partner[data-theme=light] .gz-row,.gz-partner[data-theme=light] .gz-stat,.gz-partner[data-theme=light] .gz-view .gz-earn{background:#FFF;border-color:#E7E1D8;color:#1B2230}
+.gz-partner[data-theme=light] .gz-view .gz-bar{background:#F7F5F1;color:#1B2230;border-color:#E7E1D8}
+.gz-partner[data-theme=light] .gz-bar:has(.gz-bar-t.col0){background:#FFF}
+.gz-partner[data-theme=light] .gz-bar-t.col0 small{color:#5E6675}
+.gz-partner[data-theme=light] .gz-view .gz-title,.gz-partner[data-theme=light] .gz-view .gz-h1,.gz-partner[data-theme=light] .gz-view .gz-h2,.gz-partner[data-theme=light] .gz-view .gz-h3,.gz-partner[data-theme=light] .gz-exec-h h2,.gz-partner[data-theme=light] .gz-availlink,.gz-partner[data-theme=light] .gz-badgec,.gz-partner[data-theme=light] .gz-pack,.gz-partner[data-theme=light] .gz-pack .gz-pack-n b,.gz-partner[data-theme=light] .gz-bigamt,.gz-partner[data-theme=light] .gz-view .gz-card .gz-bigamt.dark,.gz-partner[data-theme=light] .gz-opt{color:#1B2230}
+.gz-partner[data-theme=light] .gz-view .gz-sub,.gz-partner[data-theme=light] .gz-view .gz-fine,.gz-partner[data-theme=light] .gz-selfie .gz-sub,.gz-partner[data-theme=light] .gz-alert .grow span span,.gz-partner[data-theme=light] .gz-alert .grow>span,.gz-partner[data-theme=light] .gz-seg button{color:#5E6675}
+.gz-partner[data-theme=light] .gz-view .field label{color:#3A4352}
+.gz-partner[data-theme=light] .gz-kvs .kv,.gz-partner[data-theme=light] .gz-card .kv{border-bottom-color:#E7E1D8}
+.gz-partner[data-theme=light] .gz-link{color:#941F32}
+.gz-partner[data-theme=light] .gz-exec-card>.gz-link.c{color:#941F32}
+.gz-partner[data-theme=light] .gz-progress{background:#E7E1D8}
+.gz-partner[data-theme=light] .gz-progress i{background:#941F32}
+/* champs */
+.gz-partner[data-theme=light] .gz-view .input,.gz-partner[data-theme=light] .gz-view .gz-input{background:#FFF;color:#1B2230;border-color:#CFC7BA}
+.gz-partner[data-theme=light] .gz-view .input::placeholder{color:#6B7280}
+.gz-partner[data-theme=light] .gz-otp-boxes i{background:#FFF;border-color:#CFC7BA;color:#1B2230}
+.gz-partner[data-theme=light] .gz-otp-boxes i.cur{border-color:#941F32}
+.gz-partner[data-theme=light] .gz-auth-mark{background:rgba(148,31,50,.08);color:#941F32}
+.gz-partner[data-theme=light] .gz-selfie{color:#8A6A33}
+.gz-partner[data-theme=light] .gz-selfie .gz-avatar.xl{background:#FFF;border:2px dashed #B8AE9D;color:#8A6A33}
+.gz-partner[data-theme=light] .gz-camsim{border:2px dashed #B8AE9D}
+.gz-partner[data-theme=light] .gz-selfie .ok{color:#18865B}
+/* options, radios, paquets */
+.gz-partner[data-theme=light] .gz-opt{background:#FFF;border-color:#E7E1D8}
+.gz-partner[data-theme=light] .gz-opt[aria-checked=true]{border-color:#941F32;box-shadow:0 0 0 2px rgba(148,31,50,.14)}
+.gz-partner[data-theme=light] .gz-opt .grow span{color:#5E6675}
+.gz-partner[data-theme=light] .gz-opt .radio,.gz-partner[data-theme=light] .gz-sheet .radio{border-color:#8F8777}
+.gz-partner[data-theme=light] .gz-opt[aria-checked=true] .radio{border-color:#941F32}
+.gz-partner[data-theme=light] .gz-opt[aria-checked=true] .radio::after{background:#941F32}
+.gz-partner[data-theme=light] .gz-pack[aria-checked=true]{background:#FBF1F2;box-shadow:0 0 0 3px rgba(148,31,50,.14)}
+/* icônes de rangée, pastilles */
+.gz-partner[data-theme=light] .gz-row-ic{background:rgba(148,31,50,.08);color:#941F32}
+.gz-partner[data-theme=light] .gz-row-ic.ok{background:rgba(24,134,91,.12);color:#18865B}
+.gz-partner[data-theme=light] .gz-row-ic.gold{background:rgba(198,165,107,.2);color:#8A6A33}
+.gz-partner[data-theme=light] .gz-badgec span{background:rgba(198,165,107,.22);color:#8A6A33}
+.gz-partner[data-theme=light] .gz-badgec.locked span{background:#EEE9E1;color:#6B7280}
+.gz-partner[data-theme=light] .gz-avatar.red{background:#F6E4E7;color:#941F32}
+.gz-partner[data-theme=light] .gz-drv .gz-avatar{background:#E7E1D8;color:#1B2230}
+.gz-partner[data-theme=light] .gz-round{background:#EEE9E1}
+.gz-partner[data-theme=light] .toggle{background:#B8AE9D}
+.gz-partner[data-theme=light] .gz-mcard-m b{color:#18865B}
+/* tags */
+.gz-partner[data-theme=light] .gz-tag{background:#EEE9E1;border-color:#DDD6CA;color:#3A4352}
+.gz-partner[data-theme=light] .gz-tag.red{background:#F6E4E7;border-color:#E3B8C0;color:#941F32}
+.gz-partner[data-theme=light] .gz-tag.ok{background:#E3F3EB;border-color:#A8D6BF;color:#12694A}
+.gz-partner[data-theme=light] .gz-tag.warn{background:#FBF0D8;border-color:#E8CF98;color:#7A560C}
+.gz-partner[data-theme=light] .gz-tag.gold{background:#F5ECD9;border-color:#DCC592;color:#7A5B27}
+.gz-partner[data-theme=light] .gz-tag.urgent,.gz-partner[data-theme=light] .gz-tag.bad{background:#FBE6E8;border-color:#EDB5BB;color:#9C1C2D}
+.gz-partner[data-theme=light] .gz-tag.info{background:#E6EEF8;border-color:#B5CBE5;color:#24507F}
+/* boutons */
+.gz-partner[data-theme=light] .gz-view .gz-btn.red,.gz-partner[data-theme=light] .gz-exec-card>div>.gz-btn.red,.gz-partner[data-theme=light] .gz-exec-card .gz-btn.red.block{background:#941F32;color:#fff;box-shadow:0 8px 18px -12px rgba(148,31,50,.7)}
+.gz-partner[data-theme=light] .gz-view .gz-btn.dark{background:#1B2230;color:#fff;border:1px solid #1B2230}
+.gz-partner[data-theme=light] .gz-cta .gz-btn.dark{background:#941F32;border-color:#941F32;color:#fff}
+.gz-partner[data-theme=light] .gz-view .gz-btn.outline,.gz-partner[data-theme=light] .gz-sheet .gz-btn.outline,.gz-partner[data-theme=light] .gz-act2 .gz-btn.outline{background:#FFF;border:1.5px solid #941F32;color:#941F32}
+.gz-partner[data-theme=light] .gz-proof .gz-btn.outline,.gz-partner[data-theme=light] .gz-exec-card .field .gz-btn.outline{background:#FFF}
+.gz-partner[data-theme=light] .gz-cta{background:#F7F5F1;border-top-color:#E7E1D8}
+/* filtres, segments, onglets */
+.gz-partner[data-theme=light] .gz-view .gz-filters button,.gz-partner[data-theme=light] .gz-view .gz-fsel .input{background:#FFF;color:#3A4352;border-color:#DDD6CA}
+.gz-partner[data-theme=light] .gz-view .gz-filters button[aria-pressed=true]{background:#941F32;color:#fff;border-color:#941F32}
+.gz-partner[data-theme=light] .gz-seg{background:#EEE9E1}
+.gz-partner[data-theme=light] .gz-seg.light{background:rgba(255,255,255,.18)}
+.gz-partner[data-theme=light] .gz-seg button[aria-pressed=true]{color:#1B2230}
+.gz-partner[data-theme=light] .gz-tabs{border-bottom-color:#E7E1D8}
+.gz-partner[data-theme=light] .gz-tabs button[aria-selected=true]{color:#941F32}
+/* barre d'onglets */
+.gz-partner[data-theme=light] .gz-tabbar,.gz-partner[data-theme=light] .tabbar.gz-tabbar,.gzapp .gz-partner[data-theme=light] .gz-tabbar{background:rgba(255,255,255,.96);border-top:1px solid #E7E1D8}
+.gz-partner[data-theme=light] .gz-tabbar button{color:#5E6675}
+.gz-partner[data-theme=light] .gz-tabbar button[aria-current=page]{color:#941F32}
+.gz-partner[data-theme=light] .gz-tabbar button[aria-current=page]::before{background:#941F32}
+/* feuilles, alertes, citations */
+.gz-partner[data-theme=light] .gz-view .gz-dsheet{background:#FFF;color:#1B2230}
+.gz-partner[data-theme=light] .gz-view .gz-dsheet .gz-drv,.gz-partner[data-theme=light] .gz-view .gz-dsheet .gz-h3{color:#1B2230}
+.gz-partner[data-theme=light] .gz-view .gz-dsheet .gz-dsheet-grab i{background:#CFC7BA}
+.gz-partner[data-theme=light] .gz-view .gz-dsheet .gz-acts button{background:#F1EDE6;color:#3A4352;border-color:#E7E1D8}
+.gz-partner[data-theme=light] .gz-view .gz-dsheet .gz-code,.gz-partner[data-theme=light] .gz-view .gz-quote{background:#F6E4E7;color:#7A1626}
+.gz-partner[data-theme=light] .gz-alert{background:#FBF4E4;color:#1B2230;border:1px solid #E1C98F}
+.gz-partner[data-theme=light] .gz-alert .grow b{color:#1B2230}
+.gz-partner[data-theme=light] .sigpad{background:#FFF;border:1px dashed #B8AE9D}
+.gz-partner[data-theme=light] .gz-sheet-grab{background:#CFC7BA}
+.os-android .gz-partner[data-theme=light] .gz-sheet-grab{background:#CFC7BA}
+/* Android */
+.os-android .gz-partner[data-theme=light] .gz-tabbar{background:#FFF}
+.os-android .gz-partner[data-theme=light] .gz-tabbar button{color:#5E6675}
+.os-android .gz-partner[data-theme=light] .gz-tabbar button[aria-current=page]{color:#941F32}
+.os-android .gz-partner[data-theme=light] .gz-tabbar button[aria-current=page] svg{background:rgba(148,31,50,.12);stroke:#941F32}
+.os-android .gz-partner[data-theme=light] .gz-tabbar button:active svg{background:rgba(27,34,48,.08)}
+.os-android .gz-partner[data-theme=light] .gz-filters button[aria-pressed=true]{background:rgba(148,31,50,.12);border-color:#941F32;color:#941F32}
+.os-android .gz-partner[data-theme=light] .gz-tabs{border-bottom-color:#E7E1D8}
+.os-android .gz-partner[data-theme=light] .gz-tabs button[aria-selected=true]{color:#941F32}
+
+/* Mode clair : le rouge GOZEN en premier (en-têtes, état actif) */
+.gz-partner[data-theme=light] .gz-phead{background:linear-gradient(145deg,#A8263D,#7A1628);color:#fff}
+.gz-partner[data-theme=light] .gz-phead .gz-icbtn{background:rgba(255,255,255,.16);color:#fff}
+.gz-partner[data-theme=light] .gz-plogin-b .hint{background:rgba(148,31,50,.06);border-color:rgba(148,31,50,.12);color:#5E6675}
+.gz-partner[data-theme=light] .gz-plogin-b .hint b{color:#941F32}
+.gz-partner[data-theme=light] .gz-tabbar button[aria-current=page]{color:#941F32}
+.gz-partner[data-theme=light] .gz-tabbar button[aria-current=page]::before{background:#941F32}
+.os-android .gz-partner[data-theme=light] .gz-tabbar{background:#F6EEEE}
+.os-android .gz-partner[data-theme=light] .gz-tabbar button{color:#4F4547}
+.os-android .gz-partner[data-theme=light] .gz-tabbar button[aria-current=page]{color:#1F1A1C}
+.os-android .gz-partner[data-theme=light] .gz-tabbar button[aria-current=page] svg{background:#F3D6DB;stroke:#7A1628}

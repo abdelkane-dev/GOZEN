@@ -3,7 +3,7 @@
 Maquette front-end de **GOZEN**, plateforme de mobilité et de livraison à Bamako. Elle montre trois applications :
 
 - **GOZEN Client** (mobile) : commander un trajet, une livraison ou des courses.
-- **GOZEN Partner** (mobile) : application des « Partenaires GOZEN » (terrain).
+- **GOZEN Pilote** (mobile) : application des « Pilotes GOZEN » (terrain).
 - **GOZEN Control** (web) : espace Agence et Administration centrale.
 
 > Données simulées. Aucun paiement (Orange Money, Moov Money), SMS, empreinte/Face ID ni GPS réel n'est utilisé. Tout tourne dans le navigateur.
@@ -45,9 +45,9 @@ Captures de tous les écrans (Playwright) : `node tools/captures.js <dossier> <c
 
 ## Fonctionnalités
 
-- Parcours complets Client, Partenaire et Control, reliés par un même état.
+- Parcours complets Client, Pilote et Control, reliés par un même état.
 - Missions : commande, acceptation, étapes, fin, annulation, recharge.
-- **Zen** (crédits internes des partenaires) : 1 Zen = 50 FCFA. Réservé à l'acceptation d'une mission, consommé à la fin, rendu en cas d'annulation. Jamais de solde négatif.
+- **Zen** (crédits internes des pilotes) : 1 Zen = 50 FCFA. Réservé à l'acceptation d'une mission, consommé à la fin, rendu en cas d'annulation. Jamais de solde négatif.
 - Carte réelle de Bamako (Leaflet, tuiles OpenStreetMap) ; positions des motos simulées.
 - Client : portefeuille Zen (recharge simulée), historique filtrable et « Commander à nouveau », notifications et préférences, FAQ et réclamations.
 - Partner : mission en 7 étapes, refus de mission, disponibilité (planning, zones, pauses), retrait et location simulés.
@@ -68,7 +68,7 @@ js/data.js        Données de démo (fictives) et règles tarifaires
 js/ops.js         « Backend » simulé : opérations atomiques
 js/sec.js         Sécurité simulée : biométrie, verrouillage, droits, TOTP
 js/client.js      GOZEN Client
-js/partner.js     GOZEN Partner
+js/partner.js     GOZEN Pilote
 js/control.js     GOZEN Control
 js/main.js        Studio : choix de l'application affichée
 ```

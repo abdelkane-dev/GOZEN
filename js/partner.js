@@ -1,7 +1,8 @@
-/* GOZEN Partner — application des Partenaires GOZEN (terrain). Thème clair, en-tête rouge GOZEN. */
+/* GOZEN Pilote — application des Pilotes GOZEN (terrain). Thème clair, en-tête rouge GOZEN. */
 'use strict';
 
 const PU = () => S.ui.partner;
+const pTheme = () => { const u = PU(); if (u.theme !== 'dark') u.theme = 'light'; return u.theme; };
 const me = () => byId(S.partners, PU().current);
 const pKey = () => 'partner:' + PU().current;
 const EXEC = ['accepted', 'to_pickup', 'at_pickup', 'picked', 'delivering', 'at_dest', 'done'];
@@ -11,7 +12,7 @@ const P_DEPTH = { login: 0, otp: 1, ob: 1, home: 0, missions: 0, wallet: 0, earn
 
 R.partner = function () {
   const u = PU();
-  const wrap = (h, dir = 'fade') => `<div class="gzapp gz-partner" data-nav="${dir}">${h}</div>`;
+  const wrap = (h, dir = 'fade') => `<div class="gzapp gz-partner" data-theme="${pTheme()}" data-nav="${dir}">${h}</div>`;
   if (splashOn('partner')) return wrap(splashHTML('partner'));
   if (!u.authed) {
     const scr = ({ login: 1, otp: 1, ob: 1 }[u.screen] ? u.screen : 'login');
@@ -29,7 +30,7 @@ R.partner = function () {
 function pTabbar(cur) {
   const act = activeOf(me().id);
   const t = [['home', 'home', 'Accueil'], ['missions', 'list', 'Mes missions'], ['wallet', 'wallet', 'Portefeuille'], ['earnings', 'chart', 'Revenus'], ['profile', 'user', 'Profil']];
-  return `<nav class="tabbar gz-tabbar" data-key="p-tabbar" aria-label="Navigation GOZEN Partner">${t.map(([k, i, l]) => `<button data-a="p_go" data-s="${k}" ${cur === k ? 'aria-current="page"' : ''}>${ic(i)}<span>${l}</span>${k === 'missions' && act ? '<i class="gz-tabdot"></i>' : ''}</button>`).join('')}</nav>`;
+  return `<nav class="tabbar gz-tabbar" data-key="p-tabbar" aria-label="Navigation GOZEN Pilote">${t.map(([k, i, l]) => `<button data-a="p_go" data-s="${k}" ${cur === k ? 'aria-current="page"' : ''}>${ic(i)}<span>${l}</span>${k === 'missions' && act ? '<i class="gz-tabdot"></i>' : ''}</button>`).join('')}</nav>`;
 }
 const pBack = (t, s = 'home', extra = '') => backHead(t, 'p_go', s, extra);
 const zenCard = (p, o = {}) => `<div class="gz-zen"><div class="gz-zen-top"><span class="gz-zen-ic">${ic('wallet')}</span><span>Crédits GOZEN</span><img src="assets/logo-mark-white.svg" alt="" width="34" height="25"></div>
@@ -42,14 +43,14 @@ function pLogin() {
   const u = PU();
   const intro = [['moto', 'Prenez des missions', 'Livraisons, courses et moto-taxi autour de vous.'], ['wallet', 'Achetez des Zen', 'Orange Money, Moov Money, Wave ou en agence.'], ['building', 'Vérifié en agence', 'Votre dossier est contrôlé par une agence GOZEN.']];
   return statusBar('red') + `<main class="gz-view gz-plogin" data-key="p-login">
-  <div class="gz-plogin-h"><div class="gz-brand light"><img src="assets/logo-white.svg" alt="GOZEN" width="104" height="23"><span>Partner</span></div>
+  <div class="gz-plogin-h"><div class="gz-brand light"><img src="assets/logo-white.svg" alt="GOZEN" width="104" height="23"><span>Pilote</span></div>
     <div class="gz-carousel" data-auto="3400">${intro.map(([i, t, s]) => `<div class="gz-pslide"><span class="gz-pslide-ic">${ic(i)}</span><b>${t}</b><span>${s}</span></div>`).join('')}</div><div class="gz-dots light" aria-hidden="true"><i class="on"></i><i></i><i></i></div></div>
   <div class="gz-plogin-b">
-  <h1 class="gz-h1">Connexion partenaire</h1><p class="gz-sub">Code SMS, puis Face ID ou empreinte.</p>
+  <h1 class="gz-h1">Connexion pilote</h1><p class="gz-sub">Code SMS, puis Face ID ou empreinte.</p>
   <div class="field"><label for="p-phone">Numéro de téléphone</label><div class="gz-phone"><span class="gz-cc"><i class="flag-ml" aria-hidden="true"></i>+223</span><input id="p-phone" class="input num" type="tel" inputmode="tel" maxlength="18" placeholder="76 45 12 08" data-bind="ui.partner.auth.phone" value="${esc(u.auth.phone)}" autocomplete="tel-national"></div></div>
   ${fieldErr(u.auth.err)}
   <div class="hint">${ic('info', 'sm')}<span>Démo : <b>76 45 12 08</b> (Moussa, vérifié) ou <b>76 90 14 38</b> (Hawa, dossier en vérification). Un autre numéro ouvre l’inscription.</span></div>
-  <button class="btn gz-btn red block" data-a="p_sendOtp">Recevoir le code</button><button class="btn gz-btn outline block" style="margin-top:10px" data-a="p_startOb">Devenir Partenaire GOZEN</button>
+  <button class="btn gz-btn red block" data-a="p_sendOtp">Recevoir le code</button><button class="btn gz-btn outline block" style="margin-top:10px" data-a="p_startOb">Devenir Pilote GOZEN</button>
   ${simNote()}<div class="gz-end s"></div></div></main>`;
 }
 function pOtp() {
@@ -96,7 +97,7 @@ function pHome() {
   const top = open.slice().sort((a, b) => (b.priority === 'urgent') - (a.priority === 'urgent') || dFrom(a) - dFrom(b)).slice(0, 3);
   return statusBar('red') + `<main class="gz-view gz-phome" data-key="p-home">
   <div class="gz-phead">
-    <header class="gz-top red"><button class="gz-icbtn" data-a="p_go" data-s="profile" aria-label="Menu et profil">${ic('menu')}</button><div class="gz-brand light"><img src="assets/logo-white.svg" alt="GOZEN" width="92" height="20"><span>Partner</span></div>${bell('p_go', n)}</header>
+    <header class="gz-top red"><button class="gz-icbtn" data-a="p_go" data-s="profile" aria-label="Menu et profil">${ic('menu')}</button><div class="gz-brand light"><img src="assets/logo-white.svg" alt="GOZEN" width="92" height="20"><span>Pilote</span></div>${bell('p_go', n)}</header>
     <div class="gz-who"><div class="gz-avatar ring">${initials(p.name)}</div><div class="grow"><b>${esc(p.name)}</b>${verified ? `<button class="gz-online ${p.online ? 'on' : ''}" data-a="p_online" role="switch" aria-checked="${p.online}" aria-label="Passer en ligne"><i></i>${p.online ? 'En ligne' : 'Hors ligne'}</button>` : `<span class="gz-online">${p.status === 'suspended' ? 'Compte suspendu' : 'Dossier en vérification'}</span>`}</div></div>
   </div>
   <div class="pad gz-phome-b">
@@ -249,13 +250,13 @@ function pEarnings() {
 /* ---------- progression ---------- */
 function pProgress() {
   const p = me();
-  const badges = [['Premier trajet', p.missions >= 1, 'moto'], ['50 missions', p.missions >= 50, 'trophy'], ['100 missions', p.missions >= 100, 'trophy'], ['Partenaire fiable', p.metrics.cancel <= .03, 'shield'], ['Excellence du service', p.rating >= 4.9, 'star'], ['1 an chez GOZEN', now() - p.joined > 365 * 86400000, 'clock']];
+  const badges = [['Premier trajet', p.missions >= 1, 'moto'], ['50 missions', p.missions >= 50, 'trophy'], ['100 missions', p.missions >= 100, 'trophy'], ['Pilote fiable', p.metrics.cancel <= .03, 'shield'], ['Excellence du service', p.rating >= 4.9, 'star'], ['1 an chez GOZEN', now() - p.joined > 365 * 86400000, 'clock']];
   const metrics = [['Taux de réussite', p.metrics.success], ['Ponctualité', p.metrics.punct], ['Satisfaction client', p.metrics.sat], ['Taux d’annulation (bas = mieux)', 1 - p.metrics.cancel]];
   return statusBar() + `<main class="gz-view" data-key="p-prog">${pBack('Progression', 'profile')}<div class="pad">
   <div class="gz-card"><div class="row between"><div><span class="gz-fine">Missions terminées</span><b class="gz-bigamt dark num" data-count="${p.missions}">${p.missions}</b></div><div style="text-align:right"><span class="gz-fine">Prochain badge</span><b>100 missions</b></div></div><div class="bar gz-bar-prog"><i style="width:${Math.min(100, p.missions)}%"></i></div></div>
   <h3 class="gz-h3">Badges</h3><div class="gz-badges">${badges.map(([l, ok, i]) => `<div class="gz-badgec ${ok ? '' : 'locked'}"><span>${ic(i)}</span>${l}</div>`).join('')}</div>
   <h3 class="gz-h3">Indicateurs</h3><div class="gz-card col" style="gap:14px">${metrics.map(([l, v]) => `<div><div class="row between small"><span>${l}</span><b class="num">${pct(v)}</b></div><div class="bar gz-bar-prog"><i style="width:${v * 100}%"></i></div></div>`).join('')}<div class="row between small"><span>Note client</span><b class="num">${String(p.rating).replace('.', ',')} / 5</b></div><div class="row between small"><span>Ancienneté</span><b class="num">${Math.floor((now() - p.joined) / 2592000000)} mois</b></div></div>
-  <div class="gz-sec"><h2>Points fidélité partenaire</h2><span class="gz-tag gold num">${fmt(p.points)} pts</span></div>
+  <div class="gz-sec"><h2>Points fidélité pilote</h2><span class="gz-tag gold num">${fmt(p.points)} pts</span></div>
   <p class="gz-fine">Distincts des Zen. Gagnés par la qualité de service, jamais par la vitesse.</p>
   <div class="gz-list">${[['Révision moto offerte', 500], ['Casque homologué neuf', 800], ['10 Zen offerts', 300], ['Gilet réfléchissant GOZEN', 150]].map(([l, c]) => `<div class="gz-row"><span class="gz-row-ic gold">${ic('gift')}</span><span class="grow"><b>${l}</b><span class="num">${c} points</span></span><button class="btn gz-btn xs ${p.points >= c ? 'dark' : 'outline'}" data-a="p_reward" data-c="${c}" data-l="${esc(l)}" ${p.points >= c ? '' : 'disabled'}>Échanger</button></div>`).join('')}</div>${simNote()}<div class="gz-end s"></div></div></main>`;
 }
@@ -324,6 +325,7 @@ function pProfile() {
   <div class="gz-pstats">${stats.map(([v, l]) => `<div><b class="num">${v}</b><span>${l}</span></div>`).join('')}</div>
   <h3 class="gz-h3">Mon compte</h3><div class="gz-list">${pLink('pinfo', 'user', 'Informations personnelles', 'Téléphone, email, adresse, urgence')}${pLink('dossier', 'idcard', 'Documents', nDoc ? nDoc + ' à mettre à jour' : 'Tous à jour')}${pLink('vehicles', 'moto', 'Mes véhicules et location', esc((f.vehicles[0].brand + ' ' + f.vehicles[0].model).trim()))}${pLink('ppay', 'wallet', 'Paiements et retraits', esc(f.pay.method) + ' · ' + f.pay.number)}</div>
   <h3 class="gz-h3">Activité</h3><div class="gz-list">${pLink('pperf', 'star', 'Performance et avis', 'Avis clients, badges, objectifs')}${pLink('ptrain', 'trophy', 'Formation', 'Modules et progression')}${pLink('availability', 'clock', 'Disponibilité et zones', '')}${pLink('notifs', 'bell', 'Notifications', '')}</div>
+  <h3 class="gz-h3">Apparence</h3><div class="gz-list"><div class="gz-row"><span class="gz-row-ic gold">${ic('eye')}</span><span class="grow"><b>Mode sombre</b><span>Fond foncé, plus doux la nuit</span></span>${pTog(pTheme() === 'dark', 'Mode sombre', 'p_theme', 'theme')}</div></div>
   <h3 class="gz-h3">Sécurité et aide</h3><div class="gz-list">${pLink('psec', 'shield', 'Sécurité', 'Appareils, code PIN, biométrie')}${pLink('ppriv', 'lock', 'Confidentialité', 'Position, données, offres')}${pLink('phelp', 'help', 'Aide et signalement', 'Agence, accident, paiement')}</div>
   <button class="btn gz-btn outline block" style="margin-top:16px" data-a="lockApp" data-app="partner">${ic('lock', 'sm')}Verrouiller l’application</button>
   <button class="btn gz-btn outline block" style="margin-top:10px" data-a="p_logout">${ic('logout', 'sm')}Se déconnecter</button>${simNote()}${akenCredit(true)}<div class="gz-end"></div></div></main>`;
@@ -347,7 +349,7 @@ function pPay() {
 function pPerf() {
   const p = me(); const f = pProfOf(p); const wk = S.missions.filter(m => m.partnerId === p.id && m.status === 'done' && (m.doneAt || 0) > now() - 7 * 86400000).length;
   const goals = [['Missions cette semaine', Math.max(wk, 3), 15], ['Note client d’au moins 4,8', Math.min(p.rating, 5) * 10, 48], ['Aucune annulation', Math.round((1 - p.metrics.cancel) * 100), 100]];
-  const badges = [['Premier trajet', p.missions >= 1, 'moto'], ['50 missions', p.missions >= 50, 'trophy'], ['Partenaire fiable', p.metrics.cancel <= .03, 'shield'], ['Excellence', p.rating >= 4.9, 'star']];
+  const badges = [['Premier trajet', p.missions >= 1, 'moto'], ['50 missions', p.missions >= 50, 'trophy'], ['Pilote fiable', p.metrics.cancel <= .03, 'shield'], ['Excellence', p.rating >= 4.9, 'star']];
   return pScreen('p-perf', 'Performance', 'profile', `<div class="gz-pstats"><div><b class="num">${String(p.rating).replace('.', ',')}</b><span>Note · ${p.reviews} avis</span></div><div><b class="num">${pct(f.accept)}</b><span>Acceptation</span></div><div><b class="num">${pct(p.metrics.punct)}</b><span>Ponctualité</span></div></div>
   <h3 class="gz-h3">Objectifs de la semaine</h3><div class="gz-card col" style="gap:14px">${goals.map(([l, c, t]) => `<div><div class="row between small"><span>${l}</span><b class="num">${l.startsWith('Missions') ? c + ' / ' + t : c >= t ? 'Atteint' : 'En cours'}</b></div><div class="bar gz-bar-prog" role="progressbar" aria-label="${l}" aria-valuenow="${Math.min(100, c / t * 100) | 0}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.min(100, c / t * 100)}%"></i></div></div>`).join('')}</div>
   <h3 class="gz-h3">Avis récents</h3><div class="gz-list">${f.reviews.map(r => `<div class="gz-row gz-rev"><span class="gz-avatar sm">${initials(r.who)}</span><span class="grow"><b>${esc(r.who)} <span class="gz-stars" aria-label="${r.r} sur 5">${'★'.repeat(r.r)}${'☆'.repeat(5 - r.r)}</span></b><span>« ${esc(r.text)} »</span></span><span class="gz-fine num">${dmy(r.ts)}</span></div>`).join('')}</div>
@@ -363,6 +365,7 @@ function pSec() {
   <div class="gz-row"><span class="gz-row-ic ok">${ic('lock')}</span><span class="grow"><b>Code PIN</b><span>${f.pin.on ? 'Activé' + (f.pin.ts ? ' · changé le ' + pFdate(f.pin.ts) : '') : 'Désactivé'}</span></span>${pTog(f.pin.on, 'Code PIN', 'p_tog', 'pin')}</div>
   ${pRow('pen', 'Changer mon code PIN', '', ic('chev', 'sm'), 'data-a="p_sheet" data-t="pin"')}
   <div class="gz-row"><span class="gz-row-ic ok">${ic('shield')}</span><span class="grow"><b>Biométrie (simulée)</b><span>Empreinte ou visage, pour se connecter et retirer</span></span>${pTog(f.bio, 'Biométrie', 'p_tog', 'bio')}</div></div>
+  <h3 class="gz-h3">Apparence</h3><div class="gz-list"><div class="gz-row"><span class="gz-row-ic gold">${ic('eye')}</span><span class="grow"><b>Mode sombre</b><span>Clair par défaut</span></span>${pTog(pTheme() === 'dark', 'Mode sombre', 'p_theme', 'theme')}</div></div>
   <h3 class="gz-h3">Appareils connectés</h3><div class="gz-list">${f.devices.map(d => `<div class="gz-row"><span class="gz-row-ic">${ic('phone')}</span><span class="grow"><b>${esc(d.name)}</b><span>${d.cur ? 'Cet appareil · en ligne' : 'Dernière activité ' + dmy(d.ts)}</span></span>${d.cur ? '<span class="gz-tag ok">Actuel</span>' : `<button class="btn gz-btn xs outline" data-a="p_devOut" data-id="${d.id}" aria-label="Déconnecter ${esc(d.name)}">Déconnecter</button>`}</div>`).join('')}</div>`);
 }
 function pPriv() {
@@ -443,7 +446,7 @@ function partnerLogin(pid) {
   requireBio('partner', 'Deuxième facteur : confirmez que c’est bien vous', () => {
     PU().current = pid; PU().authed = true; PU().locked = false; PU().screen = 'home'; PU().auth = { phone: '', otp: '' }; PU().sheet = null;
     const p = me(); p.lastLogin = now();
-    S.sec.sessions.unshift({ id: seq('SE'), who: p.name, app: 'GOZEN Partner', device: (phoneMode() ? 'Téléphone' : 'Navigateur') + ' · Bamako', ts: now(), method: 'OTP SMS + Face ID' });
+    S.sec.sessions.unshift({ id: seq('SE'), who: p.name, app: 'GOZEN Pilote', device: (phoneMode() ? 'Téléphone' : 'Navigateur') + ' · Bamako', ts: now(), method: 'OTP SMS + Face ID' });
     commit(); toast('partner', 'Connexion sécurisée réussie');
   });
 }
@@ -458,7 +461,7 @@ Object.assign(A, {
   p_verifyOtp: () => {
     const a = PU().auth; if (PU().screen !== 'otp' || PU().authed) return;
     a.otp = digits4(a.otp);
-    if (a.otp !== '2580') { a.tries = (a.tries || 0) + 1; a.err = a.tries >= 3 ? 'Trop d’essais. Connexion bloquée 15 minutes (simulation : réessayez).' : `Code incorrect. ${3 - a.tries} essai(s) restant(s).`; a.otp = ''; S.sec.failed.unshift({ ts: now(), app: 'GOZEN Partner', who: '+223 ' + a.phone, reason: 'OTP incorrect' }); if (a.tries >= 3) a.tries = 0; return commit(); }
+    if (a.otp !== '2580') { a.tries = (a.tries || 0) + 1; a.err = a.tries >= 3 ? 'Trop d’essais. Connexion bloquée 15 minutes (simulation : réessayez).' : `Code incorrect. ${3 - a.tries} essai(s) restant(s).`; a.otp = ''; S.sec.failed.unshift({ ts: now(), app: 'GOZEN Pilote', who: '+223 ' + a.phone, reason: 'OTP incorrect' }); if (a.tries >= 3) a.tries = 0; return commit(); }
     const v = phone8(a.phone); const p = S.partners.find(x => phone8(x.phone) === v);
     if (!p) { PU().ob = newOb({ step: 3, phone: a.phone, otp: '2580' }); PU().screen = 'ob'; a.err = ''; commit(); return toast('partner', 'Numéro vérifié. Complétez votre inscription.', 'info'); }
     if (S.ui.partner.sheet?.type === 'bio') return;
@@ -538,7 +541,7 @@ Object.assign(A, {
   p_call: () => toast('partner', 'Appel simulé via numéro masqué', 'info'),
   p_sheet: d => { PU().sheet = { type: d.t, id: d.id }; commit(); },
   p_closeSheet: () => { PU().sheet = null; commit(); },
-  p_chat: d => { const m = byId(S.missions, d.id); m.chat.push({ from: 'partner', text: d.text, ts: now() }); notify('client:' + m.clientId, 'Message du partenaire', d.text, 'info'); commit(); },
+  p_chat: d => { const m = byId(S.missions, d.id); m.chat.push({ from: 'partner', text: d.text, ts: now() }); notify('client:' + m.clientId, 'Message du pilote', d.text, 'info'); commit(); },
   p_incident: d => { const m = byId(S.missions, d.id); S.tickets.unshift({ id: seq('TK'), type: 'incident', from: 'partner', who: me().name, missionId: m.id, subject: d.s, status: 'open', ts: now() }); PU().sheet = null; commit(); toast('partner', 'Incident transmis au centre d’opérations'); },
 });
 
@@ -556,6 +559,7 @@ Object.assign(A, {
   p_train: d => { const r = pProfTrain(me(), d.id); commit(); toast('partner', r.err || 'Module terminé', r.err ? 'info' : undefined); },
   p_inspect: d => { const r = pProfInspect(me(), d.id); commit(); toast('partner', r.err || 'Rendez-vous d’inspection pris (simulé)'); },
   p_savePin: () => { const D = PU().draft; const r = pProfPin(me(), D.pin, D.pin2); if (r.err) { PU().draftErr = r.err; return commit(); } PU().sheet = null; commit(); toast('partner', 'Code PIN modifié'); },
+  p_theme: () => { PU().theme = pTheme() === 'dark' ? 'light' : 'dark'; commit(); },
   p_tog: d => { pProfToggle(me(), d.k); commit(); },
   p_devOut: d => { const r = pProfDeviceOut(me(), d.id); commit(); toast('partner', r.err || 'Appareil déconnecté', 'info'); },
   p_dataReq: () => toast('partner', 'Demande envoyée (simulée) : copie sous 7 jours', 'info'),

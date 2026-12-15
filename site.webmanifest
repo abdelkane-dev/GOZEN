@@ -34,7 +34,7 @@
   ],
   "id": "/",
   "scope": "/",
-  "description": "Maquette interactive GOZEN : Client, Partenaire et Control. Données simulées.",
+  "description": "Maquette interactive GOZEN : Client, Pilote et Control. Données simulées.",
   "orientation": "portrait",
   "shortcuts": [
     {
@@ -48,7 +48,7 @@
       ]
     },
     {
-      "name": "GOZEN Partenaire",
+      "name": "GOZEN Pilote",
       "url": "/?app=partner",
       "icons": [
         {

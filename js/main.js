@@ -2,19 +2,19 @@
    rendu par morph DOM (les animations ne redémarrent pas, le clavier mobile reste ouvert). */
 'use strict';
 
-const VIEWS = [['duo', 'Client + Partner'], ['client', 'GOZEN Client'], ['partner', 'GOZEN Partner'], ['control', 'GOZEN Control']];
+const VIEWS = [['duo', 'Client + Pilote'], ['client', 'GOZEN Client'], ['partner', 'GOZEN Pilote'], ['control', 'GOZEN Control']];
 const APPS = {
-  client: ['GOZEN Client', 'Commander une course, une livraison ou des achats, et suivre le partenaire en direct.'],
-  partner: ['GOZEN Partner', 'L’application des partenaires : missions, Zen et revenus.'],
+  client: ['GOZEN Client', 'Commander une course, une livraison ou des achats, et suivre le pilote en direct.'],
+  partner: ['GOZEN Pilote', 'L’application des pilotes : missions, Zen et revenus.'],
   control: ['GOZEN Control', 'Agences et administration. Plus confortable sur ordinateur.'],
 };
 const GUIDES = {
   client: ['GOZEN Client', 'L’application des particuliers et des entreprises qui commandent un trajet, une livraison ou des courses.', [
     ['Créer un compte', 'Numéro, code SMS 2580, puis Face ID. Chaque numéro a son propre compte.'],
     ['Commander', 'Service, collecte, destination, détails, véhicule, prix, paiement, confirmation.'],
-    ['Suivre en direct', 'Carte, temps d’arrivée, fiche du partenaire, messages, partage du suivi.'],
-    ['Confirmer la réception', 'Code de réception, photo et signature, puis note du partenaire.']]],
-  partner: ['GOZEN Partner', 'L’application de terrain des Partenaires GOZEN : missions, Zen, revenus.', [
+    ['Suivre en direct', 'Carte, temps d’arrivée, fiche du pilote, messages, partage du suivi.'],
+    ['Confirmer la réception', 'Code de réception, photo et signature, puis note du pilote.']]],
+  partner: ['GOZEN Pilote', 'L’application de terrain des Pilotes GOZEN : missions, Zen, revenus.', [
     ['Se connecter', '76 45 12 08 (Moussa), code 2580, puis Face ID.'],
     ['Recharger ses Zen', 'Orange Money, Moov Money, Wave ou au guichet d’une agence.'],
     ['Accepter une mission', 'Le solde est vérifié, les Zen sont réservés, la mission est verrouillée.'],
@@ -51,7 +51,7 @@ function renderStage() {
   stage.className = 'stage' + (v === 'control' ? ' control-mode' : '') + (v === 'duo' ? ' duo' : '');
   const device = (app, label) => `<div class="device" data-app="${app}"><div class="device-label">${label}</div><div class="phone os-${os}"><div class="screen"><div class="app-root" id="root-${app}"></div><div class="toast-wrap" data-toasts="${app}" aria-live="polite"></div></div></div></div>`;
   const steps = list => `<ol class="g-steps">${list.map(([t, d]) => `<li class="g-step"><span class="g-no"></span><div><b>${t}</b><span>${d}</span></div></li>`).join('')}</ol>`;
-  if (v === 'duo') stage.innerHTML = device('client', 'GOZEN Client') + `<aside class="guide"><h1>Une commande, deux applications.</h1><p>Commandez à gauche, acceptez à droite : la carte, le temps d’arrivée et les Zen se mettent à jour des deux côtés.</p>${steps([['Commandez', 'Dans GOZEN Client : service, trajet, paiement.'], ['Acceptez', 'Dans GOZEN Partner : la mission arrive, les Zen sont réservés.'], ['Suivez', 'Carte, temps d’arrivée et preuve de livraison côté client.']])}<div class="note">Paiements, SMS, biométrie et GPS sont simulés dans le navigateur. Données fictives.</div><button class="btn light sm" data-a="view" data-v="control">Ouvrir le centre de contrôle</button></aside>` + device('partner', 'GOZEN Partner');
+  if (v === 'duo') stage.innerHTML = device('client', 'GOZEN Client') + `<aside class="guide"><h1>Une commande, deux applications.</h1><p>Commandez à gauche, acceptez à droite : la carte, le temps d’arrivée et les Zen se mettent à jour des deux côtés.</p>${steps([['Commandez', 'Dans GOZEN Client : service, trajet, paiement.'], ['Acceptez', 'Dans GOZEN Pilote : la mission arrive, les Zen sont réservés.'], ['Suivez', 'Carte, temps d’arrivée et preuve de livraison côté client.']])}<div class="note">Paiements, SMS, biométrie et GPS sont simulés dans le navigateur. Données fictives.</div><button class="btn light sm" data-a="view" data-v="control">Ouvrir le centre de contrôle</button></aside>` + device('partner', 'GOZEN Pilote');
   else if (v === 'control') stage.innerHTML = `<div id="root-control"></div><div class="toast-wrap" data-toasts="control" aria-live="polite"></div>`;
   else { const g = GUIDES[v]; stage.innerHTML = `<aside class="guide"><h1>${g[0]}</h1><p>${g[1]}</p>${steps(g[2])}<div class="note">Données de démonstration. Paiements, SMS, biométrie et GPS simulés.</div></aside>` + device(v, g[0]); }
   renderApps();

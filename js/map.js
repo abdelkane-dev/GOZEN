@@ -80,7 +80,7 @@ function frame(e, o, force) {
   if (!pts.length) pts = ZONE_BOUNDS();
   map.fitBounds(L.latLngBounds(pts), Object.assign({ animate: false, maxZoom: 15.5 }, padOpts(o)));
 }
-/* suivre un point (partenaire sélectionné) : recentre en douceur quand la sélection change */
+/* suivre un point (pilote sélectionné) : recentre en douceur quand la sélection change */
 function follow(e, o) {
   const id = o.followId || '';
   if (id === (e.followed || '')) return;
@@ -100,7 +100,7 @@ function mapAction(key, act) {
   else { e.followed = '__'; e.map.fitBounds(L.latLngBounds(ZONE_BOUNDS()), Object.assign({ animate: anim, maxZoom: 15.5 }, padOpts(e.o))); }
 }
 
-/* position courante d'un marqueur de flotte (mission en cours ou partenaire libre) */
+/* position courante d'un marqueur de flotte (mission en cours ou pilote libre) */
 function livePos(id) {
   const m = S.missions.find(x => x.id === id);
   if (m) return posOf(m);

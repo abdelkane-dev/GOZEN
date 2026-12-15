@@ -1,0 +1,58 @@
+/* GOZEN Client : mode sombre (choix de l'utilisateur, clair par défaut). Présentation uniquement.
+   Palette : fond #10151E, surfaces #1A2230 / #212B3B, lignes #2D394C, texte #F3EEE8, secondaire #A9B2C1,
+   bordeaux lisible #E0566A, bouton principal #941F32, or #E5C98F. */
+.gzapp.gz-client[data-theme=dark]{
+  color-scheme:dark;
+  --gz-bg:#10151E;--gz-paper:#1A2230;--gz-ink:#F3EEE8;--gz-muted:#A9B2C1;--gz-line:#2D394C;
+  --gz-burg:#E0566A;--gz-coral:#E0566A;--gz-gold:#E5C98F;--gz-gold-ink:#E5C98F;--gz-ok:#5BD19B;--gz-bad:#FF8A95;
+  --ivory:#10151E;--ivory-2:#212B3B;--paper:#1A2230;--hover:#212B3B;--sheet:#1A2230;
+  --ink:#F3EEE8;--muted:#A9B2C1;--faint:#98A2B3;--line:#2D394C;--line-2:#263143;
+  --burgundy:#E0566A;--burgundy-d:#C9475B;--burgundy-50:#2E1D27;--burgundy-100:#4A2431;
+  --coral:#E0566A;--coral-d:#E0566A;--navy:#F3EEE8;--navy-2:#212B3B;--navy-3:#C9D0DB;--navy-soft:#212B3B;
+  --champ:#E5C98F;--champ-50:#2B2A2A;--champ-d:#E5C98F;
+  --ok:#5BD19B;--ok-50:#17302A;--warn:#F0C36B;--warn-50:#33291A;--bad:#FF8A95;--bad-50:#3A1F27;--info:#8FBDF0;--info-50:#1B2A3F;
+  --sh-1:0 0 0 1px rgba(255,255,255,.04),0 4px 10px -3px rgba(0,0,0,.4);--sh-2:0 0 0 1px rgba(255,255,255,.05),0 14px 30px -10px rgba(0,0,0,.6);
+  background:#10151E;color:#F3EEE8;
+}
+/* ---- logos ---- */
+.gzapp.gz-client[data-theme=dark] img[src$="assets/logo.svg"]{content:url(../assets/logo-white.svg)}
+.gzapp.gz-client[data-theme=dark] img[src$="assets/logo-mark.svg"]{content:url(../assets/logo-mark-white.svg)}
+/* ---- puces d'icône et pastilles teintées bordeaux ---- */
+.gzapp.gz-client[data-theme=dark] :is(.gz-row-ic,.gz-svc-ic,.gz-nav-ic,.gz-ocard-ic,.gz-live-ic,.gz-pslide-ic,.gz-view .ico,.gz-auth-mark,.gz-search-k,.gz-code,.gz-tag.red,.gz-chip.on,.gz-selfie){background:#2E1D27;color:#F08A98}
+.gzapp.gz-client[data-theme=dark] .gz-auth-mark img{filter:none}
+.gzapp.gz-client[data-theme=dark] :is(.gz-row-ic.ok,.gz-vbadge){background:#17302A;color:#7EE0AE}
+.gzapp.gz-client[data-theme=dark] :is(.gz-row-ic.gold,.gz-wcard-ic,.pay-logo.zen,.gz-tag.gold){background:#332C1E;color:#E5C98F;border-color:#4A3F28}
+.gzapp.gz-client[data-theme=dark] .gz-row-ic.bad{background:#3A1F27;color:#FF9AA4}
+.gzapp.gz-client[data-theme=dark] .gz-vbadge.off{background:#212B3B;color:#C9D0DB}
+.gzapp.gz-client[data-theme=dark] :is(.gz-note,.gz-quote,.gz-chat .msg.me){background:#2E1D27;color:#F5CFD5}
+.gzapp.gz-client[data-theme=dark] .gz-pwarn,.gzapp.gz-client[data-theme=dark] .gz-alert{background:#33291A;color:#F2D9A0;border-color:#5A4720}
+.gzapp.gz-client[data-theme=dark] .err{background:#3A1F27;color:#FFB1B9}
+.gzapp.gz-client[data-theme=dark] :is(.gz-live,.gz-row.unread){background:#241A24;border-color:#5A2A39}
+.gzapp.gz-client[data-theme=dark] .gz-tabs{background:#10151E}
+.gzapp.gz-client[data-theme=dark] .gz-tabs button[aria-pressed=true],.gzapp.gz-client[data-theme=dark] .gz-tabs button[aria-selected=true]{background:#212B3B;color:#F3EEE8}
+.gzapp.gz-client[data-theme=dark] .gz-filters button i,.gzapp.gz-client[data-theme=dark] .gz-pstats>div{background:#212B3B;color:#C9D0DB}
+.gzapp.gz-client[data-theme=dark] .gz-sig{background:#212B3B}
+.gzapp.gz-client[data-theme=dark] .gz-avatar{background:#3A2330;color:#F5CFD5}
+/* ---- boutons ---- */
+.gzapp.gz-client[data-theme=dark] :is(.btn.red,.gz-btn.red,.btn:not([class*=" "]),.btn.primary){background:#941F32;color:#fff}
+.gzapp.gz-client[data-theme=dark] .gz-btn.red:disabled,.gzapp.gz-client[data-theme=dark] .btn.red:disabled{background:#3A2630;color:#B9A9AE}
+.gzapp.gz-client[data-theme=dark] :is(.gz-btn.outline,.btn.light,.btn.ghost,.gz-btn.light){background:transparent;color:#F3EEE8;border:1px solid #3B4960}
+.gzapp.gz-client[data-theme=dark] :is(.gz-btn.dark,.btn.dark){background:#2D394C;color:#F3EEE8}
+.gzapp.gz-client[data-theme=dark] .gz-link{color:#F08A98}
+.gzapp.gz-client[data-theme=dark] .gz-link.light{color:#fff}
+.gzapp.gz-client[data-theme=dark] a{color:#F08A98}
+/* ---- barre d'onglets ---- */
+.gzapp.gz-client[data-theme=dark] .gz-tabbar{background:rgba(22,29,41,.96);border-top-color:#2D394C;box-shadow:none}
+.gzapp.gz-client[data-theme=dark] .gz-tabbar button{color:#A9B2C1}
+.gzapp.gz-client[data-theme=dark] .gz-tabbar button[aria-current=page]{color:#F08A98}
+/* ---- feuilles du bas ---- */
+.gzapp.gz-client[data-theme=dark] .gz-sheet{background:#1A2230;color:#F3EEE8;box-shadow:0 -12px 35px rgba(0,0,0,.5)}
+.gzapp.gz-client[data-theme=dark] .gz-sheet-back{background:rgba(5,8,13,.62)}
+.gzapp.gz-client[data-theme=dark] .gz-sheet-grab{background:#475569}
+/* ---- bascule ---- */
+.gzapp.gz-client[data-theme=dark] .toggle{background:#46536A}
+.gzapp.gz-client[data-theme=dark] .toggle[aria-checked=true]{background:#2F9E6E}
+.gzapp.gz-client[data-theme=dark] .gz-simnote,.gzapp.gz-client[data-theme=dark] .simnote{color:#A9B2C1}
+/* ---- logos de paiement : tuiles blanches conservées ---- */
+.gzapp.gz-client[data-theme=dark] .pay-logo.img,.gzapp.gz-client[data-theme=dark] .pay-logo:has(>img){background:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+.gzapp.gz-client[data-theme=dark] .gz-trk-map .mapbox,.gzapp.gz-client[data-theme=dark] .gz-mapcard{background:#151A22}

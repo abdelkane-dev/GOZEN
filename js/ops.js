@@ -3,7 +3,7 @@
 'use strict';
 
 const ACTIVE = ['accepted', 'to_pickup', 'at_pickup', 'picked', 'delivering', 'at_dest'];
-const STAGE_LABEL = { open: 'Recherche d’un partenaire', accepted: 'Mission acceptée', to_pickup: 'En route vers la collecte', at_pickup: 'Arrivé à la collecte', picked: 'Prise en charge effectuée', delivering: 'En livraison', at_dest: 'Arrivé à destination', done: 'Terminée', cancelled: 'Annulée' };
+const STAGE_LABEL = { open: 'Recherche d’un pilote', accepted: 'Mission acceptée', to_pickup: 'En route vers la collecte', at_pickup: 'Arrivé à la collecte', picked: 'Prise en charge effectuée', delivering: 'En livraison', at_dest: 'Arrivé à destination', done: 'Terminée', cancelled: 'Annulée' };
 const activeOf = pid => S.missions.find(m => m.partnerId === pid && ACTIVE.includes(m.status));
 const cid = () => S.ui.client.current;
 const client = () => byId(S.clients, cid());
@@ -25,7 +25,7 @@ function createOrder(d) {
 
 function acceptMission(mid, pid, auto = false) {
   const m = byId(S.missions, mid), p = byId(S.partners, pid);
-  if (!m || m.status !== 'open') return { err: 'Cette mission vient d’être attribuée à un autre partenaire.' };
+  if (!m || m.status !== 'open') return { err: 'Cette mission vient d’être attribuée à un autre pilote.' };
   if (p.status !== 'active') return { err: 'Votre compte doit être activé en agence avant de prendre des missions.' };
   if (!p.online) return { err: 'Passez en ligne pour accepter une mission.' };
   if (activeOf(pid)) return { err: 'Terminez votre mission en cours avant d’en accepter une autre.' };
@@ -35,7 +35,7 @@ function acceptMission(mid, pid, auto = false) {
   m.start = { x: p.pos.x, y: p.pos.y }; m.log.push({ s: 'accepted', ts: now() });
   p.reserved += m.zenCost;
   S.tx.unshift({ id: seq('TX'), ts: now(), type: 'zen_reserve', partnerId: pid, zen: m.zenCost, ref: m.id, status: 'ok' });
-  notify('client:' + m.clientId, 'Partenaire trouvé', `${p.name} a accepté votre commande ${m.id}.`, 'ok');
+  notify('client:' + m.clientId, 'Pilote trouvé', `${p.name} a accepté votre commande ${m.id}.`, 'ok');
   if (auto) m.wait = now() + 1500;
   return { ok: true, m };
 }
@@ -49,7 +49,7 @@ function setStage(m, st) {
     at_pickup: [`${p.first} est arrivé`, `Au point de collecte, ${zoneName(m.from)}.`],
     picked: [person ? 'Course commencée' : 'Colis récupéré', person ? 'Bon trajet avec GOZEN.' : 'Votre envoi est pris en charge, photo à l’appui.'],
     delivering: [person ? 'En route vers votre destination' : 'En livraison', `Direction ${zoneName(m.to)}.`],
-    at_dest: [`${p.first} est arrivé à destination`, person ? 'Confirmez votre arrivée.' : `Communiquez le code de réception ${m.otp} au partenaire.`],
+    at_dest: [`${p.first} est arrivé à destination`, person ? 'Confirmez votre arrivée.' : `Communiquez le code de réception ${m.otp} au pilote.`],
   }[st];
   if (msg) notify('client:' + m.clientId, msg[0], msg[1], 'info', st === 'at_dest' ? 'sms' : 'push');
 }
@@ -110,11 +110,11 @@ function tick() {
       }
     }
   }
-  // dérive GPS des partenaires en ligne sans mission (toutes les ~2 s)
+  // dérive GPS des pilotes en ligne sans mission (toutes les ~2 s)
   if (tickN % 6 === 0) for (const p of S.partners) if (p.online && !activeOf(p.id)) { const z = ZONES[p.zone]; const nx = clamp(p.pos.x + (Math.random() - .5) * 12, z.x - 60, z.x + 60), ny = clamp(p.pos.y + (Math.random() - .5) * 12, z.y - 45, z.y + 45); if (bankOf({ x: nx, y: ny }) === z.bank) { p.pos.x = nx; p.pos.y = ny; } p.lastGps = now(); }
   // la marketplace vit : une nouvelle mission de démo toutes les ~45 s
   if (tickN % 150 === 0 && S.missions.filter(m => m.status === 'open').length < 8) spawnMission();
-  // flotte de démo : des partenaires simulés gardent ~5 courses en cours pour animer la carte
+  // flotte de démo : des pilotes simulés gardent ~5 courses en cours pour animer la carte
   if (tickN % 10 === 3) changed = botFleet() || changed;
   if (changed) commit(); else liveUpdate();
 }
@@ -165,7 +165,7 @@ function setPause(pid, minutes) {
   else { a.pauseUntil = 0; p.online = true; }
   return a;
 }
-/* Refus d'une mission : sans pénalité, la mission reste ouverte pour les autres partenaires. */
+/* Refus d'une mission : sans pénalité, la mission reste ouverte pour les autres pilotes. */
 function declineMission(mid, pid, reason) {
   const p = byId(S.partners, pid), m = byId(S.missions, mid);
   if (!p || !m || m.status !== 'open') return { err: 'Cette mission n’est plus disponible.' };
@@ -236,10 +236,10 @@ function walletPay(id, m) {
 /* ---- Control : opérations ajoutées ---- */
 /* Postes de travail et accueil physique (simulés). Chaque fonction modifie S en une seule fois,
    journalise l'action et renvoie { err } ou l'objet modifié. L'interface appelle ensuite commit(). */
-const DESK_REASONS = { insc_client: 'Inscription client', insc_partner: 'Inscription partenaire', assist: 'Assistance compte', docs: 'Documents', claim: 'Réclamation', pay: 'Paiement (simulé)', trip: 'Question course ou livraison', wallet: 'Portefeuille', rental: 'Location', other: 'Autre' };
+const DESK_REASONS = { insc_client: 'Inscription client', insc_partner: 'Inscription pilote', assist: 'Assistance compte', docs: 'Documents', claim: 'Réclamation', pay: 'Paiement (simulé)', trip: 'Question course ou livraison', wallet: 'Portefeuille', rental: 'Location', other: 'Autre' };
 const DESK_PRIO = { normal: ['Normale', 'off', 0], prio: ['Prioritaire', 'warn', 1], urgent: ['Urgente', 'bad', 2] };
 const DESK_ISSUE = { solved: 'Demande réglée', routed: 'Orienté vers un autre service', later: 'À revoir (rendez-vous donné)', gone: 'Client parti sans attendre' };
-const POST_FN = { accueil: 'Accueil', dossiers: 'Dossiers partenaires', caisse: 'Caisse et Zen', support: 'Réclamations et support', colis: 'Colis et dépôts', location: 'Motos et locations' };
+const POST_FN = { accueil: 'Accueil', dossiers: 'Dossiers pilotes', caisse: 'Caisse et Zen', support: 'Réclamations et support', colis: 'Colis et dépôts', location: 'Motos et locations' };
 
 function deskOrder(a, b) { return (DESK_PRIO[b.prio][2] - DESK_PRIO[a.prio][2]) || (a.ts - b.ts); }
 function deskWaiting(agency) { return (S.visits || []).filter(v => v.agency === agency && v.status === 'waiting').sort(deskOrder); }
@@ -321,7 +321,7 @@ function postAssign(id, agentId) {
   return p;
 }
 
-/* ===== Partner profil : données et opérations du profil partenaire (simulées) ===== */
+/* ===== Partner profil : données et opérations du profil pilote (simulées) ===== */
 const PDOCS = { cni: 'Carte nationale d’identité', permis: 'Permis de conduire', carte_grise: 'Carte grise', assurance: 'Assurance du véhicule', casier: 'Casier judiciaire', photo: 'Photo d’identité' };
 const PTRAIN = [['secu', 'Sécurité routière', 6, 'Casque, vitesse, conduite de nuit'], ['service', 'Service client', 5, 'Accueil, politesse, situations difficiles'], ['livr', 'Livraison', 4, 'Colis fragiles, preuve de livraison']];
 const PHELP = { accident: 'Accident', absent: 'Client absent', colis: 'Colis endommagé', paiement: 'Paiement manquant', bloque: 'Compte bloqué' };
@@ -330,7 +330,7 @@ function pProfOf(p) {
   const d = 86400000, t = now(), dt = ts => ts;
   const docs = {}; const st0 = { cni: ['valid', 300], permis: ['valid', 540], carte_grise: ['valid', 200], assurance: ['renew', 18], casier: ['expired', -12], photo: ['valid', 700] };
   Object.keys(PDOCS).forEach(k => { const [s, n] = st0[k]; const ds = p.docs && p.docs[k]; docs[k] = { st: ds && ds !== 'valid' && ds !== 'renew' && k !== 'casier' ? ds : s, exp: t + n * d }; });
-  const names = (p.name || 'Partenaire').split(' ');
+  const names = (p.name || 'Pilote').split(' ');
   p.prof = {
     phone: p.phone, email: (names[0] + '.' + (names[1] || 'partner')).toLowerCase().replace(/[^a-z.]/g, '') + '@exemple.ml', birth: '14/03/1994', addr: 'Rue 312, Hamdallaye ACI, Bamako', lang: 'Français',
     emerg: [{ id: 'EC-1', name: 'Fanta Diarra', rel: 'Épouse', phone: '+223 66 10 20 30' }],
@@ -353,7 +353,7 @@ function pProfSave(p, d) {
   if (!pValidDmy(d.birth)) return { err: 'Date de naissance : écrivez JJ/MM/AAAA, par exemple 14/03/1994.' };
   if (!String(d.addr || '').trim()) return { err: 'Entrez votre adresse.' };
   Object.assign(f, { phone: '+223 ' + phone.replace(/(\d{2})(?=\d)/g, '$1 '), email: d.email.trim(), birth: d.birth.trim(), addr: d.addr.trim(), lang: d.lang || f.lang });
-  audit('Profil partenaire modifié', p.name, p.name); return f;
+  audit('Profil pilote modifié', p.name, p.name); return f;
 }
 function pProfEmergency(p, d) {
   const f = pProfOf(p); const ph = String(d.phone || '').replace(/\D/g, '').replace(/^223/, '');
@@ -367,7 +367,7 @@ function pProfDocUpdate(p, k, photoTaken) {
   const f = pProfOf(p); if (!PDOCS[k]) return { err: 'Document inconnu.' };
   if (!photoTaken) return { err: 'Prenez d’abord la photo du document.' };
   f.docs[k].st = 'pending'; f.docs[k].exp = now() + 365 * 86400000; if (p.docs && k in p.docs) p.docs[k] = 'pending';
-  notify('partner:' + p.id, 'Document envoyé', PDOCS[k] + ' : vérification par votre agence sous 24 h.', 'info'); audit('Document partenaire mis à jour', PDOCS[k] + ' · ' + p.name, p.name); return f.docs[k];
+  notify('partner:' + p.id, 'Document envoyé', PDOCS[k] + ' : vérification par votre agence sous 24 h.', 'info'); audit('Document pilote mis à jour', PDOCS[k] + ' · ' + p.name, p.name); return f.docs[k];
 }
 function pProfPayAcct(p, method, number) {
   const n = String(number || '').replace(/\D/g, '').replace(/^223/, ''); if (n.length !== 8) return { err: 'Le numéro doit avoir 8 chiffres.' };
@@ -378,7 +378,7 @@ function pProfTrain(p, id) { const f = pProfOf(p); const t = PTRAIN.find(x => x[
 function pProfInspect(p, vid) { const v = pProfOf(p).vehicles.find(x => x.id === vid); if (!v) return { err: 'Véhicule introuvable.' }; v.insp = now() + 180 * 86400000; v.inspBooked = true; return v; }
 function pProfPin(p, pin, pin2) {
   if (!/^\d{4}$/.test(String(pin || ''))) return { err: 'Le code PIN doit avoir 4 chiffres.' }; if (pin !== pin2) return { err: 'Les deux codes ne sont pas identiques.' };
-  pProfOf(p).pin = { on: true, ts: now() }; audit('Code PIN partenaire modifié', p.name, p.name); return true;
+  pProfOf(p).pin = { on: true, ts: now() }; audit('Code PIN pilote modifié', p.name, p.name); return true;
 }
 function pProfToggle(p, k) { const f = pProfOf(p); if (k === 'bio') f.bio = !f.bio; else if (k === 'pin') f.pin.on = !f.pin.on; else if (k === 'consent') p.consent = !p.consent; else f.consent2[k] = !f.consent2[k]; return f; }
 function pProfDeviceOut(p, id) { const f = pProfOf(p); const d = f.devices.find(x => x.id === id); if (!d || d.cur) return { err: 'Cet appareil ne peut pas être déconnecté ici.' }; f.devices = f.devices.filter(x => x.id !== id); audit('Appareil déconnecté', d.name + ' · ' + p.name, p.name); return f; }
@@ -472,7 +472,7 @@ function profStats() {
 }
 
 /* ===== Control outils =====
-   Boîte à outils Agence / Administration : fiches client et partenaire, remboursements, sanctions, litiges,
+   Boîte à outils Agence / Administration : fiches client et pilote, remboursements, sanctions, litiges,
    validations demandées par les agents, problèmes d'agents. Tout est simulé (aucun paiement, SMS ni appel réel).
    Identifiants globaux préfixés ctlT… pour éviter les collisions. */
 const CTLT_CAP = { refund: 10000, gesture: 100 };       // plafonds d'un agent : FCFA / Zen
@@ -553,15 +553,15 @@ const CTLT = {
   cancel: { l: 'Mission annulée', run(u, v, a, pt) {
     const m = ctlTMis(u, pt, v.mission); if (!m || ['done', 'cancelled'].includes(m.status)) return { err: 'Choisissez une mission en cours ou ouverte.' };
     if (!ctlTMissionOK(m, a)) return { err: 'Cette mission dépend d’une autre agence.' }; if (ctlTNeed(v, 'reason')) return { err: 'Le motif est obligatoire.' };
-    cancelMission(m, 'GOZEN', v.reason); return { msg: `Mission ${m.id} annulée, Zen rendus au partenaire`, tgt: m.id + ' · ' + v.reason }; } },
+    cancelMission(m, 'GOZEN', v.reason); return { msg: `Mission ${m.id} annulée, Zen rendus au pilote`, tgt: m.id + ' · ' + v.reason }; } },
   reassign: { l: 'Mission réassignée', run(u, v, a, pt) {
     const m = ctlTMis(u, pt, v.mission); if (!m || !['open', ...ACTIVE].includes(m.status)) return { err: 'Choisissez une mission à réassigner.' };
     if (!ctlTMissionOK(m, a)) return { err: 'Cette mission dépend d’une autre agence.' };
-    const np = byId(S.partners, v.to); if (!np || np.status !== 'active' || !np.online || activeOf(np.id) || np.id === m.partnerId) return { err: 'Choisissez un partenaire libre et en ligne.' };
-    if (!a.admin && np.agency !== a.agency) return { err: 'Le partenaire doit dépendre de votre agence.' };
-    if (zenAvail(np) < m.zenCost) return { err: 'Ce partenaire n’a pas assez de Zen.' };
+    const np = byId(S.partners, v.to); if (!np || np.status !== 'active' || !np.online || activeOf(np.id) || np.id === m.partnerId) return { err: 'Choisissez un pilote libre et en ligne.' };
+    if (!a.admin && np.agency !== a.agency) return { err: 'Le pilote doit dépendre de votre agence.' };
+    if (zenAvail(np) < m.zenCost) return { err: 'Ce pilote n’a pas assez de Zen.' };
     if (m.status === 'open') { const r = acceptMission(m.id, np.id); if (r && r.err) return r; }
-    else { const old = byId(S.partners, m.partnerId); old.reserved = Math.max(0, old.reserved - m.zenCost); S.tx.unshift({ id: seq('TX'), ts: now(), type: 'zen_release', partnerId: old.id, zen: m.zenCost, ref: m.id, note: 'Réaffectation', status: 'ok' }); np.reserved += m.zenCost; m.partnerId = np.id; m.start = { ...np.pos }; m.status = 'accepted'; m.progress = 0; m.wait = now() + 1000; m.log.push({ s: 'accepted', ts: now() }); notify('partner:' + old.id, 'Mission retirée', `${m.id} a été confiée à un autre partenaire.`, 'warn'); }
+    else { const old = byId(S.partners, m.partnerId); old.reserved = Math.max(0, old.reserved - m.zenCost); S.tx.unshift({ id: seq('TX'), ts: now(), type: 'zen_release', partnerId: old.id, zen: m.zenCost, ref: m.id, note: 'Réaffectation', status: 'ok' }); np.reserved += m.zenCost; m.partnerId = np.id; m.start = { ...np.pos }; m.status = 'accepted'; m.progress = 0; m.wait = now() + 1000; m.log.push({ s: 'accepted', ts: now() }); notify('partner:' + old.id, 'Mission retirée', `${m.id} a été confiée à un autre pilote.`, 'warn'); }
     notify('partner:' + np.id, 'Mission réassignée', `${m.id} vous est confiée.`, 'info'); return { msg: `Mission ${m.id} confiée à ${np.name}`, tgt: m.id + ' vers ' + np.name }; } },
   dispute: { l: 'Litige ouvert', run(u, v, a, pt) {
     const m = ctlTMis(u, pt, v.mission); if (!m) return { err: 'Choisissez une mission de cette personne.' }; if (ctlTNeed(v, 'desc')) return { err: 'Décrivez le problème.' };
@@ -571,7 +571,7 @@ const CTLT = {
     const m = ctlTMis(u, pt, v.mission); if (!m) return { err: 'Choisissez la course concernée.' }; if (ctlTNeed(v, 'item')) return { err: 'Décrivez l’objet perdu.' };
     const d = ctlTDispute(u, pt, 'lost', m, 'Objet perdu : ' + v.item + (v.where ? ' (' + v.where + ')' : ''), a); const other = pt === 'client' ? m.partnerId : m.clientId;
     if (pt === 'client' && m.partnerId) notify('partner:' + m.partnerId, 'Objet oublié ?', `Un client cherche : ${v.item}. Vérifiez votre véhicule.`, 'warn', 'sms');
-    return { msg: `Objet perdu déclaré, litige ${d.id}. Le partenaire est prévenu.`, tgt: d.id + ' · ' + v.item }; } },
+    return { msg: `Objet perdu déclaré, litige ${d.id}. Le pilote est prévenu.`, tgt: d.id + ' · ' + v.item }; } },
   damaged: { l: 'Colis endommagé ou perdu', run(u, v, a, pt) {
     const m = ctlTMis(u, pt, v.mission); if (!m) return { err: 'Choisissez la course concernée.' }; if (ctlTNeed(v, 'desc')) return { err: 'Décrivez l’état du colis.' };
     const d = ctlTDispute(u, pt, v.state === 'lost' ? 'lost' : 'damaged', m, (v.state === 'lost' ? 'Colis perdu : ' : 'Colis endommagé : ') + v.desc, a, Math.round(+v.amount) || 0);
@@ -579,7 +579,7 @@ const CTLT = {
   absent: { l: 'Client absent signalé', run(u, v, a, pt) {
     const m = ctlTMis(u, pt, v.mission); if (!m) return { err: 'Choisissez la mission concernée.' }; if (!ctlTMissionOK(m, a)) return { err: 'Mission hors de votre agence.' };
     const t = { id: seq('TK'), type: 'incident', from: 'partner', who: byId(S.partners, m.partnerId)?.name || u.name, missionId: m.id, subject: 'Client absent' + (v.wait ? ' (' + v.wait + ' min d’attente)' : ''), status: 'progress', ts: now(), agent: a.name, agency: a.agency || 'AG-ACI' }; S.tickets.unshift(t);
-    if (v.outcome === 'cancel') cancelMission(m, 'GOZEN', 'Client absent'); else notify('client:' + m.clientId, 'Votre partenaire vous attend', 'Merci de rappeler votre partenaire ou GOZEN rapidement.', 'warn', 'sms');
+    if (v.outcome === 'cancel') cancelMission(m, 'GOZEN', 'Client absent'); else notify('client:' + m.clientId, 'Votre pilote vous attend', 'Merci de rappeler votre pilote ou GOZEN rapidement.', 'warn', 'sms');
     return { msg: v.outcome === 'cancel' ? `Mission ${m.id} annulée : client absent` : 'Client relancé par SMS simulé', tgt: m.id }; } },
   late: { l: 'Retard traité', run(u, v, a, pt) {
     const m = ctlTMis(u, pt, v.mission); if (!m) return { err: 'Choisissez la course concernée.' }; if (!(+v.minutes > 0)) return { err: 'Indiquez le retard en minutes.' };
@@ -593,7 +593,7 @@ const CTLT = {
     const days = s === 'ban' ? 0 : Math.min(+v.days || 3, 7);
     if (s === 'ban' && !a.admin) return { err: 'La suspension durable est décidée par le siège.' };
     if (s === 'suspend' && +v.days > 7 && !a.admin && !o.force) return { approval: 'Suspension', summary: `Suspension de ${v.days} jours pour ${u.name}` };
-    if (pt === 'partner' && activeOf(u.id)) return { err: 'Ce partenaire a une mission en cours : réassignez-la d’abord.' };
+    if (pt === 'partner' && activeOf(u.id)) return { err: 'Ce pilote a une mission en cours : réassignez-la d’abord.' };
     u.status = 'suspended'; u.online = false; u.suspendBy = a.admin ? 'admin' : 'agent'; u.suspendReason = v.reason; u.suspendedUntil = s === 'ban' ? 0 : now() + (a.admin ? +v.days || 3 : days) * 86400000;
     u.note = 'Suspendu : ' + v.reason; notify(pt + ':' + u.id, 'Compte suspendu', v.reason, 'bad', 'sms');
     return { msg: `${u.name} suspendu${s === 'ban' ? '' : ' jusqu’au ' + dmy(u.suspendedUntil)}`, tgt: u.name + ' · ' + v.reason }; } },
@@ -617,7 +617,7 @@ const CTLT = {
 function ctlToolRun(act, pt, pid, v, actor, o = {}) {
   ctlToolsInit(); const def = CTLT[act]; if (!def) return { err: 'Action inconnue.' };
   const u = byId(pt === 'client' ? S.clients : S.partners, pid); if (!u) return { err: 'Personne introuvable.' };
-  if (!actor.admin && pt === 'partner' && u.agency !== actor.agency) return { err: 'Ce partenaire dépend d’une autre agence.' };
+  if (!actor.admin && pt === 'partner' && u.agency !== actor.agency) return { err: 'Ce pilote dépend d’une autre agence.' };
   v = v || {}; const r = def.run(u, v, actor, pt, o); if (!r) return { err: 'Action impossible.' };
   if (r.err && !r.approval) return { err: r.err };
   if (r.approval && !r.done) {
