@@ -29,8 +29,13 @@ Pas de dépendance, pas d'installation. Il faut une connexion internet seulement
 | Client | `76 12 34 56` (Aminata) | Tout autre numéro crée un compte séparé |
 | Partner | `76 45 12 08` (Moussa, vérifié) | |
 | Partner | `76 90 14 38` (Hawa, en vérification) | Autre numéro = inscription en 9 étapes |
-| Control | `awa.traore@gozen.ml` (agente ACI 2000) | Mot de passe `Gozen#2026` |
-| Control | `k.keita@gozen.ml` (admin) | Mot de passe `Gozen#2026` |
+| Control | `awa.traore@gozen.ml` (responsable accueil, ACI 2000) | `Gozen#2026` |
+| Control | `m.diarra@gozen.ml` (caisse et Zen, ACI 2000) | `Gozen#2026` |
+| Control | `f.kone@gozen.ml` (dossiers, Hamdallaye) | `Gozen#2026` |
+| Control | `s.coulibaly@gozen.ml` (opérations, Badalabougou) | `Gozen#2026` |
+| Control | `r.samake@gozen.ml` (accueil et support, Faladié) | `Gozen#2026` |
+| Control | `i.traore@gozen.ml` (polyvalent, ACI 2000) | `Gozen#2026` |
+| Control | `k.keita@gozen.ml` (administratrice centrale) | `Gozen#2026` |
 
 - Code SMS : `2580` partout.
 - Control : le code TOTP est affiché à l'écran, puis la clé d'accès est demandée.
@@ -42,7 +47,8 @@ Pas de dépendance, pas d'installation. Il faut une connexion internet seulement
 - Missions : commande, acceptation, étapes, fin, annulation, recharge.
 - **Zen** (crédits internes des partenaires) : 1 Zen = 50 FCFA. Réservé à l'acceptation d'une mission, consommé à la fin, rendu en cas d'annulation. Jamais de solde négatif.
 - Simulation GPS et carte SVG de Bamako.
-- Sécurité simulée : OTP SMS, biométrie, verrouillage de session, droits par rôle et par agence, journal d'audit, blocage après 3 échecs.
+- Sécurité simulée : OTP SMS, biométrie, verrouillage de session, droits par poste et par agence, journal d'audit, blocage après 3 échecs.
+- GOZEN Control : six profils agents de démonstration sur quatre agences, habilitations configurables par l'administration, suspension/réactivation et journal nominatif.
 
 ## Structure
 
