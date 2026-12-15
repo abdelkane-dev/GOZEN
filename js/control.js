@@ -271,7 +271,7 @@ function ctlLogin() {
       <button data-a="k_fill" data-e="i.traore@gozen.ml"><span class="avatar sm">IT</span><span class="grow"><b>AGT-06 · i.traore@gozen.ml</b><span>Agent polyvalent · ACI 2000</span></span>${ic('chev', 'sm')}</button>` : `<button data-a="k_fill" data-e="k.keita@gozen.ml"><span class="avatar sm">KK</span><span class="grow"><b>k.keita@gozen.ml</b><span>Administratrice centrale</span></span>${ic('chev', 'sm')}</button>`}</details>`
     : step === 2 ? `<p class="cx-lead">Ouvrez votre application d’authentification et saisissez le code à 6 chiffres associé à GOZEN Control.</p><div class="field"><label for="k-totp">Code de vérification</label><input id="k-totp" class="input num cx-otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" data-bind="ui.control.login.totp" value="${esc(l.totp)}" placeholder="000000"></div><button class="btn dark block" data-a="k_login2">Vérifier le code</button>
     <div class="cx-authapp">${ring(left / 30, 'champ', 40, '<tspan data-totp-left>' + left + '</tspan>')}<div class="grow"><span>Application d’authentification simulée</span><b class="num">${totpNow().replace(/(\d{3})(\d{3})/, '$1 $2')}</b></div></div>`
-      : `<div class="cx-passkey${K().bioScan ? ' is-scan' : ''}">${ic('shield', 'lg')}</div><p class="cx-lead" style="text-align:center">Dernier facteur : la clé d’accès liée à cet ordinateur (Windows Hello, Touch ID ou clé de sécurité).</p><button class="btn dark block" data-a="k_login3" ${K().bioScan ? 'disabled' : ''}>${K().bioScan ? 'Vérification…' : 'Utiliser ma clé d’accès'}</button>`;
+      : bioPanelHTML('control', 'Dernier facteur : votre visage ou votre empreinte, vérifiés par cet appareil.', true);
   const live = S.missions.filter(m => ACTIVE.includes(m.status));
   const steps = ['Mot de passe', 'Code à usage unique', 'Biométrie'];
   const SPX = { agent: ['GOZEN Agent', 'Le guichet GOZEN, partout à Bamako.', 'Accueil des clients et des pilotes, vente de Zen, dossiers, assistance. Vos droits sont limités à votre agence.'], admin: ['GOZEN Admin · interne', 'Le centre névralgique de la plateforme.', 'Pilotage de la plateforme : finances, séquestre, agents, sécurité. Accès réservé à la direction GOZEN.'] }[sp];
@@ -886,17 +886,20 @@ Object.assign(A, {
   },
   k_lspace: d => { K().lspace = d.v === 'admin' ? 'admin' : 'agent'; const l = K().login; l.err = ''; l.email = ''; l.pass = ''; commit(); },
   k_login2: () => { const l = K().login; if (l.totp.trim() !== totpNow()) { l.err = 'Code expiré ou incorrect. Saisissez le code affiché maintenant.'; return commit(); } l.err = ''; l.step = 3; commit(); },
-  k_login3: () => {
-    K().bioScan = true; commit();
-    setTimeout(() => {
+  k_login3: () => ctlLoginFinish(),
+});
+/* fin de connexion, appelée par la biométrie (sec.js) une fois le visage ou l'empreinte reconnu */
+function ctlLoginFinish() {
+    {
       const l = K().login; const acc = ACCOUNTS[l.email.trim().toLowerCase()];
       const staff = acc.role === 'agent' ? (S.staff || []).find(x => x.email === l.email.trim().toLowerCase()) : null;
       Object.assign(K(), { bioScan: false, authed: true, locked: false, role: acc.role, agency: staff?.agency || acc.agency || 'AG-ACI', email: l.email.trim().toLowerCase(), page: acc.role === 'admin' ? 'd_home' : 'a_home', sheet: null, sel: null, draft: null, bell: false, gq: '' });
       K().login = { email: '', pass: '', totp: '', step: 1 };
       S.sec.sessions.unshift({ id: seq('SE'), who: acc.name, app: K().portal === 'admin' ? 'GOZEN Admin (interne)' : 'GOZEN Agent', device: (K().portal === 'admin' ? 'Appareil enrôlé · ' : 'Navigateur · ') + (acc.agency ? agencyName(acc.agency) : 'Siège'), ts: now(), method: 'Mot de passe + code + biométrie' });
-      audit('Connexion réussie (3 facteurs)', 'GOZEN Control'); commit(); toast('control', `Bienvenue ${acc.name}`);
-    }, 1100);
-  },
+      audit('Connexion réussie (3 facteurs)', K().portal === 'admin' ? 'GOZEN Admin' : 'GOZEN Agent'); commit(); toast('control', `Bienvenue ${acc.name}`);
+    }
+}
+Object.assign(A, {
   k_logout: () => { audit('Déconnexion', 'GOZEN Control'); Object.assign(K(), { authed: false, sheet: null, locked: false, bell: false }); commit(); },
   k_lock: () => { K().locked = true; K().bell = false; commit(); },
   k_unlock: () => requireBio('control', 'Déverrouiller GOZEN Control', () => { K().locked = false; commit(); }),
