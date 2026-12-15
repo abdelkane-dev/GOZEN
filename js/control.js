@@ -60,7 +60,10 @@ const myAgency = () => K().role === 'admin' ? (K().cashAg || 'AG-ACI') : K().age
 
 /* ---------- données de démonstration propres au guichet (simulées) ---------- */
 function cxInit() {
-  if (S.cxv === 1) return;
+  if (S.cxv === 1) {
+    if (!S.staff) S.staff = STAFF_SEED.map((x, i) => ({ id: 'AGT-' + String(i + 1).padStart(2, '0'), email: x[0], name: ACCOUNTS[x[0]].name, agency: x[1], post: x[2], tasks: x[3], profile: x[4], active: true }));
+    return;
+  }
   S.cxv = 1; const t0 = now(), ago = m => t0 - m * 60000;
   const at = (h, m) => { const d = new Date(); d.setHours(h, m, 0, 0); return +d; };
   const done = S.missions.filter(m => m.status === 'done');
@@ -215,7 +218,12 @@ function ctlLogin() {
     <div class="field"><label for="k-pw">Mot de passe</label><input id="k-pw" class="input" type="password" autocomplete="current-password" data-bind="ui.control.login.pass" value="${esc(l.pass)}"></div>
     <button class="btn dark block" data-a="k_login1">Continuer</button>
     <div class="cx-demo-acc"><div class="cx-demo-h">${ic('info', 'sm')}Comptes de démonstration · mot de passe <b>Gozen#2026</b></div>
-      <button data-a="k_fill" data-e="awa.traore@gozen.ml"><span class="avatar sm">AT</span><span class="grow"><b>awa.traore@gozen.ml</b><span>Agente · Agence ACI 2000</span></span>${ic('chev', 'sm')}</button>
+      <button data-a="k_fill" data-e="awa.traore@gozen.ml"><span class="avatar sm">AT</span><span class="grow"><b>awa.traore@gozen.ml</b><span>Responsable accueil · ACI 2000</span></span>${ic('chev', 'sm')}</button>
+      <button data-a="k_fill" data-e="m.diarra@gozen.ml"><span class="avatar sm">MD</span><span class="grow"><b>m.diarra@gozen.ml</b><span>Caisse et Zen · ACI 2000</span></span>${ic('chev', 'sm')}</button>
+      <button data-a="k_fill" data-e="f.kone@gozen.ml"><span class="avatar sm">FK</span><span class="grow"><b>f.kone@gozen.ml</b><span>Dossiers partenaires · Hamdallaye</span></span>${ic('chev', 'sm')}</button>
+      <button data-a="k_fill" data-e="s.coulibaly@gozen.ml"><span class="avatar sm">SC</span><span class="grow"><b>s.coulibaly@gozen.ml</b><span>Opérations terrain · Badalabougou</span></span>${ic('chev', 'sm')}</button>
+      <button data-a="k_fill" data-e="r.samake@gozen.ml"><span class="avatar sm">RS</span><span class="grow"><b>r.samake@gozen.ml</b><span>Accueil et support · Faladié</span></span>${ic('chev', 'sm')}</button>
+      <button data-a="k_fill" data-e="i.traore@gozen.ml"><span class="avatar sm">IT</span><span class="grow"><b>i.traore@gozen.ml</b><span>Agent polyvalent · ACI 2000</span></span>${ic('chev', 'sm')}</button>
       <button data-a="k_fill" data-e="k.keita@gozen.ml"><span class="avatar sm">KK</span><span class="grow"><b>k.keita@gozen.ml</b><span>Administratrice centrale</span></span>${ic('chev', 'sm')}</button></div>`
     : step === 2 ? `<p class="cx-lead">Ouvrez votre application d’authentification et saisissez le code à 6 chiffres associé à GOZEN Control.</p><div class="field"><label for="k-totp">Code de vérification</label><input id="k-totp" class="input num cx-otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" data-bind="ui.control.login.totp" value="${esc(l.totp)}" placeholder="000000"></div><button class="btn dark block" data-a="k_login2">Vérifier le code</button>
     <div class="cx-authapp">${ring(left / 30, 'champ', 40, '<tspan data-totp-left>' + left + '</tspan>')}<div class="grow"><span>Application d’authentification simulée</span><b class="num">${totpNow().replace(/(\d{3})(\d{3})/, '$1 $2')}</b></div></div>`
