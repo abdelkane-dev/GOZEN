@@ -187,3 +187,10 @@
 .gz-partner:not([data-theme=light]) .bio-finger{color:#E5C98F;background:rgba(229,201,143,.08)}
 .gzapp.gz-client[data-theme=dark] .bio-tabs button[aria-selected=true]{background:#2C3442;color:#F07A8A}
 .bio-cam .bio-ok svg{width:64px!important;height:64px!important}
+
+/* ---------- Finitions : débordements, cibles tactiles, identité des espaces ---------- */
+@media (max-width:760px){.cx .seg{max-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.cx .seg::-webkit-scrollbar{display:none}.cx .seg>button{flex:none}}
+@media (pointer:coarse){.cx .btn.xs,.cx .btn.sm,.cx .seg>button,.cx .chip-btn{min-height:44px}.gzapp .btn.sm,.gzapp .gz-chip2,.gzapp .gz-link{min-height:44px}}
+.cx[data-space=agency]{--nav:#2A0C13}
+.cx[data-space=agency] .cx-side{background:linear-gradient(180deg,#341019 0%,#22090F 100%)}
+.cx[data-space=admin] .cx-side{background:linear-gradient(180deg,#121A2B 0%,#0B1220 100%)}

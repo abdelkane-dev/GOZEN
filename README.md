@@ -4,7 +4,8 @@ Maquette front-end de **GOZEN**, plateforme de mobilité et de livraison à Bama
 
 - **GOZEN Client** (mobile) : commander un trajet, une livraison ou des courses.
 - **GOZEN Pilote** (mobile) : application des « Pilotes GOZEN » (terrain).
-- **GOZEN Control** (web) : espace Agence et Administration centrale.
+- **GOZEN Agent** (publique, stores) : guichet, caisse, dossiers et service client des agences. Ouvrir avec `?app=control` (ou `?app=agent`).
+- **GOZEN Admin** (interne, non publiée) : administration centrale, finances, trésorerie, sécurité. Ouvrir avec `?app=admin` ; elle n'apparaît pas dans le lanceur.
 
 > Données simulées. Aucun paiement (Orange Money, Moov Money), SMS, empreinte/Face ID ni GPS réel n'est utilisé. Tout tourne dans le navigateur.
 
@@ -31,16 +32,17 @@ Captures de tous les écrans (Playwright) : `node tools/captures.js <dossier> <c
 | Client | `76 12 34 56` (Aminata) | Tout autre numéro crée un compte séparé |
 | Partner | `76 45 12 08` (Moussa, vérifié) | |
 | Partner | `76 90 14 38` (Hawa, en vérification) | Autre numéro = inscription en 9 étapes |
-| Control | `awa.traore@gozen.ml` (responsable accueil, ACI 2000) | `Gozen#2026` |
-| Control | `m.diarra@gozen.ml` (caisse et Zen, ACI 2000) | `Gozen#2026` |
-| Control | `f.kone@gozen.ml` (dossiers, Hamdallaye) | `Gozen#2026` |
-| Control | `s.coulibaly@gozen.ml` (opérations, Badalabougou) | `Gozen#2026` |
-| Control | `r.samake@gozen.ml` (accueil et support, Faladié) | `Gozen#2026` |
-| Control | `i.traore@gozen.ml` (polyvalent, ACI 2000) | `Gozen#2026` |
-| Control | `k.keita@gozen.ml` (administratrice centrale) | `Gozen#2026` |
+| Agent | `AGT-01` ou `awa.traore@gozen.ml` (responsable accueil, ACI 2000) | `Gozen#2026` |
+| Agent | `AGT-02` ou `m.diarra@gozen.ml` (caisse et Zen, ACI 2000) | `Gozen#2026` |
+| Agent | `AGT-03` ou `f.kone@gozen.ml` (dossiers, Hamdallaye) | `Gozen#2026` |
+| Agent | `AGT-04` ou `s.coulibaly@gozen.ml` (opérations, Badalabougou) | `Gozen#2026` |
+| Agent | `AGT-05` ou `r.samake@gozen.ml` (accueil et support, Faladié) | `Gozen#2026` |
+| Agent | `AGT-06` ou `i.traore@gozen.ml` (polyvalent, ACI 2000) | `Gozen#2026` |
+| Admin (interne) | `k.keita@gozen.ml` (administratrice centrale) | `Gozen#2026` |
 
 - Code SMS : `2580` partout.
-- Control : le code TOTP est affiché à l'écran, puis la clé d'accès est demandée.
+- Agent et Admin : le code TOTP est affiché à l'écran, puis la biométrie est demandée (caméra frontale pour Face ID, ou empreinte à appui maintenu). Aucune image n'est enregistrée.
+- Paiements : LigdiCash (Orange Money, Moov Money, Wave, carte), argent conservé par GOZEN jusqu'à la fin de la mission. Tout est simulé.
 - Bouton **Réinitialiser** (barre du haut) : efface l'état enregistré.
 
 ## Fonctionnalités

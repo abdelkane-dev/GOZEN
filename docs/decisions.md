@@ -113,8 +113,23 @@ Format : une entrée par décision, datée, avec la raison.
 - GOZEN conserve l'argent (séquestre, `m.escrow` : held, released, refunded). Si la mission est accomplie, le pilote reçoit prix − commission GOZEN − frais LigdiCash pay-in. Sinon, le client est remboursé.
 - Le retrait du pilote supporte les frais LigdiCash pay-out. Taux simulés : `settings.dcashIn` 2 %, `dcashOut` 1 %, modifiables par l'administration (Tarifs).
 - Les Zen restent le droit d'accès des pilotes aux missions (achat en app ou en agence, consommés à chaque mission).
-- Raison : demande du client GOZEN. Nom exact de l'agrégateur à confirmer (« LigdiCash »).
+- Raison : demande du client GOZEN. Agrégateur confirmé par le client : LigdiCash.
 
 ## 2026-12-15 · Pages de connexion premium
 - Client : bandeau rouge, carte de connexion, connexion Apple ou Google (simulée), mentions légales, comptes de démo repliables.
 - Control : choix de l'espace « Espace Agence » ou « Administration » avant la connexion. Un compte agent qui choisit l'Administration est refusé, et la tentative est journalisée. Sur tablette et téléphone, le formulaire passe devant le visuel.
+
+## 2026-12-15 · Remboursements, pénalités, trésorerie
+- Annulation par le client : remboursement du prix moins les frais LigdiCash (déjà perçus par l'agrégateur, annoncés avant paiement).
+- Litige ou annulation à la charge du pilote : GOZEN rembourse le client, puis le pilote rembourse GOZEN (montant + frais LigdiCash) sur 1, 3 ou 6 mois ; 30 % de chaque gain est retenu jusqu'au solde. Raison : GOZEN ne peut pas absorber les frais de l'agrégateur.
+- Argent de l'entreprise en 4 comptes séparés : séquestre clients (bloqué), revenus GOZEN (seul compte payeur), caisses des agences, portefeuilles (pilotes et agents). Sorties : biométrie, liste blanche, plafond journalier, double signature au-delà de 500 000 FCFA, journal en partie double.
+- La paie des agents est versée par l'Administration dans leur portefeuille personnel ; ils retirent via LigdiCash.
+
+## 2026-12-15 · Deux applications : GOZEN Agent et GOZEN Admin
+- GOZEN Agent est publiée sur les stores : connexion par matricule ou adresse professionnelle, sans inscription libre ni connexion Google. Aucune option d'administration n'y est visible.
+- GOZEN Admin est interne, installée par GOZEN sur des appareils enrôlés ; elle n'apparaît pas dans le lanceur (`?app=admin`). Un compte agent y est refusé et signalé.
+- Client et Pilote peuvent se connecter avec Apple ou Google (simulé) ; les pilotes ne prennent des missions qu'après vérification en agence.
+
+## 2026-12-15 · Biométrie visible
+- Face ID ouvre la caméra frontale (aucune image enregistrée ni envoyée) ; sans caméra, un visage animé la remplace. L'empreinte se valide par appui maintenu, sans menu contextuel.
+- `Permissions-Policy` passe de `camera=()` à `camera=(self)` dans vercel.json : nécessaire pour afficher la caméra. Micro et géolocalisation restent bloqués.

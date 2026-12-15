@@ -122,7 +122,7 @@ function pilotPenalty(pid, amount, ref, months, reason, by, raw) {
   (S.debts ||= debtsSeed()).unshift(d);
   S.tx.unshift({ id: seq('TX'), ts: now(), type: 'penalty', partnerId: pid, fcfa: total, ref, note: reason, status: 'ok' });
   notify('partner:' + pid, 'Pénalité à rembourser à GOZEN', `${ref} : ${fcfa(total)} sur ${months} mois (${fcfa(d.monthly)} par mois). 30 % de vos gains sont retenus jusqu’au solde.`, 'bad');
-  audit(`Pénalité ${d.id} de ${fcfa(total)} (${reason})`, p.name, by);
+  audit(`Pénalité ${d.id} de ${fcfa(total)} (${reason})`, p.name, { name: by || 'Système GOZEN', role: 'admin' });
   return d;
 }
 function debtRepay(pid, amount, how) {
@@ -141,7 +141,20 @@ const ESCROW_TXT = { held: ['Conservé par GOZEN', 'warn', 'Versé au pilote seu
 
 /* ---------- simulation temps réel (GPS simulé, accéléré) ---------- */
 let tickN = 0;
+/* Suspensions temporaires : levées automatiquement à l'échéance, avec notification et trace dans le journal. */
+function liftSuspensions() {
+  let n = 0;
+  for (const [list, pt] of [[S.partners, 'partner'], [S.clients, 'client']]) for (const u of list || []) {
+    if (u.status === 'suspended' && u.suspendedUntil && now() >= u.suspendedUntil) {
+      u.status = 'active'; u.suspendedUntil = 0; u.suspendReason = ''; u.note = ''; n++;
+      notify(pt + ':' + u.id, 'Suspension levée', 'Votre compte est de nouveau actif. Merci de respecter la charte GOZEN.', 'ok', 'sms');
+      audit('Suspension levée automatiquement (échéance atteinte)', u.name, { name: 'Système GOZEN', role: 'system' });
+    }
+  }
+  return n;
+}
 function tick() {
+  if (liftSuspensions()) commit();
   tickN++; let changed = false;
   for (const m of S.missions) {
     if (m.status === 'to_pickup' || m.status === 'delivering') {
@@ -382,14 +395,20 @@ function pProfOf(p) {
   const docs = {}; const st0 = { cni: ['valid', 300], permis: ['valid', 540], carte_grise: ['valid', 200], assurance: ['renew', 18], casier: ['expired', -12], photo: ['valid', 700] };
   Object.keys(PDOCS).forEach(k => { const [s, n] = st0[k]; const ds = p.docs && p.docs[k]; docs[k] = { st: ds && ds !== 'valid' && ds !== 'renew' && k !== 'casier' ? ds : s, exp: t + n * d }; });
   const names = (p.name || 'Pilote').split(' ');
+  // données de démo propres à chaque pilote (dérivées de son identifiant)
+  const h = [...String(p.id)].reduce((x, c) => (x * 31 + c.charCodeAt(0)) >>> 0, 7); const pick = (arr, k = 0) => arr[(h >> k) % arr.length];
+  const QUART = ['Hamdallaye ACI', 'Badalabougou', 'Faladié', 'Kalaban Coura', 'Lafiabougou', 'Magnambougou', 'Djélibougou', 'Sébénikoro'];
+  const EMERG = [['Fanta Diarra', 'Épouse'], ['Oumar Traoré', 'Frère'], ['Mariam Coulibaly', 'Sœur'], ['Bakary Keïta', 'Père'], ['Assitan Sidibé', 'Mère'], ['Salif Konaté', 'Cousin']];
+  const REV = [['Aminata', 5, 'Très ponctuel, colis bien protégé.'], ['Ibrahim', 5, 'Poli et rapide, merci.'], ['Kadiatou', 4, 'Bonne livraison, un peu de retard sur la fin.'], ['Seydou', 5, 'Il a appelé avant d’arriver. Parfait.'], ['Fatoumata', 4, 'Conduite prudente, je recommande.'], ['Moussa', 5, 'Très aimable, course agréable.'], ['Awa', 3, 'Correct, il a cherché l’adresse un moment.'], ['Boubacar', 5, 'Rapide et professionnel.']];
+  const em = pick(EMERG, 3); const off = h % REV.length;
   p.prof = {
-    phone: p.phone, email: (names[0] + '.' + (names[1] || 'partner')).toLowerCase().replace(/[^a-z.]/g, '') + '@exemple.ml', birth: '14/03/1994', addr: 'Rue 312, Hamdallaye ACI, Bamako', lang: 'Français',
-    emerg: [{ id: 'EC-1', name: 'Fanta Diarra', rel: 'Épouse', phone: '+223 66 10 20 30' }],
-    docs, accept: .91, pin: { on: true }, bio: true, consent2: { offers: true, stats: false },
-    pay: { method: 'Orange Money', number: '76 45 12 08' },
-    vehicles: [{ id: 'V-1', brand: '', model: (p.vehicle && p.vehicle.model) || 'Jakarta JK125', plate: (p.vehicle && p.vehicle.plate) || '—', color: 'Rouge', year: 2021, insp: t + 40 * d }],
-    reviews: [['Aminata', 5, 'Très ponctuel, colis bien protégé.', 1], ['Ibrahim', 5, 'Poli et rapide, merci.', 2], ['Kadiatou', 4, 'Bonne livraison, un peu de retard sur la fin.', 4], ['Seydou', 5, 'Il a appelé avant d’arriver. Parfait.', 6]].map(r => ({ who: r[0], r: r[1], text: r[2], ts: t - r[3] * d })),
-    train: { secu: 4, service: 2, livr: 0 },
+    phone: p.phone, email: (names[0] + '.' + (names[1] || 'partner')).toLowerCase().replace(/[^a-z.]/g, '') + '@exemple.ml', birth: `${String(1 + h % 28).padStart(2, '0')}/${String(1 + (h >> 4) % 12).padStart(2, '0')}/${1985 + (h >> 6) % 15}`, addr: `Rue ${100 + (h >> 2) % 500}, ${pick(QUART, 5)}, Bamako`, lang: 'Français',
+    emerg: [{ id: 'EC-1', name: em[0], rel: em[1], phone: `+223 ${pick(['66', '76', '70', '79'], 2)} ${String(10 + h % 89)} ${String(10 + (h >> 3) % 89)} ${String(10 + (h >> 7) % 89)}` }],
+    docs, accept: [.84, .88, .91, .94, .97][h % 5], pin: { on: true }, bio: true, consent2: { offers: true, stats: false },
+    pay: { method: pick(['Orange Money', 'Moov Money', 'Wave'], 1), number: String(p.phone || '').replace('+223 ', '') || '76 00 00 00' },
+    vehicles: [{ id: 'V-1', brand: '', model: (p.vehicle && p.vehicle.model) || 'Jakarta JK125', plate: (p.vehicle && p.vehicle.plate) || '—', color: pick(['Rouge', 'Noire', 'Bleue', 'Grise', 'Blanche'], 4), year: 2017 + h % 7, insp: t + 40 * d }],
+    reviews: [0, 1, 2, 3].map(i => { const r = REV[(off + i * 3) % REV.length]; return { who: r[0], r: r[1], text: r[2], ts: t - (1 + i * 2 + (h >> i) % 2) * d }; }),
+    train: { secu: 2 + h % 3, service: (h >> 2) % 4, livr: (h >> 5) % 3 },
     devices: [{ id: 'D-1', name: 'Téléphone Android · Bamako', ts: t - 3600000, cur: true }, { id: 'D-2', name: 'Navigateur · Bamako', ts: t - 5 * d }, { id: 'D-3', name: 'Téléphone de secours', ts: t - 21 * d }],
   };
   return p.prof;

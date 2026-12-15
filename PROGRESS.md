@@ -69,3 +69,5 @@ Reste à faire :
 - Fait : modèle LigdiCash et séquestre (client sans Zen, versement au pilote à la fin de la mission, remboursement sinon, frais LigdiCash, finances Control).
 - Fait : connexions premium Client, Pilote, Control (Agence et Administration), écran de démarrage avec un seul logo.
 - À faire : confirmer le nom exact de l'agrégateur et ses taux ; mettre à jour le devis (paiement LigdiCash).
+- Fait : LigdiCash (remboursements, pénalités pilote), trésorerie et paie (Admin), portefeuille agent, applications Agent et Admin séparées, biométrie visible, suspensions levées automatiquement, profils pilotes variés, débordements et cibles tactiles corrigés.
+- À faire : taux réels LigdiCash ; mise à jour du devis (LigdiCash au lieu de CinetPay/PayDunya).
