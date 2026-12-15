@@ -122,7 +122,7 @@ function seed() {
   const mo = s.partners[0];
   for (let d = 29; d >= 0; d--) {
     const n = d === 0 ? 3 : 2 + Math.floor(rnd() * 5);
-    for (let i = 0; i < n; i++) { const g = r50(1100 + rnd() * 1900); const c = Math.round(g * .1 / 25) * 25; mo.earn.push({ ts: t0 - d * day - (8 - i) * 3600000, gross: g, commission: c, net: g - c, zen: 4 + Math.floor(rnd() * 4) }); }
+    for (let i = 0; i < n; i++) { const g = r50(1100 + rnd() * 1900); const c = Math.round(g * .1 / 25) * 25; const f = Math.round(g * .02 / 25) * 25; mo.earn.push({ ts: t0 - d * day - (8 - i) * 3600000, gross: g, commission: c, fee: f, net: g - c - f, zen: 4 + Math.floor(rnd() * 4) }); }
   }
   s.payouts.push({ id: 'PO-1031', partnerId: 'P-01', amount: 45000, method: 'Orange Money', ts: t0 - 7 * day, status: 'paid' }, { id: 'PO-1039', partnerId: 'P-01', amount: 38500, method: 'Orange Money', ts: t0 - 14 * day, status: 'paid' });
 

@@ -105,3 +105,9 @@
 .os-android .gz-partner[data-theme=light] .gz-tabbar button{color:#4F4547}
 .os-android .gz-partner[data-theme=light] .gz-tabbar button[aria-current=page]{color:#1F1A1C}
 .os-android .gz-partner[data-theme=light] .gz-tabbar button[aria-current=page] svg{background:#F3D6DB;stroke:#7A1628}
+/* Revenus en mode clair : texte blanc sur le bandeau rouge (contraste AA) */
+.gz-partner[data-theme=light] .gz-phead :is(.gz-title,.gz-bigamt,.gz-bigamt small,.gz-bigsub){color:#fff}
+.gz-partner[data-theme=light] .gz-phead .gz-bigsub{color:rgba(255,255,255,.85)}
+.gz-partner[data-theme=light] .gz-phead .gz-seg{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.22)}
+.gz-partner[data-theme=light] .gz-phead .gz-seg button{color:rgba(255,255,255,.9)}
+.gz-partner[data-theme=light] .gz-phead .gz-seg button[aria-pressed=true]{background:#fff;color:#941F32}
