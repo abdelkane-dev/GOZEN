@@ -128,7 +128,10 @@ function audit(action, target, who) {
 }
 function currentActor() {
   const c = S.ui.control;
-  return c.role === 'admin' ? { name: 'Kadiatou Keïta', role: 'Administratrice centrale' } : { name: 'Awa Traoré', role: 'Agente · Agence ACI 2000' };
+  if (c.role === 'admin') return { name: 'Kadiatou Keïta', role: 'Administratrice centrale' };
+  const staff = (S.staff || []).find(x => x.email === c.email);
+  if (staff) return { name: staff.name, role: staff.post + ' · ' + ((S.agencies || []).find(a => a.id === staff.agency)?.name || 'Agence') };
+  return { name: 'Awa Traoré', role: 'Agente · Agence ACI 2000' };
 }
 function notify(to, title, body, kind = 'info', channel = 'push') {
   S.notifs.unshift({ id: seq('NT'), to, title, body, kind, channel, ts: now(), read: false });
