@@ -12,13 +12,13 @@ function createOrder(d) {
   const q = quote(d.service, d.from, d.to, d.veh, d.promo || '');
   const urgent = d.service === 'express';
   const m = {
-    id: seq('GZ'), service: d.service, from: d.from, to: d.to, km: q.km, price: q.total, zenCost: zenCostFor(q.km, urgent), commission: commissionFor(q.total),
+    id: seq('GZ'), service: d.service, from: d.from, to: d.to, km: q.km, price: q.total, zenCost: zenCostFor(q.km, urgent), commission: commissionFor(q.total), feeIn: dcashFee(q.total), escrow: 'held',
     priority: urgent ? 'urgent' : 'normal', vehicle: d.veh, status: 'open', clientId: cid(), partnerId: null, createdAt: now(), otp: code4(), payment: d.pay,
     note: d.note || '', recipient: { name: d.recName || '', phone: d.recPhone || '' }, size: d.size, budget: d.budget || '', progress: 0, log: [{ s: 'open', ts: now() }], proof: {}, chat: [], promo: q.promo, discount: q.disc,
   };
   S.missions.unshift(m);
-  if (d.pay !== 'cash') S.tx.unshift({ id: seq('TX'), ts: now(), type: 'order_pay', clientId: cid(), fcfa: m.price, method: PAYMENTS[d.pay].name, ref: m.id, status: 'ok' });
-  notify('client:' + m.clientId, 'Commande confirmée', `${SERVICES[m.service].name} · ${zoneName(m.from)} vers ${zoneName(m.to)} · ${fcfa(m.price)}`, 'ok');
+  S.tx.unshift({ id: seq('TX'), ts: now(), type: 'order_pay', clientId: cid(), fcfa: m.price, fee: m.feeIn, method: PAYMENTS[d.pay].name + ' · D-Cash', ref: m.id, note: 'Conservé par GOZEN (séquestre)', status: 'ok' });
+  notify('client:' + m.clientId, 'Paiement reçu et protégé', `${fcfa(m.price)} conservés par GOZEN. Versés au pilote seulement quand la mission est terminée, sinon remboursés.`, 'ok');
   for (const p of S.partners.filter(p => p.status === 'active' && p.online)) notify('partner:' + p.id, 'Nouvelle mission disponible', `${m.id} · ${zoneName(m.from)} vers ${zoneName(m.to)} · ${zen(m.zenCost)}`, 'info');
   return m;
 }
@@ -60,13 +60,14 @@ function completeMission(m) {
   // consommation définitive : les Zen réservés sortent du solde
   p.reserved = Math.max(0, p.reserved - m.zenCost); p.zen -= m.zenCost;
   S.tx.unshift({ id: seq('TX'), ts: now(), type: 'zen_consume', partnerId: p.id, zen: m.zenCost, ref: m.id, status: 'ok' });
-  p.earn.push({ ts: now(), gross: m.price, commission: m.commission, net: m.price - m.commission, zen: m.zenCost, ref: m.id });
+  m.escrow = 'released'; m.releasedAt = now();
+  p.earn.push({ ts: now(), gross: m.price, commission: m.commission, fee: m.feeIn || 0, net: pilotNet(m), zen: m.zenCost, ref: m.id });
+  S.tx.unshift({ id: seq('TX'), ts: now(), type: 'escrow_release', partnerId: p.id, fcfa: pilotNet(m), ref: m.id, note: `Commission GOZEN ${fcfa(m.commission)} · frais D-Cash ${fcfa(m.feeIn || 0)}`, status: 'ok' });
   p.missions++; p.points += 10;
-  if (m.payment === 'cash') S.tx.unshift({ id: seq('TX'), ts: now(), type: 'order_pay', clientId: m.clientId, fcfa: m.price, method: 'Espèces', ref: m.id, status: 'ok' });
-  const c = byId(S.clients, m.clientId); const pts = Math.floor(m.price / 100);
+    const c = byId(S.clients, m.clientId); const pts = Math.floor(m.price / 100);
   if (c) { c.points += pts; c.orders++; m.pointsEarned = pts; }
   notify('client:' + m.clientId, SERVICES[m.service].person ? 'Vous êtes arrivé' : 'Livraison effectuée', `${m.id} terminée à ${hhmm(now())}. +${pts} points fidélité.`, 'ok', 'sms');
-  notify('partner:' + p.id, 'Mission terminée', `${m.id} · revenu net ${fcfa(m.price - m.commission)} · ${zen(m.zenCost)} consommés`, 'ok');
+  notify('partner:' + p.id, 'Mission terminée', `${m.id} · ${fcfa(pilotNet(m))} versés dans votre portefeuille · ${zen(m.zenCost)} consommés`, 'ok');
 }
 
 function cancelMission(m, by, reason) {
@@ -78,7 +79,8 @@ function cancelMission(m, by, reason) {
     notify('partner:' + p.id, 'Mission annulée', `${m.id} annulée (${by}). ${zen(m.zenCost)} vous sont rendus.`, 'warn');
   }
   m.status = 'cancelled'; m.cancelBy = by; m.cancelReason = reason || ''; m.log.push({ s: 'cancelled', ts: now() });
-  if (by !== 'client') notify('client:' + m.clientId, 'Commande annulée', `${m.id} : ${reason || 'annulée par GOZEN'}. Remboursement en cours.`, 'warn');
+  if (m.escrow !== 'refunded') { m.escrow = 'refunded'; m.refundedAt = now(); S.tx.unshift({ id: seq('TX'), ts: now(), type: 'refund', clientId: m.clientId, fcfa: m.price, method: payName(m.payment) + ' · D-Cash', ref: m.id, note: 'Mission non accomplie', status: 'ok' }); }
+  notify('client:' + m.clientId, 'Commande annulée, vous êtes remboursé', `${m.id}${by !== 'client' ? ' : ' + (reason || 'annulée par GOZEN') : ''}. ${fcfa(m.price)} retournés sur ${payName(m.payment)}.`, 'warn');
 }
 
 function creditZen(pid, pack, method, by, ref) {
@@ -88,6 +90,17 @@ function creditZen(pid, pack, method, by, ref) {
   notify('partner:' + pid, 'Recharge confirmée', `${zen(total)} ajoutés (${fcfa(pack.price)}, ${method}).`, 'ok', 'sms');
   return S.tx[0];
 }
+
+/* ---------- argent : D-Cash + séquestre GOZEN ----------
+   Le client paie chaque prestation via D-Cash (Orange Money, Moov Money, Wave, carte).
+   GOZEN conserve l'argent jusqu'à la fin de la mission : versé au pilote si accomplie, sinon remboursé au client.
+   D-Cash prend un pourcentage au pay-in et au pay-out ; GOZEN prend sa commission seulement si la mission est accomplie.
+   Les Zen ne servent qu'aux pilotes, pour accéder aux missions. Taux simulés, à confirmer avec D-Cash. */
+const dcashRate = k => (k === 'out' ? S.settings.dcashOut : S.settings.dcashIn) ?? (k === 'out' ? 0.01 : 0.02);
+const dcashFee = price => Math.round(price * dcashRate('in') / 25) * 25;
+const pilotNet = m => m.price - m.commission - (m.feeIn ?? dcashFee(m.price));
+const escrowOf = m => m.escrow || (m.status === 'done' ? 'released' : m.status === 'cancelled' ? 'refunded' : 'held');
+const ESCROW_TXT = { held: ['Conservé par GOZEN', 'warn', 'Versé au pilote seulement quand la mission est terminée. Sinon, remboursé.'], released: ['Versé au pilote', 'ok', 'Mission accomplie : le pilote a été payé.'], refunded: ['Remboursé', 'info', 'Mission non accomplie : l’argent est retourné sur votre compte.'] };
 
 /* ---------- simulation temps réel (GPS simulé, accéléré) ---------- */
 let tickN = 0;
@@ -184,9 +197,10 @@ function requestPayout(pid, amount, method) {
   const p = byId(S.partners, pid);
   if (!(amount >= 5000)) return { err: 'Le retrait minimum est de 5 000 FCFA.' };
   if (amount > payoutAvailable(p)) return { err: 'Montant supérieur à votre solde disponible.' };
-  const x = { id: seq('PO'), partnerId: pid, amount, method, ts: now(), status: 'pending' };
+  const fee = Math.round(amount * dcashRate('out') / 25) * 25;
+  const x = { id: seq('PO'), partnerId: pid, amount, fee, net: amount - fee, method, ts: now(), status: 'pending' };
   S.payouts.unshift(x); audit(`Demande de retrait ${x.id} : ${amount} FCFA`, p.name);
-  notify('partner:' + pid, 'Retrait en traitement', `${x.id} : ${fcfa(amount)} vers ${method}. Délai habituel : 24 h.`, 'info');
+  notify('partner:' + pid, 'Retrait en traitement', `${x.id} : ${fcfa(amount - fee)} reçus sur ${method} (frais D-Cash ${fcfa(fee)}). Délai habituel : 24 h.`, 'info');
   return { ok: true, x };
 }
 /* Location : demande avec choix de formule, annulation tant que l'agence n'a pas répondu. */

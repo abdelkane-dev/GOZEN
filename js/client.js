@@ -11,8 +11,15 @@ function statusBar(theme = '') {
 if (!PAYMENTS.wave) PAYMENTS.wave = { name: 'Wave', icon: 'wallet', color: '#1DC8FF' };
 if (!PAYMENTS.zen) PAYMENTS.zen = { name: 'Portefeuille Zen', icon: 'bolt', color: '#8A6A33' };
 if (!ICONS.down) { ICONS.down = '<path d="M12 4v15M6 13l6 6 6-6"/>'; ICONS.up = '<path d="M12 20V5M6 11l6-6 6 6"/>'; }
-const PAY_ORDER = ['orange', 'moov', 'wave', 'card', 'cash'];
-const PAY_CHOICES = ['zen', ...PAY_ORDER];
+const PAY_ORDER = ['orange', 'moov', 'wave', 'card'];
+const PAY_CHOICES = PAY_ORDER;
+/* Paiement protégé : l'argent du client est conservé par GOZEN jusqu'à la fin de la mission (voir ops.js). */
+function escrowBox(m, compact) {
+  const k = m ? escrowOf(m) : 'held'; const [t, tone, sub] = ESCROW_TXT[k];
+  const steps = [['Vous payez', 'via D-Cash'], ['GOZEN conserve', 'l’argent'], [k === 'refunded' ? 'Remboursé' : 'Le pilote est payé', k === 'refunded' ? 'sur votre compte' : 'mission terminée']];
+  const at = k === 'held' ? 1 : 2;
+  return `<div class="gz-escrow t-${tone}"><div class="gz-escrow-h">${ic('shield', 'sm')}<b>Paiement protégé</b><span class="gz-tag ${tone}">${t}</span></div>${compact ? '' : `<ol class="gz-escrow-s">${steps.map(([a, b], i) => `<li class="${i <= at ? 'on' : ''}"><i></i><b>${a}</b><span>${b}</span></li>`).join('')}</ol>`}<p>${sub}</p></div>`;
+}
 /* Logos réels (assets/pay, voir SOURCES.md) ; à défaut, nom de la marque sur sa couleur officielle. Jamais de faux logo. */
 function payLogo(k) {
   if (k === 'orange') return `<span class="pay-logo"><img src="assets/pay/orange.svg" alt="Orange" width="30" height="30"></span>`;
@@ -107,7 +114,7 @@ function cWelcome() {
   const slides = [
     ['Commandez un transport ou un service en un clic', 'Moto-taxi, colis, documents et courses partout à Bamako.', `<div class="ob-art rider"><img src="assets/rider-crop.jpg" alt="Pilote GOZEN sur sa moto" width="206" height="452"></div>`],
     ['Suivez votre pilote en temps réel', 'Carte, temps d’arrivée et fiche du pilote vérifié en agence.', `<div class="ob-art route"><svg viewBox="0 0 300 220" aria-hidden="true"><g class="ob-grid" stroke="rgba(255,255,255,.14)" stroke-width="1"><path d="M0 40h300M0 90h300M0 140h300M0 190h300M50 0v220M120 0v220M190 0v220M260 0v220"/></g><path class="ob-path" d="M40 180C80 170 90 120 140 118S220 80 250 46" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="40" cy="180" r="9" fill="#fff"/><circle cx="40" cy="180" r="3.5" fill="#C8102E"/><g class="ob-pin"><circle cx="250" cy="46" r="18" fill="rgba(255,255,255,.22)"/><circle cx="250" cy="46" r="8" fill="#fff"/></g></svg><div class="ob-eta"><b>8 min</b><span>2,5 km · Moussa D.</span></div></div>`],
-    ['Payez comme vous voulez', 'Orange Money, Moov Money, Wave, carte bancaire ou espèces à l’arrivée.', `<div class="ob-art pays">${PAY_ORDER.map(k => `<div class="ob-pay">${payLogo(k)}<span>${payName(k)}</span></div>`).join('')}</div>`],
+    ['Payez comme vous voulez', 'Orange Money, Moov Money, Wave ou carte bancaire. GOZEN garde votre argent jusqu’à la fin de la mission.', `<div class="ob-art pays">${PAY_ORDER.map(k => `<div class="ob-pay">${payLogo(k)}<span>${payName(k)}</span></div>`).join('')}</div>`],
   ];
   return statusBar('red') + `<main class="gz-view gz-onb" data-key="c-welcome">
     <div class="gz-onb-top"><img src="assets/logo-white.svg" alt="GOZEN" width="118" height="26"><button class="gz-link light" data-a="c_go" data-s="login">Passer</button></div>
@@ -117,16 +124,21 @@ function cWelcome() {
 const authHead = back => `<header class="gz-bar auth"><button class="gz-icbtn" data-a="c_go" data-s="${back}" aria-label="Retour">${ic('back')}</button><img class="gz-bar-logo" src="assets/logo.svg" alt="GOZEN" width="92" height="20"><span class="gz-icbtn ghost"></span></header>`;
 const authFoot = () => `<ul class="gz-trust" aria-label="Nos engagements">${[['shield', 'Compte protégé par SMS et biométrie'], ['check', 'Pilotes vérifiés en agence'], ['tag', 'Prix fixe, affiché avant validation']].map(([i, t]) => `<li>${ic(i, 'sm')}<span>${t}</span></li>`).join('')}</ul><p class="simnote">Maquette · données simulées</p>`;
 function cLogin() {
-  const u = C();
-  return statusBar() + `<main class="gz-view gz-auth" data-key="c-login">${authHead('welcome')}
-  <div class="gz-auth-in">
-  <div class="gz-auth-mark"><img src="assets/logo-mark.svg" alt="" width="56" height="41"></div>
-  <h1 class="gz-h1">Votre numéro de téléphone</h1>
-  <p class="gz-sub">Nous envoyons un code par SMS pour vérifier qu’il s’agit bien de vous.</p>
-  <div class="field"><label for="c-phone">Numéro au Mali</label><div class="gz-phone"><span class="gz-cc"><i class="flag-ml" aria-hidden="true"></i>+223</span><input id="c-phone" class="input num" type="tel" inputmode="tel" placeholder="76 12 34 56" maxlength="18" data-bind="ui.client.auth.phone" value="${esc(u.auth.phone)}" autocomplete="tel-national"></div></div>
-  ${fieldErr(u.auth.err)}
-  <div class="hint">${ic('info', 'sm')}<span>Démo : <b>76 12 34 56</b> ouvre le compte d’Aminata. Tout autre numéro crée un nouveau compte, séparé.</span></div>
-  </div>${authFoot()}</main><div class="cta-bar gz-cta"><button class="btn gz-btn red block" data-a="c_sendOtp">Recevoir le code</button></div>`;
+  const u = C(); const ios = (S.ui.os || 'ios') === 'ios';
+  return statusBar('red') + `<main class="gz-view gz-auth2" data-key="c-login">
+  <section class="gz-auth2-hero"><header class="gz-auth2-top"><button class="gz-icbtn" data-a="c_go" data-s="welcome" aria-label="Retour">${ic('back')}</button><img src="assets/logo-white.svg" alt="GOZEN" width="104" height="23"><span class="gz-auth2-lang" aria-label="Langue : français">FR</span></header>
+    <h1>Bon retour parmi nous</h1><p>Connectez-vous ou créez votre compte avec votre numéro de téléphone.</p>
+    <ul class="gz-auth2-trust">${[['shield', 'Paiement protégé'], ['check', 'Pilotes vérifiés'], ['lock', 'Code SMS + biométrie']].map(([i, t]) => `<li>${ic(i, 'sm')}${t}</li>`).join('')}</ul></section>
+  <section class="gz-auth2-card">
+    <div class="field"><label for="c-phone">Numéro de téléphone</label><div class="gz-phone"><span class="gz-cc"><i class="flag-ml" aria-hidden="true"></i>+223</span><input id="c-phone" class="input num" type="tel" inputmode="tel" placeholder="76 12 34 56" maxlength="18" data-bind="ui.client.auth.phone" value="${esc(u.auth.phone)}" autocomplete="tel-national"></div></div>
+    ${fieldErr(u.auth.err)}
+    <button class="btn gz-btn red block" data-a="c_sendOtp">Recevoir le code par SMS</button>
+    <div class="gz-auth2-or"><span>ou</span></div>
+    <div class="gz-auth2-alt"><button class="btn gz-btn outline block" data-a="c_altLogin" data-v="${ios ? 'Apple' : 'Google'}">${ios ? '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.1-1.2 2.9-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.4-1-2.4-4zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg>Continuer avec Apple' : '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9c-.3 1.4-1 2.5-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8C3.9 20.6 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.8 14.2c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V7H2.1C1.4 8.5 1 10.2 1 12s.4 3.5 1.1 5l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2C17.5 2.1 15 1 12 1 7.7 1 3.9 3.4 2.1 7l3.7 2.8c.9-2.6 3.3-4.4 6.2-4.4z"/></svg>Continuer avec Google'}</button></div>
+    <p class="gz-auth2-legal">En continuant, vous acceptez les <button class="gz-link" data-a="c_altLogin" data-v="cgu">Conditions d’utilisation</button> et la <button class="gz-link" data-a="c_altLogin" data-v="privacy">Politique de confidentialité</button> de GOZEN.</p>
+    <details class="gz-auth2-demo"><summary>${ic('info', 'sm')}Comptes de démonstration</summary><p><b class="num">76 12 34 56</b> ouvre le compte d’Aminata. Tout autre numéro crée un nouveau compte, séparé. Code SMS : <b class="num">2580</b>.</p></details>
+    <p class="simnote">Maquette · données simulées</p>
+  </section></main>`;
 }
 function cOtp() {
   const u = C(); const v = digits4(u.auth.otp);
@@ -179,7 +191,7 @@ function cHome() {
     <div class="gz-rider" aria-hidden="true"><img src="assets/rider-crop.jpg" alt="" width="206" height="452" decoding="async"></div>
   </section>
   ${act ? `<button class="gz-live" data-a="c_track" data-id="${act.id}"><span class="gz-live-ic">${ic(SERVICES[act.service].icon)}</span><span class="grow"><span class="gz-live-t"><i class="live"></i>${STAGE_LABEL[act.status]}</span><span class="gz-live-s num">${act.id} · vers ${zoneName(act.to)}${act.status !== 'open' ? ` · arrivée <b data-eta="${act.id}">${etaMin(remainingKm(act))} min</b>` : ''}</span></span>${ic('chev')}</button>` : `<button class="gz-search" data-a="c_quickRide">${ic('search')}<span class="grow">Où allez-vous ?</span><span class="gz-search-k">Moto-taxi</span></button>`}
-  <button class="gz-wcard" data-a="c_wallet" data-from="home" aria-label="Portefeuille Zen, solde ${walletBalance(cid())} Zen"><span class="gz-wcard-ic">${ic('bolt')}</span><span class="grow"><small>Portefeuille Zen</small><b class="num">${fmt(walletBalance(cid()))} Zen</b></span><span class="gz-wcard-r">Recharger${ic('chev', 'sm')}</span></button>
+  <button class="gz-wcard" data-a="c_sheet" data-t="zenhelp"><span class="gz-wcard-ic">${ic('shield')}</span><span class="grow"><small>Paiement protégé par GOZEN</small><b>Payé au pilote seulement si la mission est accomplie</b></span><span class="gz-wcard-r">Comment${ic('chev', 'sm')}</span></button>
   <section class="gz-svcs" aria-label="Services">${tiles.map(([k, i, l]) => `<button class="gz-svc" ${k ? `data-a="c_start" data-svc="${k}"` : 'data-a="c_go" data-s="services"'}><span class="gz-svc-ic">${ic(i)}</span><span>${l}</span></button>`).join('')}</section>
   <section class="gz-promos"><div class="gz-carousel" data-auto="4500" data-step=".86">${cards.join('')}</div><div class="gz-dots" aria-hidden="true">${cards.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div></section>
   <div class="gz-sec"><h2>Mes dernières commandes</h2><button class="gz-link" data-a="c_go" data-s="orders">Voir tout</button></div>
@@ -239,17 +251,16 @@ function cOrder() {
     ${fieldErr(d.err)}<p class="gz-fine">Le prix est fixé à la confirmation. Il ne change pas en cas d’embouteillage.</p>`;
   }
   if (st === 7) {
-    const bal = walletBalance(cid()); const need = zenOfPrice(quote(d.service, d.from, d.to, d.veh, d.promo || '').total);
-    const subs = { zen: bal >= need ? `Solde ${fmt(bal)} Zen · cette course ${fmt(need)} Zen` : `Solde ${fmt(bal)} Zen, il en faut ${fmt(need)}`, orange: '+223 76 •• •• 56 · solde suffisant', moov: 'Associer un compte Moov Money', wave: 'Paiement par l’application Wave', cash: 'Payez le pilote à l’arrivée', card: 'Visa, Mastercard' };
-    body = PAY_CHOICES.map(k => opt(d.pay === k, 'c_set', `data-k="pay" data-v="${k}"` + (k === 'zen' && bal < need ? ' disabled' : ''), payLogo(k), PAYMENTS[k].name, subs[k])).join('') + `<div class="hint">${ic('info', 'sm')}<span>Maquette : aucun paiement réel n’est effectué.</span></div>`;
+    const subs = { orange: '+223 76 •• •• 56 · solde suffisant', moov: 'Associer un compte Moov Money', wave: 'Paiement par l’application Wave', cash: 'Payez le pilote à l’arrivée', card: 'Visa, Mastercard' };
+    body = PAY_CHOICES.map(k => opt(d.pay === k, 'c_set', `data-k="pay" data-v="${k}"` + '', payLogo(k), PAYMENTS[k].name, subs[k])).join('') + escrowBox(null) + `<p class="gz-fine c">Paiement sécurisé par D-Cash · Maquette : aucun paiement réel.</p>`;
   }
   if (st === 8) {
     const q = quote(d.service, d.from, d.to, d.veh, d.promo || '');
     body = `<div class="gz-ticket"><div class="gz-ticket-h"><span class="gz-row-ic">${ic(svc.icon)}</span><div class="grow"><b>${svc.name}</b><span>${VEHICLES[d.veh].name}</span></div><span class="gz-tag red">${km(q.km)}</span></div>
     <div class="gz-route"><div><i class="a"></i><span><small>Collecte</small><b>${zoneName(d.from)}</b></span></div><div><i class="b"></i><span><small>Destination</small><b>${zoneName(d.to)}</b></span></div></div>
     <div class="gz-perf"></div>${svc.person ? '' : `<div class="kv"><span>Destinataire</span><b>${esc(d.recName || '—')}</b></div>`}<div class="kv"><span>Paiement</span><b class="gz-kvpay">${payLogo(d.pay)}${PAYMENTS[d.pay].name}</b></div><div class="kv total"><span>Total à payer</span><b class="num">${fcfa(q.total)}</b></div></div>
-    <p class="gz-fine">En confirmant, vous acceptez les conditions de transport GOZEN. Annulation gratuite tant qu’aucun pilote n’a accepté.</p>`;
-    cta = d.pay === 'cash' ? 'Confirmer la commande' : d.pay === 'zen' ? `Confirmer et payer ${zen(zenOfPrice(q.total))}` : `Confirmer et payer ${fcfa(q.total)}`;
+    ${escrowBox(null, true)}<p class="gz-fine">En confirmant, vous acceptez les conditions de transport GOZEN. Annulation gratuite tant qu’aucun pilote n’a accepté.</p>`;
+    cta = `Confirmer et payer ${fcfa(q.total)}`;
   }
   return statusBar() + head + `<main class="gz-view pad gz-order" data-key="c-order-${st}">${body}<div class="gz-end s"></div></main><div class="cta-bar gz-cta"><button class="btn gz-btn red block" data-a="${st === 8 ? 'c_confirm' : 'c_next'}" ${ctaDis ? 'disabled' : ''}>${cta}</button></div>`;
 }
@@ -268,11 +279,11 @@ function cTrack() {
     <div class="gz-radar" aria-hidden="true"><span></span><span></span><span></span><div class="gz-radar-core">${ic(svc.icon, 'lg')}</div></div>
     <h1 class="gz-h1 c">Recherche d’un pilote</h1><p class="gz-sub c">Votre demande est envoyée aux pilotes vérifiés autour de ${zoneName(m.from)}. En général moins de 2 minutes.</p>
     <div class="gz-card"><div class="gz-route"><div><i class="a"></i><span><small>Collecte</small><b>${zoneName(m.from)}</b></span></div><div><i class="b"></i><span><small>Destination</small><b>${zoneName(m.to)}</b></span></div></div><div class="kv"><span>${svc.name}</span><b class="num">${fcfa(m.price)}</b></div><div class="kv"><span>Paiement</span><b class="gz-kvpay">${payLogo(m.payment)}${payName(m.payment)}</b></div></div>
-    <div class="hint">${ic('info', 'sm')}<span>Démo : ouvrez <b>GOZEN Pilote</b> et acceptez la mission ${m.id}, ou laissez un pilote de démonstration la prendre.</span></div>
+    ${escrowBox(m)}<div class="hint">${ic('info', 'sm')}<span>Démo : ouvrez <b>GOZEN Pilote</b> et acceptez la mission ${m.id}, ou laissez un pilote de démonstration la prendre.</span></div>
     <button class="btn gz-btn dark block" data-a="c_botAccept" data-id="${m.id}">Laisser un pilote de démo accepter</button>
     <button class="btn gz-btn outline block" data-a="c_cancel" data-id="${m.id}">Annuler la commande</button><div class="gz-end s"></div></main>`;
   }
-  if (m.status === 'cancelled') return statusBar() + `<main class="gz-view" data-key="c-cx">${backHead('Commande ' + m.id)}${emptyState('x', 'Commande annulée', (m.cancelBy === 'client' ? 'Vous avez annulé cette commande.' : esc(m.cancelReason || 'Annulée par GOZEN.')) + (m.payment !== 'cash' ? ' Le remboursement de ' + fcfa(m.price) + ' est envoyé sur ' + PAYMENTS[m.payment].name + ' (simulé).' : ''), `<button class="btn gz-btn red" data-a="c_start" data-svc="${m.service}">Commander à nouveau</button>`)}</main>`;
+  if (m.status === 'cancelled') return statusBar() + `<main class="gz-view" data-key="c-cx">${backHead('Commande ' + m.id)}${emptyState('x', 'Commande annulée', (m.cancelBy === 'client' ? 'Vous avez annulé cette commande.' : esc(m.cancelReason || 'Annulée par GOZEN.')) + (m.payment !== 'cash' ? ' Mission non accomplie : ' + fcfa(m.price) + ' vous sont remboursés sur ' + payName(m.payment) + ' (simulé).' : ''), `<button class="btn gz-btn red" data-a="c_start" data-svc="${m.service}">Commander à nouveau</button>`)}</main>`;
   if (m.status === 'done') return cDone(m);
   const r = remainingKm(m); const rank = RANK[m.status]; const isOpen = !!C().trkOpen;
   const title = { accepted: `${p.first} a accepté`, to_pickup: svc.person ? `${p.first} arrive vers vous` : `${p.first} va chercher votre envoi`, at_pickup: `${p.first} est sur place`, picked: svc.person ? 'Course en cours' : 'Envoi récupéré', delivering: svc.person ? 'En route' : 'En livraison', at_dest: 'Arrivé à destination' }[m.status];
@@ -366,7 +377,7 @@ function cProfile() {
     <div class="gz-ptier"><span class="gz-tag gold">${t.n} · ${fmt(me.points)} pts</span><button class="gz-link" data-a="c_go" data-s="loyalty">Voir mes avantages</button></div></section>
   ${p.delAt ? `<div class="gz-pwarn" role="alert">${ic('alert', 'sm')}<span>Suppression du compte prévue le ${new Date(p.delAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}. <button class="gz-link" data-a="c_delCancel">Annuler</button></span></div>` : ''}
   ${sec('Mon compte', [cprow('user', 'Informations personnelles', 'Nom, téléphone, email, langue', 'c_pOpen'), cprow('idcard', 'Vérification d’identité', p.idStatus === 'verified' ? esc(p.idDoc) + ' · ' + dmy(p.idDate) : 'Prouvez votre identité en 2 minutes', 'c_sheet', 'data-t="pid"', `<span class="gz-tag ${id[1]}">${id[0]}</span>`), cprow('phone', 'Contacts d’urgence', p.emerg.length ? p.emerg.length + ' contact(s) prévenu(s) en cas d’alerte' : 'Aucun contact enregistré', 'c_sheet', 'data-t="pemerg"'), cprow('pin', 'Adresses favorites', 'Domicile, travail, proches', 'c_go', 'data-s="addresses"')])}
-  ${sec('Argent', [cprow('bolt', 'Portefeuille Zen', 'Solde et recharges', 'c_wallet', 'data-from="profile"', `<b class="gz-row-v num">${fmt(walletBalance(cid()))} Zen</b>`), cprow('wallet', 'Moyens de paiement', 'Orange Money, Moov, Wave, carte', 'c_sheet', 'data-t="payments"'), cprow('receipt', 'Factures et reçus', 'Télécharger vos reçus', 'c_sheet', 'data-t="receipts"')])}
+  ${sec('Argent', [cprow('shield', 'Paiement protégé', 'Versé au pilote seulement si la mission est accomplie', 'c_sheet', 'data-t="zenhelp"'), cprow('wallet', 'Moyens de paiement', 'Orange Money, Moov, Wave, carte', 'c_sheet', 'data-t="payments"'), cprow('receipt', 'Factures et reçus', 'Télécharger vos reçus', 'c_sheet', 'data-t="receipts"')])}
   ${sec('Sécurité et confidentialité', [cprow('shield', 'Sécurité', (p.bio ? 'Face ID actif' : 'Face ID désactivé') + ' · ' + (p.pin ? 'PIN actif' : 'sans PIN') + ' · ' + p.devices.length + ' appareils', 'c_sheet', 'data-t="psec"', '', 'ok'), cprow('eye', 'Confidentialité et données', 'Position, consentements, mes données', 'c_sheet', 'data-t="privacy"'), cprow('lock', 'Verrouiller l’application', 'Demande Face ID à la réouverture', 'lockApp', 'data-app="client"')])}
   ${sec('Avantages', [cprow('gift', 'Parrainage', 'Code ' + refCode() + ' · 1 000 FCFA offerts', 'c_sheet', 'data-t="pref"'), cprow('building', 'Compte entreprise', p.biz.on ? esc(p.biz.name) : 'Facultatif · pour vos livraisons pro', 'c_sheet', 'data-t="pbiz"', `<span class="gz-tag ${p.biz.on ? 'ok' : ''}">${p.biz.on ? 'Actif' : 'Inactif'}</span>`), cprow('chart', 'Mes statistiques', st.km + ' km · ' + st.parcels + ' colis', 'c_sheet', 'data-t="pstats"')])}
   ${sec('Aide et informations', [cprow('help', 'Aide et réclamations', 'Questions, suivi de vos réclamations', 'c_sheet', 'data-t="support"'), cThemeRow(), cprow('gear', 'Paramètres et langue', PROF_LANGS[p.lang] + ' · notifications', 'c_sheet', 'data-t="settings"'), cprow('doc', 'Mentions légales', 'Conditions, confidentialité, licences', 'c_sheet', 'data-t="plegal"'), `<div class="gz-row"><span class="gz-row-ic">${ic('info')}</span><span class="grow"><b>Version de l’application</b></span><span class="small num">2.0.0 · maquette</span></div>`])}
@@ -408,7 +419,7 @@ function cWallet() {
 const FAQ = [
   ['Comment est calculé le prix ?', 'Le prix dépend de la distance et du type de transport. Il est affiché avant la validation et ne change pas en cas d’embouteillage.'],
   ['Puis-je annuler ma commande ?', 'Oui, gratuitement tant qu’aucun pilote n’a accepté. Ensuite, contactez le support depuis le suivi.'],
-  ['Comment payer avec mes Zen ?', 'Rechargez votre portefeuille Zen, puis choisissez « Portefeuille Zen » à l’étape Paiement si votre solde suffit.'],
+  ['Quand le pilote est-il payé ?', 'Vous payez à la commande. GOZEN garde l’argent et le verse au pilote seulement quand la mission est terminée. Sinon, vous êtes remboursé.'],
   ['Que faire si mon colis est en retard ?', 'Ouvrez l’onglet Aide, touchez « Mon envoi est en retard » : un conseiller vous répond sous 30 minutes.'],
   ['À quoi sert le code de réception ?', 'Vous le donnez au pilote seulement quand vous avez votre envoi en main. Il prouve que la livraison a bien eu lieu.'],
   ['Mes données sont-elles protégées ?', 'Votre compte est séparé des autres et protégé par SMS et biométrie. Votre position n’est utilisée que pendant une commande.'],
@@ -439,7 +450,7 @@ function cSheet(t) {
   }
   if (t.type === 'receipt') {
     const r = byId(S.missions, t.id) || m;
-    h = `<div class="gz-menu-h"><img src="assets/logo.svg" alt="GOZEN" width="96" height="21"><b class="num">Reçu ${r.id}</b></div><div class="gz-card"><div class="kv"><span>Date</span><b>${dmy(r.createdAt)} ${hhmm(r.createdAt)}</b></div><div class="kv"><span>Service</span><b>${SERVICES[r.service].name}</b></div><div class="kv"><span>Trajet</span><b>${zoneName(r.from)} → ${zoneName(r.to)}</b></div><div class="kv"><span>Distance</span><b>${km(r.km)}</b></div>${r.discount ? `<div class="kv"><span>Remise ${r.promo}</span><b>−${fcfa(r.discount)}</b></div>` : ''}<div class="kv"><span>Payé par ${payName(r.payment)}</span><b>${fcfa(r.price)}</b></div></div><p class="gz-fine">Reçu de démonstration, sans valeur fiscale.</p><button class="btn gz-btn dark block" data-a="c_dl">Télécharger le PDF</button>`;
+    h = `<div class="gz-menu-h"><img src="assets/logo.svg" alt="GOZEN" width="96" height="21"><b class="num">Reçu ${r.id}</b></div><div class="gz-card"><div class="kv"><span>Date</span><b>${dmy(r.createdAt)} ${hhmm(r.createdAt)}</b></div><div class="kv"><span>Service</span><b>${SERVICES[r.service].name}</b></div><div class="kv"><span>Trajet</span><b>${zoneName(r.from)} → ${zoneName(r.to)}</b></div><div class="kv"><span>Distance</span><b>${km(r.km)}</b></div>${r.discount ? `<div class="kv"><span>Remise ${r.promo}</span><b>−${fcfa(r.discount)}</b></div>` : ''}<div class="kv"><span>Payé par ${payName(r.payment)} · D-Cash</span><b>${fcfa(r.price)}</b></div></div>${escrowBox(r, true)}<p class="gz-fine">Reçu de démonstration, sans valeur fiscale.</p><button class="btn gz-btn dark block" data-a="c_dl">Télécharger le PDF</button>`;
   }
   if (t.type === 'payments') h = `<h2 class="gz-h2">Moyens de paiement</h2><div class="gz-list" style="margin-top:12px">${PAY_ORDER.map(k => `<div class="gz-row">${payLogo(k)}<span class="grow"><b>${PAYMENTS[k].name}</b><span>${k === 'orange' ? 'Par défaut · +223 76 •• •• 56' : k === 'cash' ? 'Toujours disponible' : 'Non associé'}</span></span></div>`).join('')}</div>`;
   if (t.type === 'receipts') h = `<h2 class="gz-h2">Factures et reçus</h2><div class="gz-list" style="margin-top:12px">${S.missions.filter(x => x.clientId === cid() && x.status === 'done').map(x => `<button class="gz-row" data-a="c_sheet" data-t="receipt" data-id="${x.id}"><span class="gz-row-ic">${ic('receipt')}</span><span class="grow"><b>${x.id}</b><span>${dmy(x.createdAt)} · ${SERVICES[x.service].short}</span></span><b class="small num">${fcfa(x.price)}</b></button>`).join('') || emptyState('receipt', 'Aucun reçu', 'Les reçus apparaissent après chaque commande terminée.')}</div>`;
@@ -461,7 +472,7 @@ function cSheet(t) {
     <div class="gz-card flat"><div class="kv"><span>Date</span><b>${dmy(x.ts)} à ${hhmm(x.ts)}</b></div><div class="kv"><span>Type</span><b>${x.kind === 'in' ? 'Entrée' : 'Sortie'}</b></div><div class="kv"><span>Moyen</span><b>${esc(x.method)}</b></div>${x.fcfa ? `<div class="kv"><span>Montant payé</span><b class="num">${fcfa(x.fcfa)}</b></div>` : ''}${x.ref ? `<div class="kv"><span>Commande</span><b class="num">${esc(x.ref)}</b></div>` : ''}<div class="kv"><span>Référence</span><b class="num">${esc(x.id)}</b></div></div>
     <p class="gz-fine">Mouvement simulé, sans valeur comptable.</p>${x.ref && byId(S.missions, x.ref) ? `<button class="btn gz-btn outline block" data-a="c_sheet" data-t="receipt" data-id="${x.ref}">${ic('receipt', 'sm')}Voir le reçu de la commande</button>` : ''}` : emptyState('wallet', 'Mouvement introuvable', 'Il n’existe plus dans votre portefeuille.');
   }
-  if (t.type === 'zenhelp') h = `<h2 class="gz-h2">Les Zen, c’est quoi ?</h2><p class="gz-sub">Le Zen est le crédit GOZEN. Vous le rechargez une fois, puis vous payez vos courses sans sortir d’argent.</p><div class="gz-list">${[['tag', '1 Zen = ' + fcfa(ZEN_FCFA), 'Le prix d’une course est converti en Zen, au même tarif pour tous.'], ['plus', 'Recharge simple', 'Orange Money, Moov Money, Wave ou carte bancaire, dès 50 Zen.'], ['bolt', 'Paiement en un geste', 'À l’étape Paiement, choisissez Portefeuille Zen si votre solde suffit.'], ['shield', 'Vos Zen vous suivent', 'Ils n’expirent pas et ne sont visibles que par vous.']].map(([i, a, b]) => `<div class="gz-row top"><span class="gz-row-ic">${ic(i)}</span><span class="grow"><b>${a}</b><span>${b}</span></span></div>`).join('')}</div><p class="gz-fine">Maquette · données simulées. Aucun paiement réel.</p><button class="btn gz-btn red block" data-a="c_sheet" data-t="topup">Recharger</button>`;
+  if (t.type === 'zenhelp') h = `<h2 class="gz-h2">Votre argent est protégé</h2><p class="gz-sub">Vous payez chaque prestation directement, sans portefeuille à recharger.</p>${escrowBox(null)}<div class="gz-list">${[['wallet', 'Tous vos moyens de paiement', 'Orange Money, Moov Money, Wave ou carte bancaire, via D-Cash, notre partenaire de paiement.'], ['shield', 'Conservé par GOZEN', 'L’argent ne va pas directement au pilote. GOZEN le garde pendant la mission.'], ['check', 'Mission accomplie', 'Le pilote est payé seulement à la livraison ou à l’arrivée.'], ['refresh', 'Sinon, remboursé', 'Si la mission n’est pas accomplie, l’argent retourne sur votre compte.']].map(([i, a, b]) => `<div class="gz-row top"><span class="gz-row-ic">${ic(i)}</span><span class="grow"><b>${a}</b><span>${b}</span></span></div>`).join('')}</div><p class="gz-fine">Maquette · données simulées. Aucun paiement réel.</p>`;
   if (t.type === 'paying') { const k = C().draft?.pay || 'orange'; h = `<div class="gz-paying"><div class="gz-radar sm" aria-hidden="true"><span></span><span></span><div class="gz-radar-core">${payLogo(k)}</div></div><h2 class="gz-h2 c">Validation du paiement</h2><p class="gz-fine c">Confirmez sur votre téléphone ${PAYMENTS[k].name}. Simulation : la validation arrive automatiquement.</p></div>`; }
   return sheetWrap(h, t.type === 'paying' ? '' : 'c_closeSheet');
 }
@@ -469,6 +480,7 @@ function cSheet(t) {
 /* ---------- actions ---------- */
 Object.assign(A, {
   c_go: d => { C().screen = d.s; C().sheet = null; commit(); },
+  c_altLogin: d => toast('client', d.v === 'cgu' || d.v === 'privacy' ? 'Document disponible à la mise en production' : `Connexion ${d.v} : prévue à la mise en production (simulée ici)`),
   c_sendOtp: () => {
     const v = phone8(C().auth.phone);
     if (v.length !== 8) { C().auth.err = 'Le numéro doit contenir 8 chiffres, sans l’indicatif +223.'; return commit(); }
@@ -506,9 +518,8 @@ Object.assign(A, {
   c_promo: () => { const dr = C().draft; const code = (C().promoInput || '').trim().toUpperCase(); const ok = S.settings.promos.find(p => p.code === code && p.active); if (!ok) { dr.err = `Le code « ${code || '…'} » n’existe pas ou a expiré.`; dr.promo = ''; } else { dr.err = ''; dr.promo = code; toast('client', `Code ${code} appliqué`); } commit(); },
   c_confirm: () => {
     const dr = C().draft;
-    const go = () => { const m = createOrder(dr); if (dr.pay === 'zen') walletPay(cid(), m); C().active = m.id; C().draft = null; C().sheet = null; C().screen = 'track'; C().trkOpen = false; commit(); toast('client', dr.pay === 'cash' ? 'Commande confirmée' : 'Paiement accepté, commande confirmée'); };
-    if (dr.pay === 'zen' && walletBalance(cid()) < zenOfPrice(quote(dr.service, dr.from, dr.to, dr.veh, dr.promo || '').total)) { dr.err = 'Solde Zen insuffisant : rechargez votre portefeuille ou choisissez un autre moyen de paiement.'; dr.step = 7; return commit(); }
-    if (dr.pay === 'cash') return go();
+    const go = () => { const m = createOrder(dr); C().active = m.id; C().draft = null; C().sheet = null; C().screen = 'track'; C().trkOpen = false; commit(); toast('client', 'Paiement reçu : conservé par GOZEN jusqu’à la fin de la mission'); };
+    if (!PAYMENTS[dr.pay] || dr.pay === 'cash' || dr.pay === 'zen') dr.pay = 'orange';
     requireBio('client', `Autoriser le paiement de ${fcfa(quote(dr.service, dr.from, dr.to, dr.veh, dr.promo || '').total)} par ${PAYMENTS[dr.pay].name}`, () => { C().sheet = { type: 'paying' }; commit(); setTimeout(go, 1600); });
   },
   c_track: d => { const m = byId(S.missions, d.id); if (!m || m.clientId !== cid()) return toast('client', 'Accès refusé : cette commande n’appartient pas à votre compte.', 'bad'); C().active = d.id; C().screen = 'track'; C().rating = 0; C().ratingText = ''; commit(); },
@@ -543,7 +554,7 @@ Object.assign(A, {
   },
   c_reorder: d => {
     const m = byId(S.missions, d.id); if (!m || m.clientId !== cid()) return toast('client', 'Cette commande n’est pas disponible.', 'bad');
-    const pay = m.payment === 'zen' && walletBalance(cid()) < zenOfPrice(m.price) ? 'orange' : (PAYMENTS[m.payment] ? m.payment : 'orange');
+    const pay = PAY_ORDER.includes(m.payment) ? m.payment : 'orange';
     C().draft = { step: 6, service: m.service, from: m.from, to: m.to, veh: m.vehicle || 'std', pay, size: m.size || 'm', recName: m.recipient?.name || '', recPhone: m.recipient?.phone || '', note: m.note || '', budget: m.budget || '', promo: '' };
     C().search = ''; C().promoInput = ''; C().screen = 'order'; C().sheet = null; commit(); toast('client', 'Commande préremplie : vérifiez le prix puis confirmez', 'info');
   },

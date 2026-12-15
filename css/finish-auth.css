@@ -1,0 +1,110 @@
+/* GOZEN · pages de connexion premium (Client, Pilote, Control Agence et Administration).
+   Animations en transform/opacity uniquement, cibles tactiles ≥ 44 px, contraste AA. */
+
+/* ---------- Client : connexion ---------- */
+.gzapp .gz-auth2{display:flex;flex-direction:column;min-height:100%;padding:0;background:var(--gz-bg,#F6F3EF)}
+.gzapp .gz-auth2-hero{position:relative;overflow:hidden;padding:8px 22px 56px;color:#fff;background:radial-gradient(120% 90% at 100% 0%,rgba(255,255,255,.14),transparent 55%),linear-gradient(150deg,#B02A43 0%,#941F32 45%,#6E1424 100%)}
+.gzapp .gz-auth2-hero::after{content:"";position:absolute;right:-60px;bottom:-80px;width:240px;height:240px;border-radius:50%;border:38px solid rgba(255,255,255,.06);pointer-events:none}
+.gzapp .gz-auth2-top{display:flex;align-items:center;justify-content:space-between;min-height:56px;margin-bottom:18px}
+.gzapp .gz-auth2-top .gz-icbtn{background:rgba(255,255,255,.16);color:#fff;border:0;min-width:44px;min-height:44px}
+.gzapp .gz-auth2-lang{min-width:44px;height:32px;display:grid;place-items:center;border-radius:999px;background:rgba(255,255,255,.16);font-size:12.5px;font-weight:700;letter-spacing:.04em}
+.gzapp .gz-auth2-hero h1{font-family:var(--f-display,'Bricolage Grotesque',sans-serif);font-size:clamp(28px,7.6vw,36px);line-height:1.05;letter-spacing:-.035em;margin:0 0 10px;font-weight:700}
+.gzapp .gz-auth2-hero p{margin:0;max-width:34ch;font-size:15px;line-height:1.5;color:rgba(255,255,255,.86)}
+.gzapp .gz-auth2-trust{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0}
+.gzapp .gz-auth2-trust li{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.14);font-size:12.5px;font-weight:600;color:#fff;backdrop-filter:blur(6px)}
+.gzapp .gz-auth2-trust.dark{margin:16px 0 4px;justify-content:center}
+.gzapp .gz-auth2-trust.dark li{background:rgba(148,31,50,.07);color:#7A1628}
+.gzapp .gz-auth2-card{position:relative;z-index:1;margin:-34px 14px 0;padding:22px 18px 18px;border-radius:26px;background:var(--gz-paper,#fff);box-shadow:0 18px 44px rgba(32,20,24,.14),0 2px 6px rgba(32,20,24,.06);animation:gzAuthIn .5s cubic-bezier(.2,.8,.2,1) both}
+.gzapp .gz-auth2-card .field{margin:0 0 14px}
+.gzapp .gz-auth2-card .btn.block{min-height:52px;width:100%}
+.gzapp .gz-auth2-or{display:flex;align-items:center;gap:12px;margin:16px 0;font-size:12.5px;color:var(--gz-muted,#5E6675)}
+.gzapp .gz-auth2-or::before,.gzapp .gz-auth2-or::after{content:"";flex:1;height:1px;background:var(--gz-line,#E6E8EE)}
+.gzapp .gz-auth2-alt .btn.gz-btn{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--gz-ink,#151B26);border-color:var(--gz-line,#D9DCE3)}
+.gzapp .gz-auth2-legal{margin:16px 0 0;font-size:12.5px;line-height:1.5;color:var(--gz-muted,#5E6675);text-align:center}
+.gzapp .gz-auth2-legal .gz-link{display:inline;padding:0;min-height:0;font-size:inherit;color:#941F32;text-decoration:underline;text-underline-offset:2px}
+.gzapp .gz-auth2-demo{margin-top:14px;border-radius:14px;background:rgba(148,31,50,.05);border:1px solid rgba(148,31,50,.1);font-size:13px;color:var(--gz-muted,#5E6675)}
+.gzapp .gz-auth2-demo summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;cursor:pointer;font-weight:600;color:#7A1628;list-style:none}
+.gzapp .gz-auth2-demo summary::-webkit-details-marker{display:none}
+.gzapp .gz-auth2-demo summary::after{content:"+";margin-left:auto;font-size:18px;font-weight:500}
+.gzapp .gz-auth2-demo[open] summary::after{content:"–"}
+.gzapp .gz-auth2-demo p{margin:0;padding:0 14px 12px;line-height:1.5}
+.gzapp .gz-auth2-demo b{color:#941F32}
+.gzapp .gz-auth2 .simnote{text-align:center;padding:14px 0 0;margin:0}
+@keyframes gzAuthIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+
+/* Mode sombre client */
+.gzapp.gz-client[data-theme=dark] .gz-auth2{background:#0F141C}
+.gzapp.gz-client[data-theme=dark] .gz-auth2-card{background:#1B212C;box-shadow:0 18px 44px rgba(0,0,0,.4)}
+.gzapp.gz-client[data-theme=dark] .gz-auth2-alt .btn{color:#F2F4F8;border-color:#2C3442}
+.gzapp.gz-client[data-theme=dark] .gz-auth2-demo{background:rgba(240,122,138,.08);border-color:rgba(240,122,138,.18);color:#A9B1C0}
+.gzapp.gz-client[data-theme=dark] :is(.gz-auth2-demo summary,.gz-auth2-demo b,.gz-auth2-legal .gz-link){color:#F07A8A}
+
+/* Pilote : connexion sombre */
+.gz-partner:not([data-theme=light]) .gz-auth2-trust.dark li{background:rgba(229,201,143,.1);color:#E5C98F}
+.gz-partner:not([data-theme=light]) .gz-auth2-demo{background:rgba(229,201,143,.06);border-color:rgba(229,201,143,.16);color:#A9B1C0}
+.gz-partner:not([data-theme=light]) :is(.gz-auth2-demo summary,.gz-auth2-demo b){color:#E5C98F}
+.gz-partner .gz-plogin-b .btn.block{min-height:52px}
+
+/* ---------- Écran de démarrage : un seul logo ---------- */
+.gz-splash .gz-splash-mark{display:none}
+.gz-splash .gz-splash-word img{width:220px;height:auto}
+
+/* ---------- Control : choix de l'espace ---------- */
+.cx-lspace{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 18px;padding:4px;border-radius:14px;background:var(--sunk,#F1F2F5);border:1px solid var(--line,#E3E6EC)}
+.cx-lspace button{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border-radius:10px;text-align:left;color:var(--tx-2,#4A5263);transition:background .2s,box-shadow .2s}
+.cx-lspace button b{display:block;font-size:13.5px;color:var(--tx,#151B26)}
+.cx-lspace button small{display:block;font-size:11.5px;color:var(--tx-3,#6B7383)}
+.cx-lspace button[aria-selected=true]{background:var(--panel,#fff);box-shadow:0 1px 3px rgba(16,24,40,.1),0 4px 12px rgba(16,24,40,.06);color:#941F32}
+.cx-login[data-space=admin] .cx-lspace button[aria-selected=true]{color:#8A6A33}
+.cx-login-sub{margin:-10px 0 18px;font-size:13px;line-height:1.5;color:var(--tx-2,#4A5263)}
+.cx-login-kick{display:inline-flex;align-items:center;gap:8px;margin-bottom:12px;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:rgba(216,59,72,.16);color:#FF8A96;border:1px solid rgba(216,59,72,.3)}
+.cx-login[data-space=admin] .cx-login-kick{background:rgba(229,201,143,.12);color:#E5C98F;border-color:rgba(229,201,143,.3)}
+.cx-login[data-space=agent] .cx-login-box .btn.dark.block{background:#941F32;border-color:#941F32}
+.cx-login[data-space=agent] .cx-steps li.done::before,.cx-login[data-space=agent] .cx-steps li.cur::before{background:#941F32}
+.cx-login[data-space=admin] .cx-steps li.done::before,.cx-login[data-space=admin] .cx-steps li.cur::before{background:#B08A4A}
+.cx-login[data-space=admin] .cx-login-art{background:#0B1220}
+.cx-login-box{animation:gzAuthIn .45s cubic-bezier(.2,.8,.2,1) both}
+.cx-login-box .input,.cx-login-box .btn.block{min-height:46px}
+.cx-demo-acc button{min-height:48px}
+
+/* Tablette et téléphone : le formulaire passe devant, le visuel devient un bandeau compact */
+@media (max-width:1024px){
+  .cx-login{display:flex;flex-direction:column;min-height:100dvh}
+  .cx-login-art{min-height:0;padding:22px 28px 64px}
+  .cx-login-copy{margin-top:28px}
+  .cx-login-copy h1{font-size:32px;max-width:560px}
+  .cx-login-copy p{margin-bottom:0}
+  .cx-login-stats,.cx-login-foot{display:none}
+  .cx-login-form{place-items:start center;padding:0 20px 32px;background:transparent;margin-top:-40px;position:relative;z-index:2}
+  .cx-login-box{max-width:520px;padding:26px 24px;border-radius:24px;background:var(--panel,#fff);box-shadow:0 20px 50px rgba(10,15,23,.16),0 2px 6px rgba(10,15,23,.06)}
+  .cx-login-box h2{margin-top:18px}
+}
+@media (max-width:560px){
+  .cx-login-art{padding:16px 18px 56px}
+  .cx-login-top b{font-size:16px}
+  .cx-login-copy{margin-top:18px}
+  .cx-login-copy h1{font-size:26px;line-height:1.1}
+  .cx-login-copy p{font-size:13px}
+  .cx-login-form{padding:0 12px 24px}
+  .cx-login-box{padding:20px 16px}
+  .cx-lspace button{padding:8px;gap:8px}
+  .cx-lspace button small{display:none}
+}
+
+/* Grand écran : la fiche ne s'étire pas */
+@media (min-width:1600px){.cx-login{grid-template-columns:minmax(0,1.3fr) minmax(520px,.7fr)}.cx-login-box{max-width:420px}}
+
+@media (prefers-reduced-motion:reduce){.gzapp .gz-auth2-card,.cx-login-box{animation:none}}
+
+/* Control PC : le visuel reste à l'écran pendant que la fiche défile */
+@media (min-width:1025px){
+  .cx-login{align-items:start}
+  .cx-login-art{position:sticky;top:0;height:calc(100dvh - 60px);min-height:560px}
+  body.mode-phone .cx-login-art{height:100dvh}
+  .cx-login-form{min-height:calc(100dvh - 60px)}
+}
+.cx-demo-acc summary{cursor:pointer;list-style:none;min-height:44px}
+.cx-demo-acc summary::-webkit-details-marker{display:none}
+.cx-demo-acc summary::after{content:"+";margin-left:auto;font-size:16px;color:var(--tx-3,#6B7383)}
+.cx-demo-acc[open] summary::after{content:"–"}
+.cx-demo-acc:not([open]) summary{border-bottom:0}

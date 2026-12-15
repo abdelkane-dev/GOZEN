@@ -63,3 +63,9 @@ Reste à faire :
 - Relier gozen-maquette au dépôt GitHub dans Vercel (Settings > Git, branche ccr-fe13a414-6cigun-wip) et supprimer le projet « gozen » (lien de suppression fourni à l'utilisateur).
 - Control : la barre latérale reste marine dans les deux espaces ; quelques boutons xs hérités sous 44 px ; suspension temporaire non levée automatiquement.
 - Données de démo du profil partenaire identiques pour tous les partenaires.
+
+
+## 15/12/2026
+- Fait : modèle D-Cash et séquestre (client sans Zen, versement au pilote à la fin de la mission, remboursement sinon, frais D-Cash, finances Control).
+- Fait : connexions premium Client, Pilote, Control (Agence et Administration), écran de démarrage avec un seul logo.
+- À faire : confirmer le nom exact de l'agrégateur et ses taux ; mettre à jour le devis (paiement D-Cash).
