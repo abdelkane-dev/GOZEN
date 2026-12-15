@@ -142,3 +142,9 @@ body.mode-phone .studio-bar{display:none!important}
 /* Control en plein écran (téléphone, tablette) : toute la hauteur, sans la barre du studio */
 .stage.fs-stage>.fs-control{flex:1 1 auto;min-width:0;width:100%}
 body.mode-phone .fs-control .cx{height:100vh;height:100dvh}
+
+/* Logos officiels des moyens de paiement : tuile uniforme */
+.gzapp .pay-logo.img,.gzapp .pay-logo:has(>img[src*="orange"]){width:34px;height:34px;min-width:34px;border-radius:9px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px rgba(32,42,57,.08)}
+.gzapp .pay-logo.img img,.gzapp .pay-logo>img[src*="orange"]{width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;display:block}
+.gzapp .pay-logo.img img[src*="moov"]{object-fit:contain;padding:3px;box-sizing:border-box}
+.gzapp .gz-paylogos .pay-logo{width:30px;height:30px;min-width:30px}

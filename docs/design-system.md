@@ -10,9 +10,22 @@ chaque application règle seulement sa densité et son thème.
 | Densité | Aérée | Moyenne, gros chiffres | Dense mais alignée |
 | Référence de principe | Uber, Bolt (un geste principal par écran), Revolut (argent) | Applis chauffeur (une action à la fois, statut toujours visible) | Stripe, Linear (tableaux, filtres, panneaux latéraux), Zendesk (files, tickets) |
 
-Les références donnent des principes, pas des écrans à copier. Recherche en ligne
-limitée (sites bloqués depuis l'environnement de travail) : les principes ci-dessous
-reprennent les règles publiques connues d'Apple HIG et Material 3.
+Les références donnent des principes, pas des écrans à copier.
+
+### Recherche en ligne (15/12/2026, sources officielles consultées)
+
+Apple Human Interface Guidelines (developer.apple.com, pages Tab bars, Buttons, Sheets, mises à jour Liquid Glass du 16/12/2025) :
+- Zone tactile d'au moins 44 × 44 pt pour tout bouton ; tailles de bouton 28 / 32 / 44 / 52 / 64 pt. GOZEN : 44 px minimum, bouton principal 52 px.
+- Barre d'onglets : navigation uniquement, jamais d'action ; cinq onglets au plus ; ne pas la masquer ; pastille rouge pour signaler une nouveauté. GOZEN : 4 onglets Client, 5 Partner, pastille de mission.
+- Feuilles : poignée (« grabber ») en haut d'une feuille redimensionnable, hauteurs moyenne et grande. GOZEN : poignée 36 × 5 px, feuilles à 90 % maximum.
+
+Material Design 3 (m3.material.io, Navigation bar, Chips) :
+- Barre de navigation de 80 dp, indicateur actif en pastille de 64 × 32 dp derrière l'icône, libellé 12 sp. GOZEN Android : pastille bordeaux clair (Client), or translucide (Partner).
+- Puces de filtre de 32 dp, coins de 8 dp, coche quand la puce est sélectionnée. GOZEN Android : puces rectangulaires arrondies avec coche.
+- Barre d'application du haut de 64 dp, titre aligné à gauche, flèche de retour. Boutons en pilule (coins entièrement arrondis).
+
+Ces règles sont appliquées dans `css/finish-platform.css` : la version iPhone et la version Android
+partagent les couleurs, la typographie et le contenu GOZEN, seuls les codes de navigation changent.
 
 ## 1. Couleurs
 
