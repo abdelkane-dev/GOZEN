@@ -139,3 +139,13 @@
 @media (pointer:fine) and (min-width:1024px){.cx-navi{height:34px;min-height:0}.cx-navg{margin-top:10px}}
 /* téléphone : les onglets restent sur une ligne et défilent au doigt */
 @media (max-width:760px){.cx .cx-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;max-width:100%}.cx .cx-tabs::-webkit-scrollbar{display:none}.cx .cx-tabs>*{flex:none;white-space:nowrap}}
+
+/* ---------- vérification d'un QR signé (outil agent) ---------- */
+.cx-qr-res{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;margin:14px 0 10px;border:1px solid transparent}
+.cx-qr-res .cx-state-ic{width:44px;height:44px;border-radius:12px}
+.cx-qr-res b{display:block;font-size:15px}
+.cx-qr-res span:not(.cx-state-ic){font-size:13px;color:var(--muted)}
+.cx-qr-res.ok{background:var(--ok-bg);border-color:color-mix(in srgb,var(--ok) 25%,transparent)}
+.cx-qr-res.bad{background:var(--bad-bg);border-color:color-mix(in srgb,var(--bad) 25%,transparent)}
+.cx-drawer .cx-demo .btn{margin:2px 4px}
+.cx-drawer .cx-note + .field{margin-top:14px}

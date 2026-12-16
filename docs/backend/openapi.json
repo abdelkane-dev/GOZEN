@@ -5970,6 +5970,54 @@
         ]
       }
     },
+    "/agent/v1/receipts/verify": {
+      "servers": [
+        {
+          "url": "https://agent-api.gozen.ml",
+          "description": "GOZEN Agent (domaine à confirmer)"
+        }
+      ],
+      "post": {
+        "tags": [
+          "GOZEN Agent : Zen, caisse et portefeuille"
+        ],
+        "summary": "POST /agent/v1/receipts/verify",
+        "description": "Rôle : agent\n\nEntrée : { code } (code ou QR imprimé sur un reçu)\n\nSortie : { valid, receipt?:{ kind, amount, agency, ts } } (reçu signé par le serveur : un faux reçu est refusé et signalé)\n\nErreurs : 404 code inconnu, 429",
+        "operationId": "post_agent_v1_receipts_verify",
+        "x-role": "agent",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "k_qrCheck"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ valid, receipt?:{ kind, amount, agency, ts } } (reçu signé par le serveur : un faux reçu est refusé et signalé)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "{ code } (code ou QR imprimé sur un reçu)",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/agent/v1/me/wallet": {
       "servers": [
         {

@@ -1,5 +1,5 @@
 /* GOZEN : registre des routes de l'API (FICHIER GÉNÉRÉ, ne pas modifier à la main).
-   Source : docs/backend/api.md · Générateur : node tools/build-api.mjs · 226 routes.
+   Source : docs/backend/api.md · Générateur : node tools/build-api.mjs · 227 routes.
    Entrée : [méthode, chemin, rôle, drapeaux (1 = Idempotency-Key obligatoire, 2 = double validation), actions data-a servies]. */
 'use strict';
 const API_ROUTES = Object.freeze([["GET","/v1/config","public",0,"festHide"],
@@ -139,6 +139,7 @@ const API_ROUTES = Object.freeze([["GET","/v1/config","public",0,"festHide"],
 ["GET","/agent/v1/cash/today","agent:lead,cash,multi",0,""],
 ["POST","/agent/v1/cash/closings","agent:lead,cash,multi",1,"k_cashClose"],
 ["GET","/agent/v1/receipts/{kind}/{id}","agent",0,"k_receipt"],
+["POST","/agent/v1/receipts/verify","agent",0,"k_qrCheck"],
 ["GET","/agent/v1/me/wallet","agent",0,""],
 ["POST","/agent/v1/me/wallet/withdrawals","agent",1,"k_awWithdraw"],
 ["GET","/agent/v1/pilots","agent:lead,onboard",0,"k_f"],

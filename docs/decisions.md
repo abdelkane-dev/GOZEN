@@ -185,3 +185,8 @@ Format : une entrée par décision, datée, avec la raison.
 - **Rendu** : guirlande dans sa propre bande sous l'en-tête (téléphone) ou sous le logo (Agent, Admin) ; filigrane derrière le contenu des cartes ; givre à Noël ; carte de vœux ; ambiance derrière le contenu ; vœux dans la barre d'espace sur PC.
 - **Raison** : règles reprises de SELLTIK (« l'expérience d'abord ») : jamais devant le contenu ni un bouton, aucun clic capté, contraste AA, aucune ambiance pendant une feuille, une saisie, un suivi, un paiement ou la biométrie, mouvement coupé si le téléphone le demande.
 - Le décor est porté par `<html data-fest data-fxi data-fxa>` et par les classes des rendus : aucun nœud ajouté à la main (morphdom).
+
+## 2026-12-16 · Contrat d'API du back-end (`docs/backend/`)
+- `docs/backend/api.md` est la source unique du futur serveur (Django + DRF + PostgreSQL) : trois publics, `/v1` (Client, Pilote), `/agent/v1` (GOZEN Agent), `/admin/v1` (GOZEN Admin, domaine séparé). Un jeton agent est refusé sur toute route admin ; isolation par agence (`agency_id` + RLS).
+- `node tools/build-api.mjs` génère `js/api-routes.js`, `openapi.json` (OpenAPI 3.1) et `couverture.md` ; `--strict` échoue s'il reste une action `data-a` sans route ni mention « locale ».
+- `js/api.js` (`api.call`) est la seule couche à brancher sur le vrai serveur. Les opérations d'argent de `ops.js` (table `OPS_API`) passent déjà par lui : route vérifiée, rejeu sans double effet. Raison : une seconde fin de la même mission versait deux fois ; les montants visibles restent identiques.

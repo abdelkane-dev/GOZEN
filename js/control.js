@@ -400,7 +400,7 @@ PAGES.a_desk = () => {
   const found = q.length > 1 ? S.clients.filter(c => c.name.toLowerCase().includes(q) || c.phone.replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§')).slice(0, 6) : [];
   const nWait = S.visits.filter(v => ['waiting', 'escalated'].includes(v.status) && v.agency === myAgency()).length;
   const agSel = k.role === 'admin' ? `<select class="input sm" aria-label="Agence" data-bind="ui.control.cashAg">${S.agencies.map(a => `<option value="${a.id}" ${myAgency() === a.id ? 'selected' : ''}>${a.name}</option>`).join('')}</select>` : '';
-  const tabs = `${agSel}<div class="seg"><button data-a="k_deskTab" data-v="queue" aria-pressed="${tab === 'queue'}">Arrivées et file${nWait ? ` <span class="num">${nWait}</span>` : ''}</button><button data-a="k_deskTab" data-v="client" aria-pressed="${tab === 'client'}">Client au guichet</button><button data-a="k_deskTab" data-v="parcel" aria-pressed="${tab === 'parcel'}">Dépôt de colis</button></div>`;
+  const tabs = `${agSel}<button class="btn light sm" data-a="k_qrOpen">${ic('shield', 'sm')}Vérifier un QR</button><div class="seg"><button data-a="k_deskTab" data-v="queue" aria-pressed="${tab === 'queue'}">Arrivées et file${nWait ? ` <span class="num">${nWait}</span>` : ''}</button><button data-a="k_deskTab" data-v="client" aria-pressed="${tab === 'client'}">Client au guichet</button><button data-a="k_deskTab" data-v="parcel" aria-pressed="${tab === 'parcel'}">Dépôt de colis</button></div>`;
   let body = '';
   if (tab === 'queue') body = deskQueue();
   else if (tab === 'client') {
@@ -566,7 +566,7 @@ PAGES.a_cash = () => {
   const has = String(k.cashCount || '').trim() !== '' && !isNaN(counted);
   const diff = has ? counted - c.expected : 0;
   const agSel = k.role === 'admin' ? `<select class="input sm" aria-label="Agence" data-bind="ui.control.cashAg">${S.agencies.map(a => `<option value="${a.id}" ${ag === a.id ? 'selected' : ''}>${a.name}</option>`).join('')}</select>` : '';
-  return head('Caisse du jour', `${agencyName(ag)} · ${dayLong()} · ${k.shift && k.shift.counted != null && k.shift.agency === ag ? 'ouverte à ' + hhmm(k.shift.ts) + ' par ' + esc(currentActor().name) : 'ouverte à 07:00'}`, `${agSel}${demoNote}`) +
+  return head('Caisse du jour', `${agencyName(ag)} · ${dayLong()} · ${k.shift && k.shift.counted != null && k.shift.agency === ag ? 'ouverte à ' + hhmm(k.shift.ts) + ' par ' + esc(currentActor().name) : 'ouverte à 07:00'}`, `${demoNote}${agSel}<button class="btn light sm" data-a="k_qrOpen">${ic('shield', 'sm')}Vérifier un QR</button>`) +
     kpis([kc('Fonds de caisse', fcfa(c.float), { ico: 'cash', sub: 'à l’ouverture' }), kc('Encaissements espèces', fcfa(c.cashIn), { ico: 'register', tone: 'ok', spark: serie(hashStr(ag), 12, 30), sparkTone: 'ok' }), kc('Mobile Money', fcfa(c.mm), { ico: 'phone', sub: 'Orange et Moov' }), kc('Remboursements', fcfa(c.out), { ico: 'refresh', tone: c.out ? 'bad' : '' }), kc('Espèces attendues', fcfa(c.expected), { ico: 'scale', tone: 'champ', sub: 'fonds + entrées − sorties' })]) +
     `<div class="cx-grid g-21"><div class="cx-col">${panel('Journal de caisse', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Heure</th><th>Opération</th><th>Moyen</th><th>Agent</th><th class="r">Montant</th><th></th></tr></thead><tbody>${c.ops.sort((a, b) => b.ts - a.ts).map(o => `<tr><td class="num">${hhmm(o.ts)}</td><td><b>${esc(o.label)}</b><br><span class="tiny muted num">${esc(o.ref || o.id)}</span></td><td class="nw">${esc(o.method)}</td><td class="nw">${esc(o.by)}</td><td class="r num ${o.dir === 'out' ? 'cx-neg' : 'cx-pos'}">${o.dir === 'out' ? '−' : '+'}${fcfa(o.amount)}</td><td class="r"><button class="btn xs light" data-a="k_receipt" data-k="cash" data-id="${o.id}" aria-label="Reçu ${o.id}">${ic('printer', 'sm')}</button></td></tr>`).join('') || emptyRow(6, 'Aucune opération de caisse aujourd’hui.')}</tbody></table></div>`, { flush: true })}</div>
     <div class="cx-col">${c.closed ? panel('Caisse clôturée', `<div class="cx-closed"><span class="cx-state-ic ${c.closed.diff ? 'warn' : 'ok'}">${ic(c.closed.diff ? 'alert' : 'check', 'lg')}</span><div><b>Clôture ${c.closed.id} à ${hhmm(c.closed.ts)}</b><span>par ${esc(c.closed.by)}</span></div></div><div class="kv"><span>Attendu</span><b>${fcfa(c.closed.expected)}</b></div><div class="kv"><span>Compté</span><b>${fcfa(c.closed.counted)}</b></div><div class="kv"><span>Écart</span><b class="${c.closed.diff < 0 ? 'cx-neg' : c.closed.diff > 0 ? 'cx-pos' : ''}">${c.closed.diff > 0 ? '+' : c.closed.diff < 0 ? '−' : ''}${fcfa(Math.abs(c.closed.diff))}</b></div>${c.closed.note ? `<p class="cx-note">${esc(c.closed.note)}</p>` : ''}<button class="btn light sm block" data-a="k_receipt" data-k="close" data-id="${c.closed.id}" style="margin-top:12px">${ic('printer', 'sm')}Imprimer le bordereau</button>`)
@@ -928,16 +928,62 @@ ${K().role === 'admin' ? `<h3 class="cx-h3">Décision administrative</h3><div cl
     <div class="cx-actions sticky"><button class="btn primary sm" data-a="${esca ? 'k_vEscalate' : 'k_vClose'}" data-id="${v.id}">${esca ? 'Transmettre au responsable' : 'Clôturer et éditer le reçu'}</button><button class="btn light sm" data-a="k_close">Annuler</button></div>`;
   }
   if (t.type === 'tool') h = kToolDrawer(t);
+  if (t.type === 'qr') h = kQrDrawer();
   return `<div class="drawer-back" data-a="k_close"><div class="drawer cx-drawer" role="dialog" aria-modal="true" data-a="noop">${h}</div></div>`;
 }
 function receiptHTML(t) {
+  const { ag, lines, title, ref, total, ts, extra, qt, amt } = receiptData(t);
+  return `<div class="cx-receipt"><div class="cx-rc-h">${logoMark(30)}<div><b>GOZEN</b><span>${esc(ag)} · Bamako</span></div></div><h2>${title}</h2><div class="cx-rc-ref num">${esc(ref)} · ${dmy(ts)} ${hhmm(ts)}</div>${lines.map(([a, b]) => `<div class="cx-rc-l"><span>${a}</span><b>${esc(b ?? '—')}</b></div>`).join('')}<div class="cx-rc-tot"><span>${extra || 'Total'}</span><b class="num">${esc(total)}</b></div><div class="cx-rc-qr">${secureQR(qt, String(ref), amt, ts, { px: 96, compact: true, title: title })}</div><p>Document simulé, sans valeur comptable · Maquette GOZEN</p></div>`;
+}
+/* données d'un document imprimable (reçu, bon, bordereau, étiquette) et paramètres de son QR signé */
+function receiptData(t) {
   const ag = agencyName(myAgency()); let lines = [], title = 'Reçu', ref = '', total = '', ts = now(), extra = '';
   if (t.kind === 'tx') { const x = byId(S.tx, t.id); ref = x.ref; ts = x.ts; title = 'Reçu de vente de Zen'; lines = [['Pilote', byId(S.partners, x.partnerId)?.name], ['Zen crédités', x.zen + ' Zen'], ['Paiement', x.method], ['Agent', x.by]]; total = x.fcfa != null ? fcfa(x.fcfa) : '—'; }
   if (t.kind === 'cash') { const x = byId(S.cashOps, t.id); ref = x.ref || x.id; ts = x.ts; title = x.dir === 'out' ? 'Bon de remboursement' : 'Reçu d’encaissement'; lines = [['Opération', x.label], ['Moyen', x.method], ['Agence', agencyName(x.agency)], ['Agent', x.by]]; total = (x.dir === 'out' ? '−' : '') + fcfa(x.amount); }
   if (t.kind === 'close') { const x = byId(S.cashClosures, t.id); ref = x.id; ts = x.ts; title = 'Bordereau de clôture de caisse'; lines = [['Agence', agencyName(x.agency)], ['Espèces attendues', fcfa(x.expected)], ['Espèces comptées', fcfa(x.counted)], ['Agent', x.by], ...(x.note ? [['Justification', x.note]] : [])]; total = (x.diff > 0 ? '+' : x.diff < 0 ? '−' : '') + fcfa(Math.abs(x.diff)); extra = 'Écart'; }
   if (t.kind === 'parcel') { const x = byId(S.parcels, t.id); ref = x.id; ts = x.ts; title = 'Étiquette de dépôt'; lines = [['Expéditeur', byId(S.clients, x.clientId)?.name], ['Destinataire', x.rec.name + ' · ' + x.rec.phone], ['Livraison', zoneName(x.to)], ['Contenu', x.desc + ' · ' + String(x.weight).replace('.', ',') + ' kg'], ['Agence de dépôt', agencyName(x.agency)]]; total = x.missionId || 'En attente'; extra = 'Mission'; }
   if (t.kind === 'visit') { const x = byId(S.visits, t.id); const post = x.post && byId(S.posts, x.post); ref = x.receipt; ts = x.closedTs; title = 'Reçu de passage à l’accueil'; lines = [['Ticket', x.no], ['Personne', x.name + (x.kind === 'partner' ? ' (pilote)' : ' (client)')], ['Motif', DESK_REASONS[x.reason]], ['Poste', post ? post.name : '—'], ['Agent', x.closedBy || x.servedBy || '—'], ['Attente', Math.max(0, Math.round(((x.startedTs || x.closedTs) - x.ts) / 60000)) + ' min'], ['Issue', DESK_ISSUE[x.issue]], ...(x.escalation ? [['Transmis à', x.escalation.to]] : []), ...(x.note ? [['Note', x.note]] : [])]; total = x.no; extra = 'Ticket'; }
-  return `<div class="cx-receipt"><div class="cx-rc-h">${logoMark(30)}<div><b>GOZEN</b><span>${esc(ag)} · Bamako</span></div></div><h2>${title}</h2><div class="cx-rc-ref num">${esc(ref)} · ${dmy(ts)} ${hhmm(ts)}</div>${lines.map(([a, b]) => `<div class="cx-rc-l"><span>${a}</span><b>${esc(b ?? '—')}</b></div>`).join('')}<div class="cx-rc-tot"><span>${extra || 'Total'}</span><b class="num">${esc(total)}</b></div><div class="cx-rc-qr">${secureQR({ tx: 'Z', cash: 'C', close: 'K', parcel: 'E', visit: 'V' }[t.kind] || 'C', String(ref), parseInt(String(total).replace(/\D/g, '')) || 0, ts, { px: 96, compact: true, title: title })}</div><p>Document simulé, sans valeur comptable · Maquette GOZEN</p></div>`;
+  const cashOut = t.kind === 'cash' && (byId(S.cashOps, t.id) || {}).dir === 'out';
+  const qt = cashOut ? 'B' : ({ tx: 'Z', cash: 'C', close: 'K', parcel: 'E', visit: 'V' }[t.kind] || 'C');
+  return { ag, lines, title, ref, total, ts, extra, qt, amt: parseInt(String(total).replace(/\D/g, '')) || 0 };
+}
+/* documents signés connus de l'agence : sert à retrouver un code court de vérification */
+function kQrIndex() {
+  const out = [], add = (kind, id) => { try { const d = receiptData({ kind, id }); if (!d.ref) return; out.push({ kind, id, d, tok: qrToken(d.qt, String(d.ref), d.amt, d.ts) }); } catch (e) { /* document incomplet : ignoré */ } };
+  S.tx.filter(x => x.type === 'zen_buy' && x.by && x.ref).forEach(x => add('tx', x.id));
+  (S.cashOps || []).filter(x => inScope(x.agency)).forEach(x => add('cash', x.id));
+  (S.cashClosures || []).filter(x => inScope(x.agency)).forEach(x => add('close', x.id));
+  (S.parcels || []).filter(x => inScope(x.agency)).forEach(x => add('parcel', x.id));
+  (S.visits || []).filter(x => x.receipt && inScope(x.agency)).forEach(x => add('visit', x.id));
+  return out;
+}
+function kQrCheck(raw) {
+  const v = String(raw || '').trim(); if (!v) return { st: 'empty' };
+  if (/^GZ1\./i.test(v)) {
+    const tok = v.replace(/\s/g, ''); if (!qrVerify(tok)) return { st: 'bad', why: 'La signature ne correspond pas. Ce document a été modifié ou n’a pas été émis par GOZEN.' };
+    const p = tok.split('.'); const hit = kQrIndex().find(x => x.tok === tok);
+    return { st: 'ok', type: p[1], ref: p[2], amt: +p[3], ts: +p[4] * 1000, short: qrShort(tok), hit };
+  }
+  const code = v.toUpperCase().replace(/[^0-9A-F]/g, ''); if (code.length !== 8) return { st: 'bad', why: 'Format non reconnu. Saisissez le code de 8 caractères (ex. 3F2A-91C0) ou le texte complet lu dans le QR.' };
+  const hit = kQrIndex().find(x => qrShort(x.tok).replace('-', '') === code);
+  if (!hit) return { st: 'bad', why: 'Aucun document de votre agence ne porte ce code. Ne remettez rien et appelez un responsable.' };
+  return { st: 'ok', type: hit.d.qt, ref: String(hit.d.ref), amt: hit.d.amt, ts: hit.d.ts, short: qrShort(hit.tok), hit };
+}
+function kQrDrawer() {
+  const k = K(); const r = k.qrRes; const head2 = dHead(`<span class="muted small">Outil de l’agent</span><h2>Vérifier un QR</h2>`, 'Reçu, bon, étiquette ou ticket présenté par un client ou un pilote.');
+  let res = '';
+  if (r && r.st === 'ok') {
+    const h = r.hit;
+    res = `<div class="cx-qr-res ok" role="status"><span class="cx-state-ic ok">${ic('check')}</span><div class="grow"><b>Document authentique</b><span>Signature GOZEN valide · code ${esc(r.short)}</span></div></div>
+    <div class="cx-kv2"><div><span>Type</span><b>${esc(QR_TYPES[r.type] || r.type)}</b></div><div><span>Référence</span><b class="num">${esc(r.ref)}</b></div><div><span>Montant signé</span><b class="num">${r.amt ? fcfa(r.amt) : '—'}</b></div><div><span>Émis le</span><b class="num">${dmy(r.ts)} ${hhmm(r.ts)}</b></div></div>
+    ${h ? `<div class="cx-hint">${ic('info', 'sm')}<span>Document retrouvé dans votre agence : comparez avec le papier présenté.</span></div><div class="cx-actions"><button class="btn light sm" data-a="k_receipt" data-k="${h.kind}" data-id="${h.id}">${ic('doc', 'sm')}Voir le document d’origine</button></div>` : `<div class="cx-hint">${ic('info', 'sm')}<span>Signature valide, mais ce document vient d’une autre agence ou de l’application : vérifiez la référence avec le client.</span></div>`}`;
+  } else if (r && r.st === 'bad') res = `<div class="cx-qr-res bad" role="alert"><span class="cx-state-ic bad">${ic('alert')}</span><div class="grow"><b>Document non reconnu</b><span>${esc(r.why)}</span></div></div>`;
+  const samp = kQrIndex()[0];
+  return head2 + `<p class="cx-note">Scannez le QR avec la douchette, ou saisissez le code de vérification imprimé sous le QR. La vérification se fait sans connexion : seule une signature GOZEN est acceptée.</p>
+    <div class="field"><label for="k-qr">Code de vérification ou texte du QR</label><input id="k-qr" class="input num" autocomplete="off" spellcheck="false" placeholder="ex. 3F2A-91C0" data-bind="ui.control.qrIn" value="${esc(k.qrIn || '')}"></div>
+    ${samp ? `<p class="cx-demo small">Démo : essayez <button class="btn xs light" data-a="k_qrDemo">${esc(qrShort(samp.tok))}</button> ou <button class="btn xs light" data-a="k_qrDemo" data-v="fake">un code falsifié</button></p>` : ''}
+    ${res}
+    <div class="cx-actions sticky"><button class="btn primary sm" data-a="k_qrCheck" data-enter>${ic('shield', 'sm')}Vérifier</button><button class="btn light sm" data-a="k_close">Fermer</button></div>`;
 }
 
 /* ---------- actions ---------- */
@@ -1080,6 +1126,9 @@ Object.assign(A, {
   k_open: d => { if (d.t === 'dispute' && !inScope(byId(S.disputes, d.id)?.agency)) { denyAccess('Litige hors agence'); commit(); return toast('control', 'Accès refusé : litige hors de votre agence.', 'bad'); } if (['partner','dossier'].includes(d.t) && !inScope(byId(S.partners, d.id)?.agency)) { denyAccess('Fiche pilote hors agence'); commit(); return toast('control', 'Accès refusé : pilote hors de votre agence.', 'bad'); } if (d.t === 'mission') { const m = byId(S.missions, d.id); if (K().role !== 'admin' && !ticketInScope({ missionId: m?.id })) { denyAccess('Mission hors agence'); commit(); return toast('control', 'Accès refusé : mission hors de votre agence.', 'bad'); } } K().sheet = { type: d.t, id: d.id }; K().drawerErr = ''; K().idChecked = false; K().rejectReason = ''; K().dDec = null; K().dMsg = ''; if (d.t === 'dossier' || d.t === 'partner' || d.t === 'client') audit('Consultation de fiche' + (d.t === 'dossier' ? ' et documents' : ''), (d.t === 'client' ? byId(S.clients, d.id) : byId(S.partners, d.id)).name); if (d.t === 'dispute') audit('Consultation du litige', d.id); commit(); },
   k_gopen: d => { K().gq = ''; if (['client', 'partner'].includes(d.t)) return A.k_fOpen(d); A.k_open(d); },
   k_close: () => { K().sheet = null; commit(); },
+  k_qrOpen: () => { const k = K(); k.qrIn = ''; k.qrRes = null; k.sheet = { type: 'qr' }; commit(); },
+  k_qrCheck: () => { const k = K(); k.qrRes = kQrCheck(k.qrIn); if (k.qrRes.st === 'empty') { k.qrRes = { st: 'bad', why: 'Saisissez un code avant de vérifier.' }; } else audit(`Vérification QR ${k.qrRes.st === 'ok' ? 'valide' : 'refusée'}`, (k.qrRes.ref || k.qrIn || '').slice(0, 40)); commit(); },
+  k_qrDemo: d => { const k = K(); const s0 = kQrIndex()[0]; if (!s0) return; k.qrIn = d.v === 'fake' ? s0.tok.slice(0, -3) + (s0.tok.endsWith('A00') ? 'B11' : 'A00') : qrShort(s0.tok); k.qrRes = kQrCheck(k.qrIn); commit(); },
   k_toast: d => toast('control', d.m, 'info'),
   k_theme: () => { K().theme = isDark() ? 'light' : 'dark'; commit(); },
   k_nav: () => { if (window.matchMedia('(max-width: 860px)').matches) K().navOpen = !K().navOpen; else { K().navMini = !K().navMini; K().navOpen = false; } commit(); },

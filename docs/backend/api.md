@@ -253,6 +253,7 @@ Après chaque modification de ce fichier : `node tools/build-api.mjs` (régénè
 | GET | `/agent/v1/cash/today` | agent:lead,cash,multi | — | `{ shift, float, cash_in, cash_out, expected, ops:[...] }` (poste et agence du jeton) | 403 `SHIFT_REQUIRED` | — |
 | POST | `/agent/v1/cash/closings` 🔁 | agent:lead,cash,multi | `{ counted, gap_note?, deposit_ref? }` + `X-Step-Up` | `201 { closing:{ expected, counted, gap, status: ok ou review } }` (écart supérieur à 1 000 FCFA : revue du chef d'agence et de l'admin) | 422 `CASH_MISMATCH` sans motif, 409 caisse déjà close | `k_cashClose` |
 | GET | `/agent/v1/receipts/{kind}/{id}` | agent | `kind` : `sale`, `cash`, `order`, `visit` | PDF ou `{ lines }` | 404 | `k_receipt` |
+| POST | `/agent/v1/receipts/verify` | agent | `{ code }` (code ou QR imprimé sur un reçu) | `{ valid, receipt?:{ kind, amount, agency, ts } }` (reçu signé par le serveur : un faux reçu est refusé et signalé) | 404 code inconnu, 429 | `k_qrCheck` |
 | GET | `/agent/v1/me/wallet` | agent | — | `{ balance, moves:[{ kind, label, amount, fee, ts }] }` | — | — |
 | POST | `/agent/v1/me/wallet/withdrawals` 🔁 | agent | `{ amount, method }` + `X-Step-Up` | `201 { withdrawal:{ amount, fee, net, status } }` | 422 `AMOUNT_BELOW_MIN`, 422 `BALANCE_INSUFFICIENT` | `k_awWithdraw` |
 
@@ -389,10 +390,10 @@ Actions de la maquette qui ne parlent jamais au serveur : navigation, onglets, f
 
 - **Studio de présentation** (maquette seulement) : `view`, `os`, `fsOpen`, `fsHome`, `resetDemo`, `storeLink`, `noop`.
 - **Thème, apparence, sons** (stockés sur l'appareil) : `c_theme`, `p_theme`, `k_theme`, `themeSet`, `fxSet`, `k_keys`, `festHide`.
-- **Navigation et feuilles** : `c_go`, `c_sheet`, `c_pOpen`, `c_pinOpen`, `c_closeSheet`, `c_toast`, `c_trk`, `c_wallet`, `p_go`, `p_sheet`, `p_closeSheet`, `p_payNow`, `k_page`, `k_space`, `k_lspace`, `k_nav`, `k_bell`, `k_close`, `k_toast`, `k_print`, `k_open`, `k_gGo`, `k_gTab`, `k_tOpen`, `k_tBack`, `k_vOpen`, `k_obNew`, `k_postOpen`, `k_receipt`.
+- **Navigation et feuilles** : `c_go`, `c_sheet`, `c_pOpen`, `c_pinOpen`, `c_closeSheet`, `c_toast`, `c_trk`, `c_wallet`, `p_go`, `p_sheet`, `p_closeSheet`, `p_payNow`, `k_page`, `k_space`, `k_lspace`, `k_nav`, `k_bell`, `k_close`, `k_toast`, `k_print`, `k_open`, `k_gGo`, `k_gTab`, `k_tOpen`, `k_tBack`, `k_vOpen`, `k_obNew`, `k_postOpen`, `k_receipt`, `k_qrOpen`.
 - **Onglets et filtres d'une liste déjà chargée** : `c_ntab`, `c_ofilter`, `c_suptab`, `c_faq`, `p_filter`, `p_resetFilters`, `p_earnTab`, `p_hist`, `k_f`, `k_utab`, `k_tkf`, `k_agTab`, `k_deskTab`, `k_dst`, `k_auF`, `k_msel`, `k_fleetSel`, `k_zoom`.
 - **Saisie d'un formulaire avant envoi** (le serveur reçoit le tout à la validation) : `c_set`, `c_pfset`, `c_back`, `c_next`, `c_new`, `c_start`, `c_quickRide`, `c_fav`, `c_rate`, `c_auGo`, `c_auNext`, `c_auSet`, `c_auStart`, `c_auTerm`, `c_obGo`, `c_socialSet`, `c_socialOff`, `c_suPhoto`, `c_bizTog`, `c_perm`, `p_auGo`, `p_auSet`, `p_auStart`, `p_startOb`, `p_term`, `p_vSet`, `p_slide`, `p_cam`, `p_camShot`, `p_socialOff`, `p_pack`, `p_wdAmt`, `p_wdMethod`, `p_debtAmt`, `p_debtMethod`, `p_dMethod`, `p_rentPlan`, `p_docOpen`, `p_docPhoto`, `p_clearSig`, `p_agency`, `p_apDay`, `p_slot`, `k_pack`, `k_sel`, `k_vKind`, `k_vPrio`, `k_vPick`, `k_tNext`, `k_lView`, `k_lShow`, `k_lBack`, `k_lCancel`, `k_lFac`, `k_lCh`, `k_lShAg`, `k_lShPost`, `k_lDevNext`, `k_fill`, `k_festMode`, `k_festLvl`, `k_festForce`, `k_festPrev`, `k_festReset`, `k_festAsk`, `k_prReset`.
 - **Écran de biométrie** (le téléphone fait la vérification ; seul le résultat signé part au serveur) : `bioMode`, `bioPinOpen`, `bioPinBack`, `bioCancel`.
 - **Verrouillage local** (l'écran se verrouille sur l'appareil ; le serveur expire le jeton seul) : `lockApp`, `k_lock`.
 - **Messages d'information et copie dans le presse-papiers** : `p_soon`, `p_pinForgot`, `c_promoCopy`.
-- **Démonstration** (simule l'autre côté de la mission ; n'existe pas en production) : `c_botAccept`, `p_skip`.
+- **Démonstration** (simule l'autre côté de la mission ; n'existe pas en production) : `c_botAccept`, `p_skip`, `k_qrDemo`.

@@ -2,10 +2,10 @@
 
 Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. Ne pas modifier à la main.
 
-- Routes du contrat : **226** (30 idempotentes 🔁, 9 en double validation 🔐).
-- Routes par public : 100 Client et Pilote, 59 Agent, 67 Admin.
-- Actions `data-a` trouvées dans la maquette : **308**.
-- Servies par au moins une route : **230** · locales, sans serveur seulement : **78** · **non couvertes : 0**.
+- Routes du contrat : **227** (30 idempotentes 🔁, 9 en double validation 🔐).
+- Routes par public : 100 Client et Pilote, 60 Agent, 67 Admin.
+- Actions `data-a` trouvées dans la maquette : **311**.
+- Servies par au moins une route : **231** · locales, sans serveur seulement : **80** · **non couvertes : 0**.
 
 ## client.js
 
@@ -199,6 +199,9 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `k_prReset` | `GET /admin/v1/pricing`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `k_print` | locale, sans serveur (navigation et feuilles) |
 | `k_promo` | `PATCH /admin/v1/promos/{code}` |
+| `k_qrCheck` | `POST /agent/v1/receipts/verify` |
+| `k_qrDemo` | locale, sans serveur (démonstration) |
+| `k_qrOpen` | locale, sans serveur (navigation et feuilles) |
 | `k_reassign` | `POST /admin/v1/missions/{id}/reassign` |
 | `k_receipt` | `GET /agent/v1/receipts/{kind}/{id}`<br>locale, sans serveur (navigation et feuilles) |
 | `k_rejectAll` | `POST /agent/v1/pilots/{id}/reject` |

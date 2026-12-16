@@ -236,6 +236,7 @@ const SC = {
   k_a_tool: ['control', `${AG('a_fiche')} K().fiche={t:'client',id:'C-03'}; A.k_tOpen({act:'refund'});`],
   k_a_toolover: ['control', `${AG('a_fiche')} K().fiche={t:'client',id:'C-03'}; A.k_tOpen({act:'refund'}); const m=K().tl.vals.mission; Object.assign(K().tl.vals,{kind:'other',ref:'Recharge Zen',amount:'15000',reason:'Double débit'}); A.k_tNext();`],
   k_a_partner: ['control', `${AG('a_fiche')} K().fiche={t:'partner',id:'P-01'};`],
+  k_a_qrok: ['control', `${AG('a_desk')} A.k_qrOpen(); A.k_qrDemo({});`], k_a_qrbad: ['control', `${AG('a_cash')} A.k_qrOpen(); A.k_qrDemo({v:'fake'});`], k_a_qrsale: ['control', `${AG('a_zen')} const t=S.tx.find(x=>x.type==='zen_buy'&&x.by); if(t) K().sheet={type:'receipt',kind:'tx',id:t.id};`],
   k_a_guide: ['control', AG('a_guide')],
   k_a_denied_forced: ['control', `${AG('a_home')} K().page='d_home';`],
   k_d_fiche: ['control', `${ADM('d_fiche')} K().fiche={t:'partner',id:'P-01'};`],
