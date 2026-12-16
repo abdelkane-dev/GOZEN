@@ -35,12 +35,33 @@ function mapHTML(o = {}) {
 
 /* ---------- icônes ---------- */
 const MOTO_TOP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6c1 0 1.7.7 1.7 1.6v1.3h1.6c.5 0 .8.5.6 1l-.5 1.1h-1.7v3.1l1 1.2v4.9c0 .8-.4 1.5-1.1 1.9v1.6c0 .9-.7 1.6-1.6 1.6s-1.6-.7-1.6-1.6v-1.6c-.7-.4-1.1-1.1-1.1-1.9v-4.9l1-1.2V7.6H8.6l-.5-1.1c-.2-.5.1-1 .6-1h1.6V4.2c0-.9.7-1.6 1.7-1.6z" fill="#fff"/><circle cx="12" cy="13.6" r="1.6" fill="currentColor"/></svg>';
-function motoIcon(c, sel, action, id, label) {
+/* moto : pastille, silhouette tournée selon le cap ; la moto d'une mission suivie (hero) a un faisceau de cap et un anneau */
+function motoIcon(c, sel, action, id, label, hero) {
   const a = action ? ` data-a="${action}" data-id="${id}" role="button" tabindex="0" aria-label="Ouvrir la fiche ${esc(label || id)}"` : ` aria-hidden="true"`;
-  return L.divIcon({ className: 'gz-mk-wrap', iconSize: [44, 44], iconAnchor: [22, 22], html: `<div class="gz-moto${sel ? ' is-sel' : ''}" style="--c:${c}"${a}><i class="gz-halo"></i><span class="gz-moto-body"><span class="gz-moto-rot">${MOTO_TOP}</span></span></div>` });
+  return L.divIcon({ className: 'gz-mk-wrap', iconSize: [44, 44], iconAnchor: [22, 22], html: `<div class="gz-moto${sel ? ' is-sel' : ''}${hero ? ' is-hero' : ''}" style="--c:${c}"${a}><i class="gz-halo"></i>${hero ? '<span class="gz-head"><i></i></span>' : ''}<span class="gz-moto-body"><span class="gz-moto-rot">${MOTO_TOP}</span></span></div>` });
 }
-const pinIcon = (kind, label) => L.divIcon({ className: 'gz-mk-wrap', iconSize: [30, 40], iconAnchor: [15, 38], html: `<div class="gz-pin gz-pin-${kind}" title="${esc(label)}"><svg viewBox="0 0 30 40" aria-hidden="true"><path d="M15 39C9 30 2 24 2 15a13 13 0 0 1 26 0c0 9-7 15-13 24z"/><circle cx="15" cy="15" r="5"/></svg></div>` });
+/* départ (rond) et arrivée (carré), avec étiquette en pastille placée du côté opposé à l'autre point */
+const stopIcon = (kind, cap, name, side, lite) => L.divIcon({ className: 'gz-mk-wrap', iconSize: [22, 22], iconAnchor: [11, 11], html: `<div class="gz-stop gz-stop-${kind} side-${side}" title="${esc(cap + ' : ' + name)}"><i class="gz-stop-dot"></i>${lite ? '' : `<span class="gz-stop-lbl"><small>${cap}</small><b>${esc(name)}</b></span>`}</div>` });
+const pinIcon = (kind, label) => stopIcon(kind, kind === 'from' ? 'Départ' : 'Arrivée', label.replace(/^[^:]*:\s*/, ''), kind === 'from' ? 'l' : 'r', true);
 const agencyIcon = name => L.divIcon({ className: 'gz-mk-wrap', iconSize: [30, 30], iconAnchor: [15, 15], html: `<div class="gz-agency" title="${esc(name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 5l8 5.5V19H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 19v-5h4v5" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>` });
+
+/* ---------- boutons flottants : recentrer, zoomer, dézoomer (remplacent le zoom Leaflet) ---------- */
+const CTL_SVG = {
+  fit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>',
+  in: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  out: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>'
+};
+const GzCtl = typeof L !== 'undefined' && L.Control ? L.Control.extend({
+  options: { position: 'topright', key: '' },
+  onAdd() {
+    const d = L.DomUtil.create('div', 'gz-ctl');
+    d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Commandes de la carte');
+    d.innerHTML = `<button type="button" class="gz-ctl-b fit" data-map="fit" aria-label="Recentrer la carte" title="Recentrer">${CTL_SVG.fit}</button><span class="gz-ctl-z"><button type="button" class="gz-ctl-b" data-map="in" aria-label="Zoomer" title="Zoomer">${CTL_SVG.in}</button><button type="button" class="gz-ctl-b" data-map="out" aria-label="Dézoomer" title="Dézoomer">${CTL_SVG.out}</button></span>`;
+    L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
+    L.DomEvent.on(d, 'click', ev => { const b = ev.target.closest('[data-map]'); if (b) mapAction(this.options.key, b.dataset.map); });
+    return d;
+  }
+}) : null;
 
 /* ---------- création d'une carte persistante ---------- */
 function createMap(key, o) {
@@ -50,7 +71,7 @@ function createMap(key, o) {
   const lite = !!o.lite; // vignette : pas de déplacement ni de boutons
   const map = L.map(el, { zoomControl: false, attributionControl: true, zoomSnap: 0.25, zoomDelta: 0.5, scrollWheelZoom: lite ? false : 'center', dragging: !lite, doubleClickZoom: !lite, touchZoom: !lite, boxZoom: !lite, keyboard: !lite, minZoom: 11, maxZoom: 18, maxBounds: [[12.45, -8.25], [12.80, -7.75]], worldCopyJump: false, preferCanvas: false });
   map.attributionControl.setPrefix(false);
-  if (!lite && !o.noZoomUI) L.control.zoom({ position: 'bottomright', zoomInTitle: 'Zoomer', zoomOutTitle: 'Dézoomer' }).addTo(map);
+  if (!lite && !o.noZoomUI && GzCtl) new GzCtl({ key }).addTo(map);
   if (lite) el.classList.add('is-lite');
   const theme = o.theme === 'dark' ? 'dark' : 'light';
   el.classList.toggle('is-dark', theme === 'dark');
@@ -61,7 +82,7 @@ function createMap(key, o) {
   map.on('zoomend', () => { el.classList.remove('is-zooming'); far(); });
   map.setView(BAMAKO, 12.5, { animate: false });
   // le conteneur change de taille (tiroir, panneaux, rotation) : recalculer sans recharger les tuiles
-  if (window.ResizeObserver) new ResizeObserver(() => { if (el.isConnected && el.clientWidth) { map.invalidateSize({ animate: false, pan: false }); if (e.reframe) { e.reframe = false; frame(e, e.o, true); } } }).observe(el);
+  if (window.ResizeObserver) new ResizeObserver(() => { if (el.isConnected && el.clientWidth) { el.classList.toggle('is-small', el.clientHeight < 230); map.invalidateSize({ animate: false, pan: false }); if (e.reframe) { e.reframe = false; frame(e, e.o, true); } } }).observe(el);
   GMAP.cache[key] = e;
   return e;
 }
@@ -69,16 +90,17 @@ function createMap(key, o) {
 /* cadrage : n'est refait que si la « signature de vue » change (sinon le zoom de l'utilisateur est gardé).
    o.pad = [haut, droite, bas, gauche] : marges pour les panneaux flottants posés sur la carte. */
 function padOpts(o) { const p = o.pad || [34, 34, 34, 34]; return { paddingTopLeft: [p[3], p[0]], paddingBottomRight: [p[1], p[2]] }; }
-function frame(e, o, force) {
+function frame(e, o, force, anim) {
   const sig = viewSig(o);
   if (!force && e.view === sig) return;
   e.view = sig;
   const map = e.map;
   let pts = (o.focus || []).map(toLL);
   if (o.mission) { const m = o.mission; pts.push([ZONES[m.from].lat, ZONES[m.from].lng], [ZONES[m.to].lat, ZONES[m.to].lng]); if (m.start) pts.push(toLL(m.start)); }
-  if (pts.length === 1) { map.setView(pts[0], o.lite ? 13.5 : 14.25, { animate: false }); return; }
+  if (o.mission && o.mission.id && ACTIVE.includes(o.mission.status)) pts.push(toLL(posOf(S.missions.find(x => x.id === o.mission.id) || o.mission)));
+  if (pts.length === 1) { map.setView(pts[0], o.lite ? 13.5 : 14.25, { animate: !!anim }); return; }
   if (!pts.length) pts = ZONE_BOUNDS();
-  map.fitBounds(L.latLngBounds(pts), Object.assign({ animate: false, maxZoom: 15.5 }, padOpts(o)));
+  map.fitBounds(L.latLngBounds(pts), Object.assign({ animate: !!anim, maxZoom: 15.5 }, padOpts(o)));
 }
 /* suivre un point (pilote sélectionné) : recentre en douceur quand la sélection change */
 function follow(e, o) {
@@ -97,6 +119,7 @@ function mapAction(key, act) {
   const anim = !GMAP_REDUCED();
   if (act === 'in') e.map.zoomIn(.75, { animate: anim });
   else if (act === 'out') e.map.zoomOut(.75, { animate: anim });
+  else if (act === 'fit' && (e.o.mission || e.o.focus)) frame(e, e.o, true, anim);
   else { e.followed = '__'; e.map.fitBounds(L.latLngBounds(ZONE_BOUNDS()), Object.assign({ animate: anim, maxZoom: 15.5 }, padOpts(e.o))); }
 }
 
@@ -110,31 +133,59 @@ function livePos(id) {
   return am ? posOf(am) : p.pos;
 }
 
-const ROUTE_C = { light: { line: '#C8102E', casing: '#FFFFFF', lead: '#1B2436', flow: '#C8102E' }, dark: { line: '#FF4D5E', casing: '#0B1220', lead: '#C9D2E3', flow: '#FF6B78' } };
+const ROUTE_C = { light: { line: '#941F32', casing: '#FFFFFF', halo: '#941F32', done: '#9AA1AD', flow: '#B3263D', dash: '#FFFFFF' }, dark: { line: '#F0566C', casing: '#0D1526', halo: '#F0566C', done: '#56627A', flow: '#F27384', dash: '#0D1526' } };
+/* partie déjà parcourue d'une mission (grisée sur la carte) */
+function coveredPath(m) {
+  const { l1, l2 } = legs(m); const p = posOf(m);
+  const upTo = (pts, t) => { const Lg = polyLen(pts) * clamp(t || 0, 0, 1); let acc = 0, i = 1; for (; i < pts.length; i++) { acc += dist(pts[i - 1], pts[i]); if (acc >= Lg) break; } return [...pts.slice(0, i), p]; };
+  const both = () => l1 ? [...l1, ...l2.slice(1)] : l2;
+  switch (m.status) {
+    case 'to_pickup': return l1 ? upTo(l1, m.progress) : [];
+    case 'at_pickup': case 'picked': return l1 || [];
+    case 'delivering': return l1 ? [...l1, ...upTo(l2, m.progress).slice(1)] : upTo(l2, m.progress);
+    case 'at_dest': case 'done': return both();
+    default: return [];
+  }
+}
 
 function drawStatic(e, o) {
   const g = e.layers.static; g.clearLayers();
   if (o.geofence) for (const [k, z] of Object.entries(ZONES)) if (S.settings.served[k] !== false) L.circle([z.lat, z.lng], { radius: 800, color: e.theme === 'dark' ? '#FF6B78' : '#C8102E', weight: 1, opacity: .4, dashArray: '3 6', fillOpacity: .025, interactive: false }).addTo(g);
   if (o.mission) {
-    const P = ZONES[o.mission.from], D = ZONES[o.mission.to];
-    L.marker([P.lat, P.lng], { icon: pinIcon('from', 'Départ : ' + P.name), keyboard: false, zIndexOffset: 300 }).addTo(g);
-    L.marker([D.lat, D.lng], { icon: pinIcon('to', 'Arrivée : ' + D.name), keyboard: false, zIndexOffset: 300 }).addTo(g);
+    const P = ZONES[o.mission.from], D = ZONES[o.mission.to]; const lite = !!o.lite || o.labels === false;
+    const fromL = P.lng <= D.lng ? 'l' : 'r', toL = fromL === 'l' ? 'r' : 'l';
+    L.marker([P.lat, P.lng], { icon: stopIcon('from', 'Départ', P.name, fromL, lite), keyboard: false, zIndexOffset: 300 }).addTo(g);
+    L.marker([D.lat, D.lng], { icon: stopIcon('to', 'Arrivée', D.name, toL, lite), keyboard: false, zIndexOffset: 320 }).addTo(g);
   }
   if (o.agencies) for (const a of S.agencies) { const z = ZONES[a.zone]; if (z) L.marker([z.lat + .0035, z.lng + .0045], { icon: agencyIcon(a.name), keyboard: false, zIndexOffset: 200 }).addTo(g); }
 }
+/* itinéraires : les tracés sont gardés et mis à jour (setLatLngs) pour ne pas relancer l'animation des pointillés */
 function drawRoutes(e, o) {
-  const g = e.layers.routes; g.clearLayers(); const C = ROUTE_C[e.theme];
-  const ll = pts => pts.map(toLL);
-  if (o.routes) for (const m of o.routes) {
-    const rest = restPath(m); if (rest.length < 2) continue;
-    L.polyline(ll(rest), { color: C.flow, weight: 2.2, opacity: .55, dashArray: '2 7', lineCap: 'round', interactive: false, className: 'gz-flow' }).addTo(g);
-  }
+  const g = e.layers.routes; const C = ROUTE_C[e.theme];
+  if (e.lineTheme !== e.theme || !e.lines) { g.clearLayers(); e.lines = {}; e.lineTheme = e.theme; }
+  const keep = {}; const order = []; let added = false;
+  const base = { lineCap: 'round', lineJoin: 'round', interactive: false };
+  const put = (k, pts, opt) => {
+    if (!pts || pts.length < 2) return;
+    keep[k] = 1; order.push(k); const ll = pts.map(toLL); const l = e.lines[k];
+    if (l) l.setLatLngs(ll); else { e.lines[k] = L.polyline(ll, Object.assign({}, base, opt)).addTo(g); added = true; }
+  };
+  if (o.routes) for (const m of o.routes) put('r:' + m.id, restPath(m), { color: C.flow, weight: 2.4, opacity: .6, dashArray: '1 7', className: 'gz-flow' });
   if (o.mission) {
-    const m = o.mission; const { l1, l2 } = legs(m);
-    if (l1 && ['accepted', 'to_pickup'].includes(m.status)) L.polyline(ll(l1), { color: C.lead, weight: 3, opacity: .8, dashArray: '6 7', lineCap: 'round', interactive: false, className: 'gz-flow' }).addTo(g);
-    L.polyline(ll(l2), { color: C.casing, weight: 9, opacity: .9, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(g);
-    L.polyline(ll(l2), { color: C.line, weight: 5, opacity: m.status === 'done' ? .45 : 1, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(g);
+    const m0 = o.mission; const m = (m0.id && S.missions.find(x => x.id === m0.id)) || m0;
+    const live = ACTIVE.includes(m.status) && m.id; const done = m.status === 'done';
+    const cov = live ? coveredPath(m) : [];
+    const rest = live ? restPath(m) : (() => { const { l1, l2 } = legs(m); return done && l1 ? [...l1, ...l2.slice(1)] : l2; })();
+    const w = o.lite ? .7 : 1;
+    put('cov-c', cov, { color: C.casing, weight: 8 * w, opacity: .9 });
+    put('cov', cov, { color: C.done, weight: 4.5 * w, opacity: .9 });
+    if (!done) put('halo', rest, { color: C.halo, weight: 18 * w, opacity: e.theme === 'dark' ? .2 : .13 });
+    put('case', rest, { color: C.casing, weight: 9.5 * w, opacity: 1 });
+    put('line', rest, { color: C.line, weight: 5.5 * w, opacity: done ? .6 : 1 });
+    if (live && !o.lite) put('flow', rest, { color: C.dash, weight: 2, opacity: .8, dashArray: '1 11', className: 'gz-flow gz-flow-hero' });
   }
+  for (const k in e.lines) if (!keep[k]) { g.removeLayer(e.lines[k]); delete e.lines[k]; }
+  if (added) for (const k of order) e.lines[k].bringToFront();
 }
 
 /* liste des motos à afficher pour une carte, avec leur position actuelle */
@@ -143,11 +194,11 @@ function motoList(o) {
   if (o.fleet) for (const f of o.fleet) { const p = livePos(f.id) || { x: f.x, y: f.y }; out.push({ id: f.id, p, c: f.color || '#C8102E', sel: !!f.selected, action: f.action, label: f.label }); }
   if (o.mission && !['open', 'cancelled'].includes(o.mission.status) && o.mission.id) {
     const m = S.missions.find(x => x.id === o.mission.id) || o.mission;
-    if (!out.some(x => x.id === m.id)) out.push({ id: m.id, p: posOf(m), c: '#C8102E', sel: true, mission: true });
+    if (!out.some(x => x.id === m.id)) out.push({ id: m.id, p: posOf(m), c: 'var(--mk-brand)', sel: true, mission: true, hero: !o.lite });
   }
   return out;
 }
-const iconSig = x => [x.c, x.sel, x.action, x.label].join('|');
+const iconSig = x => [x.c, x.sel, x.action, x.label, x.hero].join('|');
 
 function syncMotos(e, o, animate) {
   const list = motoList(o); const keep = {};
@@ -155,16 +206,16 @@ function syncMotos(e, o, animate) {
     keep[x.id] = 1;
     const ll = toLL(x.p); let mk = e.motos[x.id];
     if (!mk) {
-      const marker = L.marker(ll, { icon: motoIcon(x.c, x.sel, x.action, x.id, x.label), keyboard: false, zIndexOffset: x.sel ? 900 : 500 }).addTo(e.layers.marks);
+      const marker = L.marker(ll, { icon: motoIcon(x.c, x.sel, x.action, x.id, x.label, x.hero), keyboard: false, zIndexOffset: x.sel ? 900 : 500 }).addTo(e.layers.marks);
       mk = e.motos[x.id] = { marker, sig: iconSig(x), cur: ll, from: ll, to: ll, t0: 0, head: 0 };
     } else {
-      if (mk.sig !== iconSig(x)) { mk.marker.setIcon(motoIcon(x.c, x.sel, x.action, x.id, x.label)); mk.marker.setZIndexOffset(x.sel ? 900 : 500); mk.sig = iconSig(x); applyHead(mk); }
+      if (mk.sig !== iconSig(x)) { mk.marker.setIcon(motoIcon(x.c, x.sel, x.action, x.id, x.label, x.hero)); mk.marker.setZIndexOffset(x.sel ? 900 : 500); mk.sig = iconSig(x); applyHead(mk); }
       moveTo(mk, ll, animate);
     }
   }
   for (const id in e.motos) if (!keep[id]) { e.layers.marks.removeLayer(e.motos[id].marker); delete e.motos[id]; }
 }
-function applyHead(mk) { const r = mk.marker.getElement()?.querySelector('.gz-moto-rot'); if (r) r.style.transform = `rotate(${mk.head}deg)`; }
+function applyHead(mk) { const el = mk.marker.getElement(); if (!el) return; for (const r of el.querySelectorAll('.gz-moto-rot,.gz-head')) r.style.transform = `rotate(${mk.head}deg)`; }
 function moveTo(mk, ll, animate) {
   const [la, lo] = mk.to;
   if (Math.abs(la - ll[0]) < 1e-7 && Math.abs(lo - ll[1]) < 1e-7) return;

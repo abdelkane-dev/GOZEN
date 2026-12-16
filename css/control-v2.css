@@ -119,7 +119,7 @@
 .cx-savebar .input.sm{width:260px;max-width:34vw}
 .cx[data-theme=dark] .cx-savebar{box-shadow:0 0 0 1px var(--line-3),0 8px 28px rgba(0,0,0,.5)}
 @media (max-width:860px){
-  .cx-savebar{flex-wrap:wrap;bottom:8px}
+  .cx-savebar{flex-wrap:wrap;position:static}
   .cx-savebar .grow{flex-basis:calc(100% - 30px)}
   .cx-savebar .input.sm{width:100%;max-width:none;flex:1 1 100%}
   .cx-savebar .btn{flex:1}
@@ -176,3 +176,30 @@
 .cx-rank li:first-child{border-top:0}
 .cx-rank-n{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:var(--sunk);font-size:12px;font-weight:700;color:var(--tx-2);flex:none}
 .cx-rank li:first-child .cx-rank-n{background:var(--tx);color:var(--panel)}
+
+/* ---------- guide de résolution : cartes numérotées, étapes en pastilles, première carte mise en avant ---------- */
+.kt-guide{counter-reset:gcard}
+.kt-gcard{counter-increment:gcard;position:relative}
+.kt-gcard .cx-pb{padding:18px 18px 16px}
+.kt-gcard h2{display:flex;align-items:center;gap:10px;font-size:15.5px;letter-spacing:-.01em}
+.kt-gcard h2::before{content:counter(gcard,decimal-leading-zero);font:700 11px/1 var(--f-body);color:var(--tx-3);background:var(--sunk);border:1px solid var(--line-2);border-radius:7px;padding:5px 6px;font-variant-numeric:tabular-nums}
+.kt-gcard > .cx-pb > p{margin:0 0 4px}
+.kt-steps{list-style:none;counter-reset:st;padding-left:0;margin:12px 0 16px;border-left:2px solid var(--line-2);margin-left:10px}
+.kt-steps li{counter-increment:st;position:relative;padding:3px 0 7px 22px}
+.kt-steps li::before{content:counter(st);position:absolute;left:-11px;top:3px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--panel);border:1.5px solid var(--line);color:var(--tx-2)}
+.kt-gcard .btn{margin-top:auto}
+@media (min-width:1100px){
+  .kt-guide{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .kt-gcard:first-child{grid-column:span 2;background:linear-gradient(135deg,var(--panel) 55%,color-mix(in srgb,var(--brand,#C8102E) 6%,var(--panel)))}
+  .kt-gcard:first-child .kt-steps{columns:2;column-gap:28px;border-left:0;margin-left:0}
+  .kt-gcard:first-child .kt-steps li{break-inside:avoid;padding-left:30px}
+  .kt-gcard:first-child .kt-steps li::before{left:0}
+  .kt-gcard:first-child h2{font-size:18px}
+}
+.cx-main .tbl td:first-child > b:only-child{white-space:nowrap}
+/* téléphone : l'icône d'indicateur passe au-dessus pour laisser toute la largeur au chiffre */
+@media (max-width:600px){
+  .cx-kpi.has-ic{padding-left:14px;padding-top:54px}
+  .cx-kpi.has-ic .cx-kpi-ic{left:14px;top:14px;width:30px;height:30px;border-radius:9px}
+  .cx-kpi-v{font-size:20px;white-space:nowrap}
+}
