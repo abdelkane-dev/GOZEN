@@ -58,6 +58,8 @@ const SC = {
   c51_pstats: ['client', `${LC} C().screen='profile'; C().sheet={type:'pstats'}`],
   c52_plegal: ['client', `${LC} C().screen='profile'; C().sheet={type:'plegal'}`],
   c53_pphoto: ['client', `${LC} C().screen='profile'; C().sheet={type:'pphoto'}`],
+  c55_receipt: ['client', `${LC} C().screen='wallet'; C().sheet={type:'receipt',id:S.missions.find(m=>m.clientId==='C-01'&&m.status==='done').id}`],
+  c56_ordersempty: ['client', `${LC} C().screen='orders'; C().ofilter='shop'; S.missions=S.missions.filter(m=>m.service!=='courses')`],
   c54_profdel: ['client', `${LC} C().screen='profile'; profOf().delAt=Date.now()+30*864e5`],
   cd01_welcome: ['client', `C().authed=false; C().screen='welcome'`],
   cd02_login: ['client', `C().authed=false; C().screen='login'`],

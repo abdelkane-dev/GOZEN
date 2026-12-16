@@ -478,13 +478,13 @@
 .gzapp.gz-partner[data-theme=dark] .pv-pack-best{background:#E5C98F;color:#141B26}
 
 /* ---------- revenus : graphique, répartition, retrait ---------- */
-.gzapp.gz-partner .pv-ehead{padding-bottom:46px}
+.gzapp.gz-partner .pv-ehead{padding-bottom:56px}
 .gzapp.gz-partner .pv-ekick{display:block;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:rgba(255,255,255,.86)}
 .gzapp.gz-partner .pv-ehead .gz-bigamt{font-size:44px;line-height:1.05;margin:2px 0 6px}
 .gzapp.gz-partner .pv-esub{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:rgba(255,255,255,.88)}
 .gzapp.gz-partner .pv-delta{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border-radius:99px;background:rgba(255,255,255,.16);font-size:12.5px;font-weight:700}
 .gzapp.gz-partner .pv-delta.up{color:#C9F5DD}.gzapp.gz-partner .pv-delta.down{color:#FFD3D8}
-.gzapp.gz-partner .pv-earn-b>.pv-chartc{margin-top:-46px}
+.gzapp.gz-partner .pv-earn-b>.pv-chartc{margin-top:-40px}
 .gzapp.gz-partner .pv-chartc,.gzapp.gz-partner .pv-split{position:relative;padding:14px 14px 10px;border-radius:22px;background:var(--pa-card);border:1px solid var(--pa-line);box-shadow:var(--pv-shadow)}
 .gzapp.gz-partner .pv-split{margin-top:12px;padding:16px}
 .gzapp.gz-partner .pv-chartc-h,.gzapp.gz-partner .pv-split-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--pa-mut)}
@@ -493,15 +493,15 @@
 .gzapp.gz-partner .pv-chartc-h span i{width:10px;height:10px;border-radius:3px;background:var(--pa)}
 .gzapp.gz-partner .pv-chart{display:block;margin-top:6px;overflow:visible}
 .gzapp.gz-partner .pv-chart text{font:600 11px 'Instrument Sans',sans-serif;fill:var(--pa-mut)}
-.gzapp.gz-partner .pv-chart .bar{fill:var(--pv-bar-soft);transition:opacity .15s}
-.gzapp.gz-partner .pv-chart .hi .bar{fill:var(--pa)}
+.gzapp.gz-partner .pv-chart .bx{fill:var(--pv-bar-soft);transition:opacity .15s}
+.gzapp.gz-partner .pv-chart .hi .bx{fill:var(--pa)}
 .gzapp.gz-partner .pv-chart .hi .lb{fill:var(--gz-ink);font-weight:800}
 .gzapp.gz-partner .pv-chart .val{font:800 12.5px 'Bricolage Grotesque',sans-serif;fill:var(--gz-ink)}
 .gzapp.gz-partner .pv-chart .avg{stroke:var(--pa-mut);stroke-width:1;stroke-dasharray:3 4;opacity:.7}
 .gzapp.gz-partner .pv-chart .avgl{font-size:10.5px}
 .gzapp.gz-partner .pv-chart .base{stroke:var(--pa-line);stroke-width:1}
 .gzapp.gz-partner .pv-chart .hit{fill:transparent}
-.gzapp.gz-partner .pv-chart g:hover .bar{opacity:.8}
+.gzapp.gz-partner .pv-chart g:hover .bx{opacity:.8}
 .gzapp.gz-partner .pv-split-bar{display:flex;gap:2px;height:12px;margin:12px 0 14px;border-radius:99px;overflow:hidden}
 .gzapp.gz-partner .pv-split-bar i{min-width:6px}
 .gzapp.gz-partner .pv-split i.n{background:var(--pa-ok)}.gzapp.gz-partner .pv-split i.c{background:#941F32}.gzapp.gz-partner .pv-split i.f{background:#B8893A}
@@ -520,7 +520,7 @@
 .gzapp.gz-partner .pv-wd .pv-wd-btn[disabled]{opacity:.6}
 
 /* ---------- profil ---------- */
-.gzapp.gz-partner .pv-phero{padding:0 20px 46px}
+.gzapp.gz-partner .pv-phero{padding:0 20px 54px}
 .gzapp.gz-partner .pv-phero-id{display:flex;align-items:center;gap:14px;margin:4px 0 14px}
 .gzapp.gz-partner .pv-phero-id .gz-avatar{flex:none;width:68px;height:68px;font:800 22px/1 'Bricolage Grotesque',sans-serif;background:#fff;color:#941F32;box-shadow:0 0 0 4px rgba(255,255,255,.18)}
 .gzapp.gz-partner .pv-phero-id .grow{display:grid;gap:3px;min-width:0}
@@ -536,7 +536,7 @@
 .gzapp.gz-partner .pv-lvl-h{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:rgba(255,255,255,.9)}
 .gzapp.gz-partner .pv-lvl-bar{display:block;height:6px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden}
 .gzapp.gz-partner .pv-lvl-bar i{display:block;height:100%;background:#F3D9A4;transform-origin:left}
-.gzapp.gz-partner .pv-pstats{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:-46px}
+.gzapp.gz-partner .pv-pstats{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:-40px}
 .gzapp.gz-partner .pv-pstats>div{display:grid;justify-items:center;gap:3px;padding:12px 4px;border-radius:18px;background:var(--pa-card);border:1px solid var(--pa-line);box-shadow:var(--pv-shadow);text-align:center}
 .gzapp.gz-partner .pv-pstats span{display:grid;color:var(--pa)}
 .gzapp.gz-partner .pv-pstats b{font:800 17px/1.1 'Bricolage Grotesque',sans-serif;color:var(--gz-ink);white-space:nowrap}
@@ -590,5 +590,6 @@
 .gzapp.gz-partner .gz-view .emptyx{padding:40px 16px 24px}.gzapp.gz-partner .gz-view .emptyx h3{margin-top:28px}.gzapp.gz-partner .gz-view .emptyx p{font-size:13.5px}
 
 @media (prefers-reduced-motion:reduce){
-  .gzapp.gz-partner nav.pv-tabs button,.gzapp.gz-partner nav.pv-tabs .pv-tab-ic,.gzapp.gz-partner .pv-go,.gzapp.gz-partner .pv-chart .bar{transition:none}
+  .gzapp.gz-partner nav.pv-tabs button,.gzapp.gz-partner nav.pv-tabs .pv-tab-ic,.gzapp.gz-partner .pv-go,.gzapp.gz-partner .pv-chart .bx{transition:none}
 }
+.gzapp.gz-partner .pv-shero-t>.pv-shero-c{display:flex;margin-top:6px}

@@ -311,7 +311,7 @@ function cHome() {
   <section class="gz-hero gz-hero2">
     <div class="gz-rider" aria-hidden="true"><img src="assets/rider-crop.jpg" alt="" width="206" height="452" decoding="async"></div>
     <div class="gz-hero-txt"><small>Bonjour ${esc(me.name.split(' ')[0])}</small><h1>Où allez-vous aujourd’hui&nbsp;?</h1></div>
-    ${live || `<button class="gz-hero-search" data-a="c_quickRide">${ic('search')}<span class="grow">Rechercher une destination</span><span class="gz-hero-k">${ic('moto', 'sm')}Moto-taxi</span></button>`}
+    ${live || `<button class="gz-hero-search" data-a="c_quickRide">${ic('search')}<span class="grow">Rechercher un quartier</span><span class="gz-hero-k">${ic('moto', 'sm')}Moto</span></button>`}
   </section>
   <section class="gz-bento" aria-label="Services">
     <button class="gz-bento-t big" data-a="c_start" data-svc="moto"><span class="gz-bento-ic">${ic('moto')}</span><span class="gz-bento-l"><b>Moto-taxi</b><span class="num">dès ${from('moto')}</span></span><span class="gz-bento-art" aria-hidden="true"><svg viewBox="0 0 120 70"><path d="M8 58c22-3 30-26 56-28s40-16 48-24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 8"/><circle cx="8" cy="58" r="6" fill="currentColor"/><circle cx="112" cy="6" r="5" fill="none" stroke="currentColor" stroke-width="3"/></svg></span></button>
@@ -544,7 +544,7 @@ function cWallet() {
   <div class="gz-sec in"><h2>Moyens de paiement</h2><button class="gz-link" data-a="c_sheet" data-t="payments">Gérer</button></div>
   <div class="gz-list">${['orange', 'wave'].map(k => `<div class="gz-row">${payLogo(k)}<span class="grow"><b>${PAYMENTS[k].name}</b><span>${k === 'orange' ? 'Par défaut · +223 76 •• •• 56' : 'Utilisé une fois'}</span></span></div>`).join('')}</div>
   <div class="gz-sec in"><h2>Historique des paiements</h2></div>
-  ${skel('c-wallet') ? skelRows(3) : `<div class="gz-list">${mine.map(m => { const e = ES[escrowOf(m)]; return `<button class="gz-row gz-payrow" data-a="c_sheet" data-t="receipt" data-id="${m.id}"><span class="gz-row-ic">${ic(SERVICES[m.service].icon)}</span><span class="grow"><b>${SERVICES[m.service].name}</b><span>${dmy(m.createdAt)} · ${payName(m.payment)}</span></span><span class="gz-row-r"><b class="num">${fcfa(m.price)}</b><span class="gz-tag ${e[1]}">${e[0]}</span></span></button>`; }).join('') || emptyState('receipt', 'Aucun paiement', 'Vos paiements et reçus apparaîtront ici après votre première commande.', `<button class="btn gz-btn red sm" data-a="c_new">Commander</button>`)}</div>`}
+  ${skel('c-wallet') ? skelRows(3) : `<div class="gz-list">${mine.map(m => { const e = ES[escrowOf(m)]; return `<button class="gz-row gz-payrow" data-a="c_sheet" data-t="receipt" data-id="${m.id}"><span class="gz-row-ic">${ic(SERVICES[m.service].icon)}</span><span class="grow"><b>${SERVICES[m.service].name}</b><span>${dmy(m.createdAt)} · ${payName(m.payment)}</span></span><span class="gz-row-r">${amt(m.price)}<span class="gz-tag ${e[1]}">${e[0]}</span></span></button>`; }).join('') || emptyState('receipt', 'Aucun paiement', 'Vos paiements et reçus apparaîtront ici après votre première commande.', `<button class="btn gz-btn red sm" data-a="c_new">Commander</button>`)}</div>`}
   <p class="gz-fine">Frais de paiement LigdiCash inclus dans le prix affiché. Taux de démonstration.</p>${simNote()}<div class="gz-end"></div></div></main>`;
 }
 

@@ -34,7 +34,8 @@ function pTabbar(cur) {
   return `<nav class="tabbar gz-tabbar pv-tabs" data-key="p-tabbar" aria-label="Navigation GOZEN Pilote">${t.map(([k, i, l]) => `<button data-a="p_go" data-s="${k}" ${cur === k ? 'aria-current="page"' : ''} ${k === 'home' && act ? 'aria-label="Accueil, une mission en cours"' : ''}><span class="pv-tab-ic">${ic(i)}${k === 'home' && act ? '<i class="pv-tabdot" aria-hidden="true"></i>' : ''}</span><span class="pv-tab-l">${l}</span></button>`).join('')}</nav>`;
 }
 /* ---------- finition : héros d'écran, anneau, graphique, états vides illustrés ---------- */
-const pHero = (art, kicker, title, sub = '', side = '', tone = '') => `<section class="pv-shero ${tone}"><span class="pv-shero-art" aria-hidden="true">${art}</span><div class="pv-shero-t"><small>${kicker}</small><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</div>${side}</section>`;
+const pHero = (art, kicker, title, sub = '', side = '', tone = '') => { const chip = side.includes('pv-chip');
+  return `<section class="pv-shero ${tone}"><span class="pv-shero-art" aria-hidden="true">${art}</span><div class="pv-shero-t"><small>${kicker}</small><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}${chip ? `<span class="pv-shero-c">${side}</span>` : ''}</div>${chip ? '' : side}</section>`; };
 const pRing = (f, t, sz = 64) => { const c = sz / 2, r = c - 5, L = 2 * Math.PI * r; return `<span class="pv-ring" style="width:${sz}px;height:${sz}px"><svg viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${r}" class="t"/><circle cx="${c}" cy="${c}" r="${r}" class="f" stroke-dasharray="${(L * Math.max(0, Math.min(1, f))).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 ${c} ${c})"/></svg><b class="num">${t}</b></span>`; };
 /* barres d'une seule série : barre du jour pleine, autres atténuées, moyenne en pointillé, info-bulle par barre */
 function pChart(vals, lbls, o = {}) {
@@ -42,9 +43,9 @@ function pChart(vals, lbls, o = {}) {
   const gap = w / n, bw = Math.min(24, gap * (n > 10 ? .6 : .5)), ih = h - pt - pb, hi = o.hi ?? n - 1;
   const tot = vals.reduce((a, b) => a + b, 0), avg = tot / n, best = vals.indexOf(top), ya = pt + ih * (1 - avg / max);
   let s = `<svg class="pv-chart" viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${esc(o.label || 'Revenus nets')} : total ${fmt(tot)} FCFA, meilleur ${esc(lbls[best])} avec ${fmt(top)} FCFA">`;
-  if (avg) s += `<line class="avg" x1="0" x2="${w}" y1="${ya.toFixed(1)}" y2="${ya.toFixed(1)}"/><text class="avgl" x="${w}" y="${(ya - 5).toFixed(1)}" text-anchor="end">moy. ${fmt(Math.round(avg))}</text>`;
+  if (avg) s += `<line class="avg" x1="0" x2="${w}" y1="${ya.toFixed(1)}" y2="${ya.toFixed(1)}"/><text class="avgl" x="0" y="${(ya - 5).toFixed(1)}" text-anchor="start">moy. ${fmt(Math.round(avg))}</text>`;
   vals.forEach((v, i) => { const bh = v ? Math.max(6, ih * v / max) : 3, x = i * gap + (gap - bw) / 2, y = h - pb - bh;
-    s += `<g class="${i === hi ? 'hi' : ''}"><rect class="hit" x="${(i * gap).toFixed(1)}" y="${pt}" width="${gap.toFixed(1)}" height="${ih}"/><rect class="bar" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="${Math.min(5, bw / 2)}"/><title>${esc(lbls[i])} : ${fmt(v)} FCFA</title>`;
+    s += `<g class="${i === hi ? 'hi' : ''}"><rect class="hit" x="${(i * gap).toFixed(1)}" y="${pt}" width="${gap.toFixed(1)}" height="${ih}"/><rect class="bx" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="${Math.min(5, bw / 2)}"/><title>${esc(lbls[i])} : ${fmt(v)} FCFA</title>`;
     if (i === hi && v) s += `<text class="val" x="${(x + bw / 2).toFixed(1)}" y="${(y - 7).toFixed(1)}" text-anchor="${i === n - 1 ? 'end' : 'middle'}" dx="${i === n - 1 ? bw / 2 : 0}">${fmt(v)}</text>`;
     if (n <= 8 || i % 5 === 0 || i === n - 1) s += `<text class="lb" x="${(x + bw / 2).toFixed(1)}" y="${h - 6}" text-anchor="middle">${esc(lbls[i])}</text>`;
     s += '</g>'; });

@@ -481,3 +481,6 @@
   .gzapp.gz-client .gz-tabbar2 .gz-tab-ic{transition:none}
   .gzapp.gz-client :is(.gz-bento-t,.gz-hero-search):active{transform:none}
 }
+.gzapp.gz-client .gz-hero-search .grow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.gzapp.gz-client .gz-htop .gz-icbtn{border-radius:50%;width:46px;height:46px}
+.gzapp.gz-client .gz-bento-t.big .gz-bento-art{width:150px;right:-14px;top:46%}
