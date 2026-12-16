@@ -8,6 +8,7 @@ const ADM = p => LK('admin', 'k.keita@gozen.ml', 'AG-ACI', p);
 const AG = p => LK('agent', 'awa.traore@gozen.ml', 'AG-ACI', p);
 const ORD = st => `${LC} A.c_start({svc:'colis'}); C().draft.to='badalabougou'; C().draft.recName='Awa'; C().draft.recPhone='70 11 22 33'; C().draft.step=${st};`;
 const ACT = `${LP} const m=S.missions.find(m=>m.status==='open'); acceptMission(m.id,'P-01'); PU().screen='exec';`;
+const LG = (o, portal = 'agent') => `K().authed=false; K().portal='${portal}'; K().login=Object.assign({email:'',pass:'',totp:'',step:1}, ${JSON.stringify(o)});`;
 const SC = {
   c01_welcome: ['client', `C().authed=false; C().screen='welcome'`],
   c02_login: ['client', `C().authed=false; C().screen='login'`],
@@ -181,9 +182,47 @@ const SC = {
   pd04_exec: ['partner', `PU().theme='dark'; ${ACT}`],
   pd05_wallet: ['partner', `PU().theme='dark'; ${LP} PU().screen='wallet'`],
   pd06_lock: ['partner', `PU().theme='dark'; ${LP} PU().locked=true`],
+  // parcours Pilote v2 : connexion, inscription, dossier en attente
+  pa01_welcome: ['partner', `PU().authed=false; PU().screen='welcome'`],
+  pa02_lang: ['partner', `PU().authed=false; A.p_auStart({v:'new'});`],
+  pa03_phone: ['partner', `PU().authed=false; A.p_auStart({v:'new'}); PU().screen='login'; PU().auth.phone='76 12 34 5'`],
+  pa04_phoneerr: ['partner', `PU().authed=false; A.p_auStart({v:'new'}); PU().screen='login'; PU().auth.phone='20 22 33 44'; A.p_sendOtp()`],
+  pa05_otp: ['partner', `PU().authed=false; A.p_auStart({v:'new'}); PU().screen='login'; PU().auth.phone='65 43 21 09'; A.p_sendOtp()`],
+  pa06_otperr: ['partner', `PU().authed=false; A.p_auStart({v:'new'}); PU().screen='login'; PU().auth.phone='65 43 21 09'; A.p_sendOtp(); PU().auth.sentAt=Date.now()-61000; PU().auth.otp='1111'; A.p_verifyOtp()`],
+  pa07_id: ['partner', `PU().authed=false; A.p_auStart({v:'new'}); PU().auth.phone='65 43 21 09'; PU().screen='id'`],
+  pa08_iderr: ['partner', `PU().authed=false; A.p_auStart({v:'new'}); PU().auth.phone='65 43 21 09'; PU().screen='id'; PU().auth.f={first:'F',last:'',birth:'12/05/2012'}; A.p_auNext()`],
+  pa09_veh: ['partner', `PU().authed=false; A.p_auStart({v:'new'}); PU().screen='veh'; PU().auth.v={brand:'Haojue',model:'',plate:'AB',own:''}; A.p_auNext()`],
+  pa10_docs: ['partner', `PU().authed=false; A.p_auStart({v:'new'}); PU().screen='docs'; PU().auth.docs={cni:Date.now(),permis:Date.now()}`],
+  pa11_cam: ['partner', `PU().authed=false; A.p_auStart({v:'new'}); PU().screen='docs'; A.p_cam({k:'carte_grise'}); A.p_camShot({v:'1'})`],
+  pa12_agency: ['partner', `PU().authed=false; A.p_auStart({v:'new'}); PU().screen='agency'; A.p_agency({v:'AG-ACI'}); PU().auth.slot=paSlotTs(paDays()[0],'10:00')`],
+  pa13_terms: ['partner', `PU().authed=false; A.p_auStart({v:'new'}); PU().screen='terms'; A.p_auNext()`],
+  pa14_pin: ['partner', `PU().authed=false; A.p_auStart({v:'new'}); PU().screen='pin'; PU().auth.pin={a:'47',b:'',phase:'a'}`],
+  pa15_bio: ['partner', `PU().authed=false; A.p_auStart({v:'new'}); PU().screen='bio'`],
+  pa16_review: ['partner', `PU().authed=false; A.p_auStart({v:'new'}); const a=PU().auth; Object.assign(a,{intent:'new',phone:'65 43 21 09',f:{first:'Fanta',last:'Keïta',birth:'12/05/1996',selfie:true},v:{brand:'Haojue',model:'DK125',plate:'AB 7788 MD',own:'owner'},docs:{cni:1,permis:1,carte_grise:1,assurance:1},agency:'AG-ACI',slot:paSlotTs(paDays()[1],'10:00'),terms:{charte:true,cgu:true},pin:{a:'4719',b:'4719'}}); paSubmit();`],
+  pa17_hawa: ['partner', `${LP} PU().current='P-08'; PU().screen='review'`],
+  pa18_unlock: ['partner', `PU().authed=false; A.p_auStart({v:'login'}); PU().auth.pendingId='P-01'; PU().auth.upin='25'; PU().screen='unlock'`],
+  pa19_selfie: ['partner', `PU().authed=false; A.p_auStart({v:'new'}); PU().screen='id'; A.p_cam({k:'selfie'})`],
+  pa20_social: ['partner', `PU().authed=false; A.p_auStart({v:'new'}); PU().screen='login'; A.p_social({v:'Google'})`],
+  pa21_hawahome: ['partner', `${LP} PU().current='P-08'`],
+  pa22_appt: ['partner', `${LP} PU().current='P-08'; PU().screen='review'; A.p_sheet({t:'appt'})`],
+  pa23_reviewbottom: ['partner', `PU().authed=false; A.p_auStart({v:'new'}); const a=PU().auth; Object.assign(a,{intent:'new',phone:'65 43 21 09',f:{first:'Fanta',last:'Keïta',birth:'12/05/1996',selfie:true},v:{brand:'Haojue',model:'DK125',plate:'AB 7788 MD',own:'owner'},docs:{cni:1,permis:1,carte_grise:1,assurance:1},agency:'AG-ACI',slot:paSlotTs(paDays()[1],'10:00'),terms:{charte:true,cgu:true},pin:{a:'4719',b:'4719'}}); paSubmit(); setTimeout(()=>document.querySelector('.gz-partner .gz-view').scrollTop=2000,50)`],
+  pda01_welcome: ['partner', `PU().theme='dark'; PU().authed=false; PU().screen='welcome'`],
+  pda02_phone: ['partner', `PU().theme='dark'; PU().authed=false; A.p_auStart({v:'new'}); PU().screen='login'; PU().auth.phone='76 12 34 56'`],
+  pda03_otp: ['partner', `PU().theme='dark'; PU().authed=false; A.p_auStart({v:'new'}); PU().screen='login'; PU().auth.phone='65 43 21 09'; A.p_sendOtp()`],
+  pda04_id: ['partner', `PU().theme='dark'; PU().authed=false; A.p_auStart({v:'new'}); PU().screen='id'; PU().auth.f={first:'Fanta',last:'Keïta',birth:'12/05/1996',selfie:true}`],
+  pda05_docs: ['partner', `PU().theme='dark'; PU().authed=false; A.p_auStart({v:'new'}); PU().screen='docs'; PU().auth.docs={cni:Date.now()}`],
+  pda06_agency: ['partner', `PU().theme='dark'; PU().authed=false; A.p_auStart({v:'new'}); PU().screen='agency'; A.p_agency({v:'AG-BAD'}); PU().auth.slot=paSlotTs(paDays()[0],'14:30')`],
+  pda07_terms: ['partner', `PU().theme='dark'; PU().authed=false; A.p_auStart({v:'new'}); PU().screen='terms'; PU().auth.terms={charte:true}`],
+  pda08_pin: ['partner', `PU().theme='dark'; PU().authed=false; A.p_auStart({v:'new'}); PU().screen='pin'; PU().auth.pin={a:'4719',b:'47',phase:'b'}`],
+  pda09_review: ['partner', `PU().theme='dark'; PU().authed=false; A.p_auStart({v:'new'}); const a=PU().auth; Object.assign(a,{intent:'new',phone:'65 43 21 09',f:{first:'Fanta',last:'Keïta',birth:'12/05/1996',selfie:true},v:{brand:'Haojue',model:'DK125',plate:'AB 7788 MD',own:'owner'},docs:{cni:1,permis:1,carte_grise:1,assurance:1},agency:'AG-ACI',slot:paSlotTs(paDays()[1],'10:00'),terms:{charte:true,cgu:true},pin:{a:'4719',b:'4719'}}); paSubmit();`],
+  pda10_unlock: ['partner', `PU().theme='dark'; PU().authed=false; A.p_auStart({v:'login'}); PU().auth.pendingId='P-01'; PU().screen='unlock'`],
+  pda11_veh: ['partner', `PU().theme='dark'; PU().authed=false; A.p_auStart({v:'new'}); PU().screen='veh'; PU().auth.v={brand:'Yamaha',plate:'AB 1234 MD',own:'rent'}`],
+  pda12_lang: ['partner', `PU().theme='dark'; PU().authed=false; A.p_auStart({v:'new'});`],
   k00_login: ['control', `K().authed=false`],
   ...Object.fromEntries(['d_home','d_fleet','d_missions','d_users','d_staff','d_agencies','d_finance','d_pricing','d_analytics','d_notifs','d_security','d_treasury'].map(p => ['k_' + p, ['control', ADM(p)]])),
   k_a_wallet: ['control', AG('a_wallet')], k00b_adminlogin: ['control', `K().authed=false; K().portal='admin'; K().login={email:'',pass:'',totp:'',step:1};`], p_debtpay: ['partner', `${LP} PU().screen='earnings'; PU().sheet={type:'debtpay'}`], k_dispute_dec: ['control', `${ADM('d_disputes')} K().sheet={type:'dispute',id:S.disputes[0].id}`],
+  k00c_otp: ['control', LG({ email: 'f.kone@gozen.ml', step: 2, ch: 'sms', sms: '482913' })], k00d_device: ['control', LG({ email: 'f.kone@gozen.ml', step: 6, devReq: 'DV-1080' })], k00e_bio: ['control', LG({ email: 'awa.traore@gozen.ml', step: 3 })], k00f_post: ['control', LG({ email: 'm.diarra@gozen.ml', step: 4, shAg: 'AG-ACI', shPost: '', shCount: '45000' })], k00g_forgot: ['control', LG({ email: 'r.samake@gozen.ml', view: 'forgot' })],
+  k00h_admkey: ['control', LG({ email: 'k.keita@gozen.ml', step: 3, fac: 'key' }, 'admin')], k00i_admcheck: ['control', LG({ email: 'k.keita@gozen.ml', step: 5 }, 'admin')], k00j_admrefus: ['control', LG({ email: 'awa.traore@gozen.ml', err: 'Accès refusé : un compte agent ne peut pas ouvrir GOZEN Admin. La tentative est enregistrée et signalée.' }, 'admin')],
   ...Object.fromEntries(['a_home','a_desk','a_ops','a_cash','a_zen','a_dossiers','a_onboard','a_motos','a_tickets','a_disputes'].map(p => ['k_' + p, ['control', AG(p)]])),
   k_drawer_mission: ['control', `${ADM('d_missions')} K().sheet={type:'mission',id:S.missions[0].id}`],
   k_denied: ['control', `${AG('d_home')}`],
@@ -214,7 +253,7 @@ const SC = {
     await p.goto('http://localhost:8000/?app=' + app + (process.env.OS ? '&os=' + process.env.OS : '')); await p.waitForTimeout(600);
     if (+W >= 800 && app !== 'control') await p.evaluate(`S.ui.view='${app}'; renderStage && renderStage()`);
     if (+W >= 800 && app === 'control') await p.evaluate(`S.ui.view='control'; renderStage && renderStage()`);
-    try { await p.evaluate(`(()=>{${setup}${name.startsWith('cd') ? ';C().theme="dark";' : ''}})(); commit();`); } catch (e) { errs.push(name + ' setup: ' + e.message.split('\n')[0]); }
+    try { await p.evaluate(`(()=>{${setup}${name.startsWith('cd') ? ';C().theme="dark";' : ''}${process.env.DARK && app === 'control' ? ";K().theme='dark';" : ''}})(); commit();`); } catch (e) { errs.push(name + ' setup: ' + e.message.split('\n')[0]); }
     await p.waitForTimeout(app === 'control' ? 1000 : 1000);
     // vrai débordement : la page ou un écran défile horizontalement (les carrousels et cartes rognés ne comptent pas)
     const ov = await p.evaluate(() => { const w = innerWidth; let n = document.scrollingElement.scrollWidth > w + 1 ? 1 : 0;

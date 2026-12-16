@@ -138,8 +138,8 @@ function ring(p, tone, sz = 44, label) {
   const r = sz / 2 - 4, C = 2 * Math.PI * r;
   return `<svg class="cx-ring t-${tone}" width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" class="tr"/><circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" class="v" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${sz / 2} ${sz / 2})"/><text x="50%" y="52%" text-anchor="middle" dominant-baseline="middle">${label ?? Math.round(p * 100)}</text></svg>`;
 }
-const head = (t, sub, right = '') => `<header class="cx-head"><div class="cx-head-t"><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div><div class="cx-head-r">${right}</div></header>`;
 const demoNote = '<span class="cx-demo" title="Aucun paiement, SMS ni GPS réel">Maquette · données simulées</span>';
+const head = (t, sub, right = '') => `<header class="cx-head"><div class="cx-head-t"><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div><div class="cx-head-r">${/cx-demo|demo-flag/.test(right) ? '' : demoNote}${right}</div></header>`;
 /* export CSV local : Blob + lien de téléchargement, séparateur « ; » et BOM pour Excel (aucun envoi réseau) */
 function csvDownload(name, rows) {
   const cell = v => { const t = String(v ?? ''); return /[";\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
@@ -194,7 +194,7 @@ R.control = function () {
     <div class="cx-brand"><img class="cx-brand-full" src="assets/logo-white.svg" width="113" height="25" alt="GOZEN"><img class="cx-brand-mini" src="assets/logo-mark-white.svg" width="38" height="28" alt="GOZEN"><span class="cx-brand-t">${K().portal === 'admin' ? 'Admin' : 'Agent'}</span></div>
     ${k.role === 'admin' ? `<div class="cx-space" role="group" aria-label="Espace de travail"><button data-a="k_space" data-v="agency" aria-pressed="${space === 'agency'}">${ic('building', 'sm')}<span>Agence</span></button><button data-a="k_space" data-v="admin" aria-pressed="${space === 'admin'}">${ic('shield', 'sm')}<span>Administration</span></button></div>` : ''}
     <nav class="cx-nav">${groups.map(([g, items]) => `<div class="cx-navg">${g}</div>${items.map(([id, i, l]) => `<button class="cx-navi${lockedNav ? ' is-locked' : ''}" data-a="k_page" data-p="${id}" ${page === id ? 'aria-current="page"' : ''} title="${l}">${ic(i)}<span class="t">${l}</span>${lockedNav ? ic('lock', 'sm') : counts[id] ? `<span class="cnt num">${counts[id]}</span>` : ''}</button>`).join('')}`).join('')}</nav>
-    <div class="cx-side-foot"><div class="cx-sess">${ic('shield', 'sm')}<span class="t">Session 3 facteurs · expire dans 14 min</span></div><span class="cx-demo t">Maquette · données simulées</span><span class="cx-aken t">Conçu et développé par <b class="aken-name">Aken</b></span></div></aside>`;
+    <div class="cx-side-foot"><div class="cx-sess">${ic('shield', 'sm')}<span class="t">${k.role === 'admin' ? 'Session courte · 15 min' : k.shift ? esc(k.shift.postName) + (k.shift.counted != null ? ' · caisse ouverte' : '') + ' · depuis ' + hhmm(k.shift.ts) : 'Session sécurisée · 3 facteurs'}</span></div><span class="cx-demo t">Maquette · données simulées</span><span class="cx-aken t">Conçu et développé par <b class="aken-name">Aken</b></span></div></aside>`;
   const top = `<header class="cx-top">
     <button class="cx-ib" data-a="k_nav" aria-label="${k.navMini ? 'Déplier' : 'Replier'} le menu">${ic('sidebar')}</button>
     <div class="cx-crumb"><span>${space === 'admin' ? 'Administration' : esc(agencyName(k.role === 'admin' ? 'AG-ACI' : k.agency))}</span>${ic('chev', 'sm')}<b>${label}</b></div>
@@ -253,28 +253,94 @@ function tableLabels(html) {
   return t.innerHTML;
 }
 
-/* ---------- connexion forte : mot de passe + TOTP + clé d'accès ---------- */
+/* ---------- connexion forte ----------
+   Agent : identifiant (matricule ou e-mail) + mot de passe, code SMS ou application, appareil (approbation si nouveau),
+           biométrie (repli code PIN), puis ouverture de poste (agence, poste du jour, fond de caisse).
+   Admin : e-mail + mot de passe, TOTP, clé physique ou biométrie, contrôle de l'appareil et du lieu, rappel de session courte.
+   L'étape 3 reste la biométrie : sec.js termine la connexion quand login.step === 3. Tout est simulé. */
+const LG_KNOWN = ['awa.traore@gozen.ml', 'm.diarra@gozen.ml', 'i.traore@gozen.ml', 'k.keita@gozen.ml'];
+const LG_MAX = 3;
+const LG_FLOAT = 50000;
+const lgSteps = sp => sp === 'admin' ? [[1, 'Accès'], [2, 'Code TOTP'], [3, 'Clé'], [5, 'Contrôle']] : [[1, 'Accès'], [2, 'Code'], [6, 'Appareil'], [3, 'Biométrie'], [4, 'Poste']];
+const lgStaff = em => (S.staff || []).find(x => x.email === em);
+const lgEmail = () => (K().login.email || '').trim().toLowerCase();
+const lgKnown = em => (K().devices || LG_KNOWN).includes(em);
+const lgPhone = em => '+223 •• •• •• ' + (Math.abs(hashStr(em)) % 90 + 10);
+const lgSms = () => String(100000 + Math.floor(Math.random() * 900000));
+const lgCashRole = st => !!st && ['lead', 'cash', 'multi'].includes(st.profile);
+const lgFocus = id => setTimeout(() => document.getElementById(id)?.focus(), 40);
+function lgDevice() { const ua = navigator.userAgent; const os = /iPhone|iPad/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'PC Windows' : 'Ordinateur Linux'; const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Navigateur'; return `${br} sur ${os}`; }
 function ctlLogin() {
-  const l = K().login; const step = l.step;
-  const left = 30 - Math.floor(Date.now() / 1000) % 30;
-  const sp = K().portal === 'admin' ? 'admin' : 'agent';
-  const body = step === 1 ? `${sp === 'admin' ? `<div class="cx-device ok">${ic('shield', 'sm')}<span><b>Appareil enrôlé par GOZEN</b><small>Application interne · non publiée sur les stores</small></span></div>` : `<div class="cx-device">${ic('idcard', 'sm')}<span><b>Accès réservé aux agents GOZEN</b><small>Pas d’inscription libre : vos identifiants vous sont remis par GOZEN.</small></span></div>`}
-    <div class="field"><label for="k-em">${sp === 'admin' ? 'Identifiant administrateur' : 'Matricule ou adresse professionnelle'}</label><input id="k-em" class="input" autocomplete="username" autocapitalize="none" spellcheck="false" data-bind="ui.control.login.email" value="${esc(l.email)}" placeholder="${sp === 'admin' ? 'prenom.nom@gozen.ml' : 'AGT-01 ou prenom.nom@gozen.ml'}"></div>
-    <div class="field"><label for="k-pw">Mot de passe</label><input id="k-pw" class="input" type="password" autocomplete="current-password" data-bind="ui.control.login.pass" value="${esc(l.pass)}"></div>
-    <button class="btn dark block" data-a="k_login1">Continuer</button>
-    <details class="cx-demo-acc"${sp === 'admin' ? ' open' : ''}><summary class="cx-demo-h">${ic('info', 'sm')}Comptes de démonstration · mot de passe <b>Gozen#2026</b></summary>
-      ${sp === 'agent' ? `<button data-a="k_fill" data-e="awa.traore@gozen.ml"><span class="avatar sm">AT</span><span class="grow"><b>AGT-01 · awa.traore@gozen.ml</b><span>Responsable accueil · ACI 2000</span></span>${ic('chev', 'sm')}</button>
-      <button data-a="k_fill" data-e="m.diarra@gozen.ml"><span class="avatar sm">MD</span><span class="grow"><b>AGT-02 · m.diarra@gozen.ml</b><span>Caisse et Zen · ACI 2000</span></span>${ic('chev', 'sm')}</button>
-      <button data-a="k_fill" data-e="f.kone@gozen.ml"><span class="avatar sm">FK</span><span class="grow"><b>AGT-03 · f.kone@gozen.ml</b><span>Dossiers pilotes · Hamdallaye</span></span>${ic('chev', 'sm')}</button>
-      <button data-a="k_fill" data-e="s.coulibaly@gozen.ml"><span class="avatar sm">SC</span><span class="grow"><b>AGT-04 · s.coulibaly@gozen.ml</b><span>Opérations terrain · Badalabougou</span></span>${ic('chev', 'sm')}</button>
-      <button data-a="k_fill" data-e="r.samake@gozen.ml"><span class="avatar sm">RS</span><span class="grow"><b>AGT-05 · r.samake@gozen.ml</b><span>Accueil et support · Faladié</span></span>${ic('chev', 'sm')}</button>
-      <button data-a="k_fill" data-e="i.traore@gozen.ml"><span class="avatar sm">IT</span><span class="grow"><b>AGT-06 · i.traore@gozen.ml</b><span>Agent polyvalent · ACI 2000</span></span>${ic('chev', 'sm')}</button>` : `<button data-a="k_fill" data-e="k.keita@gozen.ml"><span class="avatar sm">KK</span><span class="grow"><b>k.keita@gozen.ml</b><span>Administratrice centrale</span></span>${ic('chev', 'sm')}</button>`}</details>`
-    : step === 2 ? `<p class="cx-lead">Ouvrez votre application d’authentification et saisissez le code à 6 chiffres associé à GOZEN Control.</p><div class="field"><label for="k-totp">Code de vérification</label><input id="k-totp" class="input num cx-otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" data-bind="ui.control.login.totp" value="${esc(l.totp)}" placeholder="000000"></div><button class="btn dark block" data-a="k_login2">Vérifier le code</button>
-    <div class="cx-authapp">${ring(left / 30, 'champ', 40, '<tspan data-totp-left>' + left + '</tspan>')}<div class="grow"><span>Application d’authentification simulée</span><b class="num">${totpNow().replace(/(\d{3})(\d{3})/, '$1 $2')}</b></div></div>`
-      : bioPanelHTML('control', 'Dernier facteur : votre visage ou votre empreinte, vérifiés par cet appareil.', true);
+  const k = K(); const l = k.login; const sp = k.portal === 'admin' ? 'admin' : 'agent'; const step = l.step || 1; const em = lgEmail();
+  const view = step === 1 ? (l.view || '') : ''; const steps = lgSteps(sp); const idx = Math.max(0, steps.findIndex(s => s[0] === step));
+  const acc = ACCOUNTS[em]; const st = lgStaff(em); const left = 30 - Math.floor(Date.now() / 1000) % 30;
+  const authApp = `<div class="cx-authapp">${ring(left / 30, 'champ', 40, '<tspan data-totp-left>' + left + '</tspan>')}<div class="grow"><span>Application d’authentification · démo</span><b class="num">${totpNow().replace(/(\d{3})(\d{3})/, '$1 $2')}</b></div></div>`;
+  const otpField = `<div class="field"><label for="k-otp">Code à 6 chiffres</label><input id="k-otp" class="input num cx-otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" data-bind="ui.control.login.totp" value="${esc(l.totp || '')}" placeholder="000000" aria-describedby="k-otp-h"><small id="k-otp-h" class="cx-lg-help">Le code change toutes les 30 secondes${l.ch === 'sms' && sp === 'agent' ? ' dans l’application, il reste valable 5 minutes par SMS' : ''}.</small></div>`;
+  const locked = sp === 'admin' && l.lockUntil && l.lockUntil > Date.now();
+  let body, title, sub, back = '';
+  if (view === 'forgot') {
+    title = 'Mot de passe oublié'; sub = 'Votre demande part chez l’administrateur GOZEN. Il vérifie votre identité avant de vous remettre un mot de passe temporaire.';
+    back = '<button class="cx-lg-back" data-a="k_lView" data-v="">' + ic('back', 'sm') + 'Retour à la connexion</button>';
+    body = `<div class="field"><label for="k-fem">Matricule ou adresse professionnelle</label><input id="k-fem" class="input" autocomplete="username" autocapitalize="none" spellcheck="false" data-bind="ui.control.login.email" value="${esc(l.email || '')}" placeholder="AGT-01 ou prenom.nom@gozen.ml"></div>
+      <div class="field"><label for="k-fwhy">Motif</label><select id="k-fwhy" class="input" data-bind="ui.control.login.fwhy">${[['forgot', 'J’ai oublié mon mot de passe'], ['locked', 'Mon accès est verrouillé'], ['phone', 'J’ai changé de téléphone'], ['other', 'Autre problème de connexion']].map(([v, t]) => `<option value="${v}" ${(l.fwhy || 'forgot') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <button class="btn dark block" data-a="k_lForgot" data-enter>Envoyer la demande</button>
+      <ul class="cx-lg-list"><li>${ic('shield', 'sm')}<span>Aucun mot de passe n’est envoyé par e-mail.</span></li><li>${ic('phone', 'sm')}<span>Votre responsable vous rappelle pour vérifier votre identité.</span></li><li>${ic('sms', 'sm')}<span>Le mot de passe temporaire arrive par SMS, à changer à la première connexion.</span></li></ul>`;
+  } else if (view === 'sent') {
+    title = 'Demande envoyée'; sub = 'Référence ' + esc(l.fref || '') + '. Si ce compte existe, l’administrateur la traite pendant les heures d’ouverture.';
+    body = `<div class="cx-lg-done">${ic('check', 'lg')}<div><b>L’administrateur est prévenu</b><small>Vous recevrez un SMS dès que votre accès sera prêt. Aucune autre démarche n’est nécessaire.</small></div></div><button class="btn dark block" data-a="k_lView" data-v="">Retour à la connexion</button>`;
+  } else if (step === 1) {
+    title = 'Connexion';
+    sub = sp === 'admin' ? 'Application interne réservée à la direction GOZEN. Toute tentative d’un autre compte est refusée et journalisée.' : 'Avec les identifiants remis par GOZEN. Il n’y a pas d’inscription libre.';
+    const n = (l.fails || {})[em] || 0;
+    body = `${sp === 'admin' ? `<div class="cx-device ok">${ic('shield', 'sm')}<span><b>Appareil enrôlé par GOZEN</b><small>Application interne · non publiée sur les stores</small></span></div>` : ''}
+    ${st && st.locked ? `<div class="cx-lg-lock" role="alert">${ic('lock', 'sm')}<div><b>Accès verrouillé</b><small>Trop d’erreurs de mot de passe. Seul l’administrateur peut débloquer ce compte.</small><button class="cx-link" data-a="k_lView" data-v="forgot">Demander le déblocage</button></div></div>` : ''}
+    <div class="field"><label for="k-em">${sp === 'admin' ? 'Adresse e-mail' : 'Matricule ou adresse professionnelle'}</label><input id="k-em" class="input" autocomplete="username" autocapitalize="none" spellcheck="false" data-bind="ui.control.login.email" value="${esc(l.email || '')}" placeholder="${sp === 'admin' ? 'prenom.nom@gozen.ml' : 'AGT-01 ou prenom.nom@gozen.ml'}" ${l.err ? 'aria-invalid="true" aria-describedby="k-err"' : ''}></div>
+    <div class="field"><div class="cx-lg-lrow"><label for="k-pw">Mot de passe</label>${sp === 'agent' ? '<button class="cx-link" data-a="k_lView" data-v="forgot">Mot de passe oublié ?</button>' : ''}</div><div class="cx-lg-pw"><input id="k-pw" class="input" type="${l.show ? 'text' : 'password'}" autocomplete="current-password" data-bind="ui.control.login.pass" value="${esc(l.pass || '')}" ${l.err ? 'aria-invalid="true" aria-describedby="k-err"' : ''}><button class="cx-lg-eye" data-a="k_lShow" aria-label="${l.show ? 'Masquer' : 'Afficher'} le mot de passe" aria-pressed="${!!l.show}">${ic('eye', 'sm')}</button></div></div>
+    ${n && !l.err ? `<p class="cx-lg-help warn">Encore ${LG_MAX - n} essai${LG_MAX - n > 1 ? 's' : ''} avant le verrouillage.</p>` : ''}
+    <button class="btn dark block" data-a="k_login1" data-enter ${locked ? 'disabled' : ''}>Continuer</button>
+    <details class="cx-demo-acc"><summary class="cx-demo-h">${ic('info', 'sm')}Comptes de démonstration · mot de passe <b>Gozen#2026</b></summary>
+      ${sp === 'agent' ? (S.staff || []).map(x => `<button data-a="k_fill" data-e="${x.email}"><span class="avatar sm">${initials(x.name)}</span><span class="grow"><b>${x.id} · ${x.email}</b><span>${esc(x.post)} · ${esc(agencyName(x.agency).replace('Agence ', ''))}${lgKnown(x.email) ? '' : ' · nouvel appareil'}</span></span>${ic('chev', 'sm')}</button>`).join('') : `<button data-a="k_fill" data-e="k.keita@gozen.ml"><span class="avatar sm">KK</span><span class="grow"><b>k.keita@gozen.ml</b><span>Administratrice centrale</span></span>${ic('chev', 'sm')}</button>`}</details>`;
+  } else if (step === 2) {
+    title = sp === 'admin' ? 'Code TOTP' : 'Code à usage unique'; back = 1;
+    sub = sp === 'admin' ? 'Ouvrez votre application d’authentification et saisissez le code GOZEN Admin.' : 'Choisissez comment recevoir votre code.';
+    const ch = sp === 'admin' ? 'app' : (l.ch || 'sms');
+    body = `${sp === 'agent' ? `<div class="cx-seg" role="radiogroup" aria-label="Recevoir le code par">${[['sms', 'sms', 'SMS'], ['app', 'shield', 'Application']].map(([v, i, t]) => `<button role="radio" aria-checked="${ch === v}" data-a="k_lCh" data-v="${v}">${ic(i, 'sm')}${t}</button>`).join('')}</div>
+      <p class="cx-lead">${ch === 'sms' ? `Code envoyé par SMS au <b class="num">${lgPhone(em)}</b>.` : 'Saisissez le code affiché par votre application d’authentification (Google Authenticator, Microsoft Authenticator…).'}</p>` : ''}
+      ${otpField}<button class="btn dark block" data-a="k_login2" data-enter>Vérifier le code</button>
+      ${ch === 'sms' ? `<div class="cx-lg-demo">${ic('sms', 'sm')}<span class="grow">SMS simulé · code <b class="num">${String(l.sms || '').replace(/(\d{3})(\d{3})/, '$1 $2')}</b></span><button class="cx-link" data-a="k_lResend">Renvoyer</button></div>` : authApp}`;
+  } else if (step === 6) {
+    title = 'Nouvel appareil'; back = 2; const ag = byId(S.agencies, st?.agency); const mgr = ag?.manager || 'votre responsable';
+    sub = 'Cet appareil n’a jamais été utilisé avec votre compte. Votre responsable doit l’approuver.';
+    body = `<div class="cx-lg-dev"><span class="cx-lg-devic">${ic('phone')}</span><div class="grow"><b>${lgDevice()}</b><small>Bamako · ${esc(agencyName(st?.agency))} · ${hhmm(now())}</small></div><span class="chip ${l.devOk ? 'ok' : 'warn'}">${l.devOk ? 'Approuvé' : 'En attente'}</span></div>
+      <ol class="cx-lg-track"><li class="done"><i>${ic('check', 'sm')}</i><span>Demande envoyée <small class="num">${esc(l.devReq || '')}</small></span></li><li class="${l.devOk ? 'done' : 'cur'}"><i>${l.devOk ? ic('check', 'sm') : '2'}</i><span>Approbation par ${esc(mgr)}</span></li><li class="${l.devOk ? 'cur' : ''}"><i>3</i><span>Appareil ajouté à votre compte</span></li></ol>
+      ${l.info && !l.devOk ? `<p class="cx-lg-help warn" role="status">${esc(l.info)}</p>` : ''}
+      ${l.devOk ? '<button class="btn dark block" data-a="k_lDevNext" data-enter>Continuer</button>' : `<button class="btn dark block" data-a="k_lDevCheck" data-enter>Vérifier l’approbation</button><button class="cx-lg-demolink" data-a="k_lDevOk">Démo : approuver en tant que ${esc(mgr)}</button>`}`;
+  } else if (step === 3) {
+    back = sp === 'admin' || lgKnown(em) && !l.devReq ? 2 : 6;
+    const fac = sp === 'admin' ? (l.fac || 'key') : 'bio';
+    title = sp === 'admin' ? 'Clé ou biométrie' : 'Biométrie'; sub = sp === 'admin' ? 'Dernier facteur : votre clé de sécurité, ou votre visage ou empreinte.' : 'Dernier facteur : votre visage ou votre empreinte. Le code PIN reste possible.';
+    body = (sp === 'admin' ? `<div class="cx-seg" role="radiogroup" aria-label="Dernier facteur">${[['key', 'lock', 'Clé de sécurité'], ['bio', 'eye', 'Biométrie']].map(([v, i, t]) => `<button role="radio" aria-checked="${fac === v}" data-a="k_lFac" data-v="${v}" ${l.keyPh ? 'disabled' : ''}>${ic(i, 'sm')}${t}</button>`).join('')}</div>` : '') +
+      (fac === 'key' ? `<div class="cx-lg-key${l.keyPh ? ' is-touch' : ''}" aria-live="polite"><span class="cx-lg-keyic">${ic('lock', 'lg')}</span><b>${l.keyPh ? 'Touchez votre clé…' : 'Insérez votre clé de sécurité'}</b><small>Clé FIDO2 enrôlée · YubiKey 5C · n° ••42</small></div><button class="btn dark block" data-a="k_lKey" data-enter ${l.keyPh ? 'disabled' : ''}>${l.keyPh ? 'Lecture de la clé…' : 'Utiliser ma clé'}</button>`
+        : bioPanelHTML('control', sp === 'admin' ? 'Confirmez votre identité pour ouvrir GOZEN Admin.' : 'Confirmez votre identité pour ouvrir GOZEN Agent.', true));
+  } else if (step === 4) {
+    title = 'Ouverture de poste'; sub = 'Choisissez où vous travaillez aujourd’hui. Votre poste apparaît dans la file d’accueil.';
+    const agId = l.shAg || st?.agency; const posts = (S.posts || []).filter(p => p.agency === agId && p.status === 'active'); const cash = lgCashRole(st);
+    body = `<fieldset class="cx-lg-fs"><legend>Agence</legend><div class="cx-lg-opts" role="radiogroup" aria-label="Agence">${S.agencies.map(a => { const mine = a.id === st?.agency; return `<button class="cx-lg-opt" role="radio" aria-checked="${agId === a.id}" data-a="k_lShAg" data-v="${a.id}" ${mine ? '' : 'disabled'}><b>${esc(a.name.replace('Agence ', ''))}</b><small>${mine ? esc(a.hours) : 'Non habilité'}</small></button>`; }).join('')}</div></fieldset>
+      <fieldset class="cx-lg-fs"><legend>Poste du jour</legend><div class="cx-lg-opts" role="radiogroup" aria-label="Poste du jour">${posts.map(p => `<button class="cx-lg-opt" role="radio" aria-checked="${l.shPost === p.id}" data-a="k_lShPost" data-v="${p.id}"><b>${esc(p.name)}</b><small>${esc(POST_FN[p.fn] || p.fn)} · ${esc(p.hours)}</small></button>`).join('') || '<p class="cx-lg-help">Aucun poste ouvert dans cette agence. Prévenez votre responsable.</p>'}</div></fieldset>
+      ${cash ? `<fieldset class="cx-lg-fs"><legend>Caisse</legend><div class="cx-lg-cash"><span>Fond de caisse prévu</span><b class="num">${fcfa(LG_FLOAT)}</b></div>
+      <div class="field"><label for="k-shc">Fond compté (FCFA)</label><input id="k-shc" class="input num" inputmode="numeric" data-bind="ui.control.login.shCount" data-live value="${esc(l.shCount || '')}" placeholder="${fmt(LG_FLOAT)}"></div>
+      ${(() => { const c = Number(String(l.shCount || '').replace(/\s/g, '')); return String(l.shCount || '').trim() && c !== LG_FLOAT ? `<div class="field"><label for="k-shn">Écart de ${fcfa(Math.abs(c - LG_FLOAT))} : expliquez</label><input id="k-shn" class="input" data-bind="ui.control.login.shNote" value="${esc(l.shNote || '')}" placeholder="Ex. billets manquants dans l’enveloppe"></div>` : ''; })()}</fieldset>` : `<p class="cx-lg-help">${ic('info', 'sm')} Votre profil ne tient pas de caisse.</p>`}
+      <button class="btn dark block" data-a="k_lShift" data-enter>${ic('check', 'sm')}${cash ? 'Ouvrir mon poste et ma caisse' : 'Ouvrir mon poste'}</button><button class="cx-lg-demolink" data-a="k_lCancel">Annuler et se déconnecter</button>`;
+  } else {
+    title = 'Appareil et lieu'; back = 3; sub = 'Derniers contrôles avant l’ouverture de la console.';
+    const chk = [['Appareil enrôlé', 'GZ-ADM-02 · ' + lgDevice()], ['Réseau', 'Réseau du siège GOZEN · VPN actif'], ['Lieu', 'Bamako, ACI 2000 · habituel'], ['Dernière connexion', 'Hier · même appareil, même lieu']];
+    body = `<ul class="cx-lg-checks">${chk.map(([a, b]) => `<li>${ic('check', 'sm')}<span class="grow"><b>${a}</b><small>${esc(b)}</small></span></li>`).join('')}</ul>
+      <div class="cx-lg-sess">${ic('clock', 'sm')}<div><b>Session courte : 15 minutes</b><small>Verrouillage après 5 minutes sans activité. Chaque action sensible demande un motif et une nouvelle confirmation.</small></div></div>
+      <button class="btn dark block" data-a="k_lAdmOpen" data-enter>Ouvrir la console</button>`;
+  }
+  const backBtn = typeof back === 'number' && back ? `<button class="cx-lg-back" data-a="k_lBack" data-v="${back}" ${l.keyPh || k.bioPhase === 'scan' ? 'disabled' : ''}>${ic('back', 'sm')}Retour</button>` : back;
+  const SPX = { agent: ['GOZEN Agent', 'Le guichet GOZEN, partout à Bamako.', 'Accueil des clients et des pilotes, vente de Zen, dossiers, assistance. Vos droits sont limités à votre agence.'], admin: ['GOZEN Admin · interne', 'Le centre de pilotage de la plateforme.', 'Finances, séquestre, agents, sécurité. Accès réservé à la direction GOZEN, sur appareil enrôlé.'] }[sp];
   const live = S.missions.filter(m => ACTIVE.includes(m.status));
-  const steps = ['Mot de passe', 'Code à usage unique', 'Biométrie'];
-  const SPX = { agent: ['GOZEN Agent', 'Le guichet GOZEN, partout à Bamako.', 'Accueil des clients et des pilotes, vente de Zen, dossiers, assistance. Vos droits sont limités à votre agence.'], admin: ['GOZEN Admin · interne', 'Le centre névralgique de la plateforme.', 'Pilotage de la plateforme : finances, séquestre, agents, sécurité. Accès réservé à la direction GOZEN.'] }[sp];
   return `<div class="cx-login" data-space="${sp}">
   <section class="cx-login-art" aria-hidden="true">
     <div class="cx-login-map">${mapSVG({ key: 'login', theme: 'dark', noZoomUI: true, fleet: fleetPool().filter(p => p.online || activeOf(p.id)).map(p => { const m = activeOf(p.id); const pos = m ? posOf(m) : p.pos; return { id: m ? m.id : p.id, x: pos.x, y: pos.y, color: m ? '#FF4D5E' : '#8A97AD' }; }), routes: live, agencies: true, pad: [90, 40, 220, 40] })}</div>
@@ -282,12 +348,13 @@ function ctlLogin() {
     <div class="cx-login-top">${logoFull(30, 'white')}<div><b>${sp === 'admin' ? 'Admin' : 'Agent'}</b><span>${sp === 'admin' ? 'Application interne' : 'Agences GOZEN'}</span></div></div>
     <div class="cx-login-copy"><span class="cx-login-kick">${SPX[0]}</span><h1>${SPX[1]}</h1><p>${SPX[2]}</p>
       <div class="cx-login-stats"><div><b class="num">${S.missions.filter(m => m.status !== 'done' && m.status !== 'cancelled').length}</b><span>missions ouvertes</span></div><div><b class="num">${fleetPool().filter(p => p.online).length}</b><span>pilotes en ligne</span></div><div><b class="num">${S.agencies.length}</b><span>agences à Bamako</span></div></div></div>
-    <div class="cx-login-foot"><span>${ic('lock', 'sm')}Chiffrement TLS 1.3</span><span>${ic('shield', 'sm')}Authentification à 3 facteurs</span><span>${ic('eye', 'sm')}Actions journalisées</span></div>
+    <div class="cx-login-foot"><span>${ic('lock', 'sm')}Chiffrement TLS 1.3</span><span>${ic('shield', 'sm')}${sp === 'admin' ? 'Clé physique ou biométrie' : 'Code et biométrie'}</span><span>${ic('eye', 'sm')}Actions journalisées</span></div>
   </section>
-  <section class="cx-login-form"><div class="cx-login-box">
-    <ol class="cx-steps">${steps.map((s, i) => `<li class="${i + 1 < step ? 'done' : i + 1 === step ? 'cur' : ''}"><i>${i + 1 < step ? ic('check', 'sm') : i + 1}</i><span>${s}</span></li>`).join('')}</ol>
-    <h2>${['Connexion', 'Double authentification', 'Biométrie'][step - 1]}</h2><p class="cx-login-sub">${step === 1 ? (sp === 'admin' ? 'Réservé à la direction GOZEN. Toute tentative d’un autre compte est bloquée et signalée.' : 'Matricule ou adresse professionnelle, mot de passe, code à usage unique, puis biométrie.') : 'Étape ' + step + ' sur 3 · ' + esc(l.email)}</p>
-    ${l.err ? `<div class="err" role="alert">${ic('alert', 'sm')}${esc(l.err)}</div>` : ''}${body}
+  <section class="cx-login-form"><div class="cx-login-box" data-step="${view || step}">
+    ${view ? '' : `<ol class="cx-steps" aria-label="Progression de la connexion">${steps.map(([, s], i) => `<li class="${i < idx ? 'done' : i === idx ? 'cur' : ''}"${i === idx ? ' aria-current="step"' : ''}><i>${i < idx ? ic('check', 'sm') : i + 1}</i><span>${s}</span></li>`).join('')}</ol>`}
+    <div class="cx-lg-head">${backBtn}${view ? '' : `<span class="cx-lg-count">Étape ${idx + 1} sur ${steps.length}</span>`}</div>
+    <h2 tabindex="-1" id="k-lg-title">${title}</h2><p class="cx-login-sub">${sub}${step > 1 && em && !view ? ` <span class="cx-lg-who">${esc(em)}</span>` : ''}</p>
+    ${l.err && !(step === 1 && !view && st && st.locked) ? `<div class="err" id="k-err" role="alert">${ic('alert', 'sm')}<span>${esc(l.err)}</span></div>` : ''}${body}
     <p class="cx-login-legal">Maquette · données simulées. Aucun mot de passe, SMS ni identifiant réel n’est transmis.</p>${akenCredit()}</div></section></div>`;
 }
 
@@ -435,6 +502,7 @@ PAGES.a_onboard = () => {
       <div class="cx-docs">${Object.entries(DOC_TYPES).map(([d, dt]) => { const st = cur.docs[d] || 'missing'; const scanning = k.scanning === d; return `<div class="cx-doc"><div class="cx-doc-th${st === 'missing' ? ' empty' : ''}">${st === 'missing' ? ic(scanning ? 'scan' : 'doc') : docThumb(d)}</div><div class="grow"><b>${dt.name}</b><span class="chip ${DOC_STATUS[st][1] || 'off'}">${scanning ? 'Numérisation…' : DOC_STATUS[st][0]}</span></div>${st === 'missing' ? `<button class="btn xs dark" data-a="k_obScan" data-k="${d}" ${k.scanning ? 'disabled' : ''}>${ic('scan', 'sm')}Scanner</button>` : ''}</div>`; }).join('')}</div>
       <div class="cx-actions" style="margin-top:14px"><button class="btn primary sm" data-a="k_open" data-t="dossier" data-id="${cur.id}" ${scanned < 4 ? 'disabled' : ''}>Passer à la vérification</button><button class="btn light sm" data-a="k_obNew">Nouveau dossier</button></div>
       <p class="cx-note">Scanner simulé : aucune image réelle n’est capturée. Les 4 documents obligatoires doivent être numérisés avant la vérification.</p>`)}
+    ${panel('Dossiers ouverts dans votre agence', pendP.map(p => `<div class="cx-li static"><span class="avatar sm">${initials(p.name)}</span><span class="grow"><b>${esc(p.name)}</b><span>${Object.values(p.docs).filter(s => s === 'valid').length} / ${Object.keys(DOC_TYPES).length} documents validés · depuis ${dmy(p.joined)}</span></span>${canAccess('a_dossiers') ? `<button class="btn xs light" data-a="k_open" data-t="dossier" data-id="${p.id}">Vérifier</button>` : ''}</div>`).join('') || cxEmpty('idcard', 'Aucun dossier ouvert', 'Les dossiers démarrés au guichet ou dans GOZEN Pilote apparaissent ici.'), { right: `<span class="chip ${pendP.length ? 'warn' : 'off'} num">${pendP.length}</span>` })}
     </div><div class="cx-col">${panel('Rendez-vous de vérification', `<div class="cx-form2"><div class="field"><label for="k-apw">Pilote</label><select id="k-apw" class="input" data-bind="ui.control.apptP"><option value="">Choisir…</option>${pendP.map(p => `<option value="${p.id}" ${k.apptP === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
       <div class="field"><label for="k-aps">Créneau aujourd’hui</label><select id="k-aps" class="input" data-bind="ui.control.apptSlot">${slots.map(s => `<option ${k.apptSlot === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div></div>
       <button class="btn light sm" data-a="k_appt">${ic('calendar', 'sm')}Planifier et prévenir par SMS</button>
@@ -445,6 +513,11 @@ function docThumb(kind) {
   return `<svg viewBox="0 0 64 44" width="64" height="44" aria-hidden="true"><rect x=".5" y=".5" width="63" height="43" rx="4" class="dt-bg"/><rect x="0" y="0" width="64" height="7" rx="3" class="dt-band"/>${photo ? '<rect x="5" y="12" width="15" height="19" rx="2" class="dt-ph"/><circle cx="12.5" cy="19" r="3.4" class="dt-fg"/><path d="M7 29c1.5-3.5 9.5-3.5 11 0" class="dt-fg"/>' : ''}<g class="dt-ln"><rect x="${photo ? 24 : 6}" y="13" width="${photo ? 32 : 46}" height="2.4" rx="1"/><rect x="${photo ? 24 : 6}" y="19" width="${photo ? 26 : 40}" height="2.4" rx="1"/><rect x="${photo ? 24 : 6}" y="25" width="${photo ? 30 : 50}" height="2.4" rx="1"/><rect x="6" y="35" width="52" height="2" rx="1" opacity=".6"/></g></svg>`;
 }
 
+function dossierSide() {
+  const ap = S.appts.filter(a => inScope(a.agency) && isToday(a.ts)).sort((a, b) => a.ts - b.ts);
+  return panel('Rendez-vous du jour', ap.map(a => `<div class="cx-ag-i ${a.status}"><b class="num">${hhmm(a.ts)}</b><i></i><div class="grow"><b>${esc(a.who)}</b><span>${esc(a.kind)}</span></div><span class="chip ${a.status === 'done' ? 'ok' : a.status === 'planned' ? 'info' : 'bad'}">${a.status === 'done' ? 'Reçu' : a.status === 'planned' ? 'Prévu' : 'Absent'}</span></div>`).join('') || cxEmpty('calendar', 'Aucun rendez-vous aujourd’hui', 'Planifiez une vérification depuis « Inscription pilote ».'), { right: canAccess('a_onboard') ? '<button class="cx-link" data-a="k_page" data-p="a_onboard">Planifier</button>' : '' }) +
+    panel('Contrôle avant activation', `<ol class="cx-ctl-list">${[['idcard', 'Pièce d’identité originale', 'Photo et nom identiques au compte'], ['doc', 'Permis et justificatif de domicile', 'Lisibles, en cours de validité'], ['camera', 'Photo du pilote', 'Visage net, sans lunettes'], ['shield', 'Vérification physique', 'Cochée dans le dossier, puis clé d’accès']].map(([i, a, b]) => `<li>${ic(i, 'sm')}<span><b>${a}</b><small>${b}</small></span></li>`).join('')}</ol>`);
+}
 PAGES.a_dossiers = () => {
   const list = S.partners.filter(p => inScope(p.agency) && (K().f.status === 'all' ? p.status === 'pending' : true));
   const all = S.partners.filter(p => inScope(p.agency));
@@ -452,8 +525,8 @@ PAGES.a_dossiers = () => {
   const seg = st => ({ valid: 'ok', pending: 'info', refused: 'bad', renew: 'warn', missing: 'off' })[st] || 'off';
   return head('Vérification des dossiers', K().role === 'admin' ? 'Toutes les agences' : `Périmètre : ${agencyName(K().agency)} uniquement`, `<div class="seg"><button data-a="k_f" data-k="status" data-v="all" aria-pressed="${K().f.status === 'all'}">À traiter</button><button data-a="k_f" data-k="status" data-v="every" aria-pressed="${K().f.status !== 'all'}">Tous</button></div>`) +
     kpis([kc('Dossiers à traiter', all.filter(p => p.status === 'pending').length, { ico: 'idcard', tone: 'warn' }), kc('Documents en attente', docPend, { ico: 'doc' }), kc('Activés sur 30 jours', K().role === 'admin' ? S.agencies.reduce((s, a) => s + a.activations, 0) : byId(S.agencies, K().agency).activations, { ico: 'check', spark: serie(21, 12, 20), sparkTone: 'ok' }), kc('Délai moyen de traitement', '1 h 40', { ico: 'clock', d: '−18 min', goodDown: true, sub: 'sur 7 jours' })]) +
-    panel('', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Pilote</th><th>Téléphone</th><th>Agence</th><th>Documents</th><th>En attente depuis</th><th>Statut</th><th></th></tr></thead><tbody>${list.map(p => { const v = Object.values(p.docs).filter(s => s === 'valid').length; return `<tr><td><div class="row"><span class="avatar sm">${initials(p.name)}</span><div><b>${esc(p.name)}</b><div class="tiny muted num">${p.id}</div></div></div></td><td class="num">${esc(p.phone)}</td><td>${agencyName(p.agency)}</td><td><div class="cx-segs" title="${v} / 6 validés">${Object.keys(DOC_TYPES).map(d => `<i class="t-${seg(p.docs[d] || 'missing')}"></i>`).join('')}</div><span class="tiny muted num">${v} / 6 validés</span></td><td class="muted">${when(p.joined)}</td><td><span class="chip ${chipStatus[p.status][1]}">${chipStatus[p.status][0]}</span></td><td class="r"><button class="btn xs ${p.status === 'pending' ? 'dark' : 'light'}" data-a="k_open" data-t="dossier" data-id="${p.id}">${p.status === 'pending' ? 'Vérifier' : 'Ouvrir'}</button></td></tr>`; }).join('') || emptyRow(7, 'Aucun dossier à traiter dans votre agence. Démarrez une inscription au guichet ou depuis GOZEN Pilote.')}</tbody></table></div>
-    <div class="cx-legend pad"><span><i class="t-ok"></i>Validé</span><span><i class="t-info"></i>À vérifier</span><span><i class="t-bad"></i>Refusé</span><span><i class="t-warn"></i>À renouveler</span><span><i class="t-off"></i>Non fourni</span></div>`, { flush: true });
+    `<div class="cx-grid g-21"><div class="cx-col">` + panel('', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Pilote</th><th>Téléphone</th>${K().role === 'admin' ? '<th>Agence</th>' : ''}<th>Documents</th><th>En attente depuis</th><th>Statut</th><th></th></tr></thead><tbody>${list.map(p => { const v = Object.values(p.docs).filter(s => s === 'valid').length; return `<tr><td><div class="row"><span class="avatar sm">${initials(p.name)}</span><div><b>${esc(p.name)}</b><div class="tiny muted num">${p.id}</div></div></div></td><td class="num nw">${esc(p.phone)}</td>${K().role === 'admin' ? `<td>${agencyName(p.agency)}</td>` : ''}<td><div class="cx-segs" title="${v} / 6 validés">${Object.keys(DOC_TYPES).map(d => `<i class="t-${seg(p.docs[d] || 'missing')}"></i>`).join('')}</div><span class="tiny muted num">${v} / 6 validés</span></td><td class="muted">${when(p.joined)}</td><td><span class="chip ${chipStatus[p.status][1]}">${chipStatus[p.status][0]}</span></td><td class="r"><button class="btn xs ${p.status === 'pending' ? 'dark' : 'light'}" data-a="k_open" data-t="dossier" data-id="${p.id}">${p.status === 'pending' ? 'Vérifier' : 'Ouvrir'}</button></td></tr>`; }).join('') || emptyRow(7, 'Aucun dossier à traiter dans votre agence. Démarrez une inscription au guichet ou depuis GOZEN Pilote.')}</tbody></table></div>
+    <div class="cx-legend pad"><span><i class="t-ok"></i>Validé</span><span><i class="t-info"></i>À vérifier</span><span><i class="t-bad"></i>Refusé</span><span><i class="t-warn"></i>À renouveler</span><span><i class="t-off"></i>Non fourni</span></div>`, { flush: true }) + `</div><div class="cx-col">${dossierSide()}</div></div>`;
 };
 
 PAGES.a_zen = () => {
@@ -472,7 +545,7 @@ PAGES.a_zen = () => {
     ${stepH(3, 'Paiement', false)}<div class="cx-stepb"><div class="field"><label for="k-pm">Paiement reçu</label><select id="k-pm" class="input" data-bind="ui.control.payMethod"><option value="Espèces" ${k.payMethod === 'Espèces' ? 'selected' : ''}>Espèces</option><option value="Orange Money" ${k.payMethod === 'Orange Money' ? 'selected' : ''}>Orange Money (marchand)</option><option value="Moov Money" ${k.payMethod === 'Moov Money' ? 'selected' : ''}>Moov Money (marchand)</option></select></div>
     <div class="cx-quote"><div><span>${pack.zen} Zen crédités à</span><b>${esc(sel.name)}</b></div><div class="tot"><span>À encaisser</span><b class="num">${fcfa(pack.price)}</b></div></div>
     <button class="btn primary block" data-a="k_sell">Encaisser ${fcfa(pack.price)} et créditer ${pack.zen} Zen</button><p class="cx-note">Confirmation par clé d’accès. La vente est enregistrée à votre nom, dans la caisse du jour, et visible par l’administration.</p></div>` : '<p class="cx-note">Recherchez un pilote actif pour commencer. Les comptes non activés ne peuvent pas acheter de Zen.</p>'}`)}</div>
-    <div class="cx-col">${panel('Références à encaisser', reqs.map(r => { const p = byId(S.partners, r.partnerId), pk = byId(S.settings.packs, r.packId); return `<div class="cx-ref"><div class="row between"><b class="num">${r.id}</b><span class="tiny muted">${when(r.ts)}</span></div><div class="small">${esc(p.name)} · ${pk.zen} Zen</div><div class="row between"><b class="num">${fcfa(pk.price)}</b><button class="btn xs primary" data-a="k_cashReq" data-id="${r.id}">Encaisser et créditer</button></div></div>`; }).join('') || '<div class="cx-empty">Aucune référence en attente. Un pilote peut en créer une depuis Mes Zen, « En agence GOZEN ».</div>', { right: `<span class="chip ${reqs.length ? 'warn' : 'off'} num">${reqs.length}</span>` })}</div></div>
+    <div class="cx-col">${panel('Références à encaisser', reqs.map(r => { const p = byId(S.partners, r.partnerId), pk = byId(S.settings.packs, r.packId); return `<div class="cx-ref"><div class="row between"><b class="num">${r.id}</b><span class="tiny muted">${when(r.ts)}</span></div><div class="small">${esc(p.name)} · ${pk.zen} Zen</div><div class="row between"><b class="num">${fcfa(pk.price)}</b><button class="btn xs primary" data-a="k_cashReq" data-id="${r.id}">Encaisser et créditer</button></div></div>`; }).join('') || '<div class="cx-empty">Aucune référence en attente. Un pilote peut en créer une depuis Mes Zen, « En agence GOZEN ».</div>', { right: `<span class="chip ${reqs.length ? 'warn' : 'off'} num">${reqs.length}</span>` })}${panel('Forfaits de Zen', `<div class="cx-packgrid">${S.settings.packs.map(p => `<div><b class="num">${p.zen} Zen</b><span>${p.bonus ? 'dont ' + p.bonus + ' offerts' : 'sans bonus'}</span><em class="num">${fcfa(p.price)}</em></div>`).join('')}</div><p class="cx-note">Prix fixés par l’administration. Un Zen est consommé par mission acceptée.</p>`)}</div></div>
     ${panel(`Historique des ventes ${k.role === 'admin' ? '(toutes agences)' : '(vos opérations)'}`, `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Reçu</th><th>Date</th><th>Pilote</th><th>Paiement</th><th>Agent</th><th class="r">Zen</th><th class="r">Montant</th><th></th></tr></thead><tbody>${hist.map(t => `<tr><td class="num"><b>${t.ref}</b></td><td class="num">${dmy(t.ts)} ${hhmm(t.ts)}</td><td>${esc(byId(S.partners, t.partnerId)?.name)}</td><td>${esc(t.method)}</td><td>${esc(t.by)}</td><td class="r">${t.zen}</td><td class="r">${fcfa(t.fcfa)}</td><td class="r"><button class="btn xs light" data-a="k_receipt" data-k="tx" data-id="${t.id}" aria-label="Reçu ${t.ref}">${ic('printer', 'sm')}</button></td></tr>`).join('') || emptyRow(8, 'Aucune vente.')}</tbody></table></div>`, { flush: true, style: 'margin-top:16px' })}`;
 };
 
@@ -493,9 +566,9 @@ PAGES.a_cash = () => {
   const has = String(k.cashCount || '').trim() !== '' && !isNaN(counted);
   const diff = has ? counted - c.expected : 0;
   const agSel = k.role === 'admin' ? `<select class="input sm" aria-label="Agence" data-bind="ui.control.cashAg">${S.agencies.map(a => `<option value="${a.id}" ${ag === a.id ? 'selected' : ''}>${a.name}</option>`).join('')}</select>` : '';
-  return head('Caisse du jour', `${agencyName(ag)} · ${dayLong()} · ouverte à 07:00`, `${agSel}${demoNote}`) +
+  return head('Caisse du jour', `${agencyName(ag)} · ${dayLong()} · ${k.shift && k.shift.counted != null && k.shift.agency === ag ? 'ouverte à ' + hhmm(k.shift.ts) + ' par ' + esc(currentActor().name) : 'ouverte à 07:00'}`, `${agSel}${demoNote}`) +
     kpis([kc('Fonds de caisse', fcfa(c.float), { ico: 'cash', sub: 'à l’ouverture' }), kc('Encaissements espèces', fcfa(c.cashIn), { ico: 'register', tone: 'ok', spark: serie(hashStr(ag), 12, 30), sparkTone: 'ok' }), kc('Mobile Money', fcfa(c.mm), { ico: 'phone', sub: 'Orange et Moov' }), kc('Remboursements', fcfa(c.out), { ico: 'refresh', tone: c.out ? 'bad' : '' }), kc('Espèces attendues', fcfa(c.expected), { ico: 'scale', tone: 'champ', sub: 'fonds + entrées − sorties' })]) +
-    `<div class="cx-grid g-21"><div class="cx-col">${panel('Journal de caisse', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Heure</th><th>Opération</th><th>Moyen</th><th>Agent</th><th class="r">Montant</th><th></th></tr></thead><tbody>${c.ops.sort((a, b) => b.ts - a.ts).map(o => `<tr><td class="num">${hhmm(o.ts)}</td><td><b>${esc(o.label)}</b><br><span class="tiny muted num">${esc(o.ref || o.id)}</span></td><td>${esc(o.method)}</td><td>${esc(o.by)}</td><td class="r num ${o.dir === 'out' ? 'cx-neg' : 'cx-pos'}">${o.dir === 'out' ? '−' : '+'}${fcfa(o.amount)}</td><td class="r"><button class="btn xs light" data-a="k_receipt" data-k="cash" data-id="${o.id}" aria-label="Reçu ${o.id}">${ic('printer', 'sm')}</button></td></tr>`).join('') || emptyRow(6, 'Aucune opération de caisse aujourd’hui.')}</tbody></table></div>`, { flush: true })}</div>
+    `<div class="cx-grid g-21"><div class="cx-col">${panel('Journal de caisse', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Heure</th><th>Opération</th><th>Moyen</th><th>Agent</th><th class="r">Montant</th><th></th></tr></thead><tbody>${c.ops.sort((a, b) => b.ts - a.ts).map(o => `<tr><td class="num">${hhmm(o.ts)}</td><td><b>${esc(o.label)}</b><br><span class="tiny muted num">${esc(o.ref || o.id)}</span></td><td class="nw">${esc(o.method)}</td><td class="nw">${esc(o.by)}</td><td class="r num ${o.dir === 'out' ? 'cx-neg' : 'cx-pos'}">${o.dir === 'out' ? '−' : '+'}${fcfa(o.amount)}</td><td class="r"><button class="btn xs light" data-a="k_receipt" data-k="cash" data-id="${o.id}" aria-label="Reçu ${o.id}">${ic('printer', 'sm')}</button></td></tr>`).join('') || emptyRow(6, 'Aucune opération de caisse aujourd’hui.')}</tbody></table></div>`, { flush: true })}</div>
     <div class="cx-col">${c.closed ? panel('Caisse clôturée', `<div class="cx-closed"><span class="cx-state-ic ${c.closed.diff ? 'warn' : 'ok'}">${ic(c.closed.diff ? 'alert' : 'check', 'lg')}</span><div><b>Clôture ${c.closed.id} à ${hhmm(c.closed.ts)}</b><span>par ${esc(c.closed.by)}</span></div></div><div class="kv"><span>Attendu</span><b>${fcfa(c.closed.expected)}</b></div><div class="kv"><span>Compté</span><b>${fcfa(c.closed.counted)}</b></div><div class="kv"><span>Écart</span><b class="${c.closed.diff < 0 ? 'cx-neg' : c.closed.diff > 0 ? 'cx-pos' : ''}">${c.closed.diff > 0 ? '+' : c.closed.diff < 0 ? '−' : ''}${fcfa(Math.abs(c.closed.diff))}</b></div>${c.closed.note ? `<p class="cx-note">${esc(c.closed.note)}</p>` : ''}<button class="btn light sm block" data-a="k_receipt" data-k="close" data-id="${c.closed.id}" style="margin-top:12px">${ic('printer', 'sm')}Imprimer le bordereau</button>`)
       : panel('Clôture de caisse', `<p class="cx-note">Comptez les espèces présentes dans le tiroir, billets et pièces, puis saisissez le total.</p>
       <div class="field"><label for="k-cc">Espèces comptées (FCFA)</label><input id="k-cc" class="input num cx-big" inputmode="numeric" data-bind="ui.control.cashCount" data-live value="${esc(k.cashCount || '')}" placeholder="${fmt(c.expected)}"></div>
@@ -526,7 +599,7 @@ PAGES.a_motos = () => {
   return head('Motos et locations', `${motos.length} motos GOZEN dans votre périmètre`) +
     kpis([kc('Disponibles', motos.filter(m => m.status === 'available').length, { ico: 'moto', tone: 'ok' }), kc('En location', motos.filter(m => m.status === 'rented').length, { ico: 'route' }), kc('En maintenance', motos.filter(m => m.status === 'maintenance').length, { ico: 'tool', tone: 'warn' }), kc('Location / jour', fcfa(S.settings.rentDay), { ico: 'tag', sub: 'caution ' + fcfa(S.settings.deposit) })]) +
     (reqs.length ? panel('Demandes de location', reqs.map(r => `<div class="cx-li static"><span class="grow"><b>${esc(byId(S.partners, r.partnerId).name)}</b><span>${byId(S.motos, r.motoId).model} (${byId(S.motos, r.motoId).plate}) · ${fcfa(S.settings.rentDay)} / jour · caution ${fcfa(S.settings.deposit)}</span></span><button class="btn xs primary" data-a="k_rentOk" data-id="${r.id}">Signer le contrat et remettre</button></div>`).join(''), { style: 'margin-bottom:16px' }) : '') +
-    panel('', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Moto</th><th>Modèle</th><th>Agence</th><th>Statut</th><th>Affectée à</th><th class="r">Kilométrage</th><th>Entretien</th><th></th></tr></thead><tbody>${motos.map(m => `<tr><td class="num"><b>${m.plate}</b></td><td>${m.model}</td><td>${agencyName(m.agency)}</td><td><span class="chip ${st[m.status][1]}">${st[m.status][0]}</span></td><td>${m.partnerId ? esc(byId(S.partners, m.partnerId).name) : '<span class="muted">—</span>'}</td><td class="r">${fmt(m.km)} km</td><td class="small">${m.status === 'maintenance' ? esc(m.condition) : '<span class="muted">dans ' + fmt(m.nextService) + ' km</span>'}</td><td class="r">${m.status === 'rented' ? `<button class="btn xs light" data-a="k_moto" data-id="${m.id}" data-v="return">Retour</button>` : m.status === 'maintenance' ? `<button class="btn xs light" data-a="k_moto" data-id="${m.id}" data-v="fixed">Remise en service</button>` : `<button class="btn xs light" data-a="k_moto" data-id="${m.id}" data-v="maint">Maintenance</button>`}</td></tr>`).join('')}</tbody></table></div>`, { flush: true });
+    `<div class="cx-grid g-21"><div class="cx-col">` + panel('', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Moto</th><th>Modèle</th>${K().role === 'admin' ? '<th>Agence</th>' : ''}<th>Statut</th><th>Affectée à</th><th class="r">Kilométrage</th><th>Entretien</th><th></th></tr></thead><tbody>${motos.map(m => `<tr><td class="num"><b>${m.plate}</b></td><td class="nw">${m.model}</td>${K().role === 'admin' ? `<td>${agencyName(m.agency)}</td>` : ''}<td><span class="chip ${st[m.status][1]}">${st[m.status][0]}</span></td><td>${m.partnerId ? esc(byId(S.partners, m.partnerId).name) : '<span class="muted">—</span>'}</td><td class="r">${fmt(m.km)} km</td><td class="small">${m.status === 'maintenance' ? esc(m.condition) : '<span class="muted">dans ' + fmt(m.nextService) + ' km</span>'}</td><td class="r">${m.status === 'rented' ? `<button class="btn xs light" data-a="k_moto" data-id="${m.id}" data-v="return">Retour</button>` : m.status === 'maintenance' ? `<button class="btn xs light" data-a="k_moto" data-id="${m.id}" data-v="fixed">Remise en service</button>` : `<button class="btn xs light" data-a="k_moto" data-id="${m.id}" data-v="maint">Maintenance</button>`}</td></tr>`).join('')}</tbody></table></div>`, { flush: true }) + `</div><div class="cx-col">${panel('Règles de location', `<div class="kv"><span>Location par jour</span><b class="num">${fcfa(S.settings.rentDay)}</b></div><div class="kv"><span>Location par semaine</span><b class="num">${fcfa(S.settings.rentWeek)}</b></div><div class="kv"><span>Caution</span><b class="num">${fcfa(S.settings.deposit)}</b></div><div class="kv"><span>Entretien</span><b>tous les 3 000 km</b></div><p class="cx-note">Contrat signé au guichet, pièce d’identité vérifiée. La caution est rendue au retour de la moto en bon état.</p>`)}${panel('Pilotes en location', motos.filter(m => m.partnerId).map(m => `<div class="cx-li static"><span class="avatar sm">${initials(byId(S.partners, m.partnerId).name)}</span><span class="grow"><b>${esc(byId(S.partners, m.partnerId).name)}</b><span>${m.model} · ${m.plate}</span></span></div>`).join('') || cxEmpty('moto', 'Aucune moto louée', 'Les demandes de location des pilotes apparaissent en haut de cette page.'))}</div></div>`;
 };
 
 PAGES.a_ops = () => {
@@ -644,7 +717,7 @@ PAGES.d_staff = () => {
   const staff = S.staff || [];
   return head('Équipe et habilitations', 'Six postes de démonstration répartis entre les agences. Les droits et changements sont simulés.', demoNote) +
     kpis([kc('Agents enregistrés', staff.length, { ico: 'users' }), kc('En service', staff.filter(x => x.active).length, { ico: 'check', tone: 'ok' }), kc('Agences couvertes', new Set(staff.map(x => x.agency)).size, { ico: 'building' })]) +
-    panel('Équipe opérationnelle', '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Agent</th><th>Poste principal</th><th>Agence</th><th>Habilitations opérationnelles</th><th>État</th><th></th></tr></thead><tbody>' + staff.map(x => '<tr><td><b>' + esc(x.name) + '</b><br><span class="tiny muted">' + esc(x.email) + '</span></td><td>' + esc(x.post) + '</td><td><div class="cx-inl"><select class="input sm" data-bind="ui.control.staffAgency.' + x.id + '"><option value="' + x.agency + '">' + agencyName(x.agency) + '</option>' + S.agencies.filter(a => a.id !== x.agency).map(a => '<option value="' + a.id + '">' + a.name + '</option>').join('') + '</select><button class="cx-link" data-a="k_staffAgency" data-id="' + x.id + '">Enregistrer</button></div></td><td class="small">' + esc(x.tasks) + '<br><div class="cx-inl"><select class="input sm" data-bind="ui.control.staffProfile.' + x.id + '"><option value="' + x.profile + '">' + x.profile + '</option>' + ['lead','cash','onboard','ops','support','multi'].filter(p => p !== x.profile).map(p => '<option value="' + p + '">' + p + '</option>').join('') + '</select><button class="cx-link" data-a="k_staffProfile" data-id="' + x.id + '">Habiliter</button></div></td><td><span class="chip ' + (x.active ? 'ok' : 'bad') + '">' + (x.active ? 'Actif' : 'Suspendu') + '</span></td><td class="r"><button class="btn xs ' + (x.active ? 'light cx-danger' : 'primary') + '" data-a="k_staffToggle" data-id="' + x.id + '">' + (x.active ? 'Suspendre' : 'Réactiver') + '</button></td></tr>').join('') + '</tbody></table></div><p class="cx-note pad">Un agent travaille dans son agence et consulte uniquement les dossiers de son périmètre. Les tarifs, les droits globaux, la sécurité centrale et les arbitrages financiers restent réservés à l’administration.</p>', { flush: true });
+    panel('Équipe opérationnelle', '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Agent</th><th>Poste principal</th><th>Agence</th><th>Habilitations opérationnelles</th><th>État</th><th></th></tr></thead><tbody>' + staff.map(x => '<tr><td><b>' + esc(x.name) + '</b><br><span class="tiny muted">' + esc(x.email) + '</span></td><td>' + esc(x.post) + '</td><td><div class="cx-inl"><select class="input sm" data-bind="ui.control.staffAgency.' + x.id + '"><option value="' + x.agency + '">' + agencyName(x.agency) + '</option>' + S.agencies.filter(a => a.id !== x.agency).map(a => '<option value="' + a.id + '">' + a.name + '</option>').join('') + '</select><button class="cx-link" data-a="k_staffAgency" data-id="' + x.id + '">Enregistrer</button></div></td><td class="small">' + esc(x.tasks) + '<br><div class="cx-inl"><select class="input sm" data-bind="ui.control.staffProfile.' + x.id + '"><option value="' + x.profile + '">' + (kProfiles[x.profile] || x.profile) + '</option>' + ['lead','cash','onboard','ops','support','multi'].filter(p => p !== x.profile).map(p => '<option value="' + p + '">' + (kProfiles[p] || p) + '</option>').join('') + '</select><button class="cx-link" data-a="k_staffProfile" data-id="' + x.id + '">Habiliter</button></div></td><td><span class="chip ' + (x.active ? 'ok' : 'bad') + '">' + (x.active ? 'Actif' : 'Suspendu') + '</span></td><td class="r"><button class="btn xs ' + (x.active ? 'light cx-danger' : 'primary') + '" data-a="k_staffToggle" data-id="' + x.id + '">' + (x.active ? 'Suspendre' : 'Réactiver') + '</button></td></tr>').join('') + '</tbody></table></div><p class="cx-note pad">Un agent travaille dans son agence et consulte uniquement les dossiers de son périmètre. Les tarifs, les droits globaux, la sécurité centrale et les arbitrages financiers restent réservés à l’administration.</p>', { flush: true });
 };
 PAGES.d_agencies = () => {
   const k = K(); const tab = k.agTab || 'agencies';
@@ -724,12 +797,12 @@ PAGES.d_finance = () => {
 PAGES.d_pricing = () => {
   const d = K().draft || (K().draft = JSON.parse(JSON.stringify({ tariffs: S.settings.tariffs, commission: S.settings.commission * 100, dcashIn: dcashRate('in') * 100, dcashOut: dcashRate('out') * 100, zenBase: S.settings.zenBase, zenPerKm: S.settings.zenPerKm, packs: S.settings.packs, rentDay: S.settings.rentDay, rentWeek: S.settings.rentWeek })));
   const inp = (path, v, w = 90) => `<input class="input sm num" style="width:${w}px" data-bind="ui.control.draft.${path}" value="${esc(v)}" inputmode="decimal" aria-label="${esc(path)}">`;
-  return head('Tarifs et offres', 'Les changements s’appliquent aux nouvelles commandes, immédiatement dans les 3 applications', `<button class="btn primary sm" data-a="k_savePricing">Enregistrer les changements</button>`) +
+  return head('Tarifs et offres', 'Les changements s’appliquent aux nouvelles commandes, immédiatement dans les 3 applications', '') +
     `<div class="cx-grid g-2">${panel('Tarifs des services (FCFA)', `<table class="tbl"><thead><tr><th>Service</th><th>Prise en charge</th><th>Par km</th></tr></thead><tbody>${Object.entries(SERVICES).map(([k, s]) => `<tr><td>${s.name}</td><td>${inp(`tariffs.${k}.base`, d.tariffs[k].base)}</td><td>${inp(`tariffs.${k}.perKm`, d.tariffs[k].perKm)}</td></tr>`).join('')}</tbody></table>`, { flush: true })}
   <div class="cx-col">${panel('Zen et commission', `<div class="kv"><span>Commission sur la rémunération (%)</span>${inp('commission', d.commission, 70)}</div><div class="kv"><span>Frais LigdiCash pay-in (%)</span>${inp('dcashIn', d.dcashIn, 70)}</div><div class="kv"><span>Frais LigdiCash pay-out (%)</span>${inp('dcashOut', d.dcashOut, 70)}</div><div class="kv"><span>Coût d’accès de base (Zen)</span>${inp('zenBase', d.zenBase, 70)}</div><div class="kv"><span>Zen supplémentaires par km</span>${inp('zenPerKm', d.zenPerKm, 70)}</div><div class="kv"><span>Location moto / jour</span>${inp('rentDay', d.rentDay)}</div><div class="kv"><span>Location moto / semaine</span>${inp('rentWeek', d.rentWeek)}</div>`)}
   ${panel('Forfaits de Zen', `<table class="tbl"><thead><tr><th>Zen</th><th>Prix FCFA</th><th>Dont offerts</th></tr></thead><tbody>${d.packs.map((p, i) => `<tr><td>${inp(`packs.${i}.zen`, p.zen, 70)}</td><td>${inp(`packs.${i}.price`, p.price)}</td><td>${inp(`packs.${i}.bonus`, p.bonus, 70)}</td></tr>`).join('')}</tbody></table>`, { flush: true })}</div>
   ${panel('Codes promo', S.settings.promos.map((p, i) => `<div class="cx-li static"><span class="grow"><b class="num">${p.code}</b><span>${esc(p.desc)}</span></span><button class="toggle" role="switch" aria-checked="${p.active}" aria-label="Activer ${p.code}" data-a="k_promo" data-i="${i}"></button></div>`).join(''))}
-  ${panel('Zones desservies', `<div class="cx-zones"><div class="cx-mapbox" style="height:200px">${mapSVG({ theme: isDark() ? 'dark' : 'light', geofence: true, aspect: 1.6, pxWidth: 300, zoom: 1.1 })}</div><div>${Object.entries(ZONES).map(([k, z]) => `<div class="cx-li static"><span class="grow">${z.name}</span><button class="toggle" role="switch" aria-checked="${S.settings.served[k]}" aria-label="Desservir ${z.name}" data-a="k_zone" data-z="${k}"></button></div>`).join('')}</div></div><p class="cx-note">Une zone désactivée disparaît des choix du client et des missions du pilote.</p>`)}</div>`;
+  ${panel('Zones desservies', `<div class="cx-zones"><div class="cx-mapbox" style="height:200px">${mapSVG({ theme: isDark() ? 'dark' : 'light', geofence: true, aspect: 1.6, pxWidth: 300, zoom: 1.1 })}</div><div>${Object.entries(ZONES).map(([k, z]) => `<div class="cx-li static"><span class="grow">${z.name}</span><button class="toggle" role="switch" aria-checked="${S.settings.served[k]}" aria-label="Desservir ${z.name}" data-a="k_zone" data-z="${k}"></button></div>`).join('')}</div></div><p class="cx-note">Une zone désactivée disparaît des choix du client et des missions du pilote.</p>`)}</div>` + `<div class="cx-savebar" role="region" aria-label="Validation des changements">${ic('shield', 'sm')}<span class="grow"><b>Changement appliqué à toute la plateforme</b><small>Motif obligatoire, confirmation biométrique, entrée au journal d’audit.</small></span><input class="input sm" aria-label="Motif du changement" placeholder="Motif du changement" data-bind="ui.control.prWhy" value="${esc(K().prWhy || '')}"><button class="btn light sm" data-a="k_prReset">Annuler</button><button class="btn primary sm" data-a="k_savePricing">Enregistrer</button></div>`;
 };
 /* rapports : chiffres simulés mais cohérents avec l'agence et la période choisies (même graine = mêmes valeurs) */
 const REP_PER = { '7': '7 derniers jours', '30': '30 derniers jours', '90': '3 derniers mois' };
@@ -870,35 +943,129 @@ function receiptHTML(t) {
 /* ---------- actions ---------- */
 function cashOp(o) { S.cashOps.unshift(Object.assign({ id: seq('CA'), ts: now(), agency: myAgency(), by: currentActor().name }, o)); }
 function orderFor(clientId, d) { const prev = S.ui.client.current; S.ui.client.current = clientId; try { return createOrder(d); } finally { S.ui.client.current = prev; } }
+function lgFail(l, em, why) {
+  const key = em || '(vide)'; const f = l.fails || (l.fails = {}); f[key] = (f[key] || 0) + 1;
+  S.sec.failed.unshift({ ts: now(), app: K().portal === 'admin' ? 'GOZEN Admin' : 'GOZEN Agent', who: key, reason: why });
+  return f[key];
+}
+const lgBioReset = () => { bioStop('control'); Object.assign(K(), { bioPhase: 'idle', bioPin: false, bioPinErr: false, bioHold: false, bioCam: '', bioScan: false, bioFail: false }); };
 Object.assign(A, {
-  k_fill: d => { K().login.email = d.e; K().login.pass = 'Gozen#2026'; commit(); },
+  k_fill: d => { Object.assign(K().login, { email: d.e, pass: 'Gozen#2026', err: '', view: '' }); commit(); lgFocus('k-pw'); },
   k_login1: () => {
-    const l = K().login; const idn = l.email.trim().toLowerCase(); const byMat = (S.staff || []).find(x => x.id.toLowerCase() === idn); if (byMat) l.email = byMat.email;
-    const acc = ACCOUNTS[l.email.trim().toLowerCase()];
-    const staff = acc && acc.role === 'agent' ? (S.staff || []).find(x => x.email === l.email.trim().toLowerCase()) : null;
-    if (!acc || (staff && !staff.active) || l.pass !== 'Gozen#2026') { l.tries = (l.tries || 0) + 1; l.err = l.tries >= 3 ? 'Trop d’essais : compte bloqué 15 minutes et alerte envoyée à l’administration.' : 'Adresse ou mot de passe incorrect.'; S.sec.failed.unshift({ ts: now(), app: 'GOZEN Control', who: l.email || '(vide)', reason: 'Mot de passe incorrect' }); if (l.tries >= 3) { S.sec.alerts.unshift({ id: seq('AL'), ts: now(), level: 'bad', text: `3 échecs de connexion pour ${l.email || '(vide)'} : compte bloqué 15 min` }); l.tries = 0; } return commit(); }
-    if (acc.role !== (K().portal === 'admin' ? 'admin' : 'agent')) {
-      l.err = acc.role === 'agent' ? 'Ce compte n’a pas accès à cette application. Tentative enregistrée et signalée.' : 'Identifiant ou mot de passe incorrect.';
-      if (acc.role === 'agent') { S.sec.failed.unshift({ ts: now(), app: 'GOZEN Control', who: l.email, reason: 'Agent vers Administration refusé' }); S.sec.alerts.unshift({ id: seq('AL'), ts: now(), level: 'warn', text: `${l.email} a tenté d’ouvrir l’Administration : refusé` }); }
+    const k = K(), l = k.login, sp = k.portal === 'admin' ? 'admin' : 'agent';
+    let em = lgEmail(); const byMat = (S.staff || []).find(x => x.id.toLowerCase() === em); if (byMat) { em = byMat.email; l.email = em; }
+    if (!em || !l.pass) { l.err = 'Saisissez votre identifiant et votre mot de passe.'; commit(); return lgFocus(em ? 'k-pw' : 'k-em'); }
+    if (l.lockUntil && l.lockUntil > Date.now()) { l.err = 'Connexion bloquée pendant 15 minutes après plusieurs erreurs.'; return commit(); }
+    const acc = ACCOUNTS[em]; const st = lgStaff(em);
+    if (st && st.locked) { l.err = 'Accès verrouillé après plusieurs erreurs. Demandez le déblocage à l’administrateur.'; l.pass = ''; return commit(); }
+    if (!acc || (st && !st.active) || l.pass !== 'Gozen#2026') {
+      const n = lgFail(l, em, 'Identifiant ou mot de passe incorrect'); l.pass = '';
+      if (n >= LG_MAX) {
+        l.fails[em] = 0;
+        if (st) { st.locked = true; audit('Accès agent verrouillé après 3 erreurs', st.name, { name: 'Système', role: 'Sécurité' }); l.err = 'Trop d’erreurs : votre accès est verrouillé. Seul l’administrateur peut le débloquer.'; }
+        else { l.lockUntil = Date.now() + 15 * 60000; l.err = 'Trop d’erreurs : connexion bloquée 15 minutes. Une alerte est envoyée.'; }
+        S.sec.alerts.unshift({ id: seq('AL'), ts: now(), level: 'bad', text: `${LG_MAX} erreurs de connexion pour ${em} : accès verrouillé` });
+      } else l.err = `Identifiant ou mot de passe incorrect. Encore ${LG_MAX - n} essai${LG_MAX - n > 1 ? 's' : ''} avant le verrouillage.`;
+      commit(); return lgFocus('k-pw');
+    }
+    if (acc.role !== sp) {
+      l.pass = '';
+      if (acc.role === 'agent') {
+        l.err = 'Accès refusé : un compte agent ne peut pas ouvrir GOZEN Admin. La tentative est enregistrée et signalée.';
+        S.sec.failed.unshift({ ts: now(), app: 'GOZEN Admin', who: em, reason: 'Agent vers Administration refusé' });
+        S.sec.alerts.unshift({ id: seq('AL'), ts: now(), level: 'warn', text: `${acc.name} (${em}) a tenté d’ouvrir GOZEN Admin : refusé` });
+        audit('Tentative d’accès refusée : GOZEN Admin par un compte agent', acc.name, { name: acc.name, role: 'Agent hors session' });
+      } else l.err = 'Identifiant ou mot de passe incorrect.';
       return commit();
     }
-    l.err = ''; l.step = 2; commit();
+    if (l.fails) l.fails[em] = 0;
+    Object.assign(l, { err: '', info: '', step: 2, totp: '', otpFails: 0, smsN: 1, devReq: '', devOk: false, keyPh: '', fac: sp === 'admin' ? 'key' : '', ch: sp === 'admin' ? 'app' : (l.ch || 'sms') });
+    if (l.ch === 'sms') l.sms = lgSms();
+    S.sec.log.unshift({ ts: now(), app: 'control', ev: 'Mot de passe vérifié · ' + em }); commit(); lgFocus('k-otp');
   },
   k_lspace: d => { K().lspace = d.v === 'admin' ? 'admin' : 'agent'; const l = K().login; l.err = ''; l.email = ''; l.pass = ''; commit(); },
-  k_login2: () => { const l = K().login; if (l.totp.trim() !== totpNow()) { l.err = 'Code expiré ou incorrect. Saisissez le code affiché maintenant.'; return commit(); } l.err = ''; l.step = 3; commit(); },
-  k_login3: () => ctlLoginFinish(),
-});
-/* fin de connexion, appelée par la biométrie (sec.js) une fois le visage ou l'empreinte reconnu */
-function ctlLoginFinish() {
-    {
-      const l = K().login; const acc = ACCOUNTS[l.email.trim().toLowerCase()];
-      const staff = acc.role === 'agent' ? (S.staff || []).find(x => x.email === l.email.trim().toLowerCase()) : null;
-      Object.assign(K(), { bioScan: false, authed: true, locked: false, role: acc.role, agency: staff?.agency || acc.agency || 'AG-ACI', email: l.email.trim().toLowerCase(), page: acc.role === 'admin' ? 'd_home' : 'a_home', sheet: null, sel: null, draft: null, bell: false, gq: '' });
-      K().login = { email: '', pass: '', totp: '', step: 1 };
-      S.sec.sessions.unshift({ id: seq('SE'), who: acc.name, app: K().portal === 'admin' ? 'GOZEN Admin (interne)' : 'GOZEN Agent', device: (K().portal === 'admin' ? 'Appareil enrôlé · ' : 'Navigateur · ') + (acc.agency ? agencyName(acc.agency) : 'Siège'), ts: now(), method: 'Mot de passe + code + biométrie' });
-      audit('Connexion réussie (3 facteurs)', K().portal === 'admin' ? 'GOZEN Admin' : 'GOZEN Agent'); commit(); toast('control', `Bienvenue ${acc.name}`);
+  k_login2: () => {
+    const k = K(), l = k.login, sp = k.portal === 'admin' ? 'admin' : 'agent'; const code = String(l.totp || '').replace(/\s/g, '');
+    if (!/^\d{6}$/.test(code)) { l.err = 'Le code contient 6 chiffres.'; commit(); return lgFocus('k-otp'); }
+    const good = sp === 'agent' && l.ch === 'sms' ? l.sms : totpNow();
+    if (code !== good) {
+      l.otpFails = (l.otpFails || 0) + 1; l.totp = '';
+      if (l.otpFails >= LG_MAX) { lgFail(l, lgEmail(), 'Code à usage unique incorrect (3 fois)'); S.sec.alerts.unshift({ id: seq('AL'), ts: now(), level: 'warn', text: `3 codes incorrects pour ${lgEmail()} : connexion annulée` }); Object.assign(l, { step: 1, pass: '', otpFails: 0, err: 'Trois codes incorrects : la connexion est annulée par sécurité. Recommencez.' }); commit(); return lgFocus('k-pw'); }
+      l.err = `Code incorrect ou expiré. Encore ${LG_MAX - l.otpFails} essai${LG_MAX - l.otpFails > 1 ? 's' : ''}.`; commit(); return lgFocus('k-otp');
     }
+    Object.assign(l, { err: '', info: '', totp: '' }); S.sec.log.unshift({ ts: now(), app: 'control', ev: 'Code à usage unique validé (' + (sp === 'agent' && l.ch === 'sms' ? 'SMS' : 'application') + ')' });
+    if (sp === 'agent' && !lgKnown(lgEmail())) {
+      const st = lgStaff(lgEmail()); l.step = 6; l.devReq = seq('DV'); l.devOk = false;
+      S.sec.alerts.unshift({ id: seq('AL'), ts: now(), level: 'warn', text: `Nouvel appareil pour ${st?.name || lgEmail()} : approbation demandée (${l.devReq})` });
+      audit('Nouvel appareil : approbation demandée (' + lgDevice() + ')', st?.name || lgEmail(), { name: st?.name || lgEmail(), role: 'Agent hors session' });
+    } else l.step = 3;
+    commit(); lgFocus('k-lg-title');
+  },
+  k_login3: () => ctlLoginFinish(),
+  k_lView: d => { const l = K().login; l.view = d.v || ''; l.err = ''; commit(); lgFocus(d.v === 'forgot' ? 'k-fem' : d.v === 'sent' ? 'k-lg-title' : 'k-em'); },
+  k_lShow: () => { K().login.show = !K().login.show; commit(); },
+  k_lCh: d => { const l = K().login; l.ch = d.v === 'app' ? 'app' : 'sms'; l.totp = ''; l.err = ''; if (l.ch === 'sms' && !l.sms) l.sms = lgSms(); commit(); lgFocus('k-otp'); },
+  k_lResend: () => { const l = K().login; if ((l.smsN || 1) >= 3) { l.err = 'Trois SMS déjà envoyés. Utilisez l’application d’authentification ou attendez 10 minutes.'; return commit(); } l.smsN = (l.smsN || 1) + 1; l.sms = lgSms(); l.err = ''; commit(); toast('control', 'Nouveau code envoyé par SMS (simulé)'); },
+  k_lForgot: () => {
+    const l = K().login; let em = lgEmail(); const byMat = (S.staff || []).find(x => x.id.toLowerCase() === em); if (byMat) em = byMat.email;
+    if (!em) { l.err = 'Indiquez votre matricule ou votre adresse professionnelle.'; commit(); return lgFocus('k-fem'); }
+    const st = lgStaff(em); l.fref = seq('RST');
+    if (st) { st.pwReq = now(); st.pwWhy = l.fwhy || 'forgot'; S.sec.alerts.unshift({ id: seq('AL'), ts: now(), level: 'warn', text: `${st.name} demande la réinitialisation de son mot de passe (${l.fref})` }); audit('Demande de réinitialisation du mot de passe (' + l.fref + ')', st.id, { name: st.name, role: 'Agent hors session' }); }
+    l.view = 'sent'; l.err = ''; commit(); lgFocus('k-lg-title');
+  },
+  k_lDevCheck: () => { const l = K().login; l.info = 'Pas encore d’accord. Votre responsable a reçu la demande ; réessayez dans un instant.'; commit(); },
+  k_lDevOk: () => {
+    const l = K().login; const em = lgEmail(); const st = lgStaff(em); const mgr = byId(S.agencies, st?.agency)?.manager || 'Responsable';
+    l.devOk = true; l.info = ''; K().devices = [...new Set([...(K().devices || LG_KNOWN), em])];
+    audit('Appareil approuvé : ' + lgDevice() + ' (' + l.devReq + ')', st?.name || em, { name: mgr, role: 'Responsable d’agence' }); commit();
+  },
+  k_lDevNext: () => { const l = K().login; if (!l.devOk) return; l.step = 3; l.err = ''; commit(); lgFocus('k-lg-title'); },
+  k_lBack: d => { const l = K().login; if (l.keyPh) return; lgBioReset(); Object.assign(l, { step: +d.v || 1, err: '', info: '', totp: '' }); if (l.step === 1) l.pass = ''; if (l.step === 2 && l.ch === 'sms' && !l.sms) l.sms = lgSms(); commit(); lgFocus(l.step === 1 ? 'k-pw' : l.step === 2 ? 'k-otp' : 'k-lg-title'); },
+  k_lCancel: () => { lgBioReset(); K().login = { email: '', pass: '', totp: '', step: 1 }; S.sec.log.unshift({ ts: now(), app: 'control', ev: 'Connexion annulée avant l’ouverture du poste' }); commit(); },
+  k_lFac: d => { const l = K().login; lgBioReset(); l.fac = d.v === 'bio' ? 'bio' : 'key'; l.err = ''; commit(); },
+  k_lKey: () => {
+    const l = K().login; if (l.keyPh || l.step !== 3) return; l.keyPh = 'touch'; commit();
+    setTimeout(() => { const L = K().login; if (L.step !== 3 || !L.keyPh) return; L.keyPh = ''; L.f3 = 'Clé de sécurité'; S.sec.log.unshift({ ts: now(), app: 'control', ev: 'Clé de sécurité validée' }); ctlLoginFinish(); }, REDUCED() ? 250 : 1100);
+  },
+  k_lShAg: d => { const l = K().login; const st = lgStaff(lgEmail()); if (!st || d.v !== st.agency) return; l.shAg = d.v; commit(); },
+  k_lShPost: d => { K().login.shPost = d.v; K().login.err = ''; commit(); },
+  k_lShift: () => {
+    const l = K().login; const em = lgEmail(); const st = lgStaff(em); if (!st) return;
+    const post = byId(S.posts || [], l.shPost); if (!post || post.agency !== st.agency) { l.err = 'Choisissez votre poste du jour.'; return commit(); }
+    let counted = null;
+    if (lgCashRole(st)) {
+      const raw = String(l.shCount || '').replace(/\s/g, ''); counted = Number(raw);
+      if (!raw || isNaN(counted)) { l.err = 'Comptez le fond de caisse et saisissez le montant.'; commit(); return lgFocus('k-shc'); }
+      if (counted !== LG_FLOAT && !String(l.shNote || '').trim()) { l.err = 'Le fond compté ne correspond pas : expliquez l’écart.'; commit(); return lgFocus('k-shn'); }
+    }
+    const shift = { agency: st.agency, post: post.id, postName: post.name, ts: now(), float: counted == null ? null : LG_FLOAT, counted, note: String(l.shNote || '').trim() };
+    lgOpenSession(shift);
+  },
+  k_lAdmOpen: () => { const l = K().login; if (l.step !== 5) return; lgOpenSession(null); },
+});
+/* fin du dernier facteur (biométrie via sec.js, ou clé physique) : étape suivante selon l'application */
+function ctlLoginFinish() {
+  const k = K(), l = k.login; const em = lgEmail(); const acc = ACCOUNTS[em]; if (!acc) return;
+  if (!l.f3) l.f3 = /PIN/.test(S.sec.log[0]?.ev || '') ? 'Code PIN' : 'Biométrie';
+  l.err = '';
+  if (k.portal === 'admin') { l.step = 5; commit(); return lgFocus('k-lg-title'); }
+  const st = lgStaff(em); const ps = (S.posts || []).filter(p => p.agency === st?.agency && p.status === 'active');
+  Object.assign(l, { step: 4, shAg: st?.agency, shPost: (ps.find(p => p.agentId === st?.id) || ps.find(p => p.fn === ({ cash: 'caisse', onboard: 'dossiers', support: 'support', ops: 'location' })[st?.profile]) || ps[0])?.id || '', shCount: '', shNote: '' });
+  commit(); lgFocus('k-lg-title');
 }
+function lgOpenSession(shift) {
+  const k = K(), l = k.login; const em = lgEmail(); const acc = ACCOUNTS[em]; if (!acc) return; const st = lgStaff(em); const adm = k.portal === 'admin';
+  const method = 'Mot de passe + ' + (adm ? 'TOTP' : l.ch === 'app' ? 'code application' : 'code SMS') + ' + ' + (l.f3 || 'Biométrie').toLowerCase();
+  Object.assign(k, { bioScan: false, authed: true, locked: false, role: acc.role, agency: st?.agency || acc.agency || 'AG-ACI', email: em, page: acc.role === 'admin' ? 'd_home' : 'a_home', sheet: null, sel: null, draft: null, bell: false, gq: '', shift: shift || null, sessAt: now() });
+  k.login = { email: '', pass: '', totp: '', step: 1 };
+  S.sec.sessions.unshift({ id: seq('SE'), who: acc.name, app: adm ? 'GOZEN Admin (interne)' : 'GOZEN Agent', device: (adm ? 'Appareil enrôlé GZ-ADM-02 · ' : lgDevice() + ' · ') + (st ? agencyName(st.agency) : 'Siège'), ts: now(), method });
+  audit('Connexion réussie · ' + method, adm ? 'GOZEN Admin' : 'GOZEN Agent');
+  if (shift) audit(`Ouverture de poste : ${shift.postName}${shift.counted != null ? ` · fond de caisse compté ${fcfa(shift.counted)}${shift.counted !== shift.float ? ' (écart : ' + shift.note + ')' : ''}` : ''}`, agencyName(shift.agency));
+  if (shift && shift.counted != null && shift.counted !== shift.float) S.sec.alerts.unshift({ id: seq('AL'), ts: now(), level: 'warn', text: `Écart de fond de caisse à l’ouverture (${agencyName(shift.agency)}) : ${fcfa(Math.abs(shift.counted - shift.float))}` });
+  commit(); toast('control', `Bienvenue ${acc.name}`);
+}
+/* Entrée dans un champ de connexion = bouton principal de l'étape */
+document.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target.closest?.('.cx-login-box') || !e.target.matches('input')) return; const b = e.target.closest('.cx-login-box').querySelector('[data-enter]:not([disabled])'); if (b) { e.preventDefault(); b.click(); } });
 Object.assign(A, {
   k_logout: () => { audit('Déconnexion', 'GOZEN Control'); Object.assign(K(), { authed: false, sheet: null, locked: false, bell: false }); commit(); },
   k_lock: () => { K().locked = true; K().bell = false; commit(); },
@@ -955,12 +1122,13 @@ Object.assign(A, {
   k_staffAgency: d => { if (K().role !== 'admin') { denyAccess('Réaffectation d’agent'); commit(); return; } const x = (S.staff || []).find(v => v.id === d.id); const ag = getPath(S, 'ui.control.staffAgency.' + d.id); if (!x || !S.agencies.some(a => a.id === ag)) return toast('control', 'Choisissez une agence valide.', 'bad'); x.agency = ag; ACCOUNTS[x.email].agency = ag; audit('Affectation de l’agent modifiée', x.name + ' · ' + agencyName(ag)); commit(); toast('control', x.name + ' rattaché à ' + agencyName(ag)); },
   k_staffToggle: d => { if (K().role !== 'admin') { denyAccess('Suspension d’agent'); commit(); return; } const x = (S.staff || []).find(v => v.id === d.id); if (!x) return; requireBio('control', (x.active ? 'Suspendre ' : 'Réactiver ') + x.name, () => { x.active = !x.active; audit(x.active ? 'Compte agent réactivé' : 'Compte agent suspendu', x.name); if (!x.active) S.sec.sessions = S.sec.sessions.filter(s => s.who !== x.name); commit(); }); },
   k_newAgency: () => toast('control', 'Création d’agence : formulaire (nom, localisation, responsable) prévu dans la version suivante de la maquette', 'info'),
-  k_savePricing: () => K().role !== 'admin' ? (denyAccess('Modification des tarifs'), commit()) : requireBio('control', 'Appliquer les nouveaux tarifs à toute la plateforme', () => {
+  k_prReset: () => { if (K().role !== 'admin') return; K().draft = null; K().prWhy = ''; commit(); toast('control', 'Modifications annulées', 'info'); },
+  k_savePricing: () => K().role !== 'admin' ? (denyAccess('Modification des tarifs'), commit()) : !String(K().prWhy || '').trim() ? (toast('control', 'Indiquez le motif du changement avant d’enregistrer.', 'bad'), setTimeout(() => document.querySelector('[data-bind="ui.control.prWhy"]')?.focus(), 30)) : requireBio('control', 'Appliquer les nouveaux tarifs à toute la plateforme', () => {
     const d = K().draft; const n = v => Math.max(0, Number(String(v).replace(',', '.')) || 0);
     for (const k of Object.keys(d.tariffs)) S.settings.tariffs[k] = { base: n(d.tariffs[k].base), perKm: n(d.tariffs[k].perKm) };
     S.settings.commission = Math.min(.5, n(d.commission) / 100); S.settings.dcashIn = Math.min(.1, n(d.dcashIn) / 100); S.settings.dcashOut = Math.min(.1, n(d.dcashOut) / 100); S.settings.zenBase = n(d.zenBase); S.settings.zenPerKm = n(d.zenPerKm); S.settings.rentDay = n(d.rentDay); S.settings.rentWeek = n(d.rentWeek);
     S.settings.packs = d.packs.map(p => ({ id: p.id, zen: n(p.zen), price: n(p.price), bonus: n(p.bonus) }));
-    audit('Tarifs, commission et forfaits de Zen modifiés', 'Tarifs'); K().draft = null; commit(); toast('control', 'Tarifs enregistrés : appliqués aux nouvelles commandes');
+    audit('Tarifs, commission et forfaits de Zen modifiés · motif : ' + String(K().prWhy).trim(), 'Tarifs'); K().draft = null; K().prWhy = ''; commit(); toast('control', 'Tarifs enregistrés : appliqués aux nouvelles commandes');
   }),
   k_promo: d => { const p = S.settings.promos[+d.i]; p.active = !p.active; audit(`Code promo ${p.code} ${p.active ? 'activé' : 'désactivé'}`, 'Promotions'); commit(); },
   k_zone: d => { S.settings.served[d.z] = !S.settings.served[d.z]; audit(`Zone ${zoneName(d.z)} ${S.settings.served[d.z] ? 'ouverte' : 'fermée'}`, 'Zones'); commit(); },

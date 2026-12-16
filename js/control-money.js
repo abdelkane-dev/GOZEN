@@ -52,7 +52,7 @@ PAGES.d_treasury = () => {
     ['building', 'Caisses des agences', 1284500, 'Espèces des guichets, remises à chaque clôture.', ''],
     ['wallet', 'Portefeuilles', S.partners.reduce((s, p) => s + payoutAvailable(p), 0), 'Gains des pilotes et paie des agents, retirables via LigdiCash.', '']];
   const amt = Math.round(Number(String(f.amount).replace(/\s/g, '')) || 0);
-  return head('Trésorerie et comptabilité', 'Quatre comptes séparés, chaque sortie signée et journalisée', `<span class="demo-flag">Maquette · données simulées</span>`) +
+  return head('Trésorerie et comptabilité', 'Quatre comptes séparés, chaque sortie signée et journalisée', demoNote) +
     `<div class="cx-tr-acc">${accounts.map(([i, l, v, s, t]) => `<div class="cx-tr-card${t ? ' t-' + t : ''}"><span class="cx-kpi-ic">${ic(i)}</span><span class="cx-tr-l">${l}</span><b class="num">${fcfa(v)}</b><p>${s}</p></div>`).join('')}</div>
     <div class="cx-grid g-21"><div class="cx-col">
     ${panel('Paie du mois · ' + trMonthName(), `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Agent</th><th>Agence</th><th>Poste</th><th class="r">Montant</th><th>Statut</th><th></th></tr></thead><tbody>${F.staff.map(x => { const p = T.pay[trMonth() + ':' + x.email]; const a = TR_SALARY[x.profile] || 130000; return `<tr><td><b>${esc(x.name)}</b></td><td>${esc(agencyName(x.agency))}</td><td>${esc(x.post || "")}</td><td class="r num">${fcfa(a)}</td><td>${p ? `<span class="chip ok">Payé ${dmy(p.ts)}</span>` : '<span class="chip warn">À payer</span>'}</td><td class="r">${p ? '' : `<button class="btn light sm" data-a="k_trPay" data-e="${esc(x.email)}">Payer</button>`}</td></tr>`; }).join('')}</tbody></table></div>
@@ -81,7 +81,7 @@ const agentBal = email => agentWallet(email).moves.reduce((s, x) => s + (x.kind 
 PAGES.a_wallet = () => {
   const k = K(); const w = agentWallet(k.email); const bal = agentBal(k.email); const f = k.awForm || (k.awForm = { amount: String(Math.min(bal, 50000)), method: 'Orange Money' });
   const amt = Math.round(Number(String(f.amount).replace(/\s/g, '')) || 0);
-  return head('Mon portefeuille', 'Votre paie et vos primes, versées par l’administration GOZEN', `<span class="demo-flag">Maquette · données simulées</span>`) +
+  return head('Mon portefeuille', 'Votre paie et vos primes, versées par l’administration GOZEN', demoNote) +
     `<div class="cx-grid g-21"><div class="cx-col"><div class="cx-tr-card t-ok cx-aw-bal"><span class="cx-kpi-ic">${ic('wallet')}</span><span class="cx-tr-l">Solde disponible</span><b class="num">${fcfa(bal)}</b><p>Séparé de la caisse de l’agence : ce portefeuille est personnel.</p></div>
     ${panel('Mouvements', w.moves.map(x => `<div class="cx-li static"><span class="cx-li-ic ${x.kind === 'in' ? 'ok' : ''}">${ic(x.kind === 'in' ? 'down' : 'up', 'sm')}</span><span class="grow"><b>${esc(x.label)}</b><span class="num">${dmy(x.ts)}${x.fee ? ' · frais LigdiCash ' + fcfa(x.fee) : ''}</span></span><b class="num ${x.kind === 'in' ? 'cx-pos' : ''}">${x.kind === 'in' ? '+' : '−'}${fcfa(x.amount)}</b></div>`).join(''))}</div>
     <div class="cx-col">${panel('Retirer', `<div class="field"><label for="aw-a">Montant (FCFA)</label><input id="aw-a" class="input num" inputmode="numeric" data-bind="ui.control.awForm.amount" value="${esc(f.amount)}"></div>

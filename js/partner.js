@@ -8,22 +8,23 @@ const pKey = () => 'partner:' + PU().current;
 const EXEC = ['accepted', 'to_pickup', 'at_pickup', 'picked', 'delivering', 'at_dest', 'done'];
 const EXEC_LABELS = ['Mission acceptée', 'Navigation vers la collecte', 'Arrivée à la collecte', 'Collecte confirmée', 'Livraison en cours', 'Arrivée à destination', 'Mission terminée'];
 const P_TABS = ['home', 'missions', 'wallet', 'earnings', 'profile'];
-const P_DEPTH = { login: 0, otp: 1, ob: 1, home: 0, missions: 0, wallet: 0, earnings: 0, profile: 0, availability: 1, notifs: 1, dossier: 1, vehicles: 1, progress: 1, pinfo: 1, ppay: 1, pperf: 1, ptrain: 1, psec: 1, ppriv: 1, phelp: 1, exec: 2 };
+const P_DEPTH = { welcome: 0, lang: 1, login: 2, otp: 3, unlock: 4, id: 4, veh: 5, docs: 6, agency: 7, terms: 8, pin: 9, bio: 10, review: 1, home: 0, missions: 0, wallet: 0, earnings: 0, profile: 0, availability: 1, notifs: 1, dossier: 1, vehicles: 1, progress: 1, pinfo: 1, ppay: 1, pperf: 1, ptrain: 1, psec: 1, ppriv: 1, phelp: 1, exec: 2 };
 
 R.partner = function () {
   const u = PU();
   const wrap = (h, dir = 'fade') => `<div class="gzapp gz-partner" data-theme="${pTheme()}" data-nav="${dir}">${h}</div>`;
   if (splashOn('partner')) return wrap(splashHTML('partner'));
   if (!u.authed) {
-    const scr = ({ login: 1, otp: 1, ob: 1 }[u.screen] ? u.screen : 'login');
-    const key = scr === 'ob' ? 'ob-' + (u.ob?.step || 1) : scr;
-    const dir = navDir('partner', key, Object.assign({}, P_DEPTH, scr === 'ob' ? { [key]: 1 + (u.ob?.step || 1) / 10 } : {}), P_TABS);
-    return wrap(({ login: pLogin, otp: pOtp, ob: pOnboarding }[scr])() + (u.sheet ? pSheet(u.sheet) : ''), dir);
+    if (PA_BOOT && u.screen === 'login' && !u.auth?.intent) u.screen = 'welcome'; PA_BOOT = false;
+    let scr = paCur(); if (!PA_SCR.includes(scr)) scr = u.screen = 'welcome';
+    const dir = navDir('partner', scr, P_DEPTH, P_TABS);
+    const view = { welcome: pWelcome, lang: pLang, login: pLogin, otp: pOtp, unlock: () => pUnlock(false), id: pIdStep, veh: pVehStep, docs: pDocsStep, agency: pAgencyStep, terms: pTermsStep, pin: pPinStep, bio: pBioStep }[scr];
+    return wrap(view() + (u.sheet ? pSheet(u.sheet) : ''), dir);
   }
-  if (u.locked) return wrap(lockScreen('partner', me().first, false) + (u.sheet ? pSheet(u.sheet) : ''));
+  if (u.locked) return wrap(pUnlock(true) + (u.sheet ? pSheet(u.sheet) : ''));
   const scr = u.screen;
   const dir = navDir('partner', scr, P_DEPTH, P_TABS);
-  const body = ({ home: pHome, missions: pMissions, exec: pExec, wallet: pWallet, earnings: pEarnings, progress: pProgress, vehicles: pVehicles, dossier: pDossier, profile: pProfile, pinfo: pInfo, ppay: pPay, pperf: pPerf, ptrain: pTrain, psec: pSec, ppriv: pPriv, phelp: pHelp, availability: pAvail, notifs: () => notifScreen('partner', 'p_go', 'home') }[scr] || pHome)();
+  const body = ({ home: pHome, missions: pMissions, exec: pExec, wallet: pWallet, earnings: pEarnings, progress: pProgress, vehicles: pVehicles, dossier: pDossier, profile: pProfile, pinfo: pInfo, ppay: pPay, pperf: pPerf, ptrain: pTrain, psec: pSec, ppriv: pPriv, phelp: pHelp, availability: pAvail, review: pReview, notifs: () => { const h = notifScreen('partner', 'p_go', 'home'); return h.includes('simnote') ? h : h.replace(/(<div class="gz-end[^"]*"><\/div>)(?![\s\S]*gz-end)/, simNote() + '$1'); } }[scr] || pHome)();
   const tabs = P_TABS.includes(scr) ? pTabbar(scr) : '';
   return wrap(body + tabs + (u.sheet ? pSheet(u.sheet) : ''), dir);
 };
@@ -38,56 +39,211 @@ const zenCard = (p, o = {}) => `<div class="gz-zen"><div class="gz-zen-top"><spa
   <div class="gz-zen-s num">${p.reserved ? fmt(p.reserved) + ' Zen réservés pour la mission en cours · ' : ''}1 Zen = ${S.settings.zenValue} FCFA</div>
   ${o.btn ? `<button class="gz-zen-btn" data-a="p_go" data-s="wallet">Recharger mes Zen</button>` : ''}</div>`;
 
-/* ---------- connexion : téléphone, code SMS, biométrie ---------- */
-function pLogin() {
-  const u = PU();
-  const intro = [['moto', 'Prenez des missions', 'Livraisons, courses et moto-taxi autour de vous.'], ['wallet', 'Achetez des Zen', 'Orange Money, Moov Money, Wave ou en agence.'], ['building', 'Vérifié en agence', 'Votre dossier est contrôlé par une agence GOZEN.']];
-  return statusBar('red') + `<main class="gz-view gz-plogin" data-key="p-login">
-  <div class="gz-plogin-h"><div class="gz-brand light"><img src="assets/logo-white.svg" alt="GOZEN" width="104" height="23"><span>Pilote</span></div>
-    <div class="gz-carousel">${intro.map(([i, t, s]) => `<div class="gz-pslide"><span class="gz-pslide-ic">${ic(i)}</span><b>${t}</b><span>${s}</span></div>`).join('')}</div><div class="gz-dots light" aria-hidden="true"><i class="on"></i><i></i><i></i></div></div>
-  <div class="gz-plogin-b">
-  <h1 class="gz-h1">Bonjour, Pilote</h1><p class="gz-sub">Connectez-vous avec votre numéro : code SMS, puis Face ID ou empreinte.</p>
-  <div class="field"><label for="p-phone">Numéro de téléphone</label><div class="gz-phone"><span class="gz-cc"><i class="flag-ml" aria-hidden="true"></i>+223</span><input id="p-phone" class="input num" type="tel" inputmode="tel" maxlength="18" placeholder="76 45 12 08" data-bind="ui.partner.auth.phone" value="${esc(u.auth.phone)}" autocomplete="tel-national"></div></div>
-  ${fieldErr(u.auth.err)}
-  <button class="btn gz-btn red block" data-a="p_sendOtp">Recevoir le code par SMS</button>
-  <div class="gz-auth2-or"><span>ou</span></div>
-  <div class="gz-auth2-alt">${altLoginBtn('partner')}</div>
-  <div class="gz-auth2-or"><span>Nouveau sur GOZEN ?</span></div>
-  <button class="btn gz-btn outline block" data-a="p_startOb">Devenir Pilote GOZEN</button>
-  <ul class="gz-auth2-trust dark">${[['shield', 'Paiement garanti par GOZEN'], ['bolt', 'Zen en app ou en agence']].map(([i, t]) => `<li>${ic(i, 'sm')}${t}</li>`).join('')}</ul>
-  <details class="gz-auth2-demo"><summary>${ic('info', 'sm')}Comptes de démonstration</summary><p><b class="num">76 45 12 08</b> (Moussa, vérifié) ou <b class="num">76 90 14 38</b> (Hawa, dossier en vérification). Un autre numéro ouvre l’inscription. Code SMS : <b class="num">2580</b>.</p></details>
-  ${simNote()}<div class="gz-end s"></div></div></main>`;
+/* ---------- connexion et inscription du Pilote ----------
+   Nouveau pilote : langue, numéro, code SMS, identité, véhicule, documents, agence et rendez-vous, charte, code PIN, biométrie, puis dossier en attente.
+   Pilote inscrit : numéro, code SMS, puis code PIN ou biométrie. Tout est simulé : aucun SMS, appareil photo ni biométrie réels. */
+const PA_NEW = ['lang', 'login', 'otp', 'id', 'veh', 'docs', 'agency', 'terms', 'pin', 'bio'];
+const PA_OLD = ['login', 'otp', 'unlock'];
+const PA_SCR = ['welcome', 'unlock', ...PA_NEW];
+const PA_NAME = { lang: 'Langue', login: 'Numéro', otp: 'Code SMS', id: 'Identité', veh: 'Véhicule', docs: 'Documents', agency: 'Rendez-vous', terms: 'Charte', pin: 'Code PIN', bio: 'Biométrie', unlock: 'Connexion' };
+const PA_BACK = { lang: 'welcome', otp: 'login', unlock: 'login', id: 'login', veh: 'id', docs: 'veh', agency: 'docs', terms: 'agency', pin: 'terms', bio: 'pin' };
+const PA_DOCS = [['cni', 'Pièce d’identité', 'Carte d’identité ou passeport, recto'], ['permis', 'Permis de conduire', 'Catégorie A, en cours de validité'], ['carte_grise', 'Carte grise', 'Celle de la moto que vous utiliserez'], ['assurance', 'Assurance', 'Attestation en cours de validité']];
+const PA_BRANDS = ['Jakarta', 'Haojue', 'Sanili', 'Yamaha', 'Honda', 'TVS', 'Bajaj', 'Autre marque'];
+const PA_SLOTS = ['08:30', '10:00', '11:30', '14:30', '16:00'];
+const PA_WAIT = 60, PA_LOCK = 60;
+const pa = () => { const u = PU(); u.auth = u.auth || { phone: '', otp: '' }; return u.auth; };
+const paCur = () => { const u = PU(); return u.screen === 'ob' ? PA_NEW[Math.min(9, Math.max(1, u.ob?.step || 1)) - 1] : u.screen; };
+const paLeft = ts => Math.max(0, Math.ceil(((ts || 0) - Date.now()) / 1000));
+const paMmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+const paFmt = d => String(d || '').replace(/(\d{2})(?=\d)/g, '$1 ');
+const paIOS = () => (S.ui.os || 'ios') !== 'android';
+const paBioName = () => paIOS() ? 'Face ID' : 'l’empreinte';
+const paDay = ts => new Date(ts).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+const PA_FACE = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 16a4 4 0 0 0 5 0"/></svg>';
+const PA_SOCIAL = {
+  Apple: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.1-1.2 2.9-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.4-1-2.4-4zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg>',
+  Google: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9c-.3 1.4-1 2.5-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8C3.9 20.6 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.8 14.2c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V7H2.1C1.4 8.5 1 10.2 1 12s.4 3.5 1.1 5l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2C17.5 2.1 15 1 12 1 7.7 1 3.9 3.4 2.1 7l3.7 2.8c.9-2.6 3.3-4.4 6.2-4.4z"/></svg>',
+};
+/* opérateur d'après le préfixe (indicatif, simulé) */
+function paOp(v) {
+  const d = phone8(v); if (d.length < 2) return null; const p = +d.slice(0, 2);
+  if (d[0] === '2' || d[0] === '4') return { k: 'fixe', n: 'Ligne fixe', bad: 'Ce numéro est une ligne fixe : il ne reçoit pas de SMS. Saisissez un numéro de mobile.' };
+  if ((p >= 70 && p <= 79) || (p >= 82 && p <= 84) || (p >= 90 && p <= 95)) return { k: 'orange', n: 'Orange Mali' };
+  if ((p >= 60 && p <= 69) || (p >= 96 && p <= 99)) return { k: 'moov', n: 'Moov Africa Malitel' };
+  if (p === 89 || (p >= 50 && p <= 54)) return { k: 'telecel', n: 'Telecel Mali' };
+  return { k: '', n: 'Opérateur inconnu', bad: 'Ce numéro ne correspond à aucun opérateur mobile du Mali. Vérifiez les deux premiers chiffres.' };
 }
-function pOtp() {
-  const u = PU(); const v = digits4(u.auth.otp);
-  return statusBar() + `<main class="gz-view gz-auth" data-key="p-otp">${backHead('', 'p_go', 'login')}<div class="gz-auth-in">
-  <div class="gz-auth-mark sms">${ic('sms', 'lg')}</div>
-  <h1 class="gz-h1">Code de vérification</h1><p class="gz-sub">Envoyé au <b class="num">+223 ${esc(u.auth.phone)}</b>.</p>
-  <label class="gz-otp" for="p-otp"><span class="sr">Code à 4 chiffres</span><input id="p-otp" class="num" inputmode="numeric" maxlength="4" data-bind="ui.partner.auth.otp" data-live data-autosubmit="p_verifyOtp" value="${esc(v)}" autocomplete="one-time-code">${otpBoxes(v)}</label>
-  ${fieldErr(u.auth.err)}
-  <div class="hint">${ic('sms', 'sm')}<span>SMS simulé : code <b>2580</b>. 3 essais maximum, puis blocage 15 minutes.</span></div>
-  </div></main><div class="cta-bar gz-cta"><button class="btn gz-btn red block" data-a="p_verifyOtp">Vérifier</button></div>`;
+const paErr = (id, e) => e ? `<div class="err" id="${id}" role="alert">${ic('alert', 'sm')}<span>${esc(e)}</span></div>` : '';
+function paStep(scr) { const fl = pa().intent === 'login' ? PA_OLD : PA_NEW; const i = fl.indexOf(scr); return i < 0 ? null : { i: i + 1, n: fl.length, name: PA_NAME[scr] }; }
+const paProg = (scr, light) => { const st = paStep(scr); if (!st) return '<span></span>'; return `<div class="pv-prog ${light ? 'light' : ''}"><small aria-hidden="true">Étape ${st.i} sur ${st.n} · ${st.name}</small><span class="pv-prog-bar" role="progressbar" aria-label="Étape ${st.i} sur ${st.n} : ${st.name}" aria-valuemin="1" aria-valuemax="${st.n}" aria-valuenow="${st.i}"><i style="transform:scaleX(${st.i / st.n})"></i></span></div>`; };
+function paShell(scr, inner, cta = '', o = {}) {
+  const back = o.noBack ? '<span class="gz-icbtn ghost"></span>' : `<button class="gz-icbtn" data-a="p_auGo" data-s="${o.back || PA_BACK[scr] || 'welcome'}" aria-label="Retour">${ic('back')}</button>`;
+  return statusBar() + `<main class="gz-view pv-au" data-key="p-au-${scr}"><header class="pv-au-top">${back}${paProg(scr)}<span class="pv-au-lang" aria-label="Langue : français">FR</span></header>
+  <div class="pv-au-in">${inner}</div>${o.foot ?? simNote()}<div class="gz-end s"></div></main>${cta ? `<div class="cta-bar gz-cta">${cta}</div>` : ''}`;
+}
+const paFld = (id, sect, k, label, extra = '', hint = '') => { const a = pa(); const e = (a.errs || {})[k]; const v = (a[sect] || {})[k] ?? '';
+  return `<div class="field"><label for="${id}">${label}</label><input id="${id}" class="input ${e ? 'is-bad' : ''}" data-bind="ui.partner.auth.${sect}.${k}" value="${esc(v)}" ${extra} ${e ? `aria-invalid="true" aria-describedby="${id}-e"` : hint ? `aria-describedby="${id}-h"` : ''}>${hint && !e ? `<p class="pv-fhint" id="${id}-h">${hint}</p>` : ''}${paErr(id + '-e', e)}</div>`; };
+const paDots = (v, bad) => `<div class="pv-dots4 ${bad ? 'bad' : ''}" role="img" aria-label="${v.length} chiffre${v.length > 1 ? 's' : ''} saisi${v.length > 1 ? 's' : ''} sur 4">${[0, 1, 2, 3].map(i => `<i class="${i < v.length ? 'on' : ''}"></i>`).join('')}</div>`;
+const paPad = bioKey => { const k = n => `<button class="pv-key" data-a="p_key" data-v="${n}" aria-label="${n}"><b>${n}</b></button>`;
+  return `<div class="pv-pad" role="group" aria-label="Pavé numérique">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k).join('')}${bioKey ? `<button class="pv-key fn" data-a="p_unlockBio" aria-label="Utiliser ${paBioName()}">${paIOS() ? PA_FACE : FP_SVG}</button>` : '<span class="pv-key ghost" aria-hidden="true"></span>'}${k(0)}<button class="pv-key fn" data-a="p_key" data-v="del" aria-label="Effacer le dernier chiffre">${ic('back')}</button></div>`; };
+const paDocArt = k => `<span class="pv-docart ${k}" aria-hidden="true"><b></b><i></i><i></i><i></i><em></em></span>`;
+/* jours ouvrés à venir et créneaux (certains complets, de façon déterministe) */
+function paDays() { const out = []; const d = new Date(now()); d.setHours(0, 0, 0, 0); while (out.length < 5) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0) out.push(d.getTime()); } return out; }
+const paFull = (ag, di, si) => (String(ag).charCodeAt(3) + di * 3 + si * 7) % 5 === 0;
+const paSlotTs = (day, s) => day + (+s.slice(0, 2)) * 3600000 + (+s.slice(3)) * 60000;
+function paSlots(ag, selTs, dayIdx, act) {
+  const days = paDays(); const di = Math.min(dayIdx || 0, days.length - 1);
+  return `<div class="pv-days" role="group" aria-label="Jour du rendez-vous">${days.map((d, i) => { const dt = new Date(d); return `<button class="pv-day" data-a="p_apDay" data-v="${i}" aria-pressed="${i === di}"><small>${dt.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</small><b class="num">${dt.getDate()}</b><small>${dt.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '')}</small></button>`; }).join('')}</div>
+  <div class="pv-slots" role="radiogroup" aria-label="Heure du rendez-vous, ${paDay(days[di])}">${PA_SLOTS.map((s, si) => { const ts = paSlotTs(days[di], s); const full = paFull(ag, di, si); return `<button class="pv-slot" role="radio" aria-checked="${selTs === ts}" ${full ? 'disabled aria-disabled="true"' : `data-a="${act}" data-v="${ts}"`}><b class="num">${s.replace(':', ' h ')}</b><small>${full ? 'Complet' : 'Libre'}</small></button>`; }).join('')}</div>`;
 }
 
-/* ---------- inscription en 9 étapes ---------- */
-const OB_STEPS = ['Téléphone', 'Vérification', 'Identité', 'Photo', 'Adresse', 'Transport', 'Documents', 'Agence', 'Envoi'];
-const OB_LEAD = [['Votre numéro', 'Nous vous envoyons un code par SMS pour vérifier votre numéro.'], ['Code reçu par SMS', 'Saisissez le code à 4 chiffres.'], ['Qui êtes-vous ?', 'Utilisez les noms inscrits sur votre pièce d’identité.'], ['Votre photo', 'Les clients voient cette photo avant votre arrivée.'], ['Où habitez-vous ?', 'Pour vous proposer les missions proches de chez vous.'], ['Votre véhicule', 'Choisissez comment vous allez travailler.'], ['Vos documents', 'Photographiez chaque document, bien lisible.'], ['Votre agence', 'C’est là que vous présenterez vos originaux.'], ['Tout est bon ?', 'Relisez avant d’envoyer votre dossier.']];
-function pOnboarding() {
-  const o = PU().ob; const st = o.step;
-  const opt = (on, attrs, icon, t, s) => `<button class="gz-opt" role="radio" aria-checked="${on}" data-a="p_obSet" ${attrs}><span class="gz-row-ic">${ic(icon)}</span><span class="grow"><b>${t}</b><span>${s}</span></span><span class="radio"></span></button>`;
-  let b = '';
-  if (st === 1) b = `<div class="field"><label for="ob-ph">Votre numéro (+223)</label><input id="ob-ph" class="input num" type="tel" inputmode="tel" maxlength="18" data-bind="ui.partner.ob.phone" value="${esc(o.phone)}" placeholder="70 00 00 00"></div>`;
-  if (st === 2) b = `<label class="gz-otp" for="ob-otp"><span class="sr">Code reçu par SMS</span><input id="ob-otp" class="num" maxlength="4" inputmode="numeric" data-bind="ui.partner.ob.otp" data-live value="${esc(digits4(o.otp))}">${otpBoxes(digits4(o.otp))}</label><div class="hint">${ic('sms', 'sm')}<span>SMS simulé : <b>2580</b></span></div>`;
-  if (st === 3) b = `<div class="field"><label for="ob-fn">Prénom</label><input id="ob-fn" class="input" data-bind="ui.partner.ob.first" value="${esc(o.first)}"></div><div class="field"><label for="ob-ln">Nom</label><input id="ob-ln" class="input" data-bind="ui.partner.ob.last" value="${esc(o.last)}"></div><div class="field"><label for="ob-bd">Date de naissance</label><input id="ob-bd" class="input" type="date" data-bind="ui.partner.ob.birth" value="${esc(o.birth)}"></div>`;
-  if (st === 4) b = `<div class="gz-selfie"><div class="gz-avatar xl">${o.photo ? initials(o.first + ' ' + o.last) : ic('camera', 'lg')}</div><p class="gz-sub c">Visage dégagé, sans lunettes de soleil ni casque. Cette photo est vue par les clients.</p><button class="btn gz-btn ${o.photo ? 'outline' : 'dark'}" data-a="p_obSet" data-k="photo" data-v="1">${o.photo ? 'Reprendre la photo' : 'Prendre un selfie'}</button>${o.photo ? '<p class="small ok">Photo enregistrée (simulée). Contrôle de vivacité réussi.</p>' : ''}</div>`;
-  if (st === 5) b = `<div class="field"><label for="ob-z">Quartier de résidence</label><select id="ob-z" class="input" data-bind="ui.partner.ob.zone">${Object.entries(ZONES).map(([k, z]) => `<option value="${k}" ${o.zone === k ? 'selected' : ''}>${z.name}</option>`).join('')}</select></div><div class="field"><label for="ob-ad">Adresse précise</label><input id="ob-ad" class="input" data-bind="ui.partner.ob.addr" value="${esc(o.addr)}" placeholder="Rue, porte, repère"></div>`;
-  if (st === 6) b = [['perso', 'Ma propre moto', 'Carte grise et assurance demandées'], ['location', 'Louer une moto GOZEN', `Dès ${fcfa(S.settings.rentDay)} par jour, entretien inclus`], ['autre', 'Autre véhicule autorisé', 'Tricycle, vélo cargo : validé en agence']].map(([k, t, s]) => opt(o.vtype === k, `data-k="vtype" data-v="${k}"`, k === 'location' ? 'helmet' : 'moto', t, s)).join('');
-  if (st === 7) b = Object.entries(DOC_TYPES).filter(([k]) => o.vtype === 'perso' || !['carte_grise', 'assurance'].includes(k)).map(([k, dt]) => `<div class="gz-row card"><span class="gz-row-ic">${ic('idcard')}</span><span class="grow"><b>${dt.name}</b><span>${o.docs[k] ? 'Téléversé, chiffré' : dt.req ? 'Obligatoire' : 'Selon véhicule'}</span></span><button class="btn gz-btn xs ${o.docs[k] ? 'outline' : 'dark'}" data-a="p_obDoc" data-k="${k}">${o.docs[k] ? 'Remplacer' : 'Ajouter'}</button></div>`).join('') + `<div class="hint">${ic('lock', 'sm')}<span>Vos documents sont chiffrés et visibles uniquement par l’agence qui vérifie votre dossier.</span></div>`;
-  if (st === 8) b = S.agencies.map(a => `<button class="gz-opt" role="radio" aria-checked="${o.agency === a.id}" data-a="p_obSet" data-k="agency" data-v="${a.id}"><span class="gz-row-ic">${ic('building')}</span><span class="grow"><b>${a.name}</b><span>${a.hours} · ${a.phone}</span></span><span class="radio"></span></button>`).join('');
-  if (st === 9) b = `<div class="gz-card"><div class="kv"><span>Nom</span><b>${esc(o.first + ' ' + o.last)}</b></div><div class="kv"><span>Téléphone</span><b>+223 ${esc(o.phone)}</b></div><div class="kv"><span>Quartier</span><b>${zoneName(o.zone)}</b></div><div class="kv"><span>Véhicule</span><b>${{ perso: 'Moto personnelle', location: 'Location GOZEN', autre: 'Autre véhicule' }[o.vtype]}</b></div><div class="kv"><span>Documents</span><b>${Object.keys(o.docs).length} téléversés</b></div><div class="kv"><span>Agence</span><b>${byId(S.agencies, o.agency).name}</b></div></div><div class="hint">${ic('info', 'sm')}<span>Après l’envoi, présentez-vous à l’agence avec vos originaux. Les missions s’ouvrent après l’activation par un agent.</span></div>`;
-  return statusBar() + `<header class="gz-bar"><button class="gz-icbtn" data-a="p_obBack" aria-label="Retour">${ic('back')}</button><div class="gz-bar-t col0"><small class="num">Inscription · étape ${st} sur 9</small><span>${OB_STEPS[st - 1]}</span></div><span class="gz-icbtn ghost"></span></header><div class="gz-progress" aria-hidden="true"><i style="transform:scaleX(${st / 9})"></i></div>
-  <main class="gz-view pad" data-key="p-ob-${st}"><div class="gz-oblead"><h1 class="gz-h1">${OB_LEAD[st - 1][0]}</h1><p class="gz-sub">${OB_LEAD[st - 1][1]}</p></div>${b}${fieldErr(o.err)}<div class="gz-end s"></div></main>
-  <div class="cta-bar gz-cta"><button class="btn gz-btn ${st === 9 ? 'red' : 'dark'} block" data-a="p_obNext">${st === 9 ? 'Envoyer mon dossier' : 'Continuer'}</button></div>`;
+function pWelcome() {
+  const slides = [
+    ['Gagnez votre vie avec votre moto', 'Livraisons, courses et moto-taxi autour de vous. Vous choisissez vos horaires et vos quartiers.', `<div class="pv-art rider"><img src="assets/rider-crop.jpg" alt="Pilote GOZEN sur sa moto" width="206" height="452"></div>`],
+    ['Chaque mission est payée', 'Le client paie avant le départ. GOZEN garde l’argent et vous le verse à la fin de la mission.', `<ol class="pv-art flow" aria-label="Parcours de l’argent">${[['user', 'Le client paie', 'via LigdiCash'], ['shield', 'GOZEN garde', 'l’argent'], ['cash', 'Vous êtes payé', 'mission terminée']].map(([i, t, s]) => `<li><span>${ic(i)}</span><b>${t}</b><small>${s}</small></li>`).join('')}</ol>`],
+    ['Vérifié en agence, respecté partout', 'Votre dossier est contrôlé dans une agence GOZEN. Les clients savent qui vient les chercher.', `<div class="pv-art badge"><span class="pv-art-ic">${ic('building', 'lg')}</span><ul>${['Pièce d’identité', 'Permis de conduire', 'Carte grise et assurance'].map(t => `<li>${ic('check', 'sm')}${t}</li>`).join('')}</ul></div>`],
+  ];
+  return statusBar('red') + `<main class="gz-view pv-wel" data-key="p-welcome">
+  <div class="pv-wel-top"><div class="gz-brand light"><img src="assets/logo-white.svg" alt="GOZEN" width="104" height="23"><span>Pilote</span></div><button class="pv-skip" data-a="p_auStart" data-v="login">J’ai un compte</button></div>
+  <div class="pv-wel-car"><div class="gz-carousel pv-car" aria-roledescription="carrousel" aria-label="Présentation de GOZEN Pilote, faites glisser pour voir la suite">${slides.map(([t, s, art], i) => `<section class="pv-slide" aria-roledescription="diapositive" aria-label="${i + 1} sur 3">${art}<h1>${t}</h1><p>${s}</p></section>`).join('')}</div>
+  <div class="gz-dots pv-wdots" role="group" aria-label="Choisir une diapositive">${slides.map((_, i) => `<button class="${i ? '' : 'on'}" data-a="p_slide" data-i="${i}" aria-label="Diapositive ${i + 1} sur 3"></button>`).join('')}</div></div>
+  <div class="pv-wel-cta"><button class="btn gz-btn pv-white block" data-a="p_auStart" data-v="new">Devenir Pilote GOZEN</button><button class="btn gz-btn pv-ghost block" data-a="p_auStart" data-v="login">Se connecter</button><p class="simnote light">Maquette · données simulées</p></div></main>`;
+}
+function pLang() {
+  const cur = pa().lang || 'fr';
+  const opt = (k, t, s, soon) => `<button class="gz-opt pv-lang" role="radio" aria-checked="${cur === k && !soon}" ${soon ? `aria-disabled="true" data-a="p_soon"` : `data-a="p_auSet" data-k="lang" data-v="${k}"`}><span class="pv-lang-ic" aria-hidden="true">${k === 'fr' ? 'Fr' : 'Bm'}</span><span class="grow"><b>${t}</b><span>${s}</span></span>${soon ? '<span class="gz-tag">Bientôt</span>' : '<span class="radio" aria-hidden="true"></span>'}</button>`;
+  return paShell('lang', `<div class="pv-mark">${ic('chat', 'lg')}</div><h1 class="gz-h1">Choisissez votre langue</h1><p class="gz-sub">Vous pourrez la changer plus tard dans Profil, Informations personnelles.</p>
+  <div class="pv-list" role="radiogroup" aria-label="Langue de l’application">${opt('fr', 'Français', 'Langue de l’application', false)}${opt('bm', 'Bamanankan', 'Traduction en préparation', true)}</div>`,
+  `<button class="btn gz-btn red block" data-a="p_auNext">Continuer</button>`);
+}
+function pLogin() {
+  const a = pa(); const d = phone8(a.phone); const op = d.length >= 2 ? paOp(d) : null; const nw = a.intent === 'new';
+  const err = a.err || (op && op.bad ? op.bad : '');
+  const soc = (paIOS() ? ['Apple', 'Google'] : ['Google', 'Apple']).map(p => `<button class="btn gz-btn outline block pv-soc ${p.toLowerCase()}" data-a="p_social" data-v="${p}">${PA_SOCIAL[p]}Continuer avec ${p}</button>`).join('');
+  return statusBar('red') + `<main class="gz-view pv-login" data-key="p-login">
+  <section class="pv-hero"><header class="pv-hero-top"><button class="gz-icbtn" data-a="p_auGo" data-s="${nw ? 'lang' : 'welcome'}" aria-label="Retour">${ic('back')}</button><div class="gz-brand light"><img src="assets/logo-white.svg" alt="GOZEN" width="92" height="20"><span>Pilote</span></div><span class="pv-au-lang light" aria-label="Langue : français">FR</span></header>
+  ${paStep('login') ? paProg('login', true) : ''}
+  <h1>${nw ? 'Votre numéro de mobile' : 'Bon retour, Pilote'}</h1><p>${nw ? 'Il sert à vous connecter et à recevoir les missions. Nous vous envoyons un code par SMS.' : 'Saisissez le numéro de votre compte Pilote. Nous vous envoyons un code par SMS.'}</p></section>
+  <section class="pv-card">
+  ${a.social ? `<div class="pv-linked">${PA_SOCIAL[a.social.p]}<span class="grow"><b>Compte ${a.social.p} relié</b><span>${esc(a.social.email)} · vérifiez maintenant votre numéro.</span></span><button class="gz-link" data-a="p_socialOff" aria-label="Retirer le compte ${a.social.p}">Retirer</button></div>` : ''}
+  <div class="field"><label for="p-phone">Numéro de mobile</label><div class="gz-phone ${err ? 'is-bad' : ''}"><span class="gz-cc"><i class="flag-ml" aria-hidden="true"></i>+223</span><input id="p-phone" class="input num" type="tel" inputmode="numeric" maxlength="11" placeholder="76 45 12 08" data-pmask="phone" data-live data-bind="ui.partner.auth.phone" value="${esc(paFmt(d))}" autocomplete="tel-national" aria-describedby="p-phone-h${err ? ' p-phone-e' : ''}" ${err ? 'aria-invalid="true"' : ''}></div>
+  <div class="pv-phone-h" id="p-phone-h">${op && !op.bad ? `<span class="pv-op">${op.k === 'orange' || op.k === 'moov' ? payLogo(op.k) : ic('phone', 'sm')}<span>${op.n}</span></span>` : '<span>8 chiffres, sans le +223</span>'}<span class="num" aria-hidden="true">${d.length}/8</span></div></div>
+  ${paErr('p-phone-e', err)}
+  <button class="btn gz-btn red block" data-a="p_sendOtp">Recevoir le code par SMS</button>
+  ${a.social ? '' : `<div class="gz-auth2-or"><span>ou</span></div><div class="pv-socials">${soc}</div>`}
+  <p class="pv-legal">${ic('shield', 'sm')}<span>Avec Google ou Apple aussi, votre numéro est vérifié par SMS. Les SMS de GOZEN sont gratuits.</span></p>
+  ${nw ? '' : `<button class="btn gz-btn ghost block pv-new" data-a="p_auStart" data-v="new">Pas encore Pilote ? Créer mon dossier</button>`}
+  <details class="gz-auth2-demo"><summary>${ic('info', 'sm')}Comptes de démonstration</summary><p><b class="num">76 45 12 08</b> : Moussa, compte vérifié. <b class="num">76 90 14 38</b> : Hawa, dossier en attente. Un autre numéro mobile ouvre l’inscription. Code SMS et code PIN : <b class="num">2580</b>.</p></details>
+  ${simNote()}<div class="gz-end s"></div></section></main>`;
+}
+function pOtp() {
+  const a = pa(); const v = digits4(a.otp); const wait = paLeft((a.sentAt || 0) + PA_WAIT * 1000); const lock = paLeft(a.lockUntil);
+  const err = lock ? `Trop d’essais. Réessayez dans ${paMmss(lock)}.` : a.err; const g = a.gen || 0;
+  return paShell('otp', `<div class="pv-mark">${ic('sms', 'lg')}</div><h1 class="gz-h1">Saisissez le code reçu</h1>
+  <p class="gz-sub">Envoyé par SMS au <b class="num pv-nowrap">+223 ${esc(paFmt(phone8(a.phone)))}</b>. <button class="gz-link inline" data-a="p_auGo" data-s="login">Modifier le numéro</button></p>
+  <label class="gz-otp pv-otp ${err ? 'is-bad' : ''}" data-key="p-otpf-${g}" for="p-otp${g}"><span class="sr">Code à 4 chiffres</span><input id="p-otp${g}" class="num" inputmode="numeric" maxlength="4" data-bind="ui.partner.auth.otp" data-live data-autosubmit="p_verifyOtp" value="${esc(v)}" autocomplete="one-time-code" aria-describedby="p-otp-h${err ? ' p-otp-e' : ''}" ${err ? 'aria-invalid="true"' : ''} ${lock ? 'disabled' : ''}>${otpBoxes(v)}</label>
+  ${paErr('p-otp-e', err)}
+  <div class="pv-resend" aria-live="polite">${wait ? `<p>${ic('clock', 'sm')}<span>Renvoyer le code dans <b class="num">${paMmss(wait)}</b></span></p>` : `<p>Vous n’avez rien reçu ?</p><button class="btn gz-btn outline sm" data-a="p_resend">${ic('refresh', 'sm')}Renvoyer le code</button>`}</div>
+  <div class="hint" id="p-otp-h">${ic('info', 'sm')}<span>SMS simulé : votre code GOZEN est <b class="num">2580</b>. Il expire dans 5 minutes. 3 essais au maximum.</span></div>`,
+  `<button class="btn gz-btn red block" data-a="p_verifyOtp" ${lock ? 'disabled' : ''}>Vérifier le code</button>`);
+}
+/* déverrouillage : pilote inscrit après le code SMS, ou session verrouillée */
+function pUnlock(lockMode) {
+  const a = pa(); const id = lockMode ? PU().current : a.pendingId; const p = byId(S.partners, id);
+  if (!p) { PU().screen = 'login'; return pLogin(); }
+  const f = pProfOf(p); const v = a.upin || ''; const bio = f.bio !== false; const first = esc(p.first || p.name.split(' ')[0]);
+  const inner = `<div class="pv-unl-h"><div class="gz-avatar lg red" aria-hidden="true">${initials(p.name)}</div><h1 class="gz-h1 c">${lockMode ? 'Session verrouillée' : 'Bonjour ' + first}</h1><p class="gz-sub c">${lockMode ? first + ', saisissez' : 'Saisissez'} votre code PIN${bio ? ` ou utilisez ${paBioName()}` : ''}.</p></div>
+  ${paDots(v, !!a.uerr)}<div class="pv-pin-msg" aria-live="polite">${a.uerr ? `<span class="bad">${ic('alert', 'sm')}${esc(a.uerr)}</span>` : `<span>${f.pin?.code ? 'Le code choisi à l’inscription.' : 'Code de démonstration : <b class="num">2580</b>'}</span>`}</div>
+  ${paPad(bio)}<div class="pv-unl-f">${lockMode ? `<button class="gz-link" data-a="p_logout">Se déconnecter</button>` : `<button class="gz-link" data-a="p_pinForgot">Code PIN oublié ?</button>`}</div>`;
+  if (lockMode) return statusBar() + `<main class="gz-view pv-au pv-unl" data-key="p-lock"><div class="pv-au-in">${inner}</div><p class="simnote">Maquette · verrouillage après 5 minutes d’inactivité</p><div class="gz-end s"></div></main>`;
+  return paShell('unlock', inner);
+}
+function pIdStep() {
+  const a = pa(); const f = a.f = Object.assign({ first: '', last: '', birth: '', selfie: false }, a.f); const e = a.errs || {};
+  return paShell('id', `<h1 class="gz-h1">Qui êtes-vous ?</h1><p class="gz-sub">${phone8(a.phone).length === 8 ? `Numéro vérifié : <b class="num pv-nowrap">+223 ${esc(paFmt(phone8(a.phone)))}</b>. ` : ''}Écrivez vos noms comme sur votre pièce d’identité.</p>
+  <div class="pv-selfie ${f.selfie ? 'has' : ''} ${e.selfie ? 'is-bad' : ''}"><div class="pv-selfie-av" aria-hidden="true">${f.selfie ? FACE_SVG : ic('camera', 'lg')}</div><div class="grow"><b>Selfie de vérification</b><span>${f.selfie ? 'Photo prise · présence vérifiée (simulé)' : 'Visage dégagé, sans casque ni lunettes de soleil'}</span><button class="btn gz-btn ${f.selfie ? 'outline' : 'dark'} sm" data-a="p_cam" data-k="selfie" ${e.selfie ? 'aria-describedby="id-s-e"' : ''}>${ic('camera', 'sm')}${f.selfie ? 'Reprendre' : 'Prendre le selfie'}</button></div></div>
+  ${paErr('id-s-e', e.selfie)}
+  ${paFld('id-f', 'f', 'first', 'Prénom', 'autocomplete="given-name" autocapitalize="words" maxlength="40"')}
+  ${paFld('id-l', 'f', 'last', 'Nom', 'autocomplete="family-name" autocapitalize="words" maxlength="40"')}
+  ${paFld('id-b', 'f', 'birth', 'Date de naissance', 'inputmode="numeric" data-pmask="date" maxlength="10" placeholder="JJ/MM/AAAA" autocomplete="bday"', 'Format JJ/MM/AAAA. Vous devez avoir au moins 18 ans.')}`,
+  `<button class="btn gz-btn red block" data-a="p_auNext">Continuer</button>`);
+}
+function pVehStep() {
+  const a = pa(); const v = a.v = Object.assign({ brand: '', model: '', plate: '', own: '' }, a.v); const e = Object.assign({}, a.errs); if (v.brand) e.brand = ''; if (v.own) e.own = '';
+  const own = [['owner', 'Je suis propriétaire', 'La carte grise est à mon nom'], ['rent', 'Je loue cette moto', 'Accord écrit du propriétaire, à montrer en agence']];
+  return paShell('veh', `<h1 class="gz-h1">Votre moto</h1><p class="gz-sub">GOZEN accepte les motos de 100 cm³ et plus, en bon état. L’agence la contrôle au rendez-vous.</p>
+  <div class="pv-vtype"><span class="gz-row-ic">${ic('moto')}</span><span class="grow"><b>Moto</b><span>Deux-roues motorisé, avec casque passager</span></span><span class="gz-tag ok">Accepté</span></div>
+  <div class="field"><label for="vh-b">Marque</label><select id="vh-b" class="input ${e.brand ? 'is-bad' : ''}" data-bind="ui.partner.auth.v.brand" ${e.brand ? 'aria-invalid="true" aria-describedby="vh-b-e"' : ''}><option value="" ${v.brand ? '' : 'selected'} disabled>Choisir la marque</option>${PA_BRANDS.map(b => `<option ${v.brand === b ? 'selected' : ''}>${b}</option>`).join('')}</select>${paErr('vh-b-e', e.brand)}</div>
+  ${paFld('vh-m', 'v', 'model', 'Modèle <span class="pv-optl">facultatif</span>', 'maxlength="24" placeholder="Par exemple : JK125"')}
+  ${paFld('vh-p', 'v', 'plate', 'Plaque d’immatriculation', 'maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="AB 4512 MD"', 'Telle qu’elle est écrite sur la carte grise.')}
+  <fieldset class="pv-fs"><legend>La moto vous appartient ?</legend><div class="pv-list" role="radiogroup" aria-label="Propriété de la moto" ${e.own ? 'aria-describedby="vh-o-e"' : ''}>${own.map(([k, t, s]) => `<button class="gz-opt" role="radio" aria-checked="${v.own === k}" data-a="p_vSet" data-k="own" data-v="${k}"><span class="gz-row-ic">${ic(k === 'owner' ? 'idcard' : 'doc')}</span><span class="grow"><b>${t}</b><span>${s}</span></span><span class="radio" aria-hidden="true"></span></button>`).join('')}</div>${paErr('vh-o-e', e.own)}</fieldset>
+  <div class="hint">${ic('info', 'sm')}<span>Pas de moto ? Après l’activation, louez une moto GOZEN en agence, dès <b class="num">${fcfa(S.settings.rentDay)}</b> par jour.</span></div>`,
+  `<button class="btn gz-btn red block" data-a="p_auNext">Continuer</button>`);
+}
+function pDocsStep() {
+  const a = pa(); const dd = a.docs = a.docs || {}; const n = PA_DOCS.filter(([k]) => dd[k]).length; const e = a.errs || {};
+  return paShell('docs', `<h1 class="gz-h1">Vos documents</h1><p class="gz-sub">Photographiez chaque original, à plat et bien éclairé. Vous les montrerez aussi en agence.</p>
+  <div class="pv-count"><span class="num"><b>${n}</b> sur 4 ajoutés</span><span class="pv-count-bar" role="progressbar" aria-label="Documents ajoutés" aria-valuemin="0" aria-valuemax="4" aria-valuenow="${n}"><i style="transform:scaleX(${n / 4})"></i></span></div>
+  <div class="pv-docs">${PA_DOCS.map(([k, t, s]) => `<div class="pv-doc ${dd[k] ? 'ok' : e.docs && !dd[k] ? 'miss' : ''}"><span class="pv-doc-th">${dd[k] ? paDocArt(k) : ic('camera')}</span><span class="grow"><b>${t}</b><span>${dd[k] ? `${ic('check', 'sm')}Photo ajoutée à ${hhmm(dd[k])}` : s}</span></span><button class="btn gz-btn sm ${dd[k] ? 'outline' : 'dark'}" data-a="p_cam" data-k="${k}" aria-label="${dd[k] ? 'Reprendre la photo' : 'Photographier'} : ${t}">${dd[k] ? 'Reprendre' : 'Photographier'}</button></div>`).join('')}</div>
+  ${paErr('docs-e', e.docs)}
+  <div class="hint">${ic('lock', 'sm')}<span>Photos chiffrées, vues seulement par l’agence qui vérifie votre dossier.</span></div>`,
+  `<button class="btn gz-btn red block" data-a="p_auNext">Continuer</button>`);
+}
+function pAgencyStep() {
+  const a = pa(); const e = a.errs || {};
+  return paShell('agency', `<h1 class="gz-h1">Rendez-vous en agence</h1><p class="gz-sub">Un agent contrôle vos originaux et votre moto, puis active votre compte. Comptez 20 minutes.</p>
+  <h2 class="pv-h">Agence GOZEN</h2><div class="pv-list" role="radiogroup" aria-label="Agence GOZEN">${S.agencies.map(g => `<button class="gz-opt" role="radio" aria-checked="${a.agency === g.id}" data-a="p_agency" data-v="${g.id}"><span class="gz-row-ic">${ic('building')}</span><span class="grow"><b>${esc(g.name)}</b><span>${zoneName(g.zone)} · ouvert ${esc(g.hours)}</span></span><span class="radio" aria-hidden="true"></span></button>`).join('')}</div>${paErr('ag-e', e.agency)}
+  ${a.agency ? `<h2 class="pv-h">Créneau</h2>${paSlots(a.agency, a.slot, a.day, 'p_slot')}${paErr('sl-e', e.slot)}${a.slot ? `<p class="pv-chosen">${ic('check', 'sm')}<span>${esc(byId(S.agencies, a.agency).name)}, ${paDay(a.slot)} à ${hhmm(a.slot)}</span></p>` : ''}` : ''}`,
+  `<button class="btn gz-btn red block" data-a="p_auNext">Continuer</button>`);
+}
+function pTermsStep() {
+  const a = pa(); const t = a.terms || {}; const err = a.err;
+  const box = (k, label, req) => `<button class="pv-check" role="checkbox" aria-checked="${!!t[k]}" data-a="p_term" data-k="${k}" ${req && err && !t[k] ? 'aria-invalid="true" aria-describedby="tm-e"' : ''}><span class="pv-cbox" aria-hidden="true">${t[k] ? ic('check', 'sm') : ''}</span><span class="grow">${label}</span></button>`;
+  const pts = [['shield', 'La sécurité d’abord', 'Casque attaché pour vous et le passager. Code de la route respecté. GOZEN ne récompense jamais la vitesse.'], ['user', 'Le respect du client', 'Politesse, numéro masqué. Jamais d’argent demandé en plus du prix affiché.'], ['cash', 'Un argent clair', `Le client paie par LigdiCash avant la mission. GOZEN garde l’argent et vous le verse à la fin. La commission GOZEN n’est prise que si la mission est faite. Frais LigdiCash affichés à chaque opération.`], ['bolt', 'Les Zen', 'Un Zen est réservé quand vous acceptez une mission, consommé à la fin, rendu si le client annule.'], ['alert', 'Faute ou annulation', `Le client est remboursé. Vous remboursez GOZEN, frais compris, par une retenue de ${Math.round(PENALTY_HOLD * 100)} % sur vos gains.`]];
+  return paShell('terms', `<h1 class="gz-h1">La charte du Pilote</h1><p class="gz-sub">Cinq engagements, en clair. Le texte complet est dans les conditions.</p>
+  <ul class="pv-tpoints">${pts.map(([i, h, s]) => `<li><span class="gz-row-ic">${ic(i)}</span><span><b>${h}</b><span>${s}</span></span></li>`).join('')}</ul>
+  <div class="pv-tlinks"><a class="gz-link" href="/legal/conditions.html" target="_blank" rel="noopener">${ic('doc', 'sm')}Lire les Conditions d’utilisation</a><a class="gz-link" href="/legal/confidentialite.html" target="_blank" rel="noopener">${ic('shield', 'sm')}Lire la Politique de confidentialité</a></div>
+  <div class="pv-checks">${box('charte', 'Je m’engage à respecter la <b>charte du Pilote GOZEN</b>.', true)}${box('cgu', 'J’accepte les <b>Conditions d’utilisation</b> et la <b>Politique de confidentialité</b>.', true)}${box('offers', 'Je veux recevoir les conseils et offres GOZEN par SMS. <span class="pv-optl">facultatif</span>', false)}</div>
+  ${paErr('tm-e', err)}`,
+  `<button class="btn gz-btn red block" data-a="p_auNext">Accepter et continuer</button>`);
+}
+function pPinStep() {
+  const a = pa(); const pn = a.pin = Object.assign({ a: '', b: '', phase: 'a' }, a.pin); const v = pn.phase === 'a' ? pn.a : pn.b;
+  return paShell('pin', `<div class="pv-pin-h"><div class="pv-mark">${ic('lock', 'lg')}</div><h1 class="gz-h1 c">${pn.phase === 'a' ? 'Créez votre code PIN' : 'Confirmez votre code PIN'}</h1><p class="gz-sub c">${pn.phase === 'a' ? '4 chiffres pour ouvrir l’application et confirmer un retrait.' : 'Saisissez les mêmes 4 chiffres une seconde fois.'}</p></div>
+  ${paDots(v, !!a.err)}<div class="pv-pin-msg" aria-live="polite">${a.err ? `<span class="bad">${ic('alert', 'sm')}${esc(a.err)}</span>` : '<span>Évitez 1234, 0000 et votre année de naissance.</span>'}</div>${paPad(false)}`, '', { foot: '<p class="simnote">Maquette · code gardé dans ce navigateur</p>' });
+}
+function pBioStep() {
+  const ios = paIOS();
+  return paShell('bio', `<div class="pv-bio-art" aria-hidden="true">${ios ? PA_FACE : FP_SVG}</div>
+  <h1 class="gz-h1 c">${ios ? 'Activer Face ID ?' : 'Activer l’empreinte ?'}</h1><p class="gz-sub c">Facultatif. Plus rapide que le code PIN, tout aussi sûr.</p>
+  <ul class="pv-tpoints">${[['lock', 'Ouvrez l’application en un instant', ios ? 'Un regard suffit.' : 'Posez le doigt, c’est tout.'], ['wallet', 'Confirmez vos retraits et achats de Zen', 'Personne d’autre ne peut le faire à votre place.'], ['phone', 'Reste dans votre téléphone', 'Vos données biométriques ne quittent jamais l’appareil.']].map(([i, t, s]) => `<li><span class="gz-row-ic">${ic(i)}</span><span><b>${t}</b><span>${s}</span></span></li>`).join('')}</ul>`,
+  `<button class="btn gz-btn red block" data-a="p_bioSetup" data-v="on">Activer ${ios ? 'Face ID' : 'l’empreinte'}</button><button class="btn gz-btn ghost block pv-later" data-a="p_bioSetup" data-v="off">Plus tard</button>`);
+}
+/* dossier en attente : étapes et leur état, rendez-vous, ce qu'il faut apporter */
+function pReview() {
+  const p = me(); const ag = byId(S.agencies, p.agency); const ap = p.appt; const f = pProfOf(p);
+  const sent = PA_DOCS.filter(([k]) => ['pending', 'valid'].includes(f.docs[k]?.st)).length;
+  const bad = Object.entries(p.docs || {}).filter(([, s]) => s === 'refused');
+  const on = p.status === 'active';
+  const steps = [
+    ['Compte créé', `Numéro ${esc(p.phone)} vérifié par SMS`, 'done'],
+    ['Documents envoyés', `${sent} photo${sent > 1 ? 's' : ''} sur 4 reçue${sent > 1 ? 's' : ''}`, sent >= 4 ? 'done' : 'cur'],
+    ['Rendez-vous en agence', ap ? `${esc(ag.name)} · ${paDay(ap.ts)} à ${hhmm(ap.ts)}` : 'Aucun créneau choisi', on ? 'done' : (ap || sent >= 4) ? 'cur' : 'wait'],
+    ['Contrôle des originaux et de la moto', bad.length ? `${bad.length} document refusé : à refaire` : 'Par un agent GOZEN, le jour du rendez-vous', on ? 'done' : bad.length ? 'bad' : 'wait'],
+    ['Activation du compte', 'Les missions s’ouvrent aussitôt', on ? 'done' : 'wait'],
+  ];
+  const lbl = { done: 'Fait', cur: 'En cours', wait: 'À venir', bad: 'À corriger' };
+  const bring = ['Pièce d’identité originale', 'Permis de conduire', 'Carte grise et assurance', 'La moto, avec un casque passager', ...(p.vehicle?.type === 'location' ? ['L’accord écrit du propriétaire de la moto'] : [])];
+  return statusBar() + `<main class="gz-view" data-key="p-review">${pBack('Mon dossier', 'home')}<div class="pad">
+  <div class="pv-rev-hero ${on ? 'ok' : ''}"><span class="pv-rev-ic">${ic(on ? 'check' : 'clock', 'lg')}</span><div class="grow"><span class="gz-tag ${on ? 'ok' : 'warn'}">${on ? 'Compte actif' : 'En attente de vérification'}</span><h1>${on ? 'Dossier vérifié' : 'Dossier en attente de vérification en agence'}</h1><p>${on ? 'Vous pouvez passer en ligne et accepter des missions.' : 'Vous ne pouvez pas encore prendre de missions. Elles s’ouvrent dès qu’un agent a vérifié vos originaux.'}</p></div></div>
+  <ol class="pv-steps" aria-label="Étapes de votre dossier">${steps.map(([t, s, st]) => `<li class="${st}"><span class="dot" aria-hidden="true">${st === 'done' ? ic('check', 'sm') : st === 'bad' ? ic('alert', 'sm') : ''}</span><span class="grow"><b>${t}</b><span>${s}</span></span><span class="gz-tag ${{ done: 'ok', cur: 'info', wait: '', bad: 'bad' }[st]}">${lbl[st]}</span></li>`).join('')}</ol>
+  ${bad.map(([k]) => `<div class="err" role="alert">${ic('alert', 'sm')}<span>${esc((DOC_TYPES[k] || { name: PDOCS[k] || k }).name)} refusé${p.docNotes?.[k] ? ' : ' + esc(p.docNotes[k]) : ''}. Reprenez la photo dans Mes documents.</span></div>`).join('')}
+  ${on ? '' : `<h2 class="gz-h3">Votre rendez-vous</h2><div class="gz-card pv-appt">${ap ? `<div class="pv-appt-d"><span class="pv-cal" aria-hidden="true"><small>${new Date(ap.ts).toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '')}</small><b class="num">${new Date(ap.ts).getDate()}</b></span><span class="grow"><b>${paDay(ap.ts)}</b><span class="num">à ${hhmm(ap.ts)} · environ 20 minutes</span></span></div>` : `<p class="gz-fine">Choisissez un créneau pour faire vérifier votre dossier.</p>`}
+  <div class="kv"><span>Agence</span><b>${esc(ag.name)}</b></div><div class="kv"><span>Quartier</span><b>${zoneName(ag.zone)}</b></div><div class="kv"><span>Horaires</span><b>${esc(ag.hours)}</b></div><div class="kv"><span>Téléphone</span><b class="num">${esc(ag.phone)}</b></div>
+  <div class="gz-act2"><button class="btn gz-btn outline" data-a="p_call">${ic('phone', 'sm')}Appeler</button><button class="btn gz-btn dark" data-a="p_sheet" data-t="appt">${ap ? 'Changer le créneau' : 'Choisir un créneau'}</button></div></div>
+  <h2 class="gz-h3">À apporter</h2><ul class="pv-bring">${bring.map(t => `<li>${ic('check', 'sm')}<span>${t}</span></li>`).join('')}</ul>`}
+  <div class="gz-list">${pLink('dossier', 'idcard', 'Mes documents', 'Voir l’état de chaque document')}</div>
+  ${simNote()}<div class="gz-end"></div></div></main>`;
 }
 
 /* ---------- tableau de bord ---------- */
@@ -103,15 +259,15 @@ function pHome() {
   return statusBar('red') + `<main class="gz-view gz-phome" data-key="p-home">
   <div class="gz-phead">
     <header class="gz-top red"><button class="gz-icbtn" data-a="p_go" data-s="profile" aria-label="Menu et profil">${ic('menu')}</button><div class="gz-brand light"><img src="assets/logo-white.svg" alt="GOZEN" width="92" height="20"><span>Pilote</span></div>${bell('p_go', n)}</header>
-    <div class="gz-who"><div class="gz-avatar ring">${initials(p.name)}</div><div class="grow"><b>${esc(p.name)}</b>${verified ? `<button class="gz-online ${p.online ? 'on' : ''}" data-a="p_online" role="switch" aria-checked="${p.online}" aria-label="Passer en ligne"><i></i>${p.online ? 'En ligne' : 'Hors ligne'}</button>` : `<span class="gz-online">${p.status === 'suspended' ? 'Compte suspendu' : 'Dossier en vérification'}</span>`}</div></div>
+    <div class="gz-who"><div class="gz-avatar ring">${initials(p.name)}</div><div class="grow"><b>${esc(p.name)}</b>${verified ? `<button class="gz-online ${p.online ? 'on' : ''}" data-a="p_online" role="switch" aria-checked="${p.online}" aria-label="Passer en ligne"><i></i>${p.online ? 'En ligne' : 'Hors ligne'}</button>` : `<button class="gz-online pv-pend" data-a="p_go" data-s="${p.status === 'suspended' ? 'phelp' : 'review'}">${ic(p.status === 'suspended' ? 'ban' : 'clock', 'sm')}${p.status === 'suspended' ? 'Compte suspendu' : 'Dossier en vérification'}</button>`}</div></div>
   </div>
   <div class="pad gz-phome-b">
+  ${!verified ? lockCard(p) : ''}
   ${zenCard(p, { btn: true })}
   ${verified ? availLink(p) : ''}
   ${festCard('partner')}<div class="gz-stats"><button class="gz-stat" data-a="p_go" data-s="missions">${ic('moto')}<b class="num" data-count="${open.length}">${open.length}</b><span>Disponibles</span></button><div class="gz-stat">${ic('check')}<b class="num" data-count="${p.missions}">${p.missions}</b><span>Terminées</span></div><div class="gz-stat">${ic('star')}<b class="num" data-count="${p.rating || 0}" data-dec="1">${String(p.rating || 0).replace('.', ',')}</b><span>Note</span></div></div>
-  ${docIssue ? `<button class="gz-alert" data-a="p_go" data-s="dossier">${ic('alert')}<span class="grow"><b>Dossier à vérifier en agence</b><span>${DOC_TYPES[docIssue[0]].name} : ${DOC_STATUS[docIssue[1]][0].toLowerCase()}</span></span>${ic('chev', 'sm')}</button>` : ''}
+  ${docIssue && verified ? `<button class="gz-alert" data-a="p_go" data-s="dossier">${ic('alert')}<span class="grow"><b>Dossier à vérifier en agence</b><span>${DOC_TYPES[docIssue[0]].name} : ${DOC_STATUS[docIssue[1]][0].toLowerCase()}</span></span>${ic('chev', 'sm')}</button>` : ''}
   ${zenAvail(p) < 10 && verified ? `<div class="err">${ic('alert', 'sm')}<span>Solde bas : sans Zen, vous ne pouvez plus accepter de mission.</span></div>` : ''}
-  ${!verified ? lockCard(p) : ''}
   ${act ? `<button class="gz-live" data-a="p_go" data-s="exec"><span class="gz-live-ic">${ic('navi')}</span><span class="grow"><span class="gz-live-t"><i class="live"></i>Mission en cours · ${act.id}</span><span class="gz-live-s">${STAGE_LABEL[act.status]} · ${zoneName(['delivering', 'at_dest', 'picked'].includes(act.status) ? act.to : act.from)}</span></span>${ic('chev')}</button>` : ''}
   ${verified ? `<div class="gz-sec"><h2>Missions disponibles</h2><button class="gz-link" data-a="p_go" data-s="missions">Voir tout</button></div>
   ${!p.online ? emptyState('moto', 'Vous êtes hors ligne', 'Passez en ligne pour recevoir les missions autour de vous.', `<button class="btn gz-btn red sm" data-a="p_online">Passer en ligne</button>`) : top.map(m => missionCard(m, dFrom(m))).join('') || emptyState('search', 'Aucune mission pour l’instant', 'De nouvelles missions arrivent toutes les minutes.')}` : ''}
@@ -125,11 +281,10 @@ function availLink(p) {
 }
 function lockCard(p) {
   if (p.status === 'suspended') return `<div class="gz-card gz-lock"><b class="gz-h2">Compte suspendu</b><p class="small">${esc(p.note || 'Contactez votre agence.')}</p></div>`;
-  const docsOk = Object.values(p.docs).every(s => s === 'valid' || s === 'missing');
-  const steps = [['Dossier envoyé', true], ['Vérification des documents', docsOk], ['Contrôle d’identité en agence', false], ['Activation du compte', false]];
-  return `<div class="gz-card gz-lock"><div class="row">${ic('lock')}<b class="gz-h2">Missions verrouillées</b></div><p class="small">Présentez-vous à ${byId(S.agencies, p.agency).name} avec vos originaux. Un agent vérifie votre identité puis active votre compte.</p>
-  <div class="timeline">${steps.map(([l, ok], i) => `<div class="tl ${ok ? 'done' : ''} ${!ok && (i === 0 || steps[i - 1][1]) ? 'cur' : ''}"><span class="b">${ok ? ic('check', 'sm') : ''}</span><span class="t">${l}</span></div>`).join('')}</div>
-  <button class="btn gz-btn dark sm" data-a="p_go" data-s="dossier">Voir mon dossier</button></div>`;
+  const ag = byId(S.agencies, p.agency); const ap = p.appt;
+  return `<div class="gz-card gz-lock pv-lock"><div class="row">${ic('lock')}<b class="gz-h2">Missions verrouillées</b></div><p class="small">Votre dossier attend la vérification en agence. Les missions s’ouvrent dès qu’un agent a contrôlé vos originaux.</p>
+  <div class="pv-lock-ap">${ic('clock', 'sm')}<span>${ap ? `Rendez-vous ${paDay(ap.ts)} à ${hhmm(ap.ts)}, ${esc(ag.name)}` : `Aucun rendez-vous : choisissez un créneau à ${esc(ag.name)}`}</span></div>
+  <button class="btn gz-btn dark block" data-a="p_go" data-s="review">Suivre mon dossier</button></div>`;
 }
 
 /* ---------- marketplace des missions ---------- */
@@ -151,10 +306,9 @@ function pMissions() {
   else if (!list.length) body = emptyState('search', 'Aucune mission avec ces filtres', 'De nouvelles missions arrivent toutes les minutes.', `<button class="btn gz-btn outline sm" data-a="p_resetFilters">Effacer les filtres</button>`);
   else body = list.map(m => missionCard(m, dFrom(m))).join('');
   return statusBar() + `<main class="gz-view" data-key="p-missions"><header class="gz-top plain"><h1 class="gz-title">Missions</h1><span class="gz-tag red num">${fmt(zenAvail(p))} Zen</span></header>
-  <div class="gz-filters" role="group" aria-label="Type de mission">${[['all', 'Toutes'], ...Object.entries(SERVICES).map(([k, s]) => [k, s.short]), ['declined', 'Refusées' + (decl.length ? ' (' + decl.length + ')' : '')]].map(([k, l]) => `<button data-a="p_filter" data-k="type" data-v="${k}" aria-pressed="${f.type === k}">${l}</button>`).join('')}</div>
-  <div class="pad"><div class="gz-inline gz-fsel"><select class="input sm" aria-label="Trier" data-bind="ui.partner.filters.sort"><option value="dist" ${f.sort === 'dist' ? 'selected' : ''}>Plus proches</option><option value="pay" ${f.sort === 'pay' ? 'selected' : ''}>Mieux payées</option><option value="zen" ${f.sort === 'zen' ? 'selected' : ''}>Moins de Zen</option></select>
-  <select class="input sm" aria-label="Zone" data-bind="ui.partner.filters.zone"><option value="all">Toutes zones</option>${Object.entries(ZONES).map(([k, z]) => `<option value="${k}" ${f.zone === k ? 'selected' : ''}>${z.name}</option>`).join('')}</select>
-  <button class="gz-chip ${f.urgent ? 'on' : ''}" data-a="p_filter" data-k="urgent" aria-pressed="${f.urgent}">Urgent</button></div>
+  ${locked ? '' : `<div class="gz-filters" role="group" aria-label="Type de mission">${[['all', 'Toutes'], ...Object.entries(SERVICES).map(([k, s]) => [k, s.short]), ['declined', 'Refusées' + (decl.length ? ' (' + decl.length + ')' : '')]].map(([k, l]) => `<button data-a="p_filter" data-k="type" data-v="${k}" aria-pressed="${f.type === k}">${l}</button>`).join('')}<button class="pv-urg" data-a="p_filter" data-k="urgent" aria-pressed="${f.urgent}">${ic('bolt', 'sm')}Urgent</button></div>`}
+  <div class="pad">${locked ? '' : `<div class="gz-inline gz-fsel"><select class="input sm" aria-label="Trier" data-bind="ui.partner.filters.sort"><option value="dist" ${f.sort === 'dist' ? 'selected' : ''}>Plus proches</option><option value="pay" ${f.sort === 'pay' ? 'selected' : ''}>Mieux payées</option><option value="zen" ${f.sort === 'zen' ? 'selected' : ''}>Moins de Zen</option></select>
+  <select class="input sm" aria-label="Zone" data-bind="ui.partner.filters.zone"><option value="all">Toutes zones</option>${Object.entries(ZONES).map(([k, z]) => `<option value="${k}" ${f.zone === k ? 'selected' : ''}>${z.name}</option>`).join('')}</select></div>`}
   ${act && !locked ? `<button class="gz-live" data-a="p_go" data-s="exec"><span class="gz-live-ic">${ic('navi')}</span><span class="grow"><span class="gz-live-t"><i class="live"></i>Mission ${act.id} en cours</span><span class="gz-live-s">Terminez-la avant d’en accepter une autre.</span></span>${ic('chev')}</button>` : ''}${body}${simNote()}<div class="gz-end"></div></div></main>`;
 }
 function missionCard(m, dk, p) {
@@ -191,13 +345,13 @@ function pExec() {
     else panel = `<p class="gz-fine">Preuve de livraison requise : photo, code du destinataire et signature.</p>
     <div class="gz-proof">
       <div class="field"><label>Photo</label>${pr.drop ? `<div class="ph-wrap">${fakePhoto('drop', m)}</div>` : `<button class="btn gz-btn outline block" data-a="p_photo" data-id="${m.id}" data-k="drop" aria-label="Photo de livraison">${ic('camera', 'sm')}Prendre</button>`}</div>
-      <div class="field"><label for="p-code">Code de réception</label><input id="p-code" class="input num gz-code-in" inputmode="numeric" maxlength="4" data-bind="ui.partner.code" value="${esc(PU().code || '')}" autocomplete="off"></div></div>
+      <div class="field"><label for="p-code">Code de réception</label><input id="p-code" class="input num gz-code-in" inputmode="numeric" maxlength="4" data-bind="ui.partner.code" value="${esc(PU().code || '')}" autocomplete="off" placeholder="••••" aria-describedby="p-code-h"><p class="pv-fhint" id="p-code-h">Le destinataire le voit dans GOZEN Client.</p></div></div>
     <div class="field"><label>Signature du destinataire</label><canvas class="sigpad" id="sigpad" aria-label="Zone de signature"></canvas><div class="row between tiny muted"><span>${pr.sig ? '<span class="ok">Signature enregistrée</span>' : 'Signez avec le doigt'}</span><button class="gz-link" data-a="p_clearSig" data-id="${m.id}">Effacer</button></div></div>
     <div class="field"><label for="p-com">Commentaire (facultatif)</label><input id="p-com" class="input sm" data-bind="ui.partner.comment" value="${esc(PU().comment || '')}"></div>
     ${fieldErr(PU().execErr)}
     <button class="btn gz-btn red block" data-a="p_finish" data-id="${m.id}">Valider la livraison</button>`;
   }
-  if (m.status === 'done') panel = `<div class="gz-pdone">${confetti()}${checkDraw()}<h2 class="gz-h2 c">Mission terminée</h2><p class="gz-fine c">Merci ${esc(p.first)}, le client a été prévenu.</p><div class="gz-card flat"><div class="kv"><span>Rémunération brute</span><b>${fcfa(m.price)}</b></div><div class="kv"><span>Commission GOZEN (${pct(S.settings.commission)})</span><b>−${fcfa(m.commission)}</b></div><div class="kv"><span>Frais LigdiCash (${pct(dcashRate('in'))})</span><b>−${fcfa(m.feeIn ?? dcashFee(m.price))}</b></div><div class="kv total"><span>Revenu net</span><b class="ok num">+<span data-count="${pilotNet(m)}">${fmt(pilotNet(m))}</span> FCFA</b></div><div class="kv"><span>Zen consommés</span><b>${zen(m.zenCost)}</b></div></div><button class="btn gz-btn red block" data-a="p_go" data-s="missions">Voir d’autres missions</button><button class="btn gz-btn outline block" style="margin-top:10px" data-a="p_go" data-s="home">Retour à l’accueil</button></div>`;
+  if (m.status === 'done') panel = `<div class="gz-pdone">${confetti()}${checkDraw()}<h2 class="gz-h2 c">Mission terminée</h2><p class="gz-fine c">Merci ${esc(p.first)}, le client a été prévenu.</p><div class="gz-card flat"><div class="kv"><span>Rémunération brute</span><b>${fcfa(m.price)}</b></div><div class="kv"><span>Commission GOZEN (${pct(S.settings.commission)})</span><b>−${fcfa(m.commission)}</b></div><div class="kv"><span>Frais LigdiCash (${pct(dcashRate('in'))})</span><b>−${fcfa(m.feeIn ?? dcashFee(m.price))}</b></div><div class="kv total"><span>Revenu net</span><b class="ok num">+<span data-count="${pilotNet(m)}">${fmt(pilotNet(m))}</span> FCFA</b></div><div class="kv"><span>Zen consommés</span><b>${zen(m.zenCost)}</b></div></div><p class="pv-fee">${ic('shield', 'sm')}<span>Mission faite : GOZEN prend sa commission maintenant et ajoute le revenu net à votre solde de retrait.</span></p><button class="btn gz-btn red block" data-a="p_go" data-s="missions">Voir d’autres missions</button><button class="btn gz-btn outline block" style="margin-top:10px" data-a="p_go" data-s="home">Retour à l’accueil</button></div>`;
   const big = m.status === 'at_dest' && !s.person;
   return statusBar('red') + redHead('Mission ' + m.id, 'p_go', 'home', `<span class="gz-idchip">${s.short}</span>`) + `<main class="gz-view gz-exec ${big ? 'big' : ''}" data-key="p-exec">
   <div class="gz-trk-steps">${pTimeline(m)}</div>
@@ -207,7 +361,7 @@ function pExec() {
   <div>${panel}</div>
   ${m.status !== 'done' ? `<div class="gz-drv small"><div class="gz-avatar sm">${initials(c?.name || 'Client')}</div><div class="grow"><b>${esc(c?.name || 'Client')}</b><span class="gz-rt">${s.name} · ${fcfa(m.price)} · ${payName(m.payment)}</span></div><button class="gz-round" data-a="p_call" aria-label="Appeler le client">${ic('phone', 'sm')}</button><button class="gz-round" data-a="p_sheet" data-t="chat" data-id="${m.id}" aria-label="Messages">${ic('chat', 'sm')}</button></div>
   <button class="gz-link c" data-a="p_sheet" data-t="incident" data-id="${m.id}">${ic('alert', 'sm')}Signaler un incident</button>` : ''}
-  <div class="gz-end s"></div></section></main>`;
+  ${simNote()}<div class="gz-end s"></div></section></main>`;
 }
 
 /* ---------- portefeuille Zen ---------- */
@@ -224,7 +378,7 @@ function pWallet() {
   ${req.map(r => `<div class="gz-alert">${ic('clock')}<span class="grow"><b>Recharge en agence en attente</b><span>Référence ${r.id} · ${byId(S.settings.packs, r.packId).zen} Zen. Présentez-la au guichet.</span></span></div>`).join('')}
   <h3 class="gz-h3">Acheter des Zen</h3>
   <div class="gz-packs">${packs.map(k => `<button class="gz-pack" role="radio" aria-checked="${w.pack === k.id}" data-a="p_pack" data-id="${k.id}"><span class="gz-pack-n"><b class="num">${k.zen}</b><span>Zen</span></span><span class="gz-pack-bonus">${k.bonus ? `+${k.bonus} Zen offerts` : 'Sans bonus'}</span><strong class="num">${fcfa(k.price)}</strong><small class="num">${Math.round(k.price / (k.zen + (k.bonus || 0)))} FCFA par Zen</small></button>`).join('')}</div>
-  <div class="gz-paylogos" aria-label="Moyens de paiement acceptés">${['orange', 'moov', 'wave'].map(payLogo).join('')}<span class="pay-logo cash">${ic('building')}</span></div>
+  <div class="gz-paylogos" aria-label="Moyens de paiement acceptés">${['orange', 'moov', 'wave'].map(payLogo).join('')}<span class="pay-logo cash">${ic('building')}</span><span class="pv-paycap">Orange Money, Moov Money, Wave ou en agence · via LigdiCash</span></div>
   <button class="btn gz-btn red block" data-a="p_sheet" data-t="buy">Payer ${fcfa(byId(packs, w.pack).price)}</button>
   <p class="gz-fine">Zen valables 12 mois, non convertibles en argent. Réservés à l’acceptation, consommés à la fin de la mission, rendus si le client ou GOZEN annule.</p>
   <h3 class="gz-h3">Historique</h3>
@@ -256,8 +410,8 @@ function pEarnings() {
   return statusBar('red') + `<main class="gz-view" data-key="p-earn"><div class="gz-phead slim"><header class="gz-top red"><h1 class="gz-title light">Revenus</h1></header>
   <div class="seg gz-seg light">${[['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois']].map(([k, l]) => `<button data-a="p_earnTab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>
   <div class="gz-bigamt num"><span data-count="${gross - com}">${fmt(gross - com)}</span> <small>FCFA</small></div><div class="gz-bigsub num">Revenu net · ${rows.length} missions</div></div>
-  <div class="pad"><div class="gz-card">${tab === 'month' ? areaChart(vals, lbls, { w: 330, h: 150, label: 'Revenus nets sur 30 jours', color: '#E5C98F' }) : barChart(vals, lbls, { w: 330, h: 150, label: 'Revenus nets', color: '#E5C98F', soft: '#3A4558' })}</div>
-  <div class="gz-card gz-kvs"><div class="kv"><span>Rémunération brute</span><b>${fcfa(gross)}</b></div><div class="kv"><span>Commissions GOZEN</span><b>−${fcfa(com - fees)}</b></div><div class="kv"><span>Frais LigdiCash</span><b>−${fcfa(fees)}</b></div><div class="kv"><span>Revenus nets</span><b class="ok">${fcfa(gross - com)}</b></div><div class="kv"><span>Missions réalisées</span><b>${rows.length}</b></div><div class="kv"><span>Revenu moyen par mission</span><b>${fcfa(rows.length ? (gross - com) / rows.length : 0)}</b></div></div>
+  <div class="pad"><div class="gz-card">${(() => { const lt = pTheme() === 'light'; return tab === 'month' ? areaChart(vals, lbls, { w: 330, h: 150, label: 'Revenus nets sur 30 jours', color: lt ? '#941F32' : '#E5C98F' }) : barChart(vals, lbls, { w: 330, h: 150, label: 'Revenus nets', color: lt ? '#941F32' : '#E5C98F', soft: lt ? '#E9CFD4' : '#3A4558' }); })()}</div>
+  <div class="gz-card gz-kvs"><div class="kv"><span>Rémunération brute</span><b>${fcfa(gross)}</b></div><div class="kv"><span>Commissions GOZEN (missions faites)</span><b>−${fcfa(com - fees)}</b></div><div class="kv"><span>Frais LigdiCash</span><b>−${fcfa(fees)}</b></div><div class="kv"><span>Revenus nets</span><b class="ok">${fcfa(gross - com)}</b></div><div class="kv"><span>Missions réalisées</span><b>${rows.length}</b></div><div class="kv"><span>Revenu moyen par mission</span><b>${fcfa(rows.length ? (gross - com) / rows.length : 0)}</b></div></div>
   ${pDebtCard(p)}<div class="hint">${ic('shield', 'sm')}<span>Le client paie à la commande. GOZEN garde l’argent et vous le verse dès que la mission est terminée. Retrait : frais LigdiCash de ${pct(dcashRate('out'))}.</span></div><div class="gz-card gz-wd"><div class="grow"><span class="gz-fine">Disponible au retrait</span><b class="gz-earn-v num">${fcfa(avail)}</b>${pend ? `<span class="gz-fine num">${fcfa(pend)} en traitement</span>` : ''}</div><button class="btn gz-btn dark" data-a="p_sheet" data-t="payout" ${avail >= 5000 ? '' : 'disabled'}>Retirer</button></div>
   <h3 class="gz-h3">Paiements reçus</h3>
   <div class="gz-list">${S.payouts.filter(x => x.partnerId === p.id).map(x => `<div class="gz-row">${payLogo({ 'Orange Money': 'orange', 'Moov Money': 'moov', Wave: 'wave' }[x.method] || 'orange')}<span class="grow"><b>${x.method}</b><span class="num">${x.id} · ${dmy(x.ts)}</span></span><span class="gz-row-r"><b class="num">${fcfa(x.amount)}</b><span class="gz-tag ${x.status === 'paid' ? 'ok' : 'warn'}">${x.status === 'paid' ? 'Payé' : 'En traitement'}</span></span></div>`).join('') || emptyState('cash', 'Aucun paiement', 'Vos retraits apparaîtront ici.')}</div>${simNote()}<div class="gz-end"></div></div></main>`;
@@ -327,7 +481,7 @@ const pScreen = (key, title, back, inner) => statusBar() + `<main class="gz-view
 
 function pDossier() {
   const p = me(); const f = pProfOf(p);
-  const rows = Object.keys(PDOCS).map(k => { const x = f.docs[k]; const st = pDocState(x); return `<div class="gz-card gz-pdoc"><div class="row between"><span class="gz-row-ic">${ic(k === 'photo' ? 'camera' : 'idcard')}</span><span class="grow"><b>${PDOCS[k]}</b><span class="gz-fine num">${st === 'pending' ? 'Envoyé le ' + pFdate(now()) : (st === 'expired' ? 'Expiré le ' : 'Expire le ') + pFdate(x.exp)}</span></span>${pTag(st)}</div><button class="btn gz-btn xs outline block" data-a="p_docOpen" data-k="${k}" aria-label="Mettre à jour : ${PDOCS[k]}">${ic('camera', 'sm')}Mettre à jour</button></div>`; }).join('');
+  const rows = Object.keys(PDOCS).map(k => { const x = f.docs[k]; const st = pDocState(x); return `<div class="gz-card gz-pdoc"><div class="row between"><span class="gz-row-ic">${ic(k === 'photo' ? 'camera' : 'idcard')}</span><span class="grow"><b>${PDOCS[k]}</b><span class="gz-fine num">${st === 'pending' ? 'En vérification par l’agence' : st === 'missing' ? 'À fournir en agence' : (st === 'expired' ? 'Expiré le ' : 'Expire le ') + pFdate(x.exp)}</span></span>${pTag(st)}</div><button class="btn gz-btn xs ${st === 'valid' || st === 'pending' ? 'pv-quiet' : 'dark'} block" data-a="p_docOpen" data-k="${k}" aria-label="${st === 'missing' ? 'Ajouter' : 'Mettre à jour'} : ${PDOCS[k]}">${ic('camera', 'sm')}${st === 'missing' ? 'Ajouter la photo' : st === 'valid' || st === 'pending' ? 'Remplacer' : 'Mettre à jour maintenant'}</button></div>`; }).join('');
   const bad = Object.keys(PDOCS).filter(k => ['expired', 'renew'].includes(pDocState(f.docs[k]))).length;
   return pScreen('p-dos', 'Mes documents', p.status === 'active' ? 'profile' : 'home', `<p class="gz-fine">Documents contrôlés par ${esc(byId(S.agencies, p.agency).name)}. ${bad ? `<b>${bad} document${bad > 1 ? 's' : ''} à mettre à jour.</b>` : 'Tout est à jour.'}</p>${rows}<div class="hint">${ic('lock', 'sm')}<span>Documents chiffrés. Accès limité à votre agence.</span></div>`);
 }
@@ -358,7 +512,7 @@ function pPay() {
   const p = me(); const f = pProfOf(p); const lg = { 'Orange Money': 'orange', 'Moov Money': 'moov', Wave: 'wave' };
   const list = S.payouts.filter(x => x.partnerId === p.id);
   return pScreen('p-pay', 'Paiements et retraits', 'profile', `<div class="gz-card"><span class="gz-fine">Compte de retrait</span><div class="row" style="gap:12px;margin:8px 0">${payLogo(lg[f.pay.method])}<span class="grow"><b>${f.pay.method}</b><span class="num gz-fine" style="display:block">+223 ${f.pay.number}</span></span><span class="gz-tag ok">Vérifié</span></div><button class="btn gz-btn outline block" data-a="p_sheet" data-t="payacct">Changer de compte</button></div>
-  <button class="btn gz-btn dark block" data-a="p_payNow">Retirer mes revenus</button>
+  <button class="btn gz-btn dark block" data-a="p_payNow">Retirer mes revenus</button><p class="pv-fee">${ic('info', 'sm')}<span>Chaque retrait passe par LigdiCash : frais de ${pct(dcashRate('out'))} (taux démo), affichés avant de confirmer.</span></p>
   <h3 class="gz-h3">Historique des retraits</h3><div class="gz-list">${list.map(x => `<div class="gz-row">${payLogo(lg[x.method] || 'orange')}<span class="grow"><b>${x.method}</b><span class="num">${x.id} · ${dmy(x.ts)}</span></span><span class="gz-row-r"><b class="num">${fcfa(x.amount)}</b><span class="gz-tag ${x.status === 'paid' ? 'ok' : 'warn'}">${x.status === 'paid' ? 'Payé' : 'En cours'}</span></span></div>`).join('') || '<p class="gz-fine">Aucun retrait pour l’instant.</p>'}</div>
   ${pLink('earnings', 'chart', 'Voir tous mes revenus', '')}`);
 }
@@ -393,7 +547,7 @@ function pPriv() {
 function pHelp() {
   const p = me(); const ag = byId(S.agencies, p.agency);
   return pScreen('p-help', 'Aide et signalement', 'profile', `<div class="gz-card"><b>${esc(ag.name)}</b><span class="gz-fine num" style="display:block">${esc(ag.phone)} · ${esc(ag.hours)}</span><button class="btn gz-btn dark block" style="margin-top:12px" data-a="p_call">${ic('phone', 'sm')}Contacter mon agence</button></div>
-  <h3 class="gz-h3">Signaler un problème</h3><div class="gz-list">${Object.entries(PHELP).map(([k, l]) => pRow(k === 'accident' ? 'alert' : k === 'paiement' ? 'wallet' : k === 'bloque' ? 'lock' : k === 'colis' ? 'box' : 'user', l, '', ic('chev', 'sm'), `data-a="p_sheet" data-t="report" data-id="${k}"`)).join('')}</div><p class="gz-fine">En cas de danger, appelez d’abord les secours.</p>`);
+  <h3 class="gz-h3">Signaler un problème</h3><div class="gz-list">${Object.entries(PHELP).map(([k, l]) => pRow(k === 'accident' ? 'alert' : k === 'paiement' ? 'wallet' : k === 'bloque' ? 'lock' : k === 'colis' ? 'box' : 'user', l, '', ic('chev', 'sm'), `data-a="p_sheet" data-t="report" data-id="${k}"`)).join('')}</div><div class="pv-gate">${ic('alert', 'sm')}<span><b>En cas de danger, appelez d’abord les secours</b> : police 17, pompiers 18, SAMU 15. Puis prévenez votre agence.</span></div>`);
 }
 function pVehHead() {
   const p = me(); const f = pProfOf(p);
@@ -403,6 +557,12 @@ function pVehHead() {
 /* ---------- feuilles du profil ---------- */
 const pDErr = () => PU().draftErr ? fieldErr(PU().draftErr) : '';
 const PSHEETS = {
+  cam: t => { const k = t.id; const shot = PU().camShot; const selfie = k === 'selfie'; const name = selfie ? 'Selfie de vérification' : (PA_DOCS.find(x => x[0] === k) || [k, k])[1];
+    return `<h2 class="gz-h2">${name}</h2><p class="gz-fine">${selfie ? 'Placez votre visage dans l’ovale, à environ 30 cm, sans casque.' : 'Posez le document à plat dans le cadre. Évitez les reflets.'}</p>
+    <div class="pv-cam ${selfie ? 'face' : 'doc'} ${shot ? 'shot' : ''}" role="img" aria-label="${shot ? 'Photo prise' : 'Aperçu de l’appareil photo (simulé)'}">${selfie ? FACE_SVG : paDocArt(k)}<span class="pv-cam-frame" aria-hidden="true"></span>${shot ? `<span class="pv-cam-ok">${ic('check')}</span>` : ''}</div>
+    ${shot ? `<div class="gz-act2"><button class="btn gz-btn outline" data-a="p_camShot" data-v="0">Reprendre</button><button class="btn gz-btn red" data-a="p_camUse" data-k="${k}">Utiliser la photo</button></div>` : `<button class="btn gz-btn red block" data-a="p_camShot" data-v="1">${ic('camera', 'sm')}Prendre la photo</button>`}
+    <p class="gz-fine c">Appareil photo simulé : aucune image n’est enregistrée.</p>`; },
+  appt: (t, p) => { const ag = byId(S.agencies, p.agency); return `<h2 class="gz-h2">${p.appt ? 'Changer le rendez-vous' : 'Choisir un rendez-vous'}</h2><p class="gz-fine">${esc(ag.name)} · ouvert ${esc(ag.hours)}. Touchez un créneau libre pour le réserver.</p>${paSlots(ag.id, p.appt?.ts, PU().apDay, 'p_apptSet')}<p class="gz-fine c">Rappel par SMS la veille (simulé).</p>`; },
   info: (t, p) => { const d = PU().draft || {}; return `<h2 class="gz-h2">Mes informations</h2>${pfld('pi-ph', 'Téléphone', 'phone', '76 45 12 08', 'tel')}${pfld('pi-em', 'Email', 'email', 'nom@exemple.ml')}${pfld('pi-bi', 'Date de naissance (JJ/MM/AAAA)', 'birth', '14/03/1994', 'numeric')}${pfld('pi-ad', 'Adresse', 'addr', 'Quartier, rue')}<div class="field"><label for="pi-la">Langue</label><select id="pi-la" class="input" data-bind="ui.partner.draft.lang">${['Français', 'Bambara', 'Soninké', 'Peul'].map(l => `<option ${d.lang === l ? 'selected' : ''}>${l}</option>`).join('')}</select></div>${pDErr()}<button class="btn gz-btn red block" data-a="p_saveInfo">Enregistrer</button>`; },
   emerg: () => `<h2 class="gz-h2">Nouveau contact d’urgence</h2>${pfld('em-n', 'Nom', 'name', 'Fanta Diarra')}${pfld('em-r', 'Lien (épouse, frère, ami...)', 'rel', 'Épouse')}${pfld('em-p', 'Téléphone', 'phone', '66 10 20 30', 'tel')}${pDErr()}<button class="btn gz-btn red block" data-a="p_saveEm">Ajouter le contact</button>`,
   docup: (t) => { const ph = PU().draft?.photo; return `<h2 class="gz-h2">${PDOCS[t.id]}</h2><p class="gz-fine">Posez le document à plat, bien éclairé, sans reflet. Photo simulée.</p><div class="gz-camsim ${ph ? 'ok' : ''}" aria-hidden="true">${ic(ph ? 'check' : 'camera')}<span>${ph ? 'Photo prise' : 'Aperçu de la caméra'}</span></div><button class="btn gz-btn outline block" data-a="p_docPhoto">${ic('camera', 'sm')}${ph ? 'Reprendre la photo' : 'Prendre la photo'}</button>${pDErr()}<button class="btn gz-btn red block" style="margin-top:10px" data-a="p_docSend" data-k="${t.id}">Envoyer pour vérification</button>`; },
@@ -423,6 +583,7 @@ function pSheet(t) {
     h = `<div class="gz-mcard-h"><span class="gz-tag red">${s.name}</span>${m.priority === 'urgent' ? '<span class="gz-tag urgent">Urgent</span>' : '<span class="gz-tag">Normale</span>'}</div><h2 class="gz-h2">${zoneName(m.from)} → ${zoneName(m.to)}</h2><div class="gz-fine num">${m.id} · ${km(m.km)} · environ ${etaMin(m.km)} min · ${VEHICLES[m.vehicle].name}</div>
     <div class="mapbox gz-mapcard">${mapSVG({ mission: m, aspect: 350 / 150, pxWidth: 350 })}</div>
     <div class="gz-card flat"><div class="kv"><span>Montant brut</span><b>${fcfa(m.price)}</b></div><div class="kv"><span>Commission GOZEN (${pct(S.settings.commission)})</span><b>−${fcfa(m.commission)}</b></div><div class="kv"><span>Frais LigdiCash (${pct(dcashRate('in'))})</span><b>−${fcfa(m.feeIn ?? dcashFee(m.price))}</b></div><div class="kv"><span>Revenu net estimé</span><b class="ok">${fcfa(pilotNet(m))}</b></div><div class="kv"><span>Coût d’accès</span><b class="red">${zen(m.zenCost)}</b></div><div class="kv"><span>Paiement client</span><b class="gz-kvpay">${payLogo(m.payment)}${payName(m.payment)}</b></div><div class="kv"><span>Client</span><b>${esc(c ? c.name.split(' ')[0] + ' ' + (c.name.split(' ')[1] || ' ')[0] + '.' : 'Client')}</b></div></div>
+    <p class="pv-fee">${ic('shield', 'sm')}<span>Le client a déjà payé par LigdiCash. GOZEN garde l’argent et vous le verse à la fin. La commission n’est prise que si la mission est faite.</span></p>
     ${m.note ? `<div class="hint">${ic('info', 'sm')}<span>${esc(m.note)}</span></div>` : ''}
     ${PU().acceptErr ? fieldErr(PU().acceptErr) : ''}
     ${PU().acceptErr && PU().needZen ? `<button class="btn gz-btn dark block" style="margin-bottom:8px" data-a="p_go" data-s="wallet">Recharger ${PU().needZen} Zen ou plus</button>` : ''}
@@ -432,7 +593,8 @@ function pSheet(t) {
     const k = byId(S.settings.packs, PU().wallet.pack);
     h = `<h2 class="gz-h2">Recharger ${k.zen} Zen</h2><p class="gz-fine num">${fcfa(k.price)}${k.bonus ? ` · dont ${k.bonus} Zen offerts` : ''}</p>
     <div class="gz-list">${[['om', 'orange', 'Orange Money', '+223 ' + esc(p.phone.slice(5))], ['moov', 'moov', 'Moov Money', 'Compte Moov Money'], ['wave', 'wave', 'Wave', 'Application Wave'], ['agency', null, 'En agence GOZEN', 'Payez au guichet avec une référence']].map(([id, logo, l, s]) => `<button class="gz-row" data-a="p_buy" data-m="${id}">${logo ? payLogo(logo) : `<span class="pay-logo cash">${ic('building')}</span>`}<span class="grow"><b>${l}</b><span>${s}</span></span>${ic('chev', 'sm')}</button>`).join('')}</div>
-    <p class="gz-fine">Paiement simulé. Confirmation Face ID demandée avant chaque achat.</p>`;
+    <div class="gz-card flat"><div class="kv"><span>Prix du pack</span><b class="num">${fcfa(k.price)}</b></div><div class="kv"><span>Dont frais LigdiCash (${pct(dcashRate('in'))}, taux démo)</span><b class="num">${fcfa(dcashFee(k.price))}</b></div><div class="kv total"><span>Total à payer</span><b class="num">${fcfa(k.price)}</b></div></div>
+    <p class="gz-fine">Paiement simulé. Confirmation par ${paIOS() ? 'Face ID' : 'empreinte'} avant chaque achat.</p>`;
   }
   if (t.type === 'decline') h = `<h2 class="gz-h2">Pourquoi refuser ?</h2><p class="gz-fine">Un motif court nous aide à mieux vous proposer des missions. Aucune pénalité.</p><div class="gz-list">${['Trop loin de moi', 'Prix trop bas', 'Véhicule non adapté', 'Je ne suis plus disponible', 'Autre raison'].map(s => `<button class="gz-row" data-a="p_decline" data-s="${s}" data-id="${t.id}"><span class="grow"><b>${s}</b></span>${ic('chev', 'sm')}</button>`).join('')}</div>`;
   if (t.type === 'debtpay') {
@@ -440,13 +602,14 @@ function pSheet(t) {
     h = `<h2 class="gz-h2">Rembourser GOZEN</h2><p class="gz-fine num">Reste à rembourser : ${fcfa(left)}. Payer plus tôt arrête la retenue de 30 % sur vos gains.</p>
     <div class="gz-chips">${[...new Set([debtsOf(p.id).find(d => d.status === 'open')?.monthly, left].filter(v => v > 0 && v <= left))].map(v => `<button class="gz-chip2" aria-pressed="${dv.amt === v}" data-a="p_debtAmt" data-v="${v}">${v === left ? 'Tout · ' + fcfa(v) : 'Mensualité · ' + fcfa(v)}</button>`).join('')}</div>
     <div class="gz-list" role="radiogroup" aria-label="Moyen de paiement">${[['orange', 'Orange Money'], ['moov', 'Moov Money'], ['wave', 'Wave'], ['card', 'Carte bancaire']].map(([lg, n]) => `<button class="gz-row" role="radio" aria-checked="${dv.method === n}" data-a="p_debtMethod" data-v="${n}">${payLogo(lg)}<span class="grow"><b>${n}</b><span>Via LigdiCash</span></span><span class="radio"></span></button>`).join('')}</div>
+    <p class="pv-fee">${ic('info', 'sm')}<span>Dont frais LigdiCash (${pct(dcashRate('in'))}, taux démo) : <b class="num">${fcfa(dcashFee(dv.amt))}</b>.</span></p>
     <button class="btn gz-btn red block" data-a="p_debtPay">Payer ${fcfa(dv.amt)}</button><p class="gz-fine c">Vous pouvez aussi payer en espèces dans une agence GOZEN. Simulation : aucun argent réel.</p>`;
   }
   if (t.type === 'payout') {
     const av = payoutAvailable(p); const w = PU().payout || (PU().payout = { amt: Math.min(av, 25000), method: 'Orange Money' });
     h = `<h2 class="gz-h2">Retirer mes revenus</h2><p class="gz-fine num">Disponible : ${fcfa(av)}. Retrait minimum 5 000 FCFA.</p>
     <div class="field"><label for="wd-a">Montant (FCFA)</label><input id="wd-a" class="input num" inputmode="numeric" data-bind="ui.partner.payout.amt" value="${esc(w.amt)}"></div>
-    <div class="gz-chips">${[10000, 25000, av].filter((v, i, a) => v >= 5000 && v <= av && a.indexOf(v) === i).map(v => `<button class="gz-chip2" data-a="p_wdAmt" data-v="${v}">${v === av ? 'Tout' : fmt(v)}</button>`).join('')}</div>
+    <div class="gz-chips">${[10000, 25000, av].filter((v, i, a) => v >= 5000 && v <= av && a.indexOf(v) === i).map(v => `<button class="gz-chip2" data-a="p_wdAmt" data-v="${v}" aria-pressed="${+w.amt === v}">${v === av ? 'Tout · ' + fmt(v) : fmt(v)}</button>`).join('')}</div>
     <div class="gz-list" role="radiogroup" aria-label="Moyen de retrait">${[['orange', 'Orange Money'], ['moov', 'Moov Money'], ['wave', 'Wave']].map(([lg, n]) => `<button class="gz-row" role="radio" aria-checked="${w.method === n}" data-a="p_wdMethod" data-v="${n}">${payLogo(lg)}<span class="grow"><b>${n}</b><span>+223 ${esc(p.phone.slice(5))}</span></span><span class="radio"></span></button>`).join('')}</div>
     <div class="gz-card flat"><div class="kv"><span>Frais LigdiCash (${pct(dcashRate('out'))})</span><b class="num">−${fcfa(dcashOutFee(parseInt(String(w.amt).replace(/\D/g, ''), 10) || 0))}</b></div><div class="kv total"><span>Vous recevez</span><b class="num ok">${fcfa(Math.max(0, (parseInt(String(w.amt).replace(/\D/g, ''), 10) || 0) - dcashOutFee(parseInt(String(w.amt).replace(/\D/g, ''), 10) || 0)))}</b></div></div>
     ${PU().payoutErr ? fieldErr(PU().payoutErr) : ''}
@@ -466,48 +629,109 @@ function pSheet(t) {
 }
 
 /* ---------- actions ---------- */
-function partnerLogin(pid) {
-  requireBio('partner', 'Deuxième facteur : confirmez que c’est bien vous', () => {
-    PU().current = pid; PU().authed = true; PU().locked = false; PU().screen = 'home'; PU().auth = { phone: '', otp: '' }; PU().sheet = null;
-    const p = me(); p.lastLogin = now();
-    S.sec.sessions.unshift({ id: seq('SE'), who: p.name, app: 'GOZEN Pilote', device: (phoneMode() ? 'Téléphone' : 'Navigateur') + ' · Bamako', ts: now(), method: 'OTP SMS + Face ID' });
-    commit(); toast('partner', 'Connexion sécurisée réussie');
-  });
+/* inscription : création du dossier pilote, en une seule opération (tout ou rien) */
+function paCreatePilot(a) {
+  const d = phone8(a.phone); if (S.partners.some(x => phone8(x.phone) === d)) return { err: 'Ce numéro a déjà un compte Pilote.' };
+  const ag = byId(S.agencies, a.agency); if (!ag || !a.slot) return { err: 'Rendez-vous en agence manquant.' };
+  const n = Math.max(0, ...S.partners.map(x => +String(x.id).replace(/\D/g, '') || 0)) + 1; const id = 'P-' + String(n).padStart(2, '0');
+  const z = ZONES[ag.zone] || Object.values(ZONES)[0]; const first = a.f.first.trim(); const name = first + ' ' + a.f.last.trim();
+  const p = { id, name, first, phone: '+223 ' + paFmt(d), zone: ag.zone, pos: { x: z.x, y: z.y }, status: 'pending', online: false, agency: ag.id, rating: 0, reviews: 0, missions: 0, zen: 0, reserved: 0, points: 0, joined: now(), docs: { cni: 'pending', permis: 'pending', residence: 'missing', photo: 'pending', carte_grise: 'pending', assurance: 'pending' }, metrics: { success: 0, punct: 0, cancel: 0, sat: 0 }, vehicle: { type: a.v.own === 'rent' ? 'location' : 'perso', model: (a.v.brand + ' ' + (a.v.model || '')).trim(), plate: a.v.plate }, consent: true, earn: [], declined: [], appt: { ts: a.slot, agency: ag.id } };
+  S.partners.push(p);
+  const f = pProfOf(p); const op = paOp(d);
+  Object.assign(f, { birth: a.f.birth, lang: 'Français', bio: !!a.bio, pin: { on: true, ts: now(), code: a.pin?.a || '' }, emerg: [], reviews: [], train: { secu: 0, service: 0, livr: 0 }, consent2: { offers: !!a.terms?.offers, stats: false }, pay: { method: op?.k === 'moov' ? 'Moov Money' : 'Orange Money', number: paFmt(d) }, devices: [{ id: 'D-1', name: (paIOS() ? 'iPhone' : 'Téléphone Android') + ' · Bamako', ts: now(), cur: true }] });
+  Object.keys(f.docs).forEach(k => { f.docs[k] = { st: k === 'casier' ? 'missing' : 'pending', exp: now() + 365 * 86400000 }; });
+  Object.assign(f.vehicles[0], { brand: a.v.brand, model: a.v.model || '', plate: a.v.plate, own: a.v.own, insp: now() });
+  notify('partner:' + id, 'Dossier reçu', `Rendez-vous ${paDay(a.slot)} à ${hhmm(a.slot)}, ${ag.name}. Apportez vos originaux et votre moto.`, 'info', 'sms');
+  if (typeof audit === 'function') audit('Inscription pilote reçue', name + ' · ' + ag.name, name);
+  return { p };
 }
-const newOb = (o = {}) => Object.assign({ step: 1, phone: '', otp: '', first: '', last: '', birth: '', photo: false, zone: 'aci', addr: '', vtype: 'perso', docs: {}, agency: 'AG-ACI' }, o);
+function paSubmit() { const r = paCreatePilot(pa()); if (r.err) { toast('partner', r.err, 'bad'); PU().screen = 'login'; return commit(); } paLogin(r.p.id, 'Inscription'); }
+/* session ouverte et tracée (simulé) */
+function paLogin(id, how) {
+  const u = PU(); const p = byId(S.partners, id); if (!p) return;
+  u.current = id; u.authed = true; u.locked = false; u.sheet = null; u.screen = p.status === 'active' ? 'home' : 'review'; u.auth = { phone: '', otp: '', lang: pa().lang || 'fr', intent: 'login' }; u.ob = null;
+  p.lastLogin = now();
+  S.sec.sessions.unshift({ id: seq('SE'), who: p.name, app: 'GOZEN Pilote', device: (phoneMode() ? 'Téléphone' : 'Navigateur') + ' · Bamako', ts: now(), method: 'Code SMS + ' + how });
+  commit(); toast('partner', how === 'Inscription' ? 'Dossier envoyé. Rendez-vous en agence pour l’activer.' : `Bonjour ${p.first || p.name.split(' ')[0]}. Connexion sécurisée.`);
+}
 Object.assign(A, {
   p_go: d => { PU().screen = d.s; PU().sheet = null; commit(); },
+  p_logout: () => { PU().authed = false; PU().locked = false; PU().screen = 'login'; PU().sheet = null; PU().auth = { phone: '', otp: '', intent: 'login', lang: pa().lang || 'fr' }; commit(); },
+  p_startOb: () => { A.p_auStart({ v: 'new' }); PU().screen = 'ob'; },
+  p_auStart: d => { const lang = pa().lang || 'fr'; PU().auth = { phone: '', otp: '', intent: d.v === 'new' ? 'new' : 'login', lang }; PU().ob = { step: 1 }; PU().screen = d.v === 'new' ? 'lang' : 'login'; PU().sheet = null; commit(); },
+  p_auGo: d => { const a = pa(); a.err = ''; a.errs = {}; a.uerr = ''; a.upin = ''; if (d.s === 'pin') a.pin = null; PU().screen = d.s; PU().sheet = null; commit(); },
+  p_auSet: d => { pa()[d.k] = d.v; commit(); },
+  p_soon: () => toast('partner', 'Bamanankan : bientôt disponible. L’application reste en français pour l’instant.', 'info'),
+  p_slide: (d, el) => { const car = el.closest('.pv-wel-car')?.querySelector('.gz-carousel'); if (car) car.scrollTo({ left: +d.i * car.clientWidth, behavior: REDUCED() ? 'auto' : 'smooth' }); },
+  p_social: d => { pa().social = { p: d.v, email: d.v === 'Apple' ? 'pilote.demo@icloud.com' : 'pilote.demo@gmail.com' }; commit(); toast('partner', `Compte ${d.v} relié (simulé). Vérifiez maintenant votre numéro.`, 'info'); },
+  p_socialOff: () => { pa().social = null; commit(); },
   p_sendOtp: () => {
-    const a = PU().auth; const v = phone8(a.phone);
+    const a = pa(); const v = phone8(a.phone); const op = paOp(v);
     if (v.length !== 8) { a.err = 'Le numéro doit contenir 8 chiffres, par exemple 76 45 12 08.'; return commit(); }
-    a.phone = v.replace(/(\d{2})(?=\d)/g, '$1 '); a.err = ''; a.tries = 0; a.otp = ''; PU().screen = 'otp'; commit(); toast('partner', 'SMS simulé envoyé : code 2580', 'info');
+    if (op && op.bad) { a.err = op.bad; return commit(); }
+    Object.assign(a, { phone: paFmt(v), err: '', tries: 0, otp: '', sentAt: Date.now(), gen: (a.gen || 0) + 1 }); PU().screen = 'otp'; commit(); toast('partner', 'SMS simulé envoyé : code 2580', 'info');
   },
+  p_resend: () => { const a = pa(); if (paLeft((a.sentAt || 0) + PA_WAIT * 1000)) return; Object.assign(a, { sentAt: Date.now(), otp: '', err: '', gen: (a.gen || 0) + 1 }); commit(); toast('partner', 'Nouveau code envoyé (simulé) : 2580', 'info'); },
   p_verifyOtp: () => {
-    const a = PU().auth; if (PU().screen !== 'otp' || PU().authed) return;
+    const a = pa(); if (paCur() !== 'otp' || PU().authed) return;
+    if (paLeft(a.lockUntil)) return commit();
     a.otp = digits4(a.otp);
-    if (a.otp !== '2580') { a.tries = (a.tries || 0) + 1; a.err = a.tries >= 3 ? 'Trop d’essais. Connexion bloquée 15 minutes (simulation : réessayez).' : `Code incorrect. ${3 - a.tries} essai(s) restant(s).`; a.otp = ''; S.sec.failed.unshift({ ts: now(), app: 'GOZEN Pilote', who: '+223 ' + a.phone, reason: 'OTP incorrect' }); if (a.tries >= 3) a.tries = 0; return commit(); }
-    const v = phone8(a.phone); const p = S.partners.find(x => phone8(x.phone) === v);
-    if (!p) { PU().ob = newOb({ step: 3, phone: a.phone, otp: '2580' }); PU().screen = 'ob'; a.err = ''; commit(); return toast('partner', 'Numéro vérifié. Complétez votre inscription.', 'info'); }
-    if (S.ui.partner.sheet?.type === 'bio') return;
-    a.err = ''; partnerLogin(p.id);
+    if (a.otp.length < 4) { a.err = 'Saisissez les 4 chiffres du code.'; return commit(); }
+    if (a.otp !== '2580') { a.tries = (a.tries || 0) + 1; a.otp = ''; a.gen = (a.gen || 0) + 1; S.sec.failed.unshift({ ts: now(), app: 'GOZEN Pilote', who: '+223 ' + a.phone, reason: 'Code SMS incorrect' });
+      if (a.tries >= 3) { a.tries = 0; a.lockUntil = Date.now() + PA_LOCK * 1000; a.err = ''; } else a.err = `Code incorrect. ${3 - a.tries} essai${3 - a.tries > 1 ? 's' : ''} restant${3 - a.tries > 1 ? 's' : ''}.`;
+      return commit(); }
+    a.err = ''; const p = S.partners.find(x => phone8(x.phone) === phone8(a.phone));
+    if (p) { const was = a.intent; Object.assign(a, { intent: 'login', pendingId: p.id, upin: '', uerr: '' }); PU().screen = 'unlock'; commit(); return toast('partner', was === 'new' ? 'Ce numéro a déjà un compte Pilote. Connectez-vous.' : 'Numéro vérifié', 'info'); }
+    const was = a.intent; a.intent = 'new'; a.errs = {}; PU().screen = 'id'; commit(); toast('partner', was === 'login' ? 'Aucun compte avec ce numéro : créons votre dossier Pilote.' : 'Numéro vérifié', 'info');
   },
-  p_logout: () => { PU().authed = false; PU().screen = 'login'; PU().sheet = null; PU().auth = { phone: '', otp: '' }; commit(); },
-  p_startOb: () => { PU().ob = newOb(); PU().screen = 'ob'; commit(); },
-  p_obBack: () => { const o = PU().ob; o.err = ''; if (o.step <= 1) PU().screen = 'login'; else o.step--; commit(); },
-  p_obSet: d => { const o = PU().ob; o[d.k] = d.k === 'photo' ? true : d.v; o.err = ''; commit(); },
-  p_obDoc: d => { PU().ob.docs[d.k] = true; commit(); toast('partner', 'Document téléversé et chiffré (simulé)'); },
-  p_obNext: () => {
-    const o = PU().ob; o.err = '';
-    const chk = { 1: () => phone8(o.phone).length === 8 || 'Saisissez un numéro à 8 chiffres.', 2: () => digits4(o.otp) === '2580' || 'Code incorrect (démo : 2580).', 3: () => (o.first.trim() && o.last.trim() && o.birth) || 'Prénom, nom et date de naissance sont obligatoires.', 4: () => o.photo || 'Prenez un selfie pour continuer.', 5: () => o.addr.trim().length > 2 || 'Indiquez une adresse précise ou un repère.', 7: () => ['cni', 'permis', 'residence', 'photo'].every(k => o.docs[k]) || 'Ajoutez les 4 documents obligatoires.' }[o.step];
-    const r = chk ? chk() : true; if (r !== true) { o.err = r; return commit(); }
-    if (o.step === 1) o.phone = phone8(o.phone).replace(/(\d{2})(?=\d)/g, '$1 ');
-    if (o.step < 9) { o.step++; return commit(); }
-    const id = 'P-' + String(S.partners.length + 1).padStart(2, '0'); const z = ZONES[o.zone];
-    const docs = {}; Object.keys(DOC_TYPES).forEach(k => docs[k] = o.docs[k] ? 'pending' : 'missing');
-    S.partners.push({ id, name: o.first.trim() + ' ' + o.last.trim(), first: o.first.trim(), phone: '+223 ' + o.phone, zone: o.zone, pos: { x: z.x, y: z.y }, status: 'pending', online: false, agency: o.agency, rating: 0, reviews: 0, missions: 0, zen: 0, reserved: 0, points: 0, joined: now(), docs, metrics: { success: 0, punct: 0, cancel: 0, sat: 0 }, vehicle: { type: o.vtype, model: o.vtype === 'perso' ? 'À vérifier en agence' : '—', plate: '—' }, consent: true, earn: [], addr: o.addr });
-    notify('partner:' + id, 'Dossier envoyé', `Présentez-vous à ${byId(S.agencies, o.agency).name} avec vos originaux.`, 'info', 'sms');
-    PU().ob = null; partnerLogin(id);
+  p_key: d => {
+    const u = PU(); const a = pa(); const mode = u.authed && u.locked ? 'lock' : paCur();
+    const push = v => d.v === 'del' ? v.slice(0, -1) : (v + d.v).slice(0, 4);
+    if (mode === 'unlock' || mode === 'lock') {
+      const id = mode === 'lock' ? u.current : a.pendingId; const p = byId(S.partners, id); if (!p) return;
+      a.upin = push(a.upin || ''); a.uerr = ''; if (a.upin.length < 4) return commit();
+      const ok = a.upin === (pProfOf(p).pin?.code || '2580'); a.upin = '';
+      if (!ok) { a.ufail = (a.ufail || 0) + 1; a.uerr = a.ufail >= 3 ? 'Code incorrect. Utilisez la biométrie ou demandez un nouveau code en agence.' : 'Code incorrect. Réessayez.'; S.sec.failed.unshift({ ts: now(), app: 'GOZEN Pilote', who: p.name, reason: 'Code PIN incorrect' }); return commit(); }
+      a.ufail = 0; if (mode === 'lock') { u.locked = false; commit(); return toast('partner', 'Session déverrouillée'); }
+      return paLogin(p.id, 'Code PIN');
+    }
+    if (mode !== 'pin') return;
+    const pn = a.pin = Object.assign({ a: '', b: '', phase: 'a' }, a.pin); a.err = '';
+    if (pn.phase === 'a') { pn.a = push(pn.a); if (pn.a.length === 4) { if (/^(\d)\1{3}$/.test(pn.a) || ['1234', '4321', '0123', '9876'].includes(pn.a) || (a.f?.birth || '').endsWith(pn.a)) { a.err = 'Code trop facile à deviner. Choisissez-en un autre.'; pn.a = ''; } else pn.phase = 'b'; } return commit(); }
+    pn.b = push(pn.b); if (pn.b.length < 4) return commit();
+    if (pn.b !== pn.a) { a.err = 'Les deux codes sont différents. Recommencez.'; a.pin = { a: '', b: '', phase: 'a' }; return commit(); }
+    PU().screen = 'bio'; commit(); toast('partner', 'Code PIN créé');
   },
+  p_unlockBio: () => { const u = PU(); const lock = u.authed && u.locked; const id = lock ? u.current : pa().pendingId; requireBio('partner', lock ? 'Déverrouiller GOZEN Pilote' : 'Se connecter à GOZEN Pilote', () => { if (lock) { u.locked = false; commit(); return; } paLogin(id, paIOS() ? 'Face ID' : 'Empreinte'); }); },
+  p_pinForgot: () => toast('partner', 'Code oublié : un agent GOZEN le réinitialise en agence, sur présentation de votre pièce d’identité (simulé). Vous pouvez aussi utiliser la biométrie.', 'info'),
+  p_vSet: d => { const a = pa(); a.v[d.k] = d.v; if (a.errs) a.errs[d.k] = ''; commit(); },
+  p_cam: d => { PU().camShot = false; PU().sheet = { type: 'cam', id: d.k }; commit(); },
+  p_camShot: d => { PU().camShot = d.v === '1'; commit(); },
+  p_camUse: d => { const a = pa(); a.errs = a.errs || {}; if (d.k === 'selfie') { a.f.selfie = true; a.errs.selfie = ''; } else { (a.docs = a.docs || {})[d.k] = Date.now(); a.errs.docs = ''; } PU().sheet = null; PU().camShot = false; commit(); toast('partner', d.k === 'selfie' ? 'Selfie enregistré (simulé)' : 'Photo ajoutée et chiffrée (simulée)'); },
+  p_agency: d => { const a = pa(); a.agency = d.v; a.slot = 0; a.day = a.day || 0; if (a.errs) a.errs.agency = ''; commit(); },
+  p_apDay: d => { const u = PU(); if (u.authed) { u.apDay = +d.v; } else { pa().day = +d.v; } commit(); },
+  p_slot: d => { const a = pa(); a.slot = +d.v; if (a.errs) a.errs.slot = ''; commit(); },
+  p_term: d => { const a = pa(); a.terms = a.terms || {}; a.terms[d.k] = !a.terms[d.k]; a.err = ''; commit(); },
+  p_auNext: () => {
+    const a = pa(); const cur = paCur(); const e = a.errs = {}; a.err = '';
+    if (cur === 'id') { const f = a.f || {}; const nm = /^[A-Za-zÀ-ÿ' -]{2,}$/;
+      if (!nm.test((f.first || '').trim())) e.first = 'Écrivez votre prénom : au moins 2 lettres.';
+      if (!nm.test((f.last || '').trim())) e.last = 'Écrivez votre nom de famille : au moins 2 lettres.';
+      if (!pValidDmy(f.birth)) e.birth = 'Date invalide. Écrivez JJ/MM/AAAA, par exemple 14/03/1994.';
+      else { const [dd, mm, yy] = f.birth.split('/').map(Number); const b18 = new Date(yy + 18, mm - 1, dd); if (b18 > new Date(now())) e.birth = 'Vous devez avoir au moins 18 ans pour devenir Pilote.'; }
+      if (!f.selfie) e.selfie = 'Prenez le selfie de vérification.'; }
+    if (cur === 'veh') { const v = a.v || {}; v.plate = String(v.plate || '').toUpperCase().replace(/\s+/g, ' ').trim();
+      if (!v.brand) e.brand = 'Choisissez la marque de la moto.';
+      if (!/^[A-Z0-9][A-Z0-9 -]{3,10}[A-Z0-9]$/.test(v.plate)) e.plate = 'Plaque invalide. Exemple : AB 4512 MD.';
+      if (!v.own) e.own = 'Indiquez si la moto est à vous ou louée.'; }
+    if (cur === 'docs') { const miss = PA_DOCS.filter(([k]) => !(a.docs || {})[k]).map(x => x[1]); if (miss.length) e.docs = 'Il manque : ' + miss.join(', ') + '.'; }
+    if (cur === 'agency') { if (!a.agency) e.agency = 'Choisissez une agence.'; else if (!a.slot) e.slot = 'Choisissez un jour et une heure libres.'; }
+    if (cur === 'terms' && !(a.terms?.charte && a.terms?.cgu)) a.err = 'Cochez la charte et les conditions pour continuer.';
+    if (Object.values(e).some(Boolean) || a.err) { commit(); return setTimeout(() => document.querySelector('.gz-partner [aria-invalid="true"], .gz-partner .pv-au .err')?.focus?.(), 40); }
+    const i = PA_NEW.indexOf(cur); PU().screen = PA_NEW[i + 1] || 'bio'; if (PU().screen === 'pin') a.pin = null; commit();
+  },
+  p_bioSetup: d => { const a = pa(); if (d.v === 'on') return requireBio('partner', `Activer ${paIOS() ? 'Face ID' : 'l’empreinte'} pour GOZEN Pilote`, () => { a.bio = true; paSubmit(); }); a.bio = false; paSubmit(); },
+  p_apptSet: d => { const p = me(); p.appt = { ts: +d.v, agency: p.agency }; notify(pKey(), 'Rendez-vous confirmé', `${byId(S.agencies, p.agency).name}, ${paDay(+d.v)} à ${hhmm(+d.v)}.`, 'info', 'sms'); PU().sheet = null; commit(); toast('partner', 'Rendez-vous confirmé. Rappel par SMS la veille.'); },
   p_online: () => { const p = me(); if (p.status !== 'active') return; p.online = !p.online; commit(); toast('partner', p.online ? 'Vous êtes en ligne : position partagée pendant le service' : 'Vous êtes hors ligne', 'info'); },
   p_filter: d => { const f = PU().filters; if (d.k === 'urgent') f.urgent = !f.urgent; else f[d.k] = d.v; commit(); },
   p_resetFilters: () => { PU().filters = { type: 'all', urgent: false, sort: 'dist', zone: 'all' }; commit(); },
@@ -607,3 +831,25 @@ function hookPartnerCanvas() {
   bindSignature(cv, url => { (PU().proof[m.id] ||= {}).sig = url; save(); commit(); });
   if (old) { const img = new Image(); img.onload = () => cv.getContext('2d').drawImage(img, 0, 0, cv.width / 2, cv.height / 2); img.src = old; }
 }
+
+/* minuteur du code SMS (renvoi, blocage) : rendu chaque seconde, seulement sur cet écran */
+setInterval(() => {
+  if (typeof S === 'undefined' || !S || !document.querySelector('.gz-partner [data-key="p-au-otp"]')) return;
+  const a = S.ui.partner.auth || {}; if (paLeft((a.sentAt || 0) + PA_WAIT * 1000 + 1000) || paLeft((a.lockUntil || 0) + 1000)) commit();
+}, 1000);
+/* saisie formatée : numéro « 76 45 12 08 », date « JJ/MM/AAAA » (avant la liaison data-bind) */
+document.addEventListener('input', e => {
+  const el = e.target; const m = el.dataset && el.dataset.pmask; if (!m) return;
+  if (m === 'phone') { el.value = paFmt(phone8(el.value)); pa().err = ''; }
+  if (m === 'date') { const d = el.value.replace(/\D/g, '').slice(0, 8); el.value = [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join('/'); }
+}, true);
+/* clavier physique sur les écrans de code PIN du Pilote */
+document.addEventListener('keydown', e => {
+  if (typeof S === 'undefined' || !S || !document.querySelector('.gz-partner .pv-pad')) return;
+  const u = S.ui.partner; if (u.sheet || (e.target.closest && e.target.closest('input,textarea,select'))) return;
+  if (/^\d$/.test(e.key)) { e.preventDefault(); A.p_key({ v: e.key }); } else if (e.key === 'Backspace') { e.preventDefault(); A.p_key({ v: 'del' }); }
+});
+/* pavé numérique : chaque appui compte (l'anti double-clic de 700 ms ne doit pas avaler « 1 1 ») */
+document.addEventListener('click', e => { const k = e.target.closest && e.target.closest('.gz-partner .pv-key[data-a="p_key"]'); if (k) k.__gzT = 0; }, true);
+/* premier affichage sans session : l'accueil, pas directement le formulaire */
+let PA_BOOT = true;

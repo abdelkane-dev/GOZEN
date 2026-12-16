@@ -159,7 +159,7 @@ PAGES.d_agents = () => {
   return head('Problèmes des agents', 'Accès bloqué, mot de passe, double authentification, agence, permissions, suspension et performance.', demoNote) +
     kpis([kc('Agents', staff.length, { ico: 'users' }), kc('Accès bloqués', staff.filter(x => x.locked).length, { ico: 'lock', tone: staff.some(x => x.locked) ? 'bad' : '' }), kc('Suspendus', staff.filter(x => !x.active).length, { ico: 'alert', tone: 'warn' }), kc('Validations en attente', (S.approvals || []).filter(a => a.status === 'pending').length, { ico: 'clock' })]) +
     `<div class="kt-agents">${staff.map(x => { const pf = ctlAgentPerf(x); return `<article class="cx-panel kt-agent${x.locked ? ' is-bad' : ''}"><div class="cx-pb">
-      <div class="row" style="gap:12px;align-items:flex-start;flex-wrap:wrap"><span class="avatar">${initials(x.name)}</span><div class="grow"><b>${esc(x.name)}</b><div class="muted small">${esc(x.email)} · ${esc(x.post)}</div><div class="kt-chips" style="margin-top:6px"><span class="chip ${x.active ? 'ok' : 'bad'}">${x.active ? 'Actif' : 'Suspendu'}</span>${x.locked ? '<span class="chip bad">Accès bloqué</span>' : ''}<span class="chip off">${kProfiles[x.profile]}</span><span class="chip info">${agencyName(x.agency)}</span></div></div></div>
+      <div class="row" style="gap:12px;align-items:flex-start;flex-wrap:wrap"><span class="avatar">${initials(x.name)}</span><div class="grow"><b>${esc(x.name)}</b><div class="muted small">${esc(x.email)} · ${esc(x.post)}</div><div class="kt-chips" style="margin-top:6px"><span class="chip ${x.active ? 'ok' : 'bad'}">${x.active ? 'Actif' : 'Suspendu'}</span>${x.locked ? '<span class="chip bad">Accès bloqué</span>' : ''}${x.pwReq && x.pwReq > (x.pwdReset || 0) ? `<span class="chip warn">Réinitialisation demandée · ${when(x.pwReq)}</span>` : ''}<span class="chip off">${kProfiles[x.profile]}</span><span class="chip info">${agencyName(x.agency)}</span></div></div></div>
       <div class="kt-perf"><div><b class="num">${pf.actions}</b><span>actions sur 7 jours</span></div><div><b class="num">${pf.asked}</b><span>validations demandées</span></div><div><b class="num">${pf.refused}</b><span>refusées</span></div><div><b class="num">${pf.denied}</b><span>accès refusés</span></div></div>
       <div class="kt-agent-a"><button class="btn light sm" data-a="k_agOp" data-id="${x.id}" data-op="unlock">${ic('lock', 'sm')}Débloquer l’accès</button><button class="btn light sm" data-a="k_agOp" data-id="${x.id}" data-op="pwd">${ic('refresh', 'sm')}Nouveau mot de passe</button><button class="btn light sm" data-a="k_agOp" data-id="${x.id}" data-op="tfa">${ic('shield', 'sm')}Réinitialiser la 2FA</button><button class="btn light sm cx-danger" data-a="k_agOp" data-id="${x.id}" data-op="toggle">${x.active ? 'Suspendre' : 'Réactiver'}</button></div>
       <div class="kt-agent-f"><div class="field"><label for="ag-${x.id}">Agence</label><select id="ag-${x.id}" class="input" data-bind="ui.control.agv.${x.id}.agency">${S.agencies.map(a => `<option value="${a.id}" ${v(x.id, 'agency', x.agency) === a.id ? 'selected' : ''}>${a.name}</option>`).join('')}</select></div><button class="btn dark sm" data-a="k_agOp" data-id="${x.id}" data-op="agency">Réaffecter</button>
@@ -220,12 +220,4 @@ Object.assign(A, {
 });
 /* accès administration : garde supplémentaire sur chaque action réservée */
 ['k_apDo', 'k_agOp', 'k_auF', 'k_auCsv'].forEach(n => { const f = A[n]; A[n] = (d, el, e) => { if (K().role !== 'admin') { denyAccess('Action d’administration : ' + n); commit(); return toast('control', 'Action non disponible pour votre rôle.', 'bad'); } return f(d, el, e); }; });
-/* connexion : trois échecs bloquent le compte de l'agent ; un compte bloqué ne peut plus se connecter */
-(() => {
-  const l1 = A.k_login1;
-  A.k_login1 = d => {
-    const l = K().login, em = (l.email || '').trim().toLowerCase(); const st = (S.staff || []).find(x => x.email === em);
-    if (st && st.locked) { l.err = 'Compte bloqué après plusieurs échecs. Contactez votre responsable.'; return commit(); }
-    l1(d); if (st && (l.tries || 0) >= 3 && l.pass !== 'Gozen#2026') { st.locked = true; audit('Accès agent bloqué après 3 échecs', st.name, { name: 'Système', role: 'Sécurité' }); commit(); }
-  };
-})();
+/* connexion : le verrouillage après 3 erreurs et la demande de réinitialisation sont gérés dans ctlLogin (control.js) */

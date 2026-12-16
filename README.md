@@ -41,7 +41,9 @@ Captures de tous les écrans (Playwright) : `node tools/captures.js <dossier> <c
 | Admin (interne) | `k.keita@gozen.ml` (administratrice centrale) | `Gozen#2026` |
 
 - Code SMS : `2580` partout.
-- Agent et Admin : le code TOTP est affiché à l'écran, puis la biométrie est demandée (caméra frontale pour Face ID, ou empreinte à appui maintenu). Aucune image n'est enregistrée.
+- Agent (5 étapes) : identifiant et mot de passe, code SMS ou application, contrôle de l'appareil (un nouvel appareil attend l'approbation du responsable), biométrie (repli PIN 2580), ouverture du poste et de la caisse. Mot de passe oublié : demande à l'admin. Verrouillage après 3 erreurs.
+- Admin (4 étapes) : e-mail et mot de passe, TOTP, clé physique ou biométrie, contrôle de l'appareil et du lieu ; session de 15 min. Un agent est refusé et la tentative est journalisée.
+- Biométrie : caméra frontale pour Face ID, ou empreinte à appui maintenu. Aucune image n'est enregistrée.
 - Paiements : LigdiCash (Orange Money, Moov Money, Wave, carte), argent conservé par GOZEN jusqu'à la fin de la mission. Tout est simulé.
 - Bouton **Réinitialiser** (barre du haut) : efface l'état enregistré.
 
