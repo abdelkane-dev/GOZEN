@@ -484,3 +484,74 @@
 .gzapp.gz-client .gz-hero-search .grow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .gzapp.gz-client .gz-htop .gz-icbtn{border-radius:50%;width:46px;height:46px}
 .gzapp.gz-client .gz-bento-t.big .gz-bento-art{width:150px;right:-14px;top:46%}
+
+/* =====================================================================
+   FINITION v4 : feuilles, commande, filtres, formulaires, QR signés
+   ===================================================================== */
+/* en-tête de feuille : pastille d'icône + titre */
+.gzapp.gz-client .gz-shead{display:flex;align-items:center;gap:12px;margin:2px 0 12px}
+.gzapp.gz-client .gz-shead .gz-h2{margin:0;font-size:22px;line-height:1.15}
+.gzapp.gz-client .gz-shead-ic{width:44px;height:44px;flex:none;border-radius:15px;display:grid;place-items:center;background:linear-gradient(150deg,#B8283F,#7A1628);color:#fff;box-shadow:0 10px 18px -10px rgba(122,22,40,.8)}
+.gzapp.gz-client .gz-shead-ic.bad{background:linear-gradient(150deg,#D0453A,#9E2633)}
+.gzapp.gz-client .gz-sheet .gz-pback+.gz-shead{margin-top:4px}
+.gzapp.gz-client .gz-sheet>.gz-fine:first-of-type{margin-top:0}
+.gzapp.gz-client .gz-sheet .gz-list+.btn,.gzapp.gz-client .gz-sheet .gz-list+.gz-fine{margin-top:12px}
+.gzapp.gz-client .gz-sheet a.gz-row b{text-decoration:none}
+.gzapp.gz-client .gz-sheet a.gz-row{text-decoration:none}
+/* formulaires des feuilles et de la commande : une carte, champs à l'intérieur */
+.gzapp.gz-client :is(.gz-sheet .gz-pform,.gz-formcard){padding:14px 14px 2px;margin:0 0 12px;border-radius:20px;background:var(--gz-paper);border:1px solid var(--gz-line);box-shadow:var(--gz-sh1)}
+.gzapp.gz-client :is(.gz-sheet .gz-pform,.gz-formcard) .field{margin-bottom:14px}
+.gzapp.gz-client :is(.gz-sheet .gz-pform,.gz-formcard) .input{background:var(--gz-bg)}
+/* moyens de paiement : logos alignés */
+.gzapp.gz-client .gz-list>.gz-row>.pay-logo{width:44px;min-width:44px;height:44px;flex:none}
+.gzapp.gz-client .gz-list>.gz-row>.pay-logo.card{width:44px;padding:0 3px;gap:0;flex-direction:column;justify-content:center}
+.gzapp.gz-client .gz-list>.gz-row>.pay-logo.card img{width:34px;height:auto}
+/* filtres en contrôle segmenté (jamais de débordement) */
+.gzapp.gz-client .gz-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0 16px 4px;padding:4px;border-radius:16px;background:rgba(32,42,57,.06);overflow:visible}
+.gzapp.gz-client .gz-filters button,.os-android .gzapp.gz-client .gz-filters button{min-width:0;min-height:44px;padding:0 4px;border:0;border-radius:12px;background:transparent;color:#4A5260;font-size:13.5px;font-weight:700;justify-content:center;flex:none}
+.gzapp.gz-client .gz-filters button[aria-pressed=true],.os-android .gzapp.gz-client .gz-filters button[aria-pressed=true]{background:var(--gz-paper);color:#941F32;border:0;box-shadow:0 1px 2px rgba(32,42,57,.1),0 4px 10px -4px rgba(32,42,57,.2)}
+.os-android .gzapp.gz-client .gz-filters button[aria-pressed=true]::before{display:none}
+.os-android .gzapp.gz-client:not([data-theme=dark]) .gz-filters{background:#F3E7E9}
+.gzapp.gz-client[data-theme=dark] .gz-filters{background:rgba(255,255,255,.06)}
+.gzapp.gz-client[data-theme=dark] .gz-filters button{color:#C9D0DB}
+.gzapp.gz-client[data-theme=dark] .gz-filters button[aria-pressed=true],.os-android .gzapp.gz-client[data-theme=dark] .gz-filters button[aria-pressed=true]{background:#2D394C;color:#F5CFD5;border:0}
+/* tuile Moto-taxi : contenu utile au lieu du vide */
+.gzapp.gz-client .gz-bento-near{position:relative;z-index:1;display:inline-flex;align-items:center;gap:6px;align-self:flex-start;padding:6px 10px;border-radius:999px;background:var(--gz-paper);font-size:12px;font-weight:600;color:var(--gz-muted);box-shadow:0 1px 2px rgba(32,42,57,.08)}
+.gzapp.gz-client .gz-bento-near b{color:var(--gz-ink)}
+.gzapp.gz-client .gz-bento-near .live{width:8px;height:8px;border-radius:50%;background:#18865B;box-shadow:0 0 0 3px rgba(24,134,91,.18)}
+.gzapp.gz-client .gz-bento-eta{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-size:12px;color:#7A1628 !important;font-weight:700}
+.gzapp.gz-client[data-theme=dark] .gz-bento-eta{color:#F5CFD5 !important}
+.gzapp.gz-client .gz-bento-t.big .gz-bento-art{top:52%;width:132px;right:-8px}
+/* commande : listes d'options groupées, grille de services, trajet rappelé */
+.gzapp.gz-client .gz-optlist{margin:0 0 12px;border-radius:20px;background:var(--gz-paper);border:1px solid var(--gz-line);box-shadow:var(--gz-sh1);overflow:hidden}
+.gzapp.gz-client .gz-optlist>.gz-opt{position:relative;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none;min-height:66px}
+.gzapp.gz-client .gz-optlist>.gz-opt+.gz-opt::before{content:"";position:absolute;left:68px;right:0;top:0;height:1px;background:var(--gz-line)}
+.gzapp.gz-client .gz-optlist>.gz-opt[aria-checked=true]{background:var(--gz-tint)}
+.gzapp.gz-client .gz-optlist>.gz-opt[aria-checked=true]+.gz-opt::before,.gzapp.gz-client .gz-optlist>.gz-opt[aria-checked=true]::before{opacity:0}
+.gzapp.gz-client .gz-optlist .gz-amt{font-size:15px;margin-right:4px}
+.gzapp.gz-client .gz-optlist.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:none;border:0;box-shadow:none;overflow:visible}
+.gzapp.gz-client .gz-svcopt{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:132px;padding:14px;border-radius:20px;border:1.5px solid var(--gz-line);background:var(--gz-paper);color:var(--gz-ink);text-align:left;box-shadow:var(--gz-sh1);cursor:pointer}
+.gzapp.gz-client .gz-svcopt .gz-row-ic{margin-bottom:6px}
+.gzapp.gz-client .gz-svcopt b{font:700 15px/1.2 "Bricolage Grotesque",sans-serif}
+.gzapp.gz-client .gz-svcopt>span:not(.gz-row-ic):not(.radio){font-size:12.5px;line-height:1.35;color:var(--gz-muted)}
+.gzapp.gz-client .gz-svcopt .radio{position:absolute;top:14px;right:14px}
+.gzapp.gz-client .gz-svcopt[aria-checked=true]{border-color:#941F32;background:var(--gz-tint);box-shadow:0 12px 22px -16px rgba(148,31,50,.7)}
+.gzapp.gz-client[data-theme=dark] .gz-svcopt[aria-checked=true]{border-color:#E0566A}
+.gzapp.gz-client .gz-trip{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;padding:12px 14px;border-radius:16px;background:#202A39;color:#fff}
+.gzapp.gz-client .gz-trip-r{display:flex;align-items:center;gap:6px;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gzapp.gz-client .gz-trip-r i{width:8px;height:8px;border-radius:50%;flex:none;background:#E0566A}.gzapp.gz-client .gz-trip-r i.b{background:#E9C77E}
+.gzapp.gz-client .gz-trip-r em{font-style:normal;opacity:.6}
+.gzapp.gz-client .gz-trip .gz-amt{color:#fff}.gzapp.gz-client .gz-trip .gz-amt small{color:rgba(255,255,255,.75)}
+.gzapp.gz-client[data-theme=dark] .gz-trip{background:#2A3446}
+/* aide : questions groupées */
+.gzapp.gz-client .gz-faqs.gz-grp{display:block;border-radius:20px;background:var(--gz-paper);border:1px solid var(--gz-line);overflow:hidden}
+.gzapp.gz-client .gz-faqs.gz-grp>.gz-faq{margin:0;border:0;border-radius:0;box-shadow:none;background:transparent;position:relative}
+.gzapp.gz-client .gz-faqs.gz-grp>.gz-faq+.gz-faq::before{content:"";position:absolute;left:16px;right:0;top:0;height:1px;background:var(--gz-line)}
+.gzapp.gz-client .gz-faqs.gz-grp>.gz-faq.open{background:var(--gz-tint)}
+/* appareils : bouton détaché de la liste */
+.gzapp.gz-client .gz-sheet .gz-list+.btn.block{margin-top:12px}
+/* QR signés */
+.gzapp.gz-client .gz-sheet .qr-block,.gzapp.gz-client .gz-view .qr-block{margin:10px 0 0}
+.gzapp.gz-client .gz-refc .qr-block{margin:0 0 12px;border:0;padding:0;background:none}
+.gzapp.gz-client .gz-refc{display:flex;flex-direction:column;gap:0}
+.gzapp.gz-client .gz-done .qr-block{margin:12px 0}
