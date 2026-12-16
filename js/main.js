@@ -2,7 +2,7 @@
    rendu par morph DOM (les animations ne redémarrent pas, le clavier mobile reste ouvert). */
 'use strict';
 
-const VIEWS = [['duo', 'Client + Pilote'], ['client', 'GOZEN Client'], ['partner', 'GOZEN Pilote'], ['control', 'GOZEN Agent'], ['admin', 'Admin · interne']];
+const VIEWS = [['duo', 'Client + Pilote'], ['client', 'GOZEN Client'], ['partner', 'GOZEN Pilote'], ['control', 'GOZEN Agent']];  /* Admin : jamais dans le lanceur, seulement par ?app=admin (application interne) */
 const APPS = {
   client: ['GOZEN Client', 'Commander une course, une livraison ou des achats, et suivre le pilote en direct.'],
   partner: ['GOZEN Pilote', 'L’application des pilotes : missions, Zen et revenus.'],
@@ -61,7 +61,7 @@ function renderStage() {
   const steps = list => `<ol class="g-steps">${list.map(([t, d]) => `<li class="g-step"><span class="g-no"></span><div><b>${t}</b><span>${d}</span></div></li>`).join('')}</ol>`;
   if (v === 'duo') stage.innerHTML = device('client', 'GOZEN Client') + `<aside class="guide"><h1>Une commande, deux applications.</h1><p>Commandez à gauche, acceptez à droite : la carte, le temps d’arrivée et les Zen se mettent à jour des deux côtés.</p>${steps([['Commandez', 'Dans GOZEN Client : service, trajet, paiement.'], ['Acceptez', 'Dans GOZEN Pilote : la mission arrive, les Zen sont réservés.'], ['Suivez', 'Carte, temps d’arrivée et preuve de livraison côté client.']])}<div class="note">Paiements, SMS, biométrie et GPS sont simulés dans le navigateur. Données fictives.</div><button class="btn light sm" data-a="view" data-v="control">Ouvrir le centre de contrôle</button></aside>` + device('partner', 'GOZEN Pilote');
   else if (ctl) stage.innerHTML = `<div id="root-control"></div><div class="toast-wrap" data-toasts="control" aria-live="polite"></div>`;
-  else { const g = GUIDES[v]; stage.innerHTML = `<aside class="guide"><h1>${g[0]}</h1><p>${g[1]}</p>${steps(g[2])}<div class="note">Données de démonstration. Paiements, SMS, biométrie et GPS simulés.</div></aside>` + device(v, g[0]); }
+  else { const g = GUIDES[v]; stage.innerHTML = `<aside class="guide"><h1>${g[0]}</h1><p>${g[1]}</p>${steps(g[2])}${storeCTA(v)}<div class="note">Données de démonstration. Paiements, SMS, biométrie et GPS simulés.</div></aside>` + device(v, g[0]); }
   renderApps();
 }
 
@@ -219,9 +219,18 @@ if (S.ui.control.authed) S.ui.control.locked = true;
 for (const k of ['client', 'partner', 'control']) { if (S.ui[k].sheet?.type === 'bio' || S.ui[k].sheet?.type === 'paying') S.ui[k].sheet = null; S.ui[k].bioScan = false; }
 // sur ordinateur, ?app=client|partner|control ouvre directement la vue correspondante
 if (!isPhone() && urlApp()) S.ui.view = urlApp();
+if (!isPhone() && S.ui.view === 'admin' && urlApp() !== 'admin') S.ui.view = 'duo';
 if (isPhone()) { if (urlApp()) startSplash(urlApp()); } else { startSplash('client'); startSplash('partner'); }
 renderStage();
 setInterval(tick, 300);
 
 /* hors ligne : écran GOZEN (sw.js), seulement en HTTPS */
 if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+
+/* Client et Pilote sont des applications téléphone : sur ordinateur, on renvoie vers les stores. */
+function storeCTA(app) {
+  const name = app === 'partner' ? 'GOZEN Pilote' : 'GOZEN';
+  const b = (k, top, l, svg) => `<button class="store-btn" data-a="storeLink" data-v="${k}" aria-label="${l} : ${name}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor">${svg}</svg><span><small>${top}</small><b>${l}</b></span></button>`;
+  return `<div class="store-cta"><p><b>${name}</b> s’utilise sur téléphone. Téléchargez l’application :</p><div class="store-row">${b('ios', 'Télécharger dans', 'l’App Store', '<path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7 2-1.1 2.8-2.3c.9-1.3 1.2-2.5 1.3-2.6-.1 0-2.5-.9-2.5-3.6zM14.2 5.6c.6-.8 1.1-1.8.9-2.9-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1.1.1 2.1-.5 2.8-1.3z"/>')}${b('android', 'Disponible sur', 'Google Play', '<path d="M4 2.8v18.4c0 .4.4.6.7.4L15 12 4.7 2.4c-.3-.2-.7 0-.7.4zM16.2 13.2l2.6 1.5-3 2.9-2-2 2.4-2.4zm0-2.4L13.8 8.4l2-2 3 2.9-2.6 1.5zM20 10.5l1.2.7c.6.4.6 1.2 0 1.6l-1.2.7-2.8-1.5 2.8-1.5z"/>')}</div><span class="store-note">Liens actifs à la publication sur les stores.</span></div>`;
+}
+A.storeLink = d => toast(S.ui.view === 'partner' ? 'partner' : 'client', d.v === 'ios' ? 'Lien App Store : actif à la publication de l’application.' : 'Lien Google Play : actif à la publication de l’application.');
