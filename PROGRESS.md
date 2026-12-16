@@ -29,7 +29,6 @@ Dernière mise à jour : 2026-12-15
 - [ ] Envoi réel des SMS (OTP) et vérification biométrique (WebAuthn).
 - [ ] Cartographie et GPS réels (suivi des motos en temps réel).
 - [ ] Applications stores : Client, Pilote, Agent (fiches prêtes dans `store/`). Admin en installation interne.
-- [ ] Versions web PC complètes Client et Pilote, sans cadre de téléphone (gros chantier).
 - [ ] Contrat d'API unique `docs/backend/api.md` avant le back-end (gros chantier).
 - [ ] Tests automatisés (logique Zen, règles tarifaires, droits d'accès).
 
@@ -83,3 +82,17 @@ Reste à faire :
   - plus de carrousel automatique ni de compteur animé ;
   - audit des boutons : 0 mort.
 - Voir le détail dans `docs/decisions.md`.
+
+## 16/12/2026 · Parcours complets et écrans repris (mis en ligne)
+- Client et Pilote : applications téléphone seulement ; sur PC, le studio renvoie vers les stores.
+- Connexion complète en étapes :
+  - Client : 8 étapes ;
+  - Pilote : 10 étapes, missions bloquées avant la vérification en agence ;
+  - Agent : 5 étapes, poste et caisse ;
+  - Admin : 4 étapes, TOTP, clé, appareil.
+- Chaque écran repris un par un. Agent et Admin : vrai rendu PC dense.
+- Décor de fête premium (`js/fest.js`, `css/fest.css`), réglé par l'admin.
+- Vérifié :
+  - audit des boutons : 0 mort ;
+  - captures 390×844 et 1440×900 : aucune erreur ;
+  - console en ligne : 0 erreur.
