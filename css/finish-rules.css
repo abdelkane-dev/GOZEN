@@ -24,12 +24,16 @@
 .cx-sess{white-space:normal;line-height:1.35;align-items:flex-start}
 .cx-sess svg{flex:none;margin-top:1px}
 
+/* Téléphone et tablette : le montant d'un indicateur passe à la ligne au lieu d'être coupé. */
+@media (max-width:860px){.cx-kpi-v{white-space:normal;overflow:visible;text-overflow:clip;font-size:18px}}
+
 /* Pilote : la carte fête ne colle plus au lien Disponibilité ; bouton Zen décollé du texte. */
 .gz-partner .gz-availlink + .gz-festcard{margin-top:12px}
 .gzapp .gz-zen-btn{margin-top:12px}
 /* Client, accueil : les cartes partagent la même marge que le reste de l'écran. */
 .gzapp.gz-client .gz-hero,.gzapp.gz-client .gz-search,.gzapp.gz-client .gz-live,.gzapp.gz-client .gz-wcard{margin-left:16px;margin-right:16px}
 .gzapp.gz-client .gz-svcs,.gzapp.gz-client .gz-promos{padding-left:16px;padding-right:16px}
+.gzapp.gz-client .gz-search,.gzapp.gz-client .gz-live{width:calc(100% - 32px)}
 
 /* ---------- 1. PC : densité, boutons compacts ---------- */
 @media (min-width:1024px) and (pointer:fine){
@@ -70,8 +74,26 @@
   .cx-space button{min-height:44px}
   .cx-tabs button{min-height:44px}
   .gmap .leaflet-bar a{width:44px;height:44px;line-height:44px}
+  .cx [data-a=k_zoom]{min-width:44px;min-height:44px}
   /* Zone de toucher élargie, dessin inchangé */
-  .cx-link,.gz-zen-btn,.gz-online,.cx .toggle,.gzapp .toggle{position:relative}
-  .cx-link::before,.gz-zen-btn::before,.gz-online::before{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
+  .cx-link,.cx-idl,.gz-zen-btn,.gz-online,.cx .toggle,.gzapp .toggle{position:relative}
+  .cx-link::before,.cx-idl::before,.gz-zen-btn::before,.gz-online::before{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
   .cx .toggle::before,.gzapp .toggle::before{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
 }
+
+/* ---------- Contrastes AA (thème clair du Pilote) ---------- */
+.gz-partner[data-theme=light] .gz-ptl-next b{color:#1B2432}
+.gz-partner[data-theme=light] .gz-ptl .lbl{color:#5E6879}
+.gz-partner[data-theme=light] .gz-ptl li.done .lbl{color:#2E3848}
+.gz-partner[data-theme=light] .gz-ptl li.cur .dot{color:#fff}
+.gz-partner[data-theme=light] .gz-pack-n span{color:#5E6879}
+
+/* ---------- Contrastes AA (Client, Agent, Admin) ---------- */
+.gzapp.gz-client:not([data-theme=dark]) .gz-tabbar button:not([aria-current=page]){color:#646B78}
+.gzapp.gz-client .gz-tag.gold{color:#735626}
+.gz-partner[data-theme=light] .gz-pack-bonus{color:#11704A}
+.cx:not([data-theme=dark]){--tx-3:#697181;--ok:#1B7A50;--warn:#94600F}
+.cx[data-theme=dark]{--tx-3:#8D97A8}
+.cx{--nav-tx-2:#8C97AD}
+.cx:not([data-theme=dark]) .cx-delta.up{color:#13774A}
+.cx:not([data-theme=dark]){--off:#5F6878}

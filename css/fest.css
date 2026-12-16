@@ -1,0 +1,209 @@
+/* GOZEN — décor de fête. Couleurs et motifs : variables posées sur <html data-fest> par js/fest.js.
+   Jamais devant le contenu, jamais de clic capté (pointer-events:none), mouvement en transform/opacity seulement. */
+
+/* ---------- 1. guirlande : sa propre bande sous l'en-tête (téléphone) ---------- */
+html[data-fest] .gzapp .gz-top:not(.gz-phead .gz-top),
+html[data-fest] .gzapp .gz-phead{position:relative;padding-bottom:24px}
+html[data-fest] .gzapp .gz-top:not(.gz-phead .gz-top)::after,
+html[data-fest] .gzapp .gz-phead::after,
+html[data-fest] .gzapp .gz-top:not(.gz-phead .gz-top)::before,
+html[data-fest] .gzapp .gz-phead::before{content:"";position:absolute;left:0;right:0;bottom:0;height:24px;pointer-events:none;background:var(--fx-g) 0 0/200px 24px repeat-x}
+html[data-fest] .gzapp .gz-top:not(.gz-phead .gz-top)::before,
+html[data-fest] .gzapp .gz-phead::before{background-image:var(--fx-gg);opacity:.25;z-index:1}
+html[data-fest] .gzapp .gz-phead::after{filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}
+html[data-fest]:not([data-fxi=discret]) .gzapp .gz-top:not(.gz-phead .gz-top)::before,
+html[data-fest]:not([data-fxi=discret]) .gzapp .gz-phead::before{animation:gzFxGlow 2.4s ease-in-out infinite alternate}
+html[data-fest][data-fxi=festif] .gzapp .gz-top:not(.gz-phead .gz-top)::before,
+html[data-fest][data-fxi=festif] .gzapp .gz-phead::before{animation-duration:1.5s}
+@keyframes gzFxGlow{from{opacity:.15}to{opacity:1}}
+
+/* barre d'onglets : simple liseré de 2 px collé au bord */
+html[data-fest] .gzapp .gz-tabbar::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;pointer-events:none;background:linear-gradient(90deg,var(--fx1),var(--fx2) 50%,var(--fx3))}
+
+/* ---------- 2. cartes : filigrane derrière le contenu, givre (Noël) ou étincelles sur les grandes cartes ---------- */
+html[data-fest] .gzapp .gz-wcard,
+html[data-fest] .gzapp .gz-stat,
+html[data-fest] .cx .cx-bk{position:relative;isolation:isolate;overflow:hidden}
+html[data-fest] .gzapp .gz-wcard::after,
+html[data-fest] .gzapp .gz-stat::after,
+html[data-fest] .cx .cx-bk::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+  background:var(--fx-wm) right -14px top -14px/64px 64px no-repeat,radial-gradient(130px 90px at 100% 0,color-mix(in srgb,var(--fx1) 12%,transparent),transparent 75%)}
+html[data-fest] .gzapp .gz-stat::after{background-size:40px 40px,auto;background-position:right -11px top -11px,0 0}
+html[data-fest] .gzapp[data-theme=dark] .gz-wcard::after,
+html[data-fest] .gzapp[data-theme=dark] .gz-stat::after,
+html[data-fest] .cx[data-theme=dark] .cx-bk::after{background-image:var(--fx-wmd),radial-gradient(130px 90px at 100% 0,color-mix(in srgb,var(--fx1) 22%,transparent),transparent 75%)}
+html[data-fest] .gzapp .gz-hero,
+html[data-fest] .gzapp .gz-zen{position:relative;isolation:isolate}
+html[data-fest] .gzapp .gz-zen{overflow:hidden}
+html[data-fest] .gzapp .gz-hero::before,
+html[data-fest] .gzapp .gz-zen::before{content:"";position:absolute;left:0;right:0;top:0;height:12px;z-index:3;pointer-events:none;border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0;
+  background:var(--fx-cap) top/100% 100% no-repeat;filter:drop-shadow(0 1px 1px rgba(60,90,140,.25))}
+html[data-fest]:not([data-fest=noel]) .gzapp .gz-hero::before,
+html[data-fest]:not([data-fest=noel]) .gzapp .gz-zen::before{height:40px;width:120px;left:6px;top:4px;right:auto;z-index:-1;background-size:120px 40px;filter:none}
+
+/* ---------- 3. ambiance : derrière le contenu, écrans calmes seulement (data-fxa posé par fest.js) ---------- */
+html[data-fxa~=client] .gzapp.gz-client > .gz-view,
+html[data-fxa~=partner] .gzapp.gz-partner > .gz-view{background-color:transparent}
+html[data-fxa~=client] .gzapp.gz-client::before,
+html[data-fxa~=partner] .gzapp.gz-partner::before,
+html[data-fxa~=client][data-fxi=festif] .gzapp.gz-client::after,
+html[data-fxa~=partner][data-fxi=festif] .gzapp.gz-partner::after{content:"";position:absolute;left:0;right:0;top:-360px;height:calc(100% + 720px);z-index:-1;pointer-events:none;
+  background:var(--fx-a1) 0 0/360px 360px repeat;opacity:.6;will-change:transform;transition:opacity .4s;
+  animation:var(--fx-m1) 34s linear infinite}
+html[data-fxa][data-fxi=festif] .gzapp::after{background-image:var(--fx-a2);background-position:120px 60px;opacity:.75;animation:var(--fx-m2) 22s linear infinite}
+html[data-fxa] .gzapp[data-theme=dark]::before{background-image:var(--fx-a1d);opacity:.55}
+html[data-fxa][data-fxi=festif] .gzapp[data-theme=dark]::after{background-image:var(--fx-a2d);opacity:.6}
+/* l'ambiance s'efface dès qu'on agit : saisie, feuille ouverte */
+html[data-fxa] .gzapp:has(input:focus,textarea:focus,select:focus,.gz-sheet-back)::before,
+html[data-fxa] .gzapp:has(input:focus,textarea:focus,select:focus,.gz-sheet-back)::after{opacity:0}
+@keyframes gzFxfall{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,360px,0)}}
+@keyframes gzFxrise{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,-360px,0)}}
+@keyframes gzFxtwinkle{0%{opacity:.15}50%{opacity:.75}100%{opacity:.15}}
+html[data-fxa] .gzapp::before{animation-duration:34s}
+html[data-fxa][data-fest=nouvelan] .gzapp::before,html[data-fxa][data-fest=nouvelan] .gzapp::after,
+html[data-fxa][data-fest=korite] .gzapp::before{animation-duration:5s;animation-timing-function:ease-in-out}
+html[data-fxa][data-fest=nouvelan] .gzapp::after{animation-delay:-2.5s}
+html[data-fxa][data-fest=tabaski] .gzapp::after,html[data-fxa][data-fest=maouloud] .gzapp::after{animation-duration:6s;animation-timing-function:ease-in-out}
+
+/* ---------- 4. carte de vœux ---------- */
+.gz-festcard{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:14px 6px 14px 14px;border-radius:20px;color:#fff;text-align:left;
+  background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--h1) 88%,#fff),var(--h1) 42%,var(--h2));box-shadow:0 10px 26px color-mix(in srgb,var(--h1) 30%,transparent)}
+.gz-festcard::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 88% 12%,rgba(255,255,255,.2),transparent 34%),radial-gradient(circle at 62% 120%,color-mix(in srgb,var(--h3) 40%,transparent),transparent 48%)}
+.gz-festcard[data-fest=noel]::before{content:"";position:absolute;left:0;right:0;top:0;height:11px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 14' preserveAspectRatio='none'%3E%3Cpath d='M0 0H200V6c-5 0-6 4-11 4s-6-3-11-3-5 5-10 5-7-4-13-4-5 3-10 3c-2.5 0-2.5 5-5 5s-2.5-5-5-5c-6 0-8-3-14-3s-7 4-13 4-6-3-11-3-5 3-10 3-6-4-11-4-5 3-10 3c-2.5 0-2.5 4-4.6 4S28 10 25.5 10c-5 0-7-3-11-3S4 9 0 9z' fill='%23fff'/%3E%3C/svg%3E") top/100% 100% no-repeat;filter:drop-shadow(0 1px 1px rgba(40,60,100,.3))}
+.gz-festcard-art{position:relative;flex:none;display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:rgba(255,255,255,.15);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.gz-festcard-art>svg{width:36px;height:36px;filter:drop-shadow(0 2px 5px rgba(0,0,0,.25))}
+.gz-festcard-art i{position:absolute;width:12px;height:12px;top:-3px;right:-3px}
+.gz-festcard-art i+i{top:auto;bottom:1px;right:auto;left:-4px;width:9px;height:9px}
+.gz-festcard-art i svg{display:block;width:100%;height:100%}
+html:not([data-fxi=discret]) .gz-festcard-art i{animation:gzFxSpark 2.6s ease-in-out infinite}
+html:not([data-fxi=discret]) .gz-festcard-art i+i{animation-delay:-1.3s}
+@keyframes gzFxSpark{0%,100%{transform:scale(.45) rotate(0);opacity:.35}50%{transform:scale(1) rotate(45deg);opacity:1}}
+.gz-festcard-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.gz-festcard-t small{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.92}
+.gz-festcard-t b{font:800 16px/1.22 var(--f-display);letter-spacing:-.005em}
+.gz-festcard-t span{font-size:12.5px;line-height:1.35;opacity:.94}
+.gz-festcard-x{flex:none;align-self:flex-start;display:grid;place-items:center;width:44px;height:44px;margin:-8px 0 0;border-radius:12px;color:#fff}
+.gz-festcard-x:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+.gzapp .gz-festcard{margin:0 16px 14px}
+.gzapp.gz-partner .gz-festcard{margin:12px 0 14px}
+
+/* ---------- 5. GOZEN Agent et Admin : guirlande sous le logo, liseré, vœux, élément actif ---------- */
+html[data-fest] .cx .cx-brand{position:relative;padding-bottom:28px}
+html[data-fest] .cx .cx-brand::after,
+html[data-fest] .cx .cx-brand::before{content:"";position:absolute;left:-10px;right:-10px;bottom:2px;height:24px;pointer-events:none;background:var(--fx-g) 0 0/200px 24px repeat-x}
+html[data-fest] .cx .cx-brand::before{background-image:var(--fx-gg);opacity:.3;z-index:1}
+html[data-fest]:not([data-fxi=discret]) .cx .cx-brand::before{animation:gzFxGlow 2.4s ease-in-out infinite alternate}
+html[data-fest] .cx .cx-top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;pointer-events:none;background:linear-gradient(90deg,var(--fx1),var(--fx2) 50%,var(--fx3))}
+html[data-fest] .cx .cx-navi[aria-current=page]::before{background:linear-gradient(180deg,var(--fx2),var(--fx1))}
+@media (min-width:1100px){
+  html[data-fest] .cx .cx-spacebar::after{content:var(--fx-hi);order:1;margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 26px;border-radius:999px;font-weight:700;font-size:11.5px;white-space:nowrap;
+    background:var(--fx-ic) 8px 50%/13px 13px no-repeat,rgba(255,255,255,.1);color:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+  html[data-fest] .cx .cx-spacebar.is-agency::after{background-color:#fff;box-shadow:inset 0 0 0 1px #EDD0D5}
+  html[data-fest] .cx[data-theme=dark] .cx-spacebar.is-agency::after{background-color:#3A1A22;box-shadow:inset 0 0 0 1px #5A2A35}
+  html[data-fest] .cx .cx-spacebar .cx-sb-role{order:2;margin-left:0}
+}
+
+/* ---------- 6. page admin « Décor de fête » ---------- */
+.fx-page .cx-panel{margin-bottom:0}
+.fx-calp{margin-top:16px}
+.fx-now{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px}
+.fx-now .grow{flex:1 1 200px;min-width:0}
+.fx-now-ic{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:14px;color:#fff}
+.fx-now-ic svg{width:34px;height:34px}
+.fx-now-ic.off{background:var(--sunk);color:var(--tx-3)}
+.fx-now-ic.off svg.i{width:24px;height:24px}
+.fx-now b{display:block;font:700 17px/1.25 var(--f-display)}
+.fx-now span{font-size:13px;color:var(--tx-2)}
+.fx-page .cx-note{margin-top:10px}
+.fx-opts{display:grid;gap:8px}
+.fx-opts.three{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.fx-opt{display:flex;align-items:flex-start;gap:12px;width:100%;padding:10px 14px;border-radius:12px;border:1px solid var(--line-2);background:var(--panel);color:var(--tx);text-align:left;transition:border-color .15s,box-shadow .15s}
+.fx-opt:hover{border-color:var(--line-3)}
+.fx-opt[aria-checked=true]{border-color:var(--red);box-shadow:0 0 0 1px var(--red);background:color-mix(in srgb,var(--red) 4%,var(--panel))}
+.fx-opt b{display:block;font-size:14px}
+.fx-opt .grow>span{display:block;font-size:12.5px;line-height:1.4;color:var(--tx-2);margin-top:2px}
+.fx-radio{flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;border:2px solid var(--line-3);background:var(--panel)}
+.fx-opt[aria-checked=true] .fx-radio{border-color:var(--red);box-shadow:inset 0 0 0 3px var(--panel);background:var(--red)}
+.fx-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.fx-chip{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line-2);background:var(--panel);color:var(--tx);font-size:12.5px;font-weight:600}
+.fx-chip i{width:10px;height:10px;border-radius:50%}
+.fx-chip[aria-checked=true]{border-color:var(--red);background:var(--red);color:#fff}
+.fx-cal td{vertical-align:middle}
+.fx-cal .input.sm{height:32px;padding:0 8px;font-size:12.5px;min-width:0;width:100%}
+.fx-cal td:nth-child(2),.fx-cal td:nth-child(3){width:138px}
+.fx-cal .fx-msg{min-width:260px}
+.fx-cal td:nth-child(5){width:130px}
+.fx-cal tr.on td{background:color-mix(in srgb,var(--red) 5%,transparent)}
+.fx-dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.fx-rules{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fx-rules li{display:flex;gap:8px;font-size:13px;line-height:1.4;color:var(--tx-2)}
+.fx-rules li svg{flex:none;color:var(--ok);margin-top:2px}
+.fx-log{display:grid;gap:10px}
+.fx-log b{display:block;font-size:13px;font-weight:600}
+.fx-log span{font-size:12px;color:var(--tx-3)}
+.fx-kv{margin:14px 0}
+.fx-prevseg button{padding:4px 10px}
+
+/* aperçu : mini téléphone (Client) et mini console (Admin), mêmes variables que les apps */
+.fxp{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;align-items:flex-start}
+.fxp.off{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 12px;border-radius:12px;background:var(--sunk);color:var(--tx-2);text-align:center}
+.fxp.off b{color:var(--tx)}
+.fxp-phone{flex:0 0 200px;position:relative;isolation:isolate;overflow:hidden;height:360px;border-radius:24px;border:6px solid #1B1F27;background:#F7F5F1;color:#202A39}
+.fxp[data-theme=dark] .fxp-phone{background:#14171D;color:#F2EEE8;border-color:#000}
+.fxp-amb{position:absolute;left:0;right:0;top:-360px;height:calc(100% + 720px);z-index:-1;pointer-events:none;background:var(--fx-a1) 0 0/360px 360px repeat;opacity:.6;animation:var(--fx-m1) 34s linear infinite}
+.fxp-amb.a2{background-image:var(--fx-a2);background-position:120px 60px;animation:var(--fx-m2) 22s linear infinite}
+.fxp[data-theme=dark] .fxp-amb{background-image:var(--fx-a1d)}
+.fxp[data-theme=dark] .fxp-amb.a2{background-image:var(--fx-a2d)}
+.fxp[data-fxi=discret] .fxp-amb{display:none}
+.fxp-top{position:relative;display:flex;align-items:center;justify-content:space-between;padding:10px 10px 30px;background:#fff}
+.fxp[data-theme=dark] .fxp-top{background:#1C2028}
+.fxp-top i{width:22px;height:22px;border-radius:7px;background:rgba(127,127,127,.15)}
+.fxp-top::after,.fxp-top::before{content:"";position:absolute;left:0;right:0;bottom:2px;height:24px;background:var(--fx-g) 0 0/200px 24px repeat-x}
+.fxp-top::before{background-image:var(--fx-gg);opacity:.3;z-index:1}
+.fxp:not([data-fxi=discret]) .fxp-top::before{animation:gzFxGlow 2.4s ease-in-out infinite alternate}
+.fxp-body{padding:10px}
+.fxp-hello b{display:block;font:800 15px/1.2 var(--f-display)}
+.fxp-hello span{font-size:10.5px;opacity:.7}
+.fxp .gz-festcard{margin:10px 0;padding:10px 8px;gap:8px;border-radius:14px}
+.fxp .gz-festcard-art{width:36px;height:36px;border-radius:11px}
+.fxp .gz-festcard-art>svg{width:24px;height:24px}
+.fxp .gz-festcard-t small{font-size:8.5px}
+.fxp .gz-festcard-t b{font-size:11.5px}
+.fxp .gz-festcard-t span{font-size:9px}
+.fxp-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.fxp-tiles i,.fxp-card{display:block;height:40px;border-radius:10px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.fxp-card{height:54px;margin-top:8px}
+.fxp[data-theme=dark] .fxp-tiles i,.fxp[data-theme=dark] .fxp-card{background:#1F242D}
+.fxp-tab{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-around;padding:10px 0 12px;background:rgba(255,255,255,.92)}
+.fxp-tab::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--fx1),var(--fx2) 50%,var(--fx3))}
+.fxp[data-theme=dark] .fxp-tab{background:rgba(28,32,40,.94)}
+.fxp-tab i{width:16px;height:16px;border-radius:5px;background:rgba(127,127,127,.25)}
+.fxp-tab i:first-child{background:#941F32}
+.fxp-desk{flex:1 1 300px;display:grid;grid-template-columns:92px 1fr;height:220px;border-radius:12px;overflow:hidden;border:1px solid var(--line-2);background:#F4F5F7}
+.fxp[data-theme=dark] .fxp-desk{background:#11151C;border-color:#2A303A}
+.fxp-side{display:flex;flex-direction:column;gap:7px;padding:0 0 10px;background:linear-gradient(#121A2B,#0B1220)}
+.fxp-brand{position:relative;padding:10px 8px 30px}
+.fxp-brand::after,.fxp-brand::before{content:"";position:absolute;left:0;right:0;bottom:2px;height:24px;background:var(--fx-g) 0 0/200px 24px repeat-x}
+.fxp-brand::before{background-image:var(--fx-gg);opacity:.3;z-index:1}
+.fxp:not([data-fxi=discret]) .fxp-brand::before{animation:gzFxGlow 2.4s ease-in-out infinite alternate}
+.fxp-side i{height:7px;margin:0 10px;border-radius:4px;background:rgba(255,255,255,.14)}
+.fxp-side i.on{background:linear-gradient(90deg,var(--fx2),var(--fx1))}
+.fxp-main{position:relative;padding:0 10px 10px}
+.fxp-bar{height:26px;margin:0 -10px 10px;background:#fff;box-shadow:inset 0 -2px 0 0 transparent;position:relative}
+.fxp-bar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,var(--fx1),var(--fx2) 50%,var(--fx3))}
+.fxp[data-theme=dark] .fxp-bar{background:#1A1F28}
+.fxp-kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fxp-kpi{position:relative;isolation:isolate;overflow:hidden;padding:10px;border-radius:10px;background:#fff;border:1px solid #E6E8EC}
+.fxp[data-theme=dark] .fxp-kpi{background:#1A1F28;border-color:#2A303A;color:#F2EEE8}
+.fxp-kpi::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--fx-wm) right -12px top -12px/50px 50px no-repeat,radial-gradient(100px 70px at 100% 0,color-mix(in srgb,var(--fx1) 12%,transparent),transparent 75%)}
+.fxp[data-theme=dark] .fxp-kpi::after{background-image:var(--fx-wmd),radial-gradient(100px 70px at 100% 0,color-mix(in srgb,var(--fx1) 22%,transparent),transparent 75%)}
+.fxp-kpi b{display:block;font:800 16px/1.1 var(--f-display)}
+.fxp-kpi span{font-size:10px;opacity:.7}
+.fxp-pill{display:inline-flex;margin-top:12px;padding:4px 10px 4px 24px;border-radius:999px;font-size:10.5px;font-weight:700;color:#F6EFE2;background:var(--fx-ic) 7px 50%/12px 12px no-repeat,#202A39}
+.fxp .gz-festcard-t>span{display:none}
+
+/* ---------- 7. mouvement réduit : tout s'arrête ---------- */
+@media (prefers-reduced-motion:reduce){
+  html[data-fest] .gzapp::before,html[data-fest] .gzapp::after,html[data-fest] .gz-top::before,html[data-fest] .gz-phead::before,
+  html[data-fest] .cx-brand::before,.gz-festcard-art i,.fxp-amb,.fxp-top::before,.fxp-brand::before{animation:none!important}
+}

@@ -208,14 +208,6 @@
 .gz-seg3 button[aria-checked=true]{background:#fff;color:#202A39;opacity:1;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 [data-theme=dark] .gz-seg3 button[aria-checked=true]{background:#2C313B;color:#fff}
 @media (pointer:coarse){.gz-seg3 button{min-height:44px}}
-/* décor de fête : liseré fin, carte de vœux, jamais devant le contenu, aucune animation */
-html[data-fest] .gz-tabbar{position:relative}html[data-fest] .gz-tabbar::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:repeating-linear-gradient(90deg,var(--fest-1) 0 18px,var(--fest-2) 18px 36px,var(--fest-3) 36px 54px);pointer-events:none}
-html[data-fest] .cx-top{box-shadow:inset 0 -2px 0 0 transparent;background-image:repeating-linear-gradient(90deg,var(--fest-1) 0 18px,var(--fest-2) 18px 36px,var(--fest-3) 36px 54px);background-size:100% 2px;background-repeat:no-repeat;background-position:bottom}
-.gz-festcard{position:relative;display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:12px 8px 12px 14px;border-radius:16px;background:linear-gradient(120deg,color-mix(in srgb,var(--fest-1,#941F32) 10%,#fff),color-mix(in srgb,var(--fest-2,#D9A441) 10%,#fff));color:#202A39;overflow:hidden}
-[data-theme=dark] .gz-festcard{background:linear-gradient(120deg,color-mix(in srgb,var(--fest-1,#941F32) 22%,#1C2028),color-mix(in srgb,var(--fest-2,#D9A441) 14%,#1C2028));color:#F2EEE8}
-.gz-festcard-ic{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;background:var(--fest-1,#941F32);color:#fff}
-.gz-festcard b{display:block;font-size:14px}.gz-festcard span{font-size:13px;opacity:.85}
-.gz-festcard-x{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;color:inherit;opacity:.7}
 /* raccourcis clavier */
 .cx-keys{display:grid;gap:2px;margin:14px 0}
 .cx-keys>div{display:flex;justify-content:space-between;gap:16px;padding:8px 0}
@@ -223,8 +215,6 @@ html[data-fest] .cx-top{box-shadow:inset 0 -2px 0 0 transparent;background-image
 .cx-keys kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;border:1px solid rgba(127,127,127,.35);font:600 12px/1.6 ui-monospace,monospace;text-align:center}
 .gzapp .gz-row.gz-theme-row{flex-wrap:wrap}
 .gzapp .gz-row.gz-theme-row .gz-seg3{flex:1 0 100%;display:grid;grid-template-columns:repeat(3,1fr)}
-.gzapp .gz-festcard{margin:0 16px 14px}
-.gzapp.gz-partner .gz-festcard{margin:0 0 14px}
 /* studio PC : Client et Pilote renvoient vers les stores */
 .store-cta{margin:22px 0 6px;padding:16px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
 .store-cta p{margin:0 0 12px;font-size:14px}

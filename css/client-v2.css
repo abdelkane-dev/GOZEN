@@ -1,0 +1,257 @@
+/* GOZEN Client v2 : parcours de connexion et d'inscription complet, finitions de chaque écran.
+   Affine le design existant sans le dénaturer. Mouvement seulement en réponse à une action (transform/opacity),
+   cibles tactiles de 44 px minimum, contraste AA, mode sombre inclus. */
+
+/* ---------- contraste AA du texte secondaire (mode clair) ---------- */
+.gzapp.gz-client:not([data-theme=dark]){--gz-muted:#5D6573}
+.gzapp.gz-client .simnote{color:var(--gz-muted)}
+.gzapp.gz-client .simnote.light{color:rgba(255,255,255,.82)}
+
+/* ---------- squelette commun des étapes ---------- */
+.gzapp.gz-client .gz-au{padding:0 20px;background:var(--gz-bg)}
+.gzapp.gz-client .gz-au-top{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:12px;min-height:60px;margin:0 -20px;padding:6px 20px;background:var(--gz-bg)}
+.gzapp.gz-client .gz-au-top .gz-icbtn{background:var(--gz-paper);border:1px solid var(--gz-line);border-radius:14px;color:var(--gz-ink)}
+.gzapp.gz-client .gz-au-lang{justify-self:end;min-width:40px;height:30px;display:grid;place-items:center;border-radius:999px;background:var(--gz-paper);border:1px solid var(--gz-line);font-size:12px;font-weight:700;color:var(--gz-muted)}
+.gzapp.gz-client .gz-au-prog{display:flex;flex-direction:column;gap:6px;min-width:0}
+.gzapp.gz-client .gz-au-prog small{font-size:12px;font-weight:700;color:var(--gz-muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gzapp.gz-client .gz-au-bar{display:block;height:5px;border-radius:9px;background:var(--gz-line);overflow:hidden}
+.gzapp.gz-client .gz-au-bar i{display:block;height:100%;background:#941F32;border-radius:inherit;transform-origin:left;transition:transform .35s var(--gz-ease,ease)}
+.gzapp.gz-client .gz-au-prog.light{margin:-6px 0 16px}
+.gzapp.gz-client .gz-au-prog.light small{color:rgba(255,255,255,.86);text-align:left}
+.gzapp.gz-client .gz-au-prog.light .gz-au-bar{background:rgba(255,255,255,.22)}
+.gzapp.gz-client .gz-au-prog.light .gz-au-bar i{background:#fff}
+.gzapp.gz-client .gz-au-in{flex:1 0 auto;padding:10px 0 20px;display:flex;flex-direction:column}
+.gzapp.gz-client .gz-au .gz-h1{font-size:28px;margin-top:6px}
+.gzapp.gz-client .gz-au .gz-sub{font-size:14.5px;line-height:1.5;margin:8px 0 20px}
+.gzapp.gz-client .gz-au .gz-sub.c{margin-left:auto;margin-right:auto;max-width:34ch}
+.gzapp.gz-client .gz-au-mark{width:60px;height:60px;border-radius:19px;display:grid;place-items:center;background:#F7E9EC;color:#941F32;margin:8px 0 18px}
+.gzapp.gz-client .gz-au .simnote{text-align:center;margin:8px 0 0}
+.gzapp.gz-client .gz-link.inline{display:inline;min-height:0;padding:0;font-size:inherit;text-decoration:underline;text-underline-offset:2px}
+.gzapp.gz-client .gz-opt-l{font-weight:600;color:var(--gz-muted);font-size:12px;margin-left:4px}
+.gzapp.gz-client .gz-fhint{margin:6px 2px 0;font-size:12.5px;color:var(--gz-muted)}
+.gzapp.gz-client .gz-au .field{margin-bottom:16px}
+.gzapp.gz-client .gz-au .field .err{margin:8px 0 0}
+.gzapp.gz-client .input[aria-invalid=true],.gzapp.gz-client .gz-phone.is-bad .input{border-color:#B42335;box-shadow:0 0 0 3px rgba(180,35,53,.12)}
+.gzapp.gz-client .gz-cta .btn+.btn{margin-top:8px}
+.gzapp.gz-client .gz-btn.ghost{background:transparent;border:0;color:var(--gz-ink);min-height:48px;font-weight:700}
+
+/* ---------- accueil : points de navigation cliquables (défilement manuel seulement) ---------- */
+.gzapp .gz-dots.gz-dots-btn{gap:0;padding:4px 0}
+.gzapp .gz-dots-btn button{position:relative;width:28px;height:44px;border:0;background:none;padding:0;cursor:pointer}
+.gzapp .gz-dots-btn button::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;border-radius:9px;background:rgba(255,255,255,.45);transform:translate(-50%,-50%);transition:width .25s,background .25s}
+.gzapp .gz-dots-btn button.on::after{width:20px;background:#fff}
+.gzapp .gz-dots-btn button:focus-visible{outline:2px solid #fff;outline-offset:-8px;border-radius:12px}
+
+/* ---------- langue ---------- */
+.gzapp.gz-client .gz-au-list{display:grid;gap:10px}
+.gzapp.gz-client .gz-lang-ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#F7E9EC;color:#941F32;font:800 15px "Bricolage Grotesque",sans-serif;flex:none}
+.gzapp.gz-client .gz-opt[aria-disabled=true]{opacity:1;background:var(--gz-bg);border-style:dashed}
+.gzapp.gz-client .gz-opt[aria-disabled=true] .gz-lang-ic{background:var(--gz-line);color:var(--gz-muted)}
+
+/* ---------- numéro ---------- */
+.gzapp.gz-client .gz-phone-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 2px 0;min-height:28px;font-size:12.5px;color:var(--gz-muted)}
+.gzapp.gz-client .gz-op{display:inline-flex;align-items:center;gap:7px;padding:3px 10px 3px 4px;border-radius:999px;background:rgba(24,134,91,.08);color:#146B49;font-weight:700}
+.gzapp.gz-client .gz-op .pay-logo{width:22px;height:22px;border-radius:7px;flex:none}
+.gzapp.gz-client .gz-op .pay-logo img{width:22px;height:22px}
+.gzapp.gz-client .gz-op.bad{background:rgba(180,35,53,.08);color:#9E2633;padding-left:10px}
+.gzapp.gz-client .gz-auth2-alt{display:grid;gap:10px}
+.gzapp.gz-client .gz-social{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px}
+.gzapp.gz-client .gz-linked{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:12px 12px 12px 14px;border-radius:16px;background:rgba(24,134,91,.07);border:1px solid rgba(24,134,91,.18)}
+.gzapp.gz-client .gz-linked b{display:block;font-size:13.5px}
+.gzapp.gz-client .gz-linked span span{display:block;font-size:12.5px;color:var(--gz-muted);line-height:1.4;overflow-wrap:anywhere}
+.gzapp.gz-client .gz-linked .gz-link{min-height:44px;padding:0 6px}
+.gzapp.gz-client .gz-auth2-hero h1{font-size:clamp(26px,7vw,32px)}
+
+/* ---------- code SMS ---------- */
+.gzapp.gz-client .gz-otp.is-bad .gz-otp-boxes i{border-color:#B42335}
+.gzapp.gz-client .gz-otp input:disabled+.gz-otp-boxes{opacity:.5}
+.gzapp.gz-client .gz-resend{margin:14px 0 4px;text-align:center;font-size:13.5px;color:var(--gz-muted)}
+.gzapp.gz-client .gz-resend p{display:inline-flex;align-items:center;gap:8px;margin:0 0 10px}
+.gzapp.gz-client .gz-resend-b{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gzapp.gz-client .gz-resend-b .btn{min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:13.5px;padding:0 10px}
+
+/* ---------- profil ---------- */
+.gzapp.gz-client .gz-su-photo{display:flex;align-items:center;gap:14px;padding:14px;margin:0 0 18px;border-radius:20px;background:var(--gz-paper);border:1px solid var(--gz-line)}
+.gzapp.gz-client .gz-su-photo b{display:block;font-size:14.5px}
+.gzapp.gz-client .gz-su-photo .grow>span{display:block;font-size:12.5px;color:var(--gz-muted);margin-top:2px}
+.gzapp.gz-client .gz-su-av{width:68px;height:68px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;background:#F7E9EC;color:#941F32;font:800 24px "Bricolage Grotesque",sans-serif}
+.gzapp.gz-client .gz-su-av svg{width:100%;height:100%}
+.gzapp.gz-client .gz-su-av .i.lg{width:30px;height:30px}
+.gzapp.gz-client .gz-su-pb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.gzapp.gz-client .gz-su-pb .btn{min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 14px}
+
+/* ---------- autorisations ---------- */
+.gzapp.gz-client .gz-perms{display:grid;gap:12px;margin-bottom:14px}
+.gzapp.gz-client .gz-perm{display:flex;gap:14px;align-items:flex-start;padding:16px;border-radius:20px;background:var(--gz-paper);border:1px solid var(--gz-line)}
+.gzapp.gz-client .gz-perm b{display:block;font-size:15px}
+.gzapp.gz-client .gz-perm p{margin:4px 0 12px;font-size:13px;line-height:1.5;color:var(--gz-muted)}
+.gzapp.gz-client .gz-perm .btn{min-height:44px;padding:0 16px}
+.gzapp.gz-client .gz-perm-st{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12.5px;color:var(--gz-muted)}
+.gzapp.gz-client .gz-tag.ok{color:#146B49;background:rgba(24,134,91,.08);border-color:rgba(24,134,91,.2)}
+.gzapp.gz-client .gz-tag.bad{color:#9E2633;background:rgba(180,35,53,.07);border-color:rgba(180,35,53,.2)}
+.gzapp.gz-client .gz-tag.info{color:#25507F;background:rgba(45,90,140,.08);border-color:rgba(45,90,140,.2)}
+.gzapp.gz-client .gz-fine .i.sm{vertical-align:-3px;margin-right:2px}
+
+/* dialogue système simulé */
+.gzapp .gz-os-back{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:28px;background:rgba(10,12,16,.45);animation:gzOsIn .2s ease both}
+.gzapp .gz-os{width:100%;max-width:290px;color:#111;text-align:center;animation:gzOsPop .22s var(--gz-ease,ease) both}
+.gzapp .gz-os.ios{background:rgba(242,242,247,.97);border-radius:16px;overflow:hidden}
+.gzapp .gz-os.ios h2{font:600 16px/1.3 system-ui,-apple-system,sans-serif;margin:18px 16px 4px}
+.gzapp .gz-os.ios p{font:13px/1.4 system-ui,-apple-system,sans-serif;margin:0 16px 16px;color:#333}
+.gzapp .gz-os.ios .gz-os-b{display:grid}
+.gzapp .gz-os.ios.two .gz-os-b{grid-template-columns:1fr 1fr}
+.gzapp .gz-os.ios button{min-height:46px;border:0;border-top:1px solid rgba(60,60,67,.24);background:none;color:#0A64D6;font:17px system-ui,-apple-system,sans-serif}
+.gzapp .gz-os.ios.two button+button{border-left:1px solid rgba(60,60,67,.24);font-weight:600}
+.gzapp .gz-os.android{max-width:312px;background:#F3EDF5;border-radius:28px;padding:24px;text-align:center}
+.gzapp .gz-os-ic{display:grid;place-items:center;width:40px;height:40px;margin:0 auto 12px;color:#5C4A8A}
+.gzapp .gz-os.android h2{font:500 20px/1.3 Roboto,system-ui,sans-serif;margin:0 0 10px;color:#1C1B1F}
+.gzapp .gz-os.android p{font:14px/1.45 Roboto,system-ui,sans-serif;color:#49454F;margin:0 0 18px}
+.gzapp .gz-os.android .gz-os-b{display:grid;gap:8px}
+.gzapp .gz-os.android button{min-height:44px;border:0;border-radius:22px;background:#E8DEF8;color:#1D192B;font:500 14px Roboto,system-ui,sans-serif}
+.gzapp .gz-os-note{margin:0;font-size:12px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+@keyframes gzOsIn{from{opacity:0}to{opacity:1}}
+@keyframes gzOsPop{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:none}}
+
+/* ---------- conditions ---------- */
+.gzapp.gz-client .gz-tpoints{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:14px}
+.gzapp.gz-client .gz-tpoints li{display:flex;gap:12px;align-items:flex-start}
+.gzapp.gz-client .gz-tpoints b{display:block;font-size:14.5px}
+.gzapp.gz-client .gz-tpoints li>span>span{display:block;font-size:13px;line-height:1.5;color:var(--gz-muted);margin-top:2px}
+.gzapp.gz-client .gz-tlinks{display:grid;gap:2px;margin:0 0 14px}
+.gzapp.gz-client .gz-tlinks .gz-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.gzapp.gz-client .gz-checks{display:grid;gap:10px}
+.gzapp.gz-client .gz-check-row{display:flex;align-items:flex-start;gap:12px;width:100%;min-height:56px;padding:14px;border-radius:16px;background:var(--gz-paper);border:1px solid var(--gz-line);text-align:left;color:var(--gz-ink);font-size:13.5px;line-height:1.45}
+.gzapp.gz-client .gz-check-row[aria-invalid=true]{border-color:#B42335}
+.gzapp.gz-client .gz-cbox{width:24px;height:24px;flex:none;border-radius:7px;border:2px solid #8C94A1;display:grid;place-items:center;color:#fff;margin-top:-1px}
+.gzapp.gz-client .gz-check-row[aria-checked=true] .gz-cbox{background:#941F32;border-color:#941F32}
+.gzapp.gz-client .gz-check-row[aria-checked=true]{border-color:rgba(148,31,50,.35)}
+
+/* ---------- code PIN et déverrouillage ---------- */
+.gzapp.gz-client .gz-pin-h{text-align:center}
+.gzapp.gz-client .gz-pin-h .gz-au-mark{margin:4px auto 14px}
+.gzapp.gz-client .gz-pin-h .gz-sub{margin:8px auto 16px;max-width:32ch}
+.gzapp.gz-client .gz-pindots{display:flex;justify-content:center;gap:18px;margin:8px 0 10px}
+.gzapp.gz-client .gz-pindots i{width:16px;height:16px;border-radius:50%;border:2px solid #8C94A1;transition:transform .15s,background .15s}
+.gzapp.gz-client .gz-pindots i.on{background:#941F32;border-color:#941F32;transform:scale(1.08)}
+.gzapp.gz-client .gz-pindots.bad i{border-color:#B42335}
+.gzapp.gz-client .gz-pin-msg{min-height:40px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;color:var(--gz-muted);padding:0 8px}
+.gzapp.gz-client .gz-pin-msg .bad{display:inline-flex;align-items:center;gap:6px;color:#9E2633;font-weight:700}
+.gzapp.gz-client .gz-keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 18px;width:100%;max-width:300px;margin:6px auto 0}
+.gzapp.gz-client .gz-key{height:62px;border-radius:20px;border:0;background:var(--gz-paper);box-shadow:0 1px 0 var(--gz-line),0 0 0 1px var(--gz-line) inset;color:var(--gz-ink);display:grid;place-items:center;font:600 24px "Bricolage Grotesque",sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.gzapp.gz-client .gz-key:active{transform:scale(.96);background:var(--gz-line)}
+.gzapp.gz-client .gz-key.fn{background:transparent;box-shadow:none;color:var(--gz-ink)}
+.gzapp.gz-client .gz-key.fn .i,.gzapp.gz-client .gz-key.fn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gzapp.gz-client .gz-key.ghost{background:none;box-shadow:none}
+.gzapp.gz-client .gz-unl-h{text-align:center;padding-top:6px}
+.gzapp.gz-client .gz-unl-h .gz-avatar{margin:0 auto 12px;width:72px;height:72px;font-size:24px}
+.gzapp.gz-client .gz-unl-f{text-align:center;margin-top:12px}
+.gzapp.gz-client .gz-unl-f .gz-link{min-height:44px;font-size:13.5px}
+.gzapp.gz-client .gz-unl{padding-top:24px}
+
+/* ---------- biométrie ---------- */
+.gzapp.gz-client .gz-bio-art{width:96px;height:96px;margin:10px auto 18px;border-radius:30px;display:grid;place-items:center;background:#F7E9EC;color:#941F32}
+.gzapp.gz-client .gz-bio-art svg{width:52px;height:52px}
+.gzapp.gz-client .gz-bio-art.face svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- bienvenue ---------- */
+.gzapp.gz-client .gz-ready .gz-au-in{padding-top:36px}
+.gzapp.gz-client .gz-ready .gz-check{width:72px;height:72px}
+.gzapp.gz-client .gz-ready-l{list-style:none;margin:0 0 14px;padding:6px 16px;border-radius:20px;background:var(--gz-paper);border:1px solid var(--gz-line)}
+.gzapp.gz-client .gz-ready-l li{display:flex;gap:12px;align-items:flex-start;padding:11px 0}
+.gzapp.gz-client .gz-ready-l li+li{border-top:1px solid var(--gz-line)}
+.gzapp.gz-client .gz-ready-l b{display:block;font-size:14px}
+.gzapp.gz-client .gz-ready-l li>span>span{display:block;font-size:12.5px;color:var(--gz-muted);margin-top:2px}
+.gzapp.gz-client .gz-ready-ic{width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--gz-line);color:var(--gz-muted)}
+.gzapp.gz-client .gz-ready-l li.is-ok .gz-ready-ic{background:rgba(24,134,91,.12);color:#146B49}
+.gzapp.gz-client .gz-ready-gift{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:20px;background:linear-gradient(135deg,#FBF5E8,#F6EDDA);border:1px solid #EADBB8}
+.gzapp.gz-client .gz-ready-gift b{display:block;font-size:14.5px;color:#202A39}
+.gzapp.gz-client .gz-ready-gift .grow>span{display:block;font-size:12.5px;color:#5D5140;margin-top:2px}
+
+/* ---------- Google / Apple (simulés) ---------- */
+.gzapp.gz-client .gz-soc{display:flex;flex-direction:column;gap:12px}
+.gzapp.gz-client .gz-soc-logo{width:52px;height:52px;margin:4px auto 0;border-radius:16px;display:grid;place-items:center;background:var(--gz-bg);border:1px solid var(--gz-line)}
+.gzapp.gz-client .gz-soc-logo svg{width:26px;height:26px}
+.gzapp.gz-client .gz-soc-logo.apple{background:#111;color:#fff;border-color:#111}
+.gzapp.gz-client .gz-soc .gz-h2{margin:0}
+.gzapp.gz-client .gz-soc .gz-fine{margin:0 0 4px;font-size:12.5px}
+.gzapp.gz-client .gz-soc-acc{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;border:1px solid var(--gz-line);background:var(--gz-paper)}
+.gzapp.gz-client .gz-soc-acc b{display:block;font-size:14px}.gzapp.gz-client .gz-soc-acc .grow span{display:block;font-size:12.5px;color:var(--gz-muted)}
+.gzapp.gz-client .gz-soc .simnote{text-align:center;margin:0}
+
+/* ---------- accueil connecté ---------- */
+.gzapp.gz-client .gz-wcard .grow b{font:700 15px/1.3 "Instrument Sans",sans-serif;letter-spacing:0;margin-top:2px}
+.gzapp.gz-client .gz-wcard .grow small{font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.gzapp.gz-client .gz-wcard>.i{color:var(--gz-muted);flex:none}
+
+/* ---------- paiements (sans portefeuille) ---------- */
+.gzapp.gz-client .gz-paysum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 6px}
+.gzapp.gz-client .gz-paysum>div{padding:14px;border-radius:18px;background:var(--gz-paper);border:1px solid var(--gz-line);min-width:0}
+.gzapp.gz-client .gz-paysum span{display:block;font-size:12px;font-weight:600;color:var(--gz-muted)}
+.gzapp.gz-client .gz-paysum b{display:block;font:800 19px "Bricolage Grotesque",sans-serif;margin-top:4px;white-space:nowrap}
+.gzapp.gz-client .gz-payrow .gz-row-r{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:none}
+.gzapp.gz-client .gz-payrow .gz-row-r b{font-size:14px;white-space:nowrap}
+
+/* ---------- suivi et attente ---------- */
+.gzapp.gz-client .gz-eta b{white-space:nowrap}
+.gzapp.gz-client .gz-drv .grow{min-width:0}
+.gzapp.gz-client .gz-drv .gz-rt{flex-wrap:wrap}
+
+/* ---------- mouvement réduit ---------- */
+@media (prefers-reduced-motion:reduce){
+  .gzapp .gz-os-back,.gzapp .gz-os{animation:none}
+  .gzapp.gz-client .gz-au-bar i,.gzapp.gz-client .gz-pindots i,.gzapp .gz-dots-btn button::after{transition:none}
+  .gzapp.gz-client .gz-key:active{transform:none}
+}
+
+/* ---------- mode sombre ---------- */
+.gzapp.gz-client[data-theme=dark] :is(.gz-au-mark,.gz-lang-ic,.gz-su-av,.gz-bio-art){background:#2E1D27;color:#F08A98}
+.gzapp.gz-client[data-theme=dark] .gz-au-bar i,.gzapp.gz-client[data-theme=dark] .gz-pindots i.on,.gzapp.gz-client[data-theme=dark] .gz-check-row[aria-checked=true] .gz-cbox{background:#E0566A;border-color:#E0566A}
+.gzapp.gz-client[data-theme=dark] :is(.gz-pindots i,.gz-cbox){border-color:#7D889A}
+.gzapp.gz-client[data-theme=dark] .gz-key:active{background:#2D394C}
+.gzapp.gz-client[data-theme=dark] .gz-op{background:#17302A;color:#7EE0AE}
+.gzapp.gz-client[data-theme=dark] .gz-op.bad{background:#3A1F27;color:#FFB1B9}
+.gzapp.gz-client[data-theme=dark] .gz-linked{background:#17302A;border-color:#24503F}
+.gzapp.gz-client[data-theme=dark] :is(.gz-pin-msg .bad,.gz-tag.bad){color:#FFB1B9}
+.gzapp.gz-client[data-theme=dark] .gz-tag.ok{color:#7EE0AE;background:#17302A;border-color:#24503F}
+.gzapp.gz-client[data-theme=dark] .gz-tag.bad{background:#3A1F27;border-color:#5A2A39}
+.gzapp.gz-client[data-theme=dark] .gz-tag.info{color:#A9CCF5;background:#1B2A3F;border-color:#2C4566}
+.gzapp.gz-client[data-theme=dark] .gz-ready-l li.is-ok .gz-ready-ic{background:#17302A;color:#7EE0AE}
+.gzapp.gz-client[data-theme=dark] .gz-ready-gift{background:#2B2618;border-color:#4A3F28}
+.gzapp.gz-client[data-theme=dark] .gz-ready-gift b{color:#F3EEE8}.gzapp.gz-client[data-theme=dark] .gz-ready-gift .grow>span{color:#D9C9A3}
+.gzapp.gz-client[data-theme=dark] .gz-soc-logo.apple{background:#F3EEE8;color:#111;border-color:#F3EEE8}
+.gzapp.gz-client[data-theme=dark] .gz-btn.ghost{color:#F3EEE8}
+.gzapp.gz-client[data-theme=dark] .input[aria-invalid=true]{border-color:#FF8A95;box-shadow:0 0 0 3px rgba(255,138,149,.15)}
+/* en-têtes rouges : bordeaux franc en sombre (texte blanc lisible) */
+.gzapp.gz-client[data-theme=dark] :is(.gz-bar.red,.statusbar.red,.gz-top.red){background:#7A1828;color:#fff}
+.gzapp.gz-client[data-theme=dark] .gz-bar.red .gz-icbtn{background:rgba(255,255,255,.14);color:#fff}
+.gzapp.gz-client[data-theme=dark] .gz-idchip{background:rgba(255,255,255,.16);color:#fff}
+.gzapp.gz-client[data-theme=dark] .plate{background:#F3EEE8;color:#141A24;box-shadow:none}
+.gzapp.gz-client[data-theme=dark] .gz-pav-b{background:#2D394C;color:#F3EEE8;border-color:#1A2230}
+.gzapp.gz-client[data-theme=dark] .gz-ready .gz-check{color:#5BD19B}
+
+/* correctifs de lecture */
+.gzapp.gz-client .gz-check-row .grow b,.gzapp.gz-client .gz-ready-gift .grow>span b{display:inline}
+.gzapp.gz-client .gz-otp input{border:0;background:transparent;box-shadow:none;color:transparent;caret-color:transparent;-webkit-text-fill-color:transparent;outline:0}
+.gzapp.gz-client .gz-otp:focus-within .gz-otp-boxes i.cur{border-color:#941F32;box-shadow:0 0 0 3px rgba(148,31,50,.14)}
+.gzapp .gz-os-note{padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.55);text-shadow:none}
+.gzapp.gz-client .gz-onb-car .ob-art.pays{align-content:center;gap:10px}
+.gzapp.gz-client .gz-onb-car .ob-pay{min-height:64px;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;font-size:13px;font-weight:700}
+.gzapp.gz-client .gz-onb-car .ob-pay .pay-logo{flex:none}
+.gzapp.gz-client .gz-onb-car .ob-pay .pay-logo.card{width:auto;padding:0 6px;height:34px}
+.gzapp.gz-client .gz-onb-car .ob-pay .pay-logo.card img{width:auto;height:18px}
+.gzapp.gz-client #promo::placeholder{text-transform:none}
+
+/* ---------- attente : le contenu ne passe plus sous l'en-tête quand il déborde ---------- */
+.gzapp.gz-client .gz-wait{justify-content:flex-start}
+.gzapp.gz-client .gz-wait>.gz-radar{margin-top:12px;flex:none}
+
+/* ---------- Android en mode sombre : surfaces sombres (les surfaces Material claires ne valent qu'en clair) ---------- */
+.os-android .gzapp.gz-client[data-theme=dark] :is(.gz-card,.gz-ocard){background:var(--gz-paper);border-color:var(--gz-line)}
+.os-android .gzapp.gz-client[data-theme=dark] .gz-sheet{background:#1A2230}
+.os-android .gzapp.gz-client[data-theme=dark] .gz-tabbar{background:#161D29}
+.os-android .gzapp.gz-client[data-theme=dark] .gz-tabbar button{color:#A9B2C1}
+.os-android .gzapp.gz-client[data-theme=dark] .gz-tabbar button[aria-current=page]{color:#F3EEE8}
+.os-android .gzapp.gz-client[data-theme=dark] .gz-tabbar button[aria-current=page] svg{background:#4A2431;stroke:#F5CFD5}
+.os-android .gzapp.gz-client[data-theme=dark] .gz-filters button[aria-pressed=true]{background:#4A2431;border-color:#4A2431;color:#F5CFD5}
+.os-android .gzapp.gz-client[data-theme=dark] .gz-tabs{border-bottom-color:#2D394C}
+.os-android .gzapp.gz-client[data-theme=dark] .gz-top .gz-icbtn{background:rgba(255,255,255,.06)}

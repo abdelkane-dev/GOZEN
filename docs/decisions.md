@@ -169,3 +169,19 @@ Format : une entrée par décision, datée, avec la raison.
   - `?` affiche l'aide, `/` va à la recherche, `T` change le thème.
   - `G` puis A, F, L, R ou P ouvre une page.
 - **Outil** : `node tools/audit-front.mjs` vérifie qu'aucun bouton n'est mort. Résultat : 0 sur 2 749.
+
+## 2026-12-16 · Finition visuelle : règles SELLTIK appliquées (`css/finish-rules.css`)
+- **PC (≥ 1024 px, souris)** : boutons Agent/Admin 40 px, petits 32 px, jamais plus de 320 px ; champs 40 px ; colonne de connexion de 320 px. Raison : densité façon console web.
+- **Traits** : plus de trait plein largeur sous les en-têtes de carte, les onglets, les en-têtes de tableau, le pied du menu et les barres d'action. L'espace et les fonds séparent.
+- **Téléphone** : design inchangé. Corrigé : libellés et montants des indicateurs coupés, marges des cartes de l'accueil client, carte de fête collée, bouton Zen collé, contrastes AA (barre d'onglets client, textes gris d'Agent/Admin, frise d'étapes du Pilote en thème clair).
+- **Tactile** : cibles de 44 px (boutons, champs, menu, onglets, icônes du haut, zoom de carte) ; liens, interrupteurs et pastilles gardent leur dessin avec une zone de toucher élargie.
+
+## 2026-12-16 — Décor de fête refait (js/fest.js, css/fest.css)
+
+- **Qui décide** : l'admin seul, dans Pilotage → « Décor de fête ». Le réglage vaut pour Client, Pilote, Agent et Admin.
+  - Mode automatique (calendrier), désactivé ou fête forcée ; 3 intensités : discret (rien ne bouge), normal, festif.
+  - Dates et messages modifiables ; aperçu clair et sombre ; confirmation avant d'appliquer ; journal d'audit.
+- **Fêtes** : Noël, Nouvel An, Korité, Tabaski, Maouloud, Indépendance du Mali (vert, or, rouge). Dates religieuses à confirmer chaque année.
+- **Rendu** : guirlande dans sa propre bande sous l'en-tête (téléphone) ou sous le logo (Agent, Admin) ; filigrane derrière le contenu des cartes ; givre à Noël ; carte de vœux ; ambiance derrière le contenu ; vœux dans la barre d'espace sur PC.
+- **Raison** : règles reprises de SELLTIK (« l'expérience d'abord ») : jamais devant le contenu ni un bouton, aucun clic capté, contraste AA, aucune ambiance pendant une feuille, une saisie, un suivi, un paiement ou la biométrie, mouvement coupé si le téléphone le demande.
+- Le décor est porté par `<html data-fest data-fxi data-fxa>` et par les classes des rendus : aucun nœud ajouté à la main (morphdom).
