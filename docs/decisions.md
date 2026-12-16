@@ -190,3 +190,10 @@ Format : une entrée par décision, datée, avec la raison.
 - `docs/backend/api.md` est la source unique du futur serveur (Django + DRF + PostgreSQL) : trois publics, `/v1` (Client, Pilote), `/agent/v1` (GOZEN Agent), `/admin/v1` (GOZEN Admin, domaine séparé). Un jeton agent est refusé sur toute route admin ; isolation par agence (`agency_id` + RLS).
 - `node tools/build-api.mjs` génère `js/api-routes.js`, `openapi.json` (OpenAPI 3.1) et `couverture.md` ; `--strict` échoue s'il reste une action `data-a` sans route ni mention « locale ».
 - `js/api.js` (`api.call`) est la seule couche à brancher sur le vrai serveur. Les opérations d'argent de `ops.js` (table `OPS_API`) passent déjà par lui : route vérifiée, rejeu sans double effet. Raison : une seconde fin de la même mission versait deux fois ; les montants visibles restent identiques.
+
+## 2026-12-16 · Codes QR signés à la place des codes-barres
+- Tout document qui prouve quelque chose porte un QR signé (`js/qr.js`, `secureQR`) : reçus client, preuve de livraison, suivi partagé, parrainage, code de réception ; reçus de Zen, retrait, badge et versement du pilote ; reçus de caisse, bons de remboursement, bordereau de clôture, étiquette de colis et passage à l'accueil côté agence.
+- Format `GZ1.type.ref.montant.date.nonce.signature` : falsifier le montant ou la référence casse la signature. Aucune donnée personnelle dans le QR. Un code court XXXX-XXXX sert de secours lisible.
+- Vérification : outil « Vérifier un QR » pour l'agent (journalisé) et scan simulé du QR client par le pilote à la livraison (la saisie du code reste possible).
+- Raison : le code-barre était décoratif et copiable. Dans la maquette la signature est simulée (empreinte locale) ; le vrai serveur signera en HMAC-SHA256 avec une clé tenue côté serveur.
+- Les codes promo ne sont pas en QR : ils sont communs à tous et ne prouvent rien.

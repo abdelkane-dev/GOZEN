@@ -57,6 +57,8 @@ Captures de tous les écrans (Playwright) : `node tools/captures.js <dossier> <c
 - Partner : mission en 7 étapes, refus de mission, disponibilité (planning, zones, pauses), retrait et location simulés.
 - Control : postes de travail par agence, accueil physique (ticket, file, transmission, reçu), rapports filtrables et export CSV local.
 - Sécurité simulée : OTP SMS, biométrie, verrouillage de session, droits par poste et par agence, journal d'audit, blocage après 3 échecs.
+- **QR signés** sur les reçus, la preuve de livraison, le badge pilote et les documents d'agence ; l'agent vérifie un QR (outil « Vérifier un QR »), le pilote scanne celui du client à la livraison (simulé).
+- Contrat d'API du futur serveur : `docs/backend/` (227 routes, OpenAPI).
 - GOZEN Control : six profils agents de démonstration sur quatre agences, habilitations configurables par l'administration, suspension/réactivation et journal nominatif.
 
 ## Structure
@@ -71,6 +73,9 @@ js/core.js        État partagé, actions, icônes, carte, graphiques
 js/data.js        Données de démo (fictives) et règles tarifaires
 js/ops.js         « Backend » simulé : opérations atomiques
 js/sec.js         Sécurité simulée : biométrie, verrouillage, droits, TOTP
+js/qr-lib.js      Générateur de QR (qrcode-generator, MIT)
+js/qr.js          QR signés : secureQR, qrToken, qrVerify
+js/api.js         Couche api.call (à brancher sur le vrai serveur)
 js/client.js      GOZEN Client
 js/partner.js     GOZEN Pilote
 js/control.js     GOZEN Control

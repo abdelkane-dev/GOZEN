@@ -96,3 +96,9 @@ Reste à faire :
   - audit des boutons : 0 mort ;
   - captures 390×844 et 1440×900 : aucune erreur ;
   - console en ligne : 0 erreur.
+
+## 16/12/2026 · Finition de chaque page, QR signés, contrat d'API
+- Client et Pilote : la barre du bas est aérée et le menu latéral est supprimé (profil et actions dans la barre du haut). Les doublons sont retirés et chaque écran a une pièce maîtresse. Les feuilles et les états vides sont illustrés.
+- Agent et Admin : une session par portail (plus de déconnexion en passant de l'un à l'autre), confirmation avant de se déconnecter et outil « Vérifier un QR ».
+- QR signés partout où un document fait preuve (voir `docs/decisions.md`).
+- Contrat d'API complet dans `docs/backend/` : 227 routes, 100 % des actions couvertes.
