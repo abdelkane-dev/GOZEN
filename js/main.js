@@ -31,8 +31,14 @@ function urlApp() { let a = new URLSearchParams(location.search).get('app'); if 
    Changer d'application ferme la session si le rôle ne correspond pas. */
 function setPortal(p) {
   const k = S.ui.control; if (k.portal === p) return;
-  k.portal = p; k.login = { email: '', pass: '', totp: '', step: 1 };
-  if (k.authed && (p === 'admin') !== (k.role === 'admin')) Object.assign(k, { authed: false, locked: false, sheet: null });
+  /* chaque application garde sa propre session : passer d'Agent à Admin (ou l'inverse) ne déconnecte plus l'autre */
+  const KEEP = ['authed', 'locked', 'role', 'agency', 'email', 'page', 'shift', 'sel', 'draft', 'f'];
+  k.sessions = k.sessions || {};
+  if (k.portal) k.sessions[k.portal] = Object.fromEntries(KEEP.map(x => [x, k[x]]));
+  k.portal = p; k.login = { email: '', pass: '', totp: '', step: 1 }; k.sheet = null; k.bell = false;
+  const saved = k.sessions[p];
+  if (saved && saved.authed && (p === 'admin') === (saved.role === 'admin')) Object.assign(k, saved);
+  else if (k.authed && (p === 'admin') !== (k.role === 'admin')) Object.assign(k, { authed: false, locked: false });
 }
 function startSplash(app) {
   if (app === 'control' || app === 'admin') return;

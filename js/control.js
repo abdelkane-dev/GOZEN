@@ -1067,7 +1067,11 @@ function lgOpenSession(shift) {
 /* Entrée dans un champ de connexion = bouton principal de l'étape */
 document.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target.closest?.('.cx-login-box') || !e.target.matches('input')) return; const b = e.target.closest('.cx-login-box').querySelector('[data-enter]:not([disabled])'); if (b) { e.preventDefault(); b.click(); } });
 Object.assign(A, {
-  k_logout: () => { audit('Déconnexion', 'GOZEN Control'); Object.assign(K(), { authed: false, sheet: null, locked: false, bell: false }); commit(); },
+  k_logout: () => {
+    /* un clic par erreur sur l'icône voisine du cadenas ne déconnecte plus : il faut confirmer */
+    if (!K().logoutAsk || Date.now() - K().logoutAsk > 4000) { K().logoutAsk = Date.now(); return toast('control', 'Appuyez encore sur Déconnexion pour quitter. Pour une pause, utilisez le cadenas.', 'warn'); }
+    K().logoutAsk = 0; audit('Déconnexion', 'GOZEN Control'); Object.assign(K(), { authed: false, sheet: null, locked: false, bell: false }); commit();
+  },
   k_lock: () => { K().locked = true; K().bell = false; commit(); },
   k_unlock: () => requireBio('control', 'Déverrouiller GOZEN Control', () => { K().locked = false; commit(); }),
   k_space: d => { if (d.v === 'admin' && K().role !== 'admin') { denyAccess('Administration centrale'); K().page = 'd_home'; K().sheet = null; commit(); return toast('control', 'Accès refusé : réservé à l’administration centrale. Tentative journalisée.', 'bad'); } K().page = d.v === 'admin' ? 'd_home' : 'a_home'; K().bell = false; K().navOpen = false; commit(); },
