@@ -51,7 +51,7 @@ Captures de tous les écrans (Playwright) : `node tools/captures.js <dossier> <c
 - Missions : commande, acceptation, étapes, fin, annulation, recharge.
 - **Zen** (crédits internes des pilotes) : 1 Zen = 50 FCFA. Réservé à l'acceptation d'une mission, consommé à la fin, rendu en cas d'annulation. Jamais de solde négatif.
 - Carte réelle de Bamako (Leaflet, tuiles OpenStreetMap) ; positions des motos simulées.
-- Client : portefeuille Zen (recharge simulée), historique filtrable et « Commander à nouveau », notifications et préférences, FAQ et réclamations.
+- Client : pas de Zen ni de portefeuille ; paiement direct LigdiCash protégé (séquestre), « Paiements et reçus », historique filtrable et « Commander à nouveau », notifications et préférences, FAQ et réclamations.
 - Partner : mission en 7 étapes, refus de mission, disponibilité (planning, zones, pauses), retrait et location simulés.
 - Control : postes de travail par agence, accueil physique (ticket, file, transmission, reçu), rapports filtrables et export CSV local.
 - Sécurité simulée : OTP SMS, biométrie, verrouillage de session, droits par poste et par agence, journal d'audit, blocage après 3 échecs.
@@ -95,3 +95,8 @@ Version iPhone ou Android en mode téléphone : choix sur le lanceur, ou `?os=io
 - Pages publiques : `/legal/conditions.html`, `/legal/confidentialite.html`, `/legal/suppression-compte.html`, `/404.html`, écran hors ligne (`sw.js`).
 - Admin : Pilotage > Décor de fête. Agent et Admin sur PC : touche `?` pour les raccourcis.
 - Code PIN de démonstration (repli biométrie) : 2580.
+
+## Parcours de connexion
+- Client : accueil, langue, numéro +223, code SMS (2580), profil, autorisations, conditions, code PIN, biométrie, bienvenue. Compte existant : numéro, code, PIN ou biométrie.
+- Pilote : idem, puis identité, moto, documents, agence et rendez-vous de vérification ; aucune mission avant la vérification en agence.
+- Agent et Admin : identifiant GOZEN, mot de passe, code à usage unique, biométrie, contrôle de l'appareil (voir les comptes ci-dessus).

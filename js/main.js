@@ -10,8 +10,8 @@ const APPS = {
 };
 const GUIDES = {
   client: ['GOZEN Client', 'L’application des particuliers et des entreprises qui commandent un trajet, une livraison ou des courses.', [
-    ['Créer un compte', 'Numéro, code SMS 2580, puis Face ID. Chaque numéro a son propre compte.'],
-    ['Commander', 'Service, collecte, destination, détails, véhicule, prix, paiement, confirmation.'],
+    ['Créer un compte', 'Langue, numéro, code SMS 2580, profil, autorisations, conditions, code PIN et Face ID.'],
+    ['Commander', 'Service, trajet, prix fixe, paiement LigdiCash : l’argent reste protégé jusqu’à l’arrivée.'],
     ['Suivre en direct', 'Carte, temps d’arrivée, fiche du pilote, messages, partage du suivi.'],
     ['Confirmer la réception', 'Code de réception, photo et signature, puis note du pilote.']]],
   partner: ['GOZEN Pilote', 'L’application de terrain des Pilotes GOZEN : missions, Zen, revenus.', [
