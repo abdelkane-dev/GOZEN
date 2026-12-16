@@ -134,3 +134,8 @@
 .cx[data-theme=dark] .cx-lg-track li.cur i{background:#E6EAF0;color:#121A26}
 .cx .tbl select.input.sm{min-width:0;max-width:190px}
 .cx .tbl .cx-inl{flex-wrap:nowrap}
+/* menu de gauche : les lignes gardent leur hauteur (34 px), le menu défile si besoin */
+.cx-nav>*,.cx-navi,.cx-navg{flex-shrink:0}
+@media (pointer:fine) and (min-width:1024px){.cx-navi{height:34px;min-height:0}.cx-navg{margin-top:10px}}
+/* téléphone : les onglets restent sur une ligne et défilent au doigt */
+@media (max-width:760px){.cx .cx-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;max-width:100%}.cx .cx-tabs::-webkit-scrollbar{display:none}.cx .cx-tabs>*{flex:none;white-space:nowrap}}

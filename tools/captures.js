@@ -85,7 +85,7 @@ const SC = {
   ca03_phoneerr: ['client', `C().authed=false; C().current=null; A.c_auStart({v:'new'}); C().screen='login'; C().auth.phone='20 22 33 44'`],
   ca04_otp: ['client', `C().authed=false; C().current=null; A.c_auStart({v:'new'}); C().screen='login'; C().auth.phone='65 43 21 09'; A.c_sendOtp()`],
   ca05_otpresend: ['client', `C().authed=false; C().current=null; A.c_auStart({v:'new'}); C().screen='login'; C().auth.phone='65 43 21 09'; A.c_sendOtp(); C().auth.sentAt=Date.now()-61000; C().auth.otp='1111'; A.c_verifyOtp()`],
-  ca06_profile: ['client', `C().authed=false; C().current=null; A.c_auStart({v:'new'}); C().auth.phone='65 43 21 09'; C().screen='signup'; C().signup={first:'Fanta',last:'',email:'fanta@',photo:'camera',errs:{}}; A.c_suNext()`],
+  ca06_profile: ['client', `C().authed=false; C().current=null; A.c_auStart({v:'new'}); C().auth.phone='76 12 34 56'; C().screen='signup'; C().signup={first:'Aminata',last:'',email:'aminata@',photo:'camera',errs:{}}; A.c_suNext()`],
   ca07_perms: ['client', `C().authed=false; C().current=null; A.c_auStart({v:'new'}); C().screen='perms'; C().auth.perms={loc:'ok'}`],
   ca08_osperm: ['client', `C().authed=false; C().current=null; A.c_auStart({v:'new'}); C().screen='perms'; C().sheet={type:'osperm',id:'loc'}`],
   ca09_terms: ['client', `C().authed=false; C().current=null; A.c_auStart({v:'new'}); C().screen='terms'; A.c_auTermsOk()`],
