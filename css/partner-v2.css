@@ -593,3 +593,4 @@
   .gzapp.gz-partner nav.pv-tabs button,.gzapp.gz-partner nav.pv-tabs .pv-tab-ic,.gzapp.gz-partner .pv-go,.gzapp.gz-partner .pv-chart .bx{transition:none}
 }
 .gzapp.gz-partner .pv-shero-t>.pv-shero-c{display:flex;margin-top:6px}
+.gzapp.gz-partner .pv-chartc-h .pv-chartc-t{display:grid;gap:2px}.gzapp.gz-partner .pv-chartc-t small{font-size:12px;color:var(--pa-mut)}

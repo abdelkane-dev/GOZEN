@@ -43,7 +43,7 @@ function pChart(vals, lbls, o = {}) {
   const gap = w / n, bw = Math.min(24, gap * (n > 10 ? .6 : .5)), ih = h - pt - pb, hi = o.hi ?? n - 1;
   const tot = vals.reduce((a, b) => a + b, 0), avg = tot / n, best = vals.indexOf(top), ya = pt + ih * (1 - avg / max);
   let s = `<svg class="pv-chart" viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${esc(o.label || 'Revenus nets')} : total ${fmt(tot)} FCFA, meilleur ${esc(lbls[best])} avec ${fmt(top)} FCFA">`;
-  if (avg) s += `<line class="avg" x1="0" x2="${w}" y1="${ya.toFixed(1)}" y2="${ya.toFixed(1)}"/><text class="avgl" x="0" y="${(ya - 5).toFixed(1)}" text-anchor="start">moy. ${fmt(Math.round(avg))}</text>`;
+  if (avg) s += `<line class="avg" x1="0" x2="${w}" y1="${ya.toFixed(1)}" y2="${ya.toFixed(1)}"/>`;
   vals.forEach((v, i) => { const bh = v ? Math.max(6, ih * v / max) : 3, x = i * gap + (gap - bw) / 2, y = h - pb - bh;
     s += `<g class="${i === hi ? 'hi' : ''}"><rect class="hit" x="${(i * gap).toFixed(1)}" y="${pt}" width="${gap.toFixed(1)}" height="${ih}"/><rect class="bx" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="${Math.min(5, bw / 2)}"/><title>${esc(lbls[i])} : ${fmt(v)} FCFA</title>`;
     if (i === hi && v) s += `<text class="val" x="${(x + bw / 2).toFixed(1)}" y="${(y - 7).toFixed(1)}" text-anchor="${i === n - 1 ? 'end' : 'middle'}" dx="${i === n - 1 ? bw / 2 : 0}">${fmt(v)}</text>`;
@@ -290,7 +290,7 @@ function pHome() {
     <div class="pv-kpis">${kpi('bolt', fmt(zenAvail(p)), 'Zen', zenAvail(p) < 10 ? 'low' : '')}${kpi('star', String(p.rating || 0).replace('.', ','), 'Note')}${kpi('check', fmt(p.missions), 'Terminées')}</div></div>
   </div>
   <div class="pad gz-phome-b pv-home-b">
-  ${!verified ? lockCard(p) : ''}
+  ${!verified ? lockCard(p, true) : ''}
   ${docIssue && verified ? `<button class="pv-note warn" data-a="p_go" data-s="dossier"><span class="pv-note-ic">${ic('alert', 'sm')}</span><span class="grow"><b>Dossier à vérifier en agence</b><span>${DOC_TYPES[docIssue[0]].name} : ${DOC_STATUS[docIssue[1]][0].toLowerCase()}</span></span>${ic('chev', 'sm')}</button>` : ''}
   ${zenAvail(p) < 10 && verified ? `<div class="pv-note bad" role="alert"><span class="pv-note-ic">${ic('alert', 'sm')}</span><span class="grow"><b>Solde Zen bas</b><span>Sans Zen, vous ne pouvez plus accepter de mission. Rechargez dans l’onglet Zen.</span></span></div>` : ''}
   ${act ? pLive(act) : ''}
@@ -306,12 +306,12 @@ function pLive(m) {
   <span class="pv-live-b"><span class="grow"><b>${STAGE_LABEL[m.status]}</b><span>Vers ${zoneName(toDest ? m.to : m.from)} · ${fcfa(pilotNet(m))} net</span></span><span class="pv-live-eta"><b class="num">${etaMin(r)}</b><small>min</small></span></span>
   <span class="pv-live-bar" aria-hidden="true">${EXEC.slice(0, 6).map((_, i) => `<i class="${i < idx ? 'd' : i === idx ? 'c' : ''}"></i>`).join('')}</span></button>`;
 }
-function lockCard(p) {
+function lockCard(p, home) {
   if (p.status === 'suspended') return `<div class="gz-card gz-lock"><b class="gz-h2">Compte suspendu</b><p class="small">${esc(p.note || 'Contactez votre agence.')}</p></div>`;
   const ag = byId(S.agencies, p.agency); const ap = p.appt;
   return `<div class="gz-card gz-lock pv-lock"><div class="row">${ic('lock')}<b class="gz-h2">Missions verrouillées</b></div><p class="small">Votre dossier attend la vérification en agence. Les missions s’ouvrent dès qu’un agent a contrôlé vos originaux.</p>
   <div class="pv-lock-ap">${ic('clock', 'sm')}<span>${ap ? `Rendez-vous ${paDay(ap.ts)} à ${hhmm(ap.ts)}, ${esc(ag.name)}` : `Aucun rendez-vous : choisissez un créneau à ${esc(ag.name)}`}</span></div>
-  <button class="btn gz-btn dark block" data-a="p_go" data-s="review">Suivre mon dossier</button></div>`;
+  ${home ? '' : `<button class="btn gz-btn dark block" data-a="p_go" data-s="review">Suivre mon dossier</button>`}</div>`;
 }
 
 /* ---------- marketplace des missions ---------- */
@@ -345,7 +345,7 @@ function missionCard(m, dk, p) {
   return `<article class="pv-mc ${urg ? 'urgent' : ''}" data-key="mc-${m.id}">
   <button class="pv-mc-main" data-a="p_detail" data-id="${m.id}" aria-label="Voir la mission ${m.id} : ${s.short}, ${zoneName(m.from)} vers ${zoneName(m.to)}, ${fcfa(pilotNet(m))} net">
   <span class="pv-mc-h"><span class="pv-mc-svc"><span class="pv-mc-ic" aria-hidden="true">${ic(s.icon || 'box', 'sm')}</span>${s.short}</span>${urg ? `<span class="pv-mc-urg">${ic('bolt', 'sm')}Urgent</span>` : ''}<span class="grow"></span><span class="pv-mc-pay"><b class="num">${fmt(pilotNet(m))}</b><small>FCFA net</small></span></span>
-  ${pRoute(zoneName(m.from), `Collecte · à ${km(dk)} de vous`, zoneName(m.to), `Livraison · ${when(m.createdAt)}`)}
+  ${pRoute(zoneName(m.from), `Collecte · à ${km(dk)} de vous`, zoneName(m.to), `Livraison · publiée ${when(m.createdAt)}`)}
   <span class="pv-mc-k num"><span>${ic('route', 'sm')}${km(m.km)}</span><span>${ic('clock', 'sm')}${etaMin(m.km)} min</span><span class="z">${ic('bolt', 'sm')}${zen(m.zenCost)}</span></span></button>
   ${dc ? `<div class="pv-mc-f dc"><span class="gz-fine">Refusée : ${esc(dc.reason)}${m.status === 'open' ? '' : ' · plus disponible'}</span>${m.status === 'open' ? `<button class="btn gz-btn outline sm" data-a="p_undecline" data-id="${m.id}">Reprendre</button>` : ''}</div>` : `<div class="pv-mc-f"><button class="btn gz-btn red block pv-mc-go" data-a="p_quickAccept" data-id="${m.id}">Accepter · ${zen(m.zenCost)}</button></div>`}</article>`;
 }
@@ -443,7 +443,7 @@ function pEarnings() {
   <div class="seg gz-seg light">${[['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois']].map(([k, l]) => `<button data-a="p_earnTab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>
   <small class="pv-ekick">Revenu net</small><div class="gz-bigamt num">${fmt(net)} <small>FCFA</small></div>
   <div class="pv-esub num"><span>${rows.length} mission${rows.length > 1 ? 's' : ''} · ${fcfa(rows.length ? net / rows.length : 0)} en moyenne</span>${dlt !== null ? `<span class="pv-delta ${dlt >= 0 ? 'up' : 'down'}">${ic(dlt >= 0 ? 'up' : 'down', 'sm')}${dlt >= 0 ? '+' : '−'}${Math.abs(dlt)} % vs ${per}</span>` : ''}</div></div>
-  <div class="pad pv-earn-b"><section class="pv-chartc"><div class="pv-chartc-h"><b>${tab === 'day' ? 'Par tranche de 2 heures' : tab === 'week' ? '7 derniers jours' : '30 derniers jours'}</b><span><i aria-hidden="true"></i>Aujourd’hui</span></div>${pChart(vals, lbls, { label: 'Revenus nets', h: tab === 'month' ? 160 : 176 })}</section>
+  <div class="pad pv-earn-b"><section class="pv-chartc"><div class="pv-chartc-h"><span class="pv-chartc-t"><b>${tab === 'day' ? 'Par tranche de 2 heures' : tab === 'week' ? '7 derniers jours' : '30 derniers jours'}</b><small class="num">Pointillé : moyenne de ${fmt(Math.round(vals.reduce((a, b) => a + b, 0) / vals.length))} FCFA</small></span><span><i aria-hidden="true"></i>${tab === 'day' ? 'Maintenant' : 'Aujourd’hui'}</span></div>${pChart(vals, lbls, { label: 'Revenus nets', h: tab === 'month' ? 160 : 176 })}</section>
   <section class="pv-split"><div class="pv-split-h"><b>Où va l’argent</b><span class="num">${fcfa(gross)} brut</span></div>
   <div class="pv-split-bar" aria-hidden="true">${seg(net, 'n', 'Net')}${seg(com - fees, 'c', 'Commission')}${seg(fees, 'f', 'Frais')}</div>
   <ul class="pv-split-l"><li><i class="n"></i><span>Pour vous, net</span><b class="num">${fcfa(net)}</b></li><li><i class="c"></i><span>Commission GOZEN, missions faites</span><b class="num">−${fcfa(com - fees)}</b></li><li><i class="f"></i><span>Frais LigdiCash</span><b class="num">−${fcfa(fees)}</b></li></ul></section>

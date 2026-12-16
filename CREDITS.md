@@ -9,3 +9,4 @@
 | Logo et marque GOZEN | Client GOZEN | Tous droits réservés |
 | Logo Aken | Aken | Tous droits réservés |
 | Photos de pilote (`assets/rider*.jpg`) | À confirmer avant publication | À confirmer |
+| Génération des QR codes (`js/qr-lib.js`) | qrcode-generator, Kazuhiko Arase | MIT |
