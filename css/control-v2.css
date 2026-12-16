@@ -144,8 +144,24 @@
 .cx-qr-res{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;margin:14px 0 10px;border:1px solid transparent}
 .cx-qr-res .cx-state-ic{width:44px;height:44px;border-radius:12px}
 .cx-qr-res b{display:block;font-size:15px}
-.cx-qr-res span:not(.cx-state-ic){font-size:13px;color:var(--muted)}
+.cx-qr-res span:not(.cx-state-ic){font-size:13px;color:var(--tx-2)}
 .cx-qr-res.ok{background:var(--ok-bg);border-color:color-mix(in srgb,var(--ok) 25%,transparent)}
 .cx-qr-res.bad{background:var(--bad-bg);border-color:color-mix(in srgb,var(--bad) 25%,transparent)}
 .cx-drawer .cx-demo .btn{margin:2px 4px}
 .cx-drawer .cx-note + .field{margin-top:14px}
+
+/* ---------- finition : hiérarchie, chiffres mis en avant, tableaux soignés ---------- */
+@media (min-width:1100px){
+  .cx-kpi{padding:16px 18px 14px}
+  .cx-kpi-v{font-size:clamp(21px,1.75vw,27px);font-weight:700;letter-spacing:-.03em;margin:10px 0 6px}
+  .cx-kpis[style*="--n:5"] .cx-kpi-v{font-size:clamp(19px,1.55vw,24px)}
+  .cx-kpis[style*="--n:6"] .cx-kpi-v,.cx-kpis[style*="--n:7"] .cx-kpi-v{font-size:clamp(18px,1.4vw,22px)}
+  .cx-kpi-v{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+}
+.cx-kpi-l{font-weight:500}
+.cx-ph h2{font-size:14px;font-weight:650;letter-spacing:-.01em}
+.cx-main .tbl th{font-size:11px;text-transform:uppercase;letter-spacing:.045em;font-weight:600}
+.cx-main .tbl td{transition:background-color .12s}
+.cx-main .tbl tbody tr:last-child td{border-bottom:0}
+.cx-main .tbl td b.num,.cx-main .tbl td.num b{font-weight:600}
+@media (prefers-reduced-motion:reduce){.cx-main .tbl td{transition:none}}

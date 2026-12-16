@@ -555,3 +555,16 @@
 .gzapp.gz-client .gz-refc .qr-block{margin:0 0 12px;border:0;padding:0;background:none}
 .gzapp.gz-client .gz-refc{display:flex;flex-direction:column;gap:0}
 .gzapp.gz-client .gz-done .qr-block{margin:12px 0}
+.gzapp.gz-client .gz-optlist>.gz-opt{width:100%;display:flex}
+.gzapp.gz-client .gz-bento-near .gz-dot{width:8px;height:8px;border-radius:50%;background:#18865B;box-shadow:0 0 0 3px rgba(24,134,91,.18)}
+.gzapp.gz-client .gz-bento-t.big .gz-bento-art{top:14%;transform:none}
+.gzapp.gz-client .gz-svc-ck{position:absolute;top:12px;right:12px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--gz-line);color:#fff}
+.gzapp.gz-client .gz-svcopt[aria-checked=true] .gz-svc-ck{background:#941F32;border-color:#941F32}
+.gzapp.gz-client .qr-block{min-width:0;max-width:100%;box-sizing:border-box}
+.gzapp.gz-client .qr-meta{flex:1;min-width:0}
+.gzapp.gz-client .qr-meta :is(b,span){overflow-wrap:anywhere}
+.gzapp.gz-client .gz-sheet .gz-list+.gz-card{margin-top:12px}
+.gzapp.gz-client .gz-list>.gz-row>.pay-logo.card{flex-direction:row;gap:1px;padding:0 2px}
+.gzapp.gz-client .gz-list>.gz-row>.pay-logo.card img{width:21px;height:auto}
+.gzapp.gz-client .qr-meta span,.gzapp.gz-client .qr-meta b{white-space:normal}
+.gzapp.gz-client .gz-amt.lg{font-size:26px;letter-spacing:-.03em}
