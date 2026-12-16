@@ -133,3 +133,39 @@ Format : une entrée par décision, datée, avec la raison.
 ## 2026-12-15 · Biométrie visible
 - Face ID ouvre la caméra frontale (aucune image enregistrée ni envoyée) ; sans caméra, un visage animé la remplace. L'empreinte se valide par appui maintenu, sans menu contextuel.
 - `Permissions-Policy` passe de `camera=()` à `camera=(self)` dans vercel.json : nécessaire pour afficher la caméra. Micro et géolocalisation restent bloqués.
+
+## 2026-12-16 · Règles de travail SELLTIK adaptées à GOZEN
+- **Méthode**
+  - `CONTEXTE.md` est à lire en premier.
+  - Le skill `.claude/skills/gozen-style` rassemble les goûts du porteur et les vérifications à faire avant chaque mise en ligne.
+  - Crédits dans `CREDITS.md`, règles des logos dans `docs/marques.md`, audits dans `docs/securite-audit.md` et `docs/seo-audit.md`.
+  - `.vercelignore` : la documentation et les outils ne sont pas publiés.
+- **Mention Aken** : le nom seul, sans logo, dans les apps et le bas de page.
+- **Devis**
+  - Plus aucun délai écrit.
+  - Passerelle LigdiCash avec séquestre.
+  - Applications Pilote, Agent et Admin.
+- **Aucune animation gratuite**
+  - Les carrousels ne défilent plus tout seuls.
+  - Les chiffres s'affichent directement, sans compteur animé.
+- **Sécurité**
+  - Anti double-clic global : un second clic sur le même bouton dans les 700 ms est ignoré.
+  - Biométrie : repli « Valider avec le code PIN ». Une validation couvre les actions sensibles pendant 60 s.
+  - Nouveaux en-têtes : COOP same-origin et X-Permitted-Cross-Domain-Policies.
+  - La Permissions-Policy est élargie : passkeys et paiement autorisés sur le site seulement ; USB, série, Bluetooth, HID et MIDI coupés. La CSP est inchangée.
+- **PWA et stores**
+  - `sw.js` : écran « Pas de connexion » aux couleurs de GOZEN. Il ne met jamais en cache les autres origines ni l'API.
+  - Nouveaux fichiers : `404.html`, `legal/` (conditions, confidentialité, suppression du compte) reliés depuis l'app Client, `llms.txt`, `humans.txt`, `robots.txt` (robots d'IA autorisés), `sitemap.xml`.
+  - Dossier `store/` : fiches et checklist pour Client, Pilote et Agent, jamais pour Admin.
+  - `assetlinks.json` n'est pas créé, car il faut d'abord la vraie clé de signature Android.
+- **Réglages**
+  - Apparence Clair / Sombre / Auto, clair par défaut.
+  - Sons coupés et vibrations actives par défaut, dans Client et Pilote.
+- **Décor de fête**
+  - Réglé par l'admin seulement, dans Pilotage > Décor de fête : automatique, désactivé ou forcé, intensité discrète ou normale.
+  - Il s'applique à toutes les apps : un liseré fin, plus une carte de vœux qu'on peut masquer.
+  - Aucune animation, jamais devant le contenu. Les dates religieuses sont approximatives.
+- **PC** : raccourcis clavier dans Agent et Admin.
+  - `?` affiche l'aide, `/` va à la recherche, `T` change le thème.
+  - `G` puis A, F, L, R ou P ouvre une page.
+- **Outil** : `node tools/audit-front.mjs` vérifie qu'aucun bouton n'est mort. Résultat : 0 sur 2 749.

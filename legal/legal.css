@@ -1,0 +1,17 @@
+/* Pages légales GOZEN : lisibles, sobres, contraste AA, clair et sombre. */
+:root { --b:#941F32; --ink:#202A39; --mut:#5D6574; --bg:#FBF8F3; --card:#fff; --line:#E5E0D7; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --ink:#F2EEE8; --mut:#B9B2A8; --bg:#14171D; --card:#1C2028; --line:#2C313B; --b:#F07A8C; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 760px; margin: 0 auto; padding: 20px 20px 0; }
+header img { height: 26px; width: auto; }
+header a { color: var(--ink); font-weight: 600; font-size: 14px; text-underline-offset: 3px; min-height: 44px; display: inline-flex; align-items: center; }
+main { max-width: 760px; margin: 0 auto; padding: 8px 20px 56px; }
+h1 { font: 700 clamp(28px, 6vw, 38px)/1.15 'Bricolage Grotesque', system-ui, sans-serif; letter-spacing: -.02em; margin: 28px 0 6px; }
+h2 { font: 700 19px/1.3 'Bricolage Grotesque', system-ui, sans-serif; margin: 32px 0 8px; }
+p, li { color: var(--ink); } .mut { color: var(--mut); font-size: 14px; }
+ul { padding-left: 20px; } a { color: var(--b); }
+.note { border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 14px 16px; font-size: 14px; color: var(--mut); margin: 18px 0; }
+nav.legal { display: flex; flex-wrap: wrap; gap: 6px 18px; border-top: 1px solid var(--line); margin-top: 40px; padding-top: 18px; font-size: 14px; }
+nav.legal a { min-height: 44px; display: inline-flex; align-items: center; }
+a:focus-visible { outline: 2px solid var(--b); outline-offset: 3px; border-radius: 4px; }

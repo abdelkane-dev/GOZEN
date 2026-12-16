@@ -25,10 +25,12 @@ Dernière mise à jour : 2026-12-15
 ## Reste à faire
 
 - [ ] Backend Django + DRF réel (domaines, PostgreSQL, transactions atomiques pour les Zen).
-- [ ] Intégrations Orange Money et Moov Money (paiements, achats de Zen).
+- [ ] Intégration LigdiCash réelle (Orange Money, Moov Money, Wave, carte ; séquestre ; vrais taux).
 - [ ] Envoi réel des SMS (OTP) et vérification biométrique (WebAuthn).
 - [ ] Cartographie et GPS réels (suivi des motos en temps réel).
-- [ ] Applications natives (Client et Partner).
+- [ ] Applications stores : Client, Pilote, Agent (fiches prêtes dans `store/`). Admin en installation interne.
+- [ ] Versions web PC complètes Client et Pilote, sans cadre de téléphone (gros chantier).
+- [ ] Contrat d'API unique `docs/backend/api.md` avant le back-end (gros chantier).
 - [ ] Tests automatisés (logique Zen, règles tarifaires, droits d'accès).
 
 ## Points d'attention
@@ -71,3 +73,13 @@ Reste à faire :
 - À faire : confirmer le nom exact de l'agrégateur et ses taux ; mettre à jour le devis (paiement LigdiCash).
 - Fait : LigdiCash (remboursements, pénalités pilote), trésorerie et paie (Admin), portefeuille agent, applications Agent et Admin séparées, biométrie visible, suspensions levées automatiquement, profils pilotes variés, débordements et cibles tactiles corrigés.
 - À faire : taux réels LigdiCash ; mise à jour du devis (LigdiCash au lieu de CinetPay/PayDunya).
+
+## 16/12/2026 · Règles SELLTIK adaptées
+- Fait :
+  - contexte, skill de style, crédits, marques, audits sécurité et SEO ;
+  - pages légales, 404, écran hors ligne, robots, llms, humans, fiches stores ;
+  - en-têtes renforcés, anti double-clic, repli code PIN, thème Auto, sons et vibrations ;
+  - décor de fête réglé par l'admin, raccourcis PC ;
+  - plus de carrousel automatique ni de compteur animé ;
+  - audit des boutons : 0 mort.
+- Voir le détail dans `docs/decisions.md`.

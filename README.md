@@ -87,3 +87,11 @@ Maquette v1 complète. La suite (backend Django, Orange Money / Moov, cartograph
 GOZEN est la marque et l'application de son propriétaire. Maquette conçue et développée par **Aken** (akendev.com), Bamako.
 
 Version iPhone ou Android en mode téléphone : choix sur le lanceur, ou `?os=ios` / `?os=android` dans l'adresse.
+
+## Règles et outils (repris de SELLTIK, adaptés)
+- À lire d'abord : `CONTEXTE.md`, puis `.claude/skills/gozen-style/SKILL.md`.
+- Audit des boutons : `node tools/audit-front.mjs` (serveur local lancé).
+- Captures : `node tools/captures.js <dossier> all 390 844` et `... k 1440 900`.
+- Pages publiques : `/legal/conditions.html`, `/legal/confidentialite.html`, `/legal/suppression-compte.html`, `/404.html`, écran hors ligne (`sw.js`).
+- Admin : Pilotage > Décor de fête. Agent et Admin sur PC : touche `?` pour les raccourcis.
+- Code PIN de démonstration (repli biométrie) : 2580.

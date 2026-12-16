@@ -44,7 +44,7 @@ function pLogin() {
   const intro = [['moto', 'Prenez des missions', 'Livraisons, courses et moto-taxi autour de vous.'], ['wallet', 'Achetez des Zen', 'Orange Money, Moov Money, Wave ou en agence.'], ['building', 'Vérifié en agence', 'Votre dossier est contrôlé par une agence GOZEN.']];
   return statusBar('red') + `<main class="gz-view gz-plogin" data-key="p-login">
   <div class="gz-plogin-h"><div class="gz-brand light"><img src="assets/logo-white.svg" alt="GOZEN" width="104" height="23"><span>Pilote</span></div>
-    <div class="gz-carousel" data-auto="3400">${intro.map(([i, t, s]) => `<div class="gz-pslide"><span class="gz-pslide-ic">${ic(i)}</span><b>${t}</b><span>${s}</span></div>`).join('')}</div><div class="gz-dots light" aria-hidden="true"><i class="on"></i><i></i><i></i></div></div>
+    <div class="gz-carousel">${intro.map(([i, t, s]) => `<div class="gz-pslide"><span class="gz-pslide-ic">${ic(i)}</span><b>${t}</b><span>${s}</span></div>`).join('')}</div><div class="gz-dots light" aria-hidden="true"><i class="on"></i><i></i><i></i></div></div>
   <div class="gz-plogin-b">
   <h1 class="gz-h1">Bonjour, Pilote</h1><p class="gz-sub">Connectez-vous avec votre numéro : code SMS, puis Face ID ou empreinte.</p>
   <div class="field"><label for="p-phone">Numéro de téléphone</label><div class="gz-phone"><span class="gz-cc"><i class="flag-ml" aria-hidden="true"></i>+223</span><input id="p-phone" class="input num" type="tel" inputmode="tel" maxlength="18" placeholder="76 45 12 08" data-bind="ui.partner.auth.phone" value="${esc(u.auth.phone)}" autocomplete="tel-national"></div></div>
@@ -108,7 +108,7 @@ function pHome() {
   <div class="pad gz-phome-b">
   ${zenCard(p, { btn: true })}
   ${verified ? availLink(p) : ''}
-  <div class="gz-stats"><button class="gz-stat" data-a="p_go" data-s="missions">${ic('moto')}<b class="num" data-count="${open.length}">${open.length}</b><span>Disponibles</span></button><div class="gz-stat">${ic('check')}<b class="num" data-count="${p.missions}">${p.missions}</b><span>Terminées</span></div><div class="gz-stat">${ic('star')}<b class="num" data-count="${p.rating || 0}" data-dec="1">${String(p.rating || 0).replace('.', ',')}</b><span>Note</span></div></div>
+  ${festCard('partner')}<div class="gz-stats"><button class="gz-stat" data-a="p_go" data-s="missions">${ic('moto')}<b class="num" data-count="${open.length}">${open.length}</b><span>Disponibles</span></button><div class="gz-stat">${ic('check')}<b class="num" data-count="${p.missions}">${p.missions}</b><span>Terminées</span></div><div class="gz-stat">${ic('star')}<b class="num" data-count="${p.rating || 0}" data-dec="1">${String(p.rating || 0).replace('.', ',')}</b><span>Note</span></div></div>
   ${docIssue ? `<button class="gz-alert" data-a="p_go" data-s="dossier">${ic('alert')}<span class="grow"><b>Dossier à vérifier en agence</b><span>${DOC_TYPES[docIssue[0]].name} : ${DOC_STATUS[docIssue[1]][0].toLowerCase()}</span></span>${ic('chev', 'sm')}</button>` : ''}
   ${zenAvail(p) < 10 && verified ? `<div class="err">${ic('alert', 'sm')}<span>Solde bas : sans Zen, vous ne pouvez plus accepter de mission.</span></div>` : ''}
   ${!verified ? lockCard(p) : ''}
@@ -341,7 +341,7 @@ function pProfile() {
   <div class="gz-pstats">${stats.map(([v, l]) => `<div><b class="num">${v}</b><span>${l}</span></div>`).join('')}</div>
   <h3 class="gz-h3">Mon compte</h3><div class="gz-list">${pLink('pinfo', 'user', 'Informations personnelles', 'Téléphone, email, adresse, urgence')}${pLink('dossier', 'idcard', 'Documents', nDoc ? nDoc + ' à mettre à jour' : 'Tous à jour')}${pLink('vehicles', 'moto', 'Mes véhicules et location', esc((f.vehicles[0].brand + ' ' + f.vehicles[0].model).trim()))}${pLink('ppay', 'wallet', 'Paiements et retraits', esc(f.pay.method) + ' · ' + f.pay.number)}</div>
   <h3 class="gz-h3">Activité</h3><div class="gz-list">${pLink('pperf', 'star', 'Performance et avis', 'Avis clients, badges, objectifs')}${pLink('ptrain', 'trophy', 'Formation', 'Modules et progression')}${pLink('availability', 'clock', 'Disponibilité et zones', '')}${pLink('notifs', 'bell', 'Notifications', '')}</div>
-  <h3 class="gz-h3">Apparence</h3><div class="gz-list"><div class="gz-row"><span class="gz-row-ic gold">${ic('eye')}</span><span class="grow"><b>Mode sombre</b><span>Fond foncé, plus doux la nuit</span></span>${pTog(pTheme() === 'dark', 'Mode sombre', 'p_theme', 'theme')}</div></div>
+  <h3 class="gz-h3">Apparence</h3><div class="gz-list">${themeSeg('partner')}${fxRows('partner')}</div>
   <h3 class="gz-h3">Sécurité et aide</h3><div class="gz-list">${pLink('psec', 'shield', 'Sécurité', 'Appareils, code PIN, biométrie')}${pLink('ppriv', 'lock', 'Confidentialité', 'Position, données, offres')}${pLink('phelp', 'help', 'Aide et signalement', 'Agence, accident, paiement')}</div>
   <button class="btn gz-btn outline block" style="margin-top:16px" data-a="lockApp" data-app="partner">${ic('lock', 'sm')}Verrouiller l’application</button>
   <button class="btn gz-btn outline block" style="margin-top:10px" data-a="p_logout">${ic('logout', 'sm')}Se déconnecter</button>${simNote()}${akenCredit(true)}<div class="gz-end"></div></div></main>`;
@@ -381,7 +381,7 @@ function pSec() {
   <div class="gz-row"><span class="gz-row-ic ok">${ic('lock')}</span><span class="grow"><b>Code PIN</b><span>${f.pin.on ? 'Activé' + (f.pin.ts ? ' · changé le ' + pFdate(f.pin.ts) : '') : 'Désactivé'}</span></span>${pTog(f.pin.on, 'Code PIN', 'p_tog', 'pin')}</div>
   ${pRow('pen', 'Changer mon code PIN', '', ic('chev', 'sm'), 'data-a="p_sheet" data-t="pin"')}
   <div class="gz-row"><span class="gz-row-ic ok">${ic('shield')}</span><span class="grow"><b>Biométrie (simulée)</b><span>Empreinte ou visage, pour se connecter et retirer</span></span>${pTog(f.bio, 'Biométrie', 'p_tog', 'bio')}</div></div>
-  <h3 class="gz-h3">Apparence</h3><div class="gz-list"><div class="gz-row"><span class="gz-row-ic gold">${ic('eye')}</span><span class="grow"><b>Mode sombre</b><span>Clair par défaut</span></span>${pTog(pTheme() === 'dark', 'Mode sombre', 'p_theme', 'theme')}</div></div>
+  <h3 class="gz-h3">Apparence</h3><div class="gz-list">${themeSeg('partner')}${fxRows('partner')}</div>
   <h3 class="gz-h3">Appareils connectés</h3><div class="gz-list">${f.devices.map(d => `<div class="gz-row"><span class="gz-row-ic">${ic('phone')}</span><span class="grow"><b>${esc(d.name)}</b><span>${d.cur ? 'Cet appareil · en ligne' : 'Dernière activité ' + dmy(d.ts)}</span></span>${d.cur ? '<span class="gz-tag ok">Actuel</span>' : `<button class="btn gz-btn xs outline" data-a="p_devOut" data-id="${d.id}" aria-label="Déconnecter ${esc(d.name)}">Déconnecter</button>`}</div>`).join('')}</div>`);
 }
 function pPriv() {

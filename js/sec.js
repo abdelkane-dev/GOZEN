@@ -7,7 +7,10 @@
 const pendingBio = {};   // action en attente de confirmation biométrique, par application (non persistée)
 
 /* Demande une confirmation biométrique avant une action sensible. */
+const BIO_OK_AT = {};     // une validation réussie couvre les actions sensibles pendant 60 s
+const BIO_GRACE_MS = 60000;
 function requireBio(app, purpose, fn) {
+  if (BIO_OK_AT[app] && Date.now() - BIO_OK_AT[app] < BIO_GRACE_MS && S.ui[app].authed) { fn(); return; }
   pendingBio[app] = fn;
   S.ui[app].sheet = { type: 'bio', purpose };
   commit();
@@ -39,13 +42,18 @@ function bioPanelHTML(app, purpose, dark) {
     ${ph === 'idle' ? `<button class="btn ${dark ? 'dark' : 'brand'} block bio-go" data-a="bioFace" data-app="${app}">Lancer ${faceName}</button>` : ''}`;
   const finger = `<button type="button" class="bio-finger ph-${ph}${u.bioHold ? ' is-hold' : ''}" data-hold="${app}" aria-label="Capteur d’empreinte : maintenez appuyé pour valider"><svg class="bio-ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><circle class="p" cx="60" cy="60" r="54"/></svg>${ph === 'ok' ? ic('check', 'lg') : FP_SVG}</button>
     <p class="bio-hint">${ph === 'ok' ? 'Empreinte reconnue.' : u.bioHold ? 'Lecture en cours, ne bougez pas.' : 'Maintenez le doigt appuyé environ une seconde.'}${u.bioFail && ph !== 'ok' ? ' <b>Doigt levé trop tôt, réessayez.</b>' : ''}</p>`;
+  if (u.bioPin && ph !== 'ok') return `<div class="bio-panel${dark ? ' dark' : ''}"><h2 class="h2 bio-title">Valider avec le code PIN</h2><p class="small muted bio-purpose">${esc(purpose)}</p>
+    <label class="bio-pin"><span class="sr">Code PIN à 4 chiffres</span><input id="bio-pin-${app}" class="num" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="4" placeholder="••••" aria-describedby="bio-pin-h-${app}"></label>
+    <p class="bio-hint" id="bio-pin-h-${app}">${u.bioPinErr ? '<b>Code incorrect.</b> ' : ''}Code de démonstration : 2580.</p>
+    <button class="btn ${dark ? 'dark' : 'brand'} block bio-go" data-a="bioPinOk" data-app="${app}">Valider</button>
+    <div class="bio-alt"><button class="bio-cancel" data-a="bioPinBack" data-app="${app}">Réessayer la biométrie</button><button class="bio-cancel" data-a="bioCancel" data-app="${app}">Annuler</button></div></div>`;
   return `<div class="bio-panel${dark ? ' dark' : ''}">${tabs}<h2 class="h2 bio-title" aria-live="polite">${title}</h2><p class="small muted bio-purpose">${esc(purpose)}</p>${mode === 'face' ? face : finger}
-    ${ph !== 'ok' ? `<button class="bio-cancel" data-a="bioCancel" data-app="${app}">Annuler</button>` : ''}
+    ${ph !== 'ok' ? `<div class="bio-alt"><button class="bio-cancel" data-a="bioPinOpen" data-app="${app}" ${ph === 'scan' ? 'disabled' : ''}>Valider avec le code PIN</button><button class="bio-cancel" data-a="bioCancel" data-app="${app}">Annuler</button></div>` : ''}
     <p class="tiny faint bio-legal">Biométrie simulée. En production : Face ID, Touch ID ou empreinte Android via le système du téléphone ; aucune donnée biométrique ne quitte l’appareil.</p></div>`;
 }
 function bioSheetHTML(app, purpose, dark) { return bioPanelHTML(app, purpose, dark); }
 function bioSuccess(app) {
-  const u = bioUI(app); bioStop(app); u.bioPhase = 'ok'; u.bioHold = false; u.bioFail = false; u.bioScan = false;
+  const u = bioUI(app); bioStop(app); u.bioPhase = 'ok'; u.bioHold = false; u.bioFail = false; u.bioScan = false; u.bioPin = false; BIO_OK_AT[app] = Date.now();
   S.sec.log.unshift({ ts: now(), app, ev: bioModeOf(app) === 'finger' ? 'Empreinte validée' : 'Visage validé' }); commit();
   setTimeout(() => {
     u.bioPhase = 'idle'; u.bioCam = '';
@@ -76,7 +84,10 @@ Object.assign(A, {
     commit(); clearTimeout(BIO_TIMER[app]); BIO_TIMER[app] = setTimeout(() => bioSuccess(app), u.bioCam === 'on' ? 2600 : 2000);
   },
   bioScan: d => d.finger ? fpStart(d.app) : A.bioFace(d),
-  bioCancel: d => { const u = bioUI(d.app); bioStop(d.app); pendingBio[d.app] = null; if (u.sheet?.type === 'bio') u.sheet = null; Object.assign(u, { bioScan: false, bioPhase: 'idle', bioHold: false, bioCam: '', bioFail: false }); commit(); toast(d.app, 'Action annulée : confirmation biométrique requise.', 'bad'); },
+  bioPinOpen: d => { const u = bioUI(d.app); bioStop(d.app); clearTimeout(BIO_TIMER[d.app]); Object.assign(u, { bioPin: true, bioPinErr: false, bioPhase: 'idle', bioHold: false, bioCam: '' }); commit(); setTimeout(() => document.getElementById('bio-pin-' + d.app)?.focus(), 30); },
+  bioPinBack: d => { const u = bioUI(d.app); u.bioPin = false; u.bioPinErr = false; commit(); },
+  bioPinOk: d => { const el = document.getElementById('bio-pin-' + d.app); const u = bioUI(d.app); if ((el?.value || '') !== '2580') { u.bioPinErr = true; commit(); S.sec.log.unshift({ ts: now(), app: d.app, ev: 'Code PIN refusé' }); return; } u.bioPinErr = false; S.sec.log.unshift({ ts: now(), app: d.app, ev: 'Code PIN validé (repli biométrie)' }); bioSuccess(d.app); },
+  bioCancel: d => { const u = bioUI(d.app); bioStop(d.app); pendingBio[d.app] = null; if (u.sheet?.type === 'bio') u.sheet = null; Object.assign(u, { bioScan: false, bioPhase: 'idle', bioHold: false, bioCam: '', bioFail: false, bioPin: false, bioPinErr: false }); commit(); toast(d.app, 'Action annulée : confirmation biométrique requise.', 'bad'); },
   lockApp: d => { S.ui[d.app].locked = true; S.ui[d.app].sheet = null; commit(); },
   unlockApp: d => requireBio(d.app, 'Déverrouiller la session GOZEN', () => { S.ui[d.app].locked = false; commit(); }),
 });

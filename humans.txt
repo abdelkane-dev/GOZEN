@@ -1,0 +1,10 @@
+/* ÉQUIPE */
+Produit et marque : GOZEN, Bamako, Mali
+Conception et développement : Aken (akendev.com), Bamako
+
+/* SITE */
+Dernière mise à jour : 2026/12
+Langue : français
+Technologies : HTML, CSS, JavaScript, PWA
+Polices : Bricolage Grotesque, Instrument Sans (SIL Open Font License)
+Cartes : OpenStreetMap, CARTO

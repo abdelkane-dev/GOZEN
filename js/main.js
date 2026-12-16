@@ -67,7 +67,7 @@ function renderStage() {
 
 /* Mention légale commune : GOZEN est propriétaire, Aken conçoit et développe. dark = fond sombre. */
 function akenCredit(dark) {
-  return `<div class="aken-credit${dark ? ' dark' : ''}"><span>© 2026 GOZEN · propriété de GOZEN</span><span class="aken-by">Conçu et développé par <img src="assets/aken/${dark ? 'aken-logo-dark-bg' : 'aken-logo'}.webp" alt="Aken" width="66" height="22"></span></div>`;
+  return `<div class="aken-credit${dark ? ' dark' : ''}"><span>© 2026 GOZEN · propriété de GOZEN</span><span class="aken-by">Conçu et développé par <b class="aken-name">Aken</b></span></div>`;
 }
 
 function renderPhone(stage) {
@@ -139,7 +139,7 @@ function renderApps() {
 const SHOWN = new WeakMap();
 function countTo(el, from, to) {
   const fmtv = el.dataset.dec ? v => String(v.toFixed(1)).replace('.', ',') : v => fmt(v);
-  if (REDUCED() || from === to) { el.textContent = fmtv(to); return; }
+  el.textContent = fmtv(to); return; /* règle : aucun chiffre animé sans action */
   const t0 = performance.now(), d = 900;
   const step = t => { const k = Math.min(1, (t - t0) / d); const e = 1 - Math.pow(1 - k, 3); el.textContent = fmtv(from + (to - from) * e); if (k < 1 && SHOWN.get(el) === to) requestAnimationFrame(step); };
   requestAnimationFrame(step);
@@ -160,16 +160,7 @@ function syncDots(c) {
 const CAR_T = new WeakMap(); let lastTouch = 0;
 document.addEventListener('pointerdown', () => { lastTouch = Date.now(); }, true);
 document.addEventListener('scroll', e => { const c = e.target; if (c.classList && c.classList.contains('gz-carousel')) syncDots(c); }, true);
-setInterval(() => {
-  if (REDUCED() || document.hidden || Date.now() - lastTouch < 6000) return;
-  for (const c of document.querySelectorAll('.gz-carousel[data-auto]')) {
-    const every = +c.dataset.auto || 4000; const t = CAR_T.get(c) || Date.now(); if (!CAR_T.has(c)) { CAR_T.set(c, t); continue; }
-    if (Date.now() - t < every) continue;
-    CAR_T.set(c, Date.now());
-    const w = c.clientWidth * (+c.dataset.step || 1); const max = c.scrollWidth - c.clientWidth - 4;
-    c.scrollTo({ left: c.scrollLeft >= max ? 0 : c.scrollLeft + w, behavior: 'smooth' });
-  }
-}, 500);
+/* carrousels : défilement au doigt seulement, jamais automatique */
 
 /* ---------- feuilles glissantes : au doigt ou à la souris ---------- */
 let drag = null;
@@ -231,3 +222,6 @@ if (!isPhone() && urlApp()) S.ui.view = urlApp();
 if (isPhone()) { if (urlApp()) startSplash(urlApp()); } else { startSplash('client'); startSplash('partner'); }
 renderStage();
 setInterval(tick, 300);
+
+/* hors ligne : écran GOZEN (sw.js), seulement en HTTPS */
+if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));

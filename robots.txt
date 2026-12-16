@@ -1,4 +1,15 @@
 User-agent: *
 Allow: /
+Disallow: /tools/
+
+# Moteurs de réponse IA : autorisés (description publique de la maquette)
+User-agent: GPTBot
+Allow: /
+User-agent: ClaudeBot
+Allow: /
+User-agent: PerplexityBot
+Allow: /
+User-agent: Google-Extended
+Allow: /
 
 Sitemap: https://gozen-maquette.vercel.app/sitemap.xml

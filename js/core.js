@@ -348,7 +348,10 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
   if (el.dataset.a === 'noop') return;
   const fn = A[el.dataset.a]; if (!fn) return;
-  e.preventDefault(); fn(el.dataset, el, e);
+  e.preventDefault();
+  /* anti double-clic : la même action sur le même bouton est ignorée pendant 700 ms (argent, validations) */
+  const now = Date.now(); if (el.__gzT && now - el.__gzT < 700) return; el.__gzT = now;
+  fn(el.dataset, el, e);
 });
 document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('svg [data-a], g[data-a]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }

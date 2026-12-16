@@ -1,0 +1,17 @@
+# GOZEN
+
+> GOZEN : courses à moto et livraisons à Bamako (Mali). Prix fixe en FCFA, paiement Orange Money, Moov Money, Wave ou carte via LigdiCash, argent protégé jusqu'à la fin de la mission. Ce site est une maquette de démonstration : toutes les données sont simulées.
+
+## Applications
+- GOZEN Client : commander une course ou une livraison, suivre le pilote sur la carte, payer.
+- GOZEN Pilote : missions, étapes, revenus, achat de Zen (crédits de mission).
+- GOZEN Agent : outil des agences (vérification des pilotes, réclamations, encaissement).
+
+## Pages
+- [Maquette interactive](https://gozen-maquette.vercel.app/)
+- [Conditions d'utilisation](https://gozen-maquette.vercel.app/legal/conditions.html)
+- [Confidentialité](https://gozen-maquette.vercel.app/legal/confidentialite.html)
+- [Supprimer son compte](https://gozen-maquette.vercel.app/legal/suppression-compte.html)
+
+## Propriété
+GOZEN est la marque du client. Conception et développement : Aken, studio à Bamako (akendev.com).
