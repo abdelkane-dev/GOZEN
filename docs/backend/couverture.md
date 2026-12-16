@@ -1,0 +1,389 @@
+# Couverture : actions de la maquette → routes de l'API
+
+Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. Ne pas modifier à la main.
+
+- Routes du contrat : **226** (30 idempotentes 🔁, 9 en double validation 🔐).
+- Routes par public : 100 Client et Pilote, 59 Agent, 67 Admin.
+- Actions `data-a` trouvées dans la maquette : **308**.
+- Servies par au moins une route : **230** · locales, sans serveur seulement : **78** · **non couvertes : 0**.
+
+## client.js
+
+| Action | Route ou traitement |
+|---|---|
+| `altLogin` | `POST /v1/auth/social` |
+| `c_altLogin` | `GET /v1/legal/{doc}` |
+| `c_auGo` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_auNext` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_auSet` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_auStart` | `POST /v1/auth/otp`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_auTerm` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_auTermsOk` | `POST /v1/auth/signup` |
+| `c_avatar` | `PATCH /v1/me` |
+| `c_back` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_bioSetup` | `POST /v1/auth/webauthn/register` |
+| `c_bizSave` | `PUT /v1/me/business` |
+| `c_bizTog` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_botAccept` | locale, sans serveur (démonstration) |
+| `c_call` | `POST /v1/missions/{id}/call` |
+| `c_cancel` | `POST /v1/missions/{id}/cancel` 🔁 |
+| `c_chat` | `POST /v1/missions/{id}/messages` |
+| `c_closeSheet` | locale, sans serveur (navigation et feuilles) |
+| `c_confirm` | `POST /v1/missions` 🔁 |
+| `c_copyRef` | `GET /v1/me/referral` |
+| `c_dataDl` | `POST /v1/me/data-export` |
+| `c_delCancel` | `POST /v1/me/deletion/cancel` |
+| `c_delDo` | `DELETE /v1/me` |
+| `c_devAll` | `POST /v1/me/devices/sign-out-others` |
+| `c_devOut` | `DELETE /v1/me/devices/{id}` |
+| `c_dl` | `GET /v1/missions/{id}/receipt` |
+| `c_emAdd` | `POST /v1/me/emergency-contacts` |
+| `c_emDel` | `DELETE /v1/me/emergency-contacts/{id}` |
+| `c_enter` | `POST /v1/auth/signup` |
+| `c_faq` | `GET /v1/help/articles`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `c_fav` | `POST /v1/quotes`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_go` | `GET /v1/me`<br>locale, sans serveur (navigation et feuilles) |
+| `c_idSend` | `POST /v1/me/identity` |
+| `c_key` | `POST /v1/auth/otp/verify`<br>`POST /v1/auth/pin/verify` |
+| `c_logout` | `POST /v1/auth/logout` |
+| `c_new` | `POST /v1/quotes`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_next` | `POST /v1/quotes`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_ntab` | `GET /v1/notifications`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `c_obGo` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_ofilter` | `GET /v1/missions`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `c_pOpen` | locale, sans serveur (navigation et feuilles) |
+| `c_pSave` | `PATCH /v1/me` |
+| `c_perm` | `PATCH /v1/me/settings`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_pfset` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_pinOff` | `DELETE /v1/me/pin` |
+| `c_pinOpen` | locale, sans serveur (navigation et feuilles) |
+| `c_pinSave` | `PUT /v1/me/pin` |
+| `c_pref` | `PATCH /v1/me/settings` |
+| `c_promo` | `POST /v1/promos/check` |
+| `c_promoCopy` | locale, sans serveur (messages d'information et copie dans le presse-papiers) |
+| `c_ptog` | `PATCH /v1/me/settings` |
+| `c_quickRide` | `POST /v1/quotes`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_rate` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_readOne` | `POST /v1/notifications/{id}/read` |
+| `c_redeem` | `POST /v1/me/loyalty/redemptions` 🔁 |
+| `c_reorder` | `POST /v1/missions/{id}/reorder` |
+| `c_resend` | `POST /v1/auth/otp` |
+| `c_sendOtp` | `POST /v1/auth/otp` |
+| `c_sendRating` | `POST /v1/missions/{id}/rating` |
+| `c_set` | `GET /v1/zones`<br>`POST /v1/quotes`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_share` | `POST /v1/missions/{id}/share` |
+| `c_share2` | `GET /v1/me/referral` |
+| `c_sheet` | locale, sans serveur (navigation et feuilles) |
+| `c_social` | `POST /v1/auth/social` |
+| `c_socialOff` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_socialOk` | `POST /v1/auth/social` |
+| `c_socialSet` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_start` | `POST /v1/quotes`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_suNext` | `POST /v1/auth/signup` |
+| `c_suPhoto` | `POST /v1/me/avatar`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_suptab` | `GET /v1/help/articles`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `c_theme` | locale, sans serveur (thème, apparence, sons) |
+| `c_ticket` | `POST /v1/tickets`<br>`POST /v1/missions/{id}/disputes` |
+| `c_toast` | locale, sans serveur (navigation et feuilles) |
+| `c_track` | `GET /v1/missions/{id}` |
+| `c_trk` | locale, sans serveur (navigation et feuilles) |
+| `c_unlockBio` | `POST /v1/auth/webauthn/options`<br>`POST /v1/auth/webauthn/assert` |
+| `c_verifyOtp` | `POST /v1/auth/otp/verify` |
+| `c_wallet` | `GET /v1/missions/{id}`<br>locale, sans serveur (navigation et feuilles) |
+| `markRead` | `POST /v1/notifications/read-all` |
+| `noop` | locale, sans serveur (studio de présentation) |
+
+## control-money.js
+
+| Action | Route ou traitement |
+|---|---|
+| `k_awWithdraw` | `POST /agent/v1/me/wallet/withdrawals` 🔁 |
+| `k_trPay` | `POST /admin/v1/treasury/payroll` 🔁 🔐 |
+| `k_trPayAll` | `POST /admin/v1/treasury/payroll` 🔁 🔐 |
+| `k_trSign` | `POST /admin/v1/approvals/{id}/decision` 🔁<br>`POST /admin/v1/treasury/transfers/{id}/sign` 🔁 |
+| `k_trWithdraw` | `POST /admin/v1/treasury/transfers` 🔁 🔐 |
+
+## control-tools.js
+
+| Action | Route ou traitement |
+|---|---|
+| `k_agOp` | `POST /admin/v1/staff/{id}/operations` |
+| `k_apDo` | `POST /admin/v1/approvals/{id}/decision` 🔁 |
+| `k_auCsv` | `GET /admin/v1/audit/export` |
+| `k_auF` | `GET /admin/v1/audit`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `k_close` | locale, sans serveur (navigation et feuilles) |
+| `k_fCall` | `POST /agent/v1/people/{type}/{id}/calls` |
+| `k_fNote` | `POST /agent/v1/people/{type}/{id}/notes` |
+| `k_fOpen` | `GET /agent/v1/people/{type}/{id}`<br>`GET /admin/v1/people/{type}/{id}` |
+| `k_fSel` | `GET /agent/v1/people/{type}/{id}` |
+| `k_gGo` | locale, sans serveur (navigation et feuilles) |
+| `k_gTab` | locale, sans serveur (navigation et feuilles) |
+| `k_tBack` | locale, sans serveur (navigation et feuilles) |
+| `k_tDo` | `POST /agent/v1/people/{type}/{id}/actions/{act}` 🔁 |
+| `k_tNext` | `POST /agent/v1/people/{type}/{id}/actions/{act}` 🔁<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_tOpen` | locale, sans serveur (navigation et feuilles) |
+
+## control.js
+
+| Action | Route ou traitement |
+|---|---|
+| `k_activate` | `POST /agent/v1/pilots/{id}/activate` 🔁 |
+| `k_agTab` | `GET /admin/v1/agencies`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `k_appt` | `POST /agent/v1/appointments` |
+| `k_apptDone` | `POST /agent/v1/appointments/{id}/done` |
+| `k_apptNo` | `POST /agent/v1/appointments/{id}/no-show` |
+| `k_assign` | `POST /agent/v1/missions/{id}/assign` |
+| `k_bell` | locale, sans serveur (navigation et feuilles) |
+| `k_cancelM` | `POST /admin/v1/missions/{id}/cancel` 🔁 |
+| `k_cashClose` | `POST /agent/v1/cash/closings` 🔁 |
+| `k_cashReq` | `POST /agent/v1/zen/requests/{id}/collect` 🔁 |
+| `k_close` | locale, sans serveur (navigation et feuilles) |
+| `k_correction` | `POST /agent/v1/pilots/{id}/corrections` |
+| `k_dDecide` | `POST /admin/v1/disputes/{id}/decision` 🔁 🔐 |
+| `k_dMsg` | `POST /agent/v1/disputes/{id}/messages` |
+| `k_dReopen` | `POST /admin/v1/disputes/{id}/reopen` |
+| `k_dReview` | `POST /agent/v1/disputes/{id}/review` |
+| `k_deskOrder` | `POST /agent/v1/orders` 🔁<br>`POST /agent/v1/quotes` |
+| `k_deskReset` | `POST /agent/v1/clients/{id}/pin-reset` 🔁 |
+| `k_deskSel` | `GET /agent/v1/people/{type}/{id}` |
+| `k_deskTab` | `GET /agent/v1/visits`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `k_doc` | `POST /agent/v1/pilots/{id}/documents/{type}/review` |
+| `k_dst` | `GET /agent/v1/disputes`<br>`GET /admin/v1/disputes`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `k_escalate` | `POST /agent/v1/disputes/{id}/escalate` |
+| `k_exportFinance` | `GET /admin/v1/finance/transactions/export` |
+| `k_exportReport` | `GET /admin/v1/reports/export` |
+| `k_f` | `GET /agent/v1/pilots`<br>`GET /admin/v1/missions`<br>`GET /admin/v1/finance/transactions`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `k_fOpen` | `GET /agent/v1/people/{type}/{id}`<br>`GET /admin/v1/people/{type}/{id}` |
+| `k_fill` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_fleetSel` | `GET /admin/v1/fleet`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `k_gopen` | `GET /agent/v1/search` |
+| `k_lAdmOpen` | `POST /admin/v1/auth/webauthn` |
+| `k_lBack` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_lCancel` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_lCh` | `POST /agent/v1/auth/2fa`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_lDevCheck` | `GET /agent/v1/auth/device-approvals/{id}` |
+| `k_lDevNext` | `GET /agent/v1/auth/device-approvals/{id}`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_lDevOk` | `POST /agent/v1/auth/device-approvals` |
+| `k_lFac` | `POST /agent/v1/auth/webauthn`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_lForgot` | `POST /agent/v1/auth/password-reset` |
+| `k_lKey` | `POST /agent/v1/auth/webauthn` |
+| `k_lResend` | `POST /agent/v1/auth/2fa/sms` |
+| `k_lShAg` | `POST /agent/v1/shifts` 🔁<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_lShPost` | `POST /agent/v1/shifts` 🔁<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_lShift` | `POST /agent/v1/shifts` 🔁 |
+| `k_lShow` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_lView` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_lock` | locale, sans serveur (verrouillage local) |
+| `k_login1` | `POST /agent/v1/auth/login`<br>`POST /admin/v1/auth/login` |
+| `k_login2` | `POST /agent/v1/auth/2fa`<br>`POST /admin/v1/auth/totp` |
+| `k_login3` | `POST /agent/v1/auth/webauthn`<br>`POST /admin/v1/auth/webauthn` |
+| `k_logout` | `POST /agent/v1/auth/logout`<br>`POST /admin/v1/auth/logout` |
+| `k_lspace` | locale, sans serveur (navigation et feuilles) |
+| `k_moto` | `PATCH /agent/v1/motos/{id}` |
+| `k_msel` | `GET /agent/v1/missions`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `k_nav` | locale, sans serveur (navigation et feuilles) |
+| `k_newAgency` | `POST /admin/v1/agencies` |
+| `k_obNew` | locale, sans serveur (navigation et feuilles) |
+| `k_obScan` | `POST /agent/v1/pilots/{id}/documents/{type}/scan` |
+| `k_obStart` | `POST /agent/v1/pilots` |
+| `k_open` | `GET /admin/v1/missions/{id}`<br>locale, sans serveur (navigation et feuilles) |
+| `k_pack` | `POST /agent/v1/zen/sales` 🔁<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_page` | `GET /agent/v1/dashboard`<br>`GET /admin/v1/dashboard`<br>locale, sans serveur (navigation et feuilles) |
+| `k_parcel` | `POST /agent/v1/parcels` |
+| `k_parcelSend` | `POST /agent/v1/parcels/{id}/dispatch` |
+| `k_payout` | `POST /admin/v1/payouts/{id}/approve` 🔁 🔐 |
+| `k_postAssign` | `PUT /admin/v1/posts/{id}/agent` |
+| `k_postOpen` | `GET /admin/v1/posts`<br>locale, sans serveur (navigation et feuilles) |
+| `k_postSave` | `POST /admin/v1/posts`<br>`PATCH /admin/v1/posts/{id}` |
+| `k_postToggle` | `PATCH /admin/v1/posts/{id}` |
+| `k_prReset` | `GET /admin/v1/pricing`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_print` | locale, sans serveur (navigation et feuilles) |
+| `k_promo` | `PATCH /admin/v1/promos/{code}` |
+| `k_reassign` | `POST /admin/v1/missions/{id}/reassign` |
+| `k_receipt` | `GET /agent/v1/receipts/{kind}/{id}`<br>locale, sans serveur (navigation et feuilles) |
+| `k_rejectAll` | `POST /agent/v1/pilots/{id}/reject` |
+| `k_rentOk` | `POST /agent/v1/rentals/{id}/approve` 🔁 |
+| `k_revoke` | `DELETE /admin/v1/sessions/{id}` |
+| `k_savePricing` | `PUT /admin/v1/pricing` 🔐 |
+| `k_sel` | `GET /agent/v1/people/{type}/{id}`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_sell` | `POST /agent/v1/zen/sales` 🔁 |
+| `k_space` | locale, sans serveur (navigation et feuilles) |
+| `k_staffAgency` | `PATCH /admin/v1/staff/{id}` |
+| `k_staffProfile` | `PATCH /admin/v1/staff/{id}` |
+| `k_staffToggle` | `PATCH /admin/v1/staff/{id}` |
+| `k_suspend` | `POST /admin/v1/users/{type}/{id}/suspend` |
+| `k_theme` | locale, sans serveur (thème, apparence, sons) |
+| `k_ticket` | `PATCH /agent/v1/tickets/{id}` |
+| `k_tkf` | `GET /agent/v1/tickets`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `k_toast` | locale, sans serveur (navigation et feuilles) |
+| `k_unlock` | `POST /agent/v1/auth/step-up`<br>`POST /admin/v1/auth/step-up` |
+| `k_utab` | `GET /admin/v1/users`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `k_vCheckIn` | `POST /agent/v1/visits` |
+| `k_vClose` | `POST /agent/v1/visits/{id}/close` |
+| `k_vEscalate` | `POST /agent/v1/visits/{id}/escalate` |
+| `k_vFiche` | `GET /agent/v1/people/{type}/{id}` |
+| `k_vKind` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_vOpen` | locale, sans serveur (navigation et feuilles) |
+| `k_vPick` | `GET /agent/v1/search`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_vPrio` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_vReceipt` | `GET /agent/v1/visits/{id}/receipt` |
+| `k_vTake` | `POST /agent/v1/visits/{id}/take` |
+| `k_zone` | `PATCH /admin/v1/zones/{id}` |
+| `k_zoom` | locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `noop` | locale, sans serveur (studio de présentation) |
+
+## core.js
+
+| Action | Route ou traitement |
+|---|---|
+| `c_trk` | locale, sans serveur (navigation et feuilles) |
+
+## fest.js
+
+| Action | Route ou traitement |
+|---|---|
+| `festHide` | `GET /v1/config`<br>locale, sans serveur (thème, apparence, sons) |
+| `k_close` | locale, sans serveur (navigation et feuilles) |
+| `k_festApply` | `PUT /admin/v1/festive` |
+| `k_festAsk` | `PUT /admin/v1/festive`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_festForce` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_festLvl` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_festMode` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_festPrev` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_festReset` | `GET /admin/v1/festive`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_page` | `GET /agent/v1/dashboard`<br>`GET /admin/v1/dashboard`<br>locale, sans serveur (navigation et feuilles) |
+| `noop` | locale, sans serveur (studio de présentation) |
+
+## finish-rules.js
+
+| Action | Route ou traitement |
+|---|---|
+| `fxSet` | locale, sans serveur (thème, apparence, sons) |
+| `k_close` | locale, sans serveur (navigation et feuilles) |
+| `k_keys` | locale, sans serveur (thème, apparence, sons) |
+| `k_theme` | locale, sans serveur (thème, apparence, sons) |
+| `noop` | locale, sans serveur (studio de présentation) |
+| `themeSet` | locale, sans serveur (thème, apparence, sons) |
+
+## index.html
+
+| Action | Route ou traitement |
+|---|---|
+| `resetDemo` | locale, sans serveur (studio de présentation) |
+
+## main.js
+
+| Action | Route ou traitement |
+|---|---|
+| `fsHome` | locale, sans serveur (studio de présentation) |
+| `fsOpen` | locale, sans serveur (studio de présentation) |
+| `os` | locale, sans serveur (studio de présentation) |
+| `resetDemo` | locale, sans serveur (studio de présentation) |
+| `storeLink` | locale, sans serveur (studio de présentation) |
+| `view` | locale, sans serveur (studio de présentation) |
+
+## partner.js
+
+| Action | Route ou traitement |
+|---|---|
+| `lockApp` | locale, sans serveur (verrouillage local) |
+| `p_accept` | `POST /v1/pilot/missions/{id}/accept` 🔁 |
+| `p_agency` | `GET /v1/agencies`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_apDay` | `GET /v1/agencies/{id}/slots`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_apptSet` | `PUT /v1/pilot/appointment` |
+| `p_auGo` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_auNext` | `POST /v1/pilot/applications` |
+| `p_auSet` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_auStart` | `POST /v1/auth/otp`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_bioSetup` | `POST /v1/auth/webauthn/register` |
+| `p_buy` | `POST /v1/pilot/zen/purchases` 🔁<br>`POST /v1/pilot/zen/agency-requests` 🔁 |
+| `p_call` | `POST /v1/missions/{id}/call` |
+| `p_cam` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_camShot` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_camUse` | `POST /v1/pilot/applications/{id}/selfie` |
+| `p_chat` | `POST /v1/missions/{id}/messages` |
+| `p_clearSig` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_closeSheet` | locale, sans serveur (navigation et feuilles) |
+| `p_dMethod` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_dataReq` | `POST /v1/me/data-export` |
+| `p_day` | `PUT /v1/pilot/availability` |
+| `p_debtAmt` | `POST /v1/pilot/debts/repayments` 🔁<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_debtMethod` | `POST /v1/pilot/debts/repayments` 🔁<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_debtPay` | `POST /v1/pilot/debts/repayments` 🔁 |
+| `p_decline` | `POST /v1/pilot/missions/{id}/decline` |
+| `p_detail` | `GET /v1/pilot/missions/{id}` |
+| `p_devOut` | `DELETE /v1/me/devices/{id}` |
+| `p_docOpen` | `POST /v1/pilot/documents/{type}`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_docPhoto` | `POST /v1/pilot/documents/{type}`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_docSend` | `POST /v1/pilot/documents/{type}` |
+| `p_earnTab` | `GET /v1/pilot/earnings`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `p_emDel` | `DELETE /v1/me/emergency-contacts/{id}` |
+| `p_filter` | `GET /v1/pilot/offers`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `p_finish` | `POST /v1/pilot/missions/{id}/complete` 🔁 |
+| `p_go` | locale, sans serveur (navigation et feuilles) |
+| `p_hist` | `GET /v1/pilot/wallet`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `p_incident` | `POST /v1/pilot/missions/{id}/incidents` |
+| `p_inspect` | `POST /v1/pilot/vehicles/{id}/inspections` |
+| `p_key` | `POST /v1/auth/otp/verify`<br>`POST /v1/auth/pin/verify` |
+| `p_logout` | `POST /v1/auth/logout` |
+| `p_online` | `PATCH /v1/pilot/status` |
+| `p_pack` | `GET /v1/zen/packs`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_pause` | `POST /v1/pilot/pause` |
+| `p_payNow` | `GET /v1/pilot/payouts`<br>locale, sans serveur (navigation et feuilles) |
+| `p_payout` | `POST /v1/pilot/payouts` 🔁 |
+| `p_photo` | `POST /v1/pilot/missions/{id}/proofs` |
+| `p_pinForgot` | locale, sans serveur (messages d'information et copie dans le presse-papiers) |
+| `p_quickAccept` | `POST /v1/pilot/missions/{id}/accept` 🔁 |
+| `p_rent` | `POST /v1/pilot/rentals` |
+| `p_rentCancel` | `POST /v1/pilot/rentals/{id}/cancel` |
+| `p_rentPlan` | `GET /v1/motos/available`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_resend` | `POST /v1/auth/otp` |
+| `p_resetFilters` | `GET /v1/pilot/offers`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `p_reward` | `POST /v1/pilot/rewards/{id}/redeem` 🔁 |
+| `p_saveEm` | `POST /v1/me/emergency-contacts` |
+| `p_saveInfo` | `PATCH /v1/pilot/profile` |
+| `p_savePay` | `PUT /v1/pilot/payout-account` |
+| `p_savePin` | `PUT /v1/me/pin` |
+| `p_sendOtp` | `POST /v1/auth/otp` |
+| `p_sendReport` | `POST /v1/pilot/reports` |
+| `p_sheet` | locale, sans serveur (navigation et feuilles) |
+| `p_skip` | locale, sans serveur (démonstration) |
+| `p_slide` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_slot` | `GET /v1/agencies/{id}/slots`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_social` | `POST /v1/auth/social` |
+| `p_socialOff` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_soon` | locale, sans serveur (messages d'information et copie dans le presse-papiers) |
+| `p_stage` | `POST /v1/pilot/missions/{id}/stage` |
+| `p_startOb` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_term` | `POST /v1/pilot/applications`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_theme` | locale, sans serveur (thème, apparence, sons) |
+| `p_tog` | `PATCH /v1/me/settings` |
+| `p_train` | `POST /v1/pilot/training/{module}/progress` |
+| `p_undecline` | `DELETE /v1/pilot/missions/{id}/decline` |
+| `p_unlockBio` | `POST /v1/auth/webauthn/options`<br>`POST /v1/auth/webauthn/assert` |
+| `p_upload` | `POST /v1/pilot/documents/{type}` |
+| `p_vSet` | `POST /v1/pilot/applications`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_verifyOtp` | `POST /v1/auth/otp/verify` |
+| `p_wdAmt` | `POST /v1/pilot/payouts` 🔁<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_wdMethod` | `POST /v1/pilot/payouts` 🔁<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_zone` | `PUT /v1/pilot/availability` |
+
+## sec.js
+
+| Action | Route ou traitement |
+|---|---|
+| `bioCancel` | locale, sans serveur (écran de biométrie) |
+| `bioFace` | `POST /v1/auth/webauthn/options`<br>`POST /v1/auth/webauthn/assert` |
+| `bioMode` | locale, sans serveur (écran de biométrie) |
+| `bioPinBack` | locale, sans serveur (écran de biométrie) |
+| `bioPinOk` | `POST /v1/auth/pin/verify` |
+| `bioPinOpen` | locale, sans serveur (écran de biométrie) |
+| `bioScan` | `POST /v1/auth/webauthn/options`<br>`POST /v1/auth/webauthn/assert` |
+| `lockApp` | locale, sans serveur (verrouillage local) |
+| `unlockApp` | `POST /v1/auth/webauthn/options`<br>`POST /v1/auth/webauthn/assert` |
+
+## Routes sans action de la maquette
+
+Appelées au chargement d'un écran, par le système (webhooks, tâches) ou prévues pour la production :
+
+`POST /v1/auth/refresh` · `GET /v1/me/emergency-contacts` · `GET /v1/me/devices` · `GET /v1/me/security-log` · `GET /v1/me/stats` · `GET /v1/me/loyalty` · `GET /v1/missions/{id}/messages` · `GET /v1/track/{token}` · `GET /v1/payments/{id}` · `POST /v1/payments/{id}/retry` 🔁 · `POST /webhooks/ligdicash/payin` · `POST /webhooks/ligdicash/payout` · `POST /v1/pilot/missions/{id}/cancel` 🔁 · `POST /v1/pilot/positions` · `GET /v1/pilot/debts` · `GET /v1/pilot/profile` · `PUT /v1/me/push-token` · `GET /v1/tickets` · `GET /agent/v1/me/audit` · `GET /agent/v1/approvals` · `GET /agent/v1/zen/requests` · `GET /agent/v1/cash/today` · `GET /agent/v1/me/wallet` · `GET /agent/v1/appointments` · `GET /agent/v1/motos` · `GET /admin/v1/approvals` · `GET /admin/v1/staff` · `POST /admin/v1/staff` · `GET /admin/v1/staff/{id}/performance` · `GET /admin/v1/sessions` · `GET /admin/v1/security/alerts` · `GET /admin/v1/devices` · `POST /admin/v1/devices/{id}/decision` · `GET /admin/v1/roles` · `PUT /admin/v1/roles/{profile}` 🔐 · `GET /admin/v1/finance/summary` · `GET /admin/v1/payouts` · `GET /admin/v1/pilots/{id}/debts` · `POST /admin/v1/pilots/{id}/penalties` 🔁 · `GET /admin/v1/reconciliation/{date}` · `GET /admin/v1/treasury` · `GET /admin/v1/treasury/journal` · `GET /admin/v1/treasury/bank-accounts` · `POST /admin/v1/treasury/bank-accounts` 🔐 · `PUT /admin/v1/treasury/limits` 🔐 · `GET /admin/v1/promos` · `GET /admin/v1/notifications/campaigns` · `POST /admin/v1/notifications/campaigns` · `GET /admin/v1/settings` · `PATCH /admin/v1/settings` 🔐

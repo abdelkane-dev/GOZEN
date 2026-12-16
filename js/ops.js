@@ -1,5 +1,6 @@
 /* GOZEN maquette — « backend » simulé : opérations métier atomiques partagées par Client, Partner et Control.
-   Dans le vrai produit, ces fonctions deviennent des services Django (transaction.atomic + select_for_update). */
+   Dans le vrai produit, ces fonctions deviennent des services Django (transaction.atomic + select_for_update).
+   Les opérations d'argent passent par js/api.js (table OPS_API en fin de fichier), seule couche à brancher sur le vrai serveur. */
 'use strict';
 
 const ACTIVE = ['accepted', 'to_pickup', 'at_pickup', 'picked', 'delivering', 'at_dest'];
@@ -722,3 +723,18 @@ function ctlAgentPerf(x) {
   const mine = S.audit.filter(a => a.who === x.name), wk = now() - 7 * 86400000;
   return { actions: mine.filter(a => a.ts > wk).length, refunds: mine.filter(a => /Remboursement/.test(a.action)).length, asked: (S.approvals || []).filter(a => a.by === x.name).length, refused: (S.approvals || []).filter(a => a.by === x.name && a.status === 'refused').length, denied: mine.filter(a => /Tentative/.test(a.action)).length };
 }
+
+/* ---- Pont vers l'API (js/api.js, contrat docs/backend/api.md) ----
+   Chaque opération d'argent est déclarée avec sa route et sa clé d'idempotence. api.js l'enveloppe :
+   route vérifiée dans le registre, rejeu sans nouvel effet si la même opération revient, journal des appels.
+   Clé nulle : signature des arguments, valable 1 s (anti double envoi). Le comportement visible ne change pas. */
+const OPS_API = {
+  createOrder: [() => 'POST /v1/missions', null],
+  acceptMission: [() => 'POST /v1/pilot/missions/{id}/accept', (mid, pid) => `accept:${mid}:${pid}`],
+  completeMission: [() => 'POST /v1/pilot/missions/{id}/complete', m => m && `complete:${m.id}:${m.createdAt}`],
+  cancelMission: [(m, by) => by === 'client' ? 'POST /v1/missions/{id}/cancel' : by === 'pilote' ? 'POST /v1/pilot/missions/{id}/cancel' : 'POST /admin/v1/missions/{id}/cancel', m => m && `cancel:${m.id}:${m.createdAt}`],
+  creditZen: [(pid, pack, method, by) => by ? 'POST /agent/v1/zen/sales' : 'POST /v1/pilot/zen/purchases', (pid, pack, method, by, ref) => ref ? `zen:${pid}:${ref}` : null],
+  requestPayout: [() => 'POST /v1/pilot/payouts', null],
+  debtRepay: [() => 'POST /v1/pilot/debts/repayments', null],
+  pilotPenalty: [() => 'POST /admin/v1/pilots/{id}/penalties', null],
+};

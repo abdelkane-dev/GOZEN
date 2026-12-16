@@ -30,14 +30,38 @@ R.partner = function () {
 };
 function pTabbar(cur) {
   const act = activeOf(me().id);
-  const t = [['home', 'home', 'Accueil'], ['missions', 'list', 'Mes missions'], ['wallet', 'wallet', 'Portefeuille'], ['earnings', 'chart', 'Revenus'], ['profile', 'user', 'Profil']];
-  return `<nav class="tabbar gz-tabbar" data-key="p-tabbar" aria-label="Navigation GOZEN Pilote">${t.map(([k, i, l]) => `<button data-a="p_go" data-s="${k}" ${cur === k ? 'aria-current="page"' : ''}>${ic(i)}<span>${l}</span>${k === 'missions' && act ? '<i class="gz-tabdot"></i>' : ''}</button>`).join('')}</nav>`;
+  const t = [['home', 'home', 'Accueil'], ['missions', 'list', 'Missions'], ['wallet', 'bolt', 'Zen'], ['earnings', 'chart', 'Revenus'], ['profile', 'user', 'Profil']];
+  return `<nav class="tabbar gz-tabbar pv-tabs" data-key="p-tabbar" aria-label="Navigation GOZEN Pilote">${t.map(([k, i, l]) => `<button data-a="p_go" data-s="${k}" ${cur === k ? 'aria-current="page"' : ''} ${k === 'home' && act ? 'aria-label="Accueil, une mission en cours"' : ''}><span class="pv-tab-ic">${ic(i)}${k === 'home' && act ? '<i class="pv-tabdot" aria-hidden="true"></i>' : ''}</span><span class="pv-tab-l">${l}</span></button>`).join('')}</nav>`;
 }
+/* ---------- finition : héros d'écran, anneau, graphique, états vides illustrés ---------- */
+const pHero = (art, kicker, title, sub = '', side = '', tone = '') => `<section class="pv-shero ${tone}"><span class="pv-shero-art" aria-hidden="true">${art}</span><div class="pv-shero-t"><small>${kicker}</small><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</div>${side}</section>`;
+const pRing = (f, t, sz = 64) => { const c = sz / 2, r = c - 5, L = 2 * Math.PI * r; return `<span class="pv-ring" style="width:${sz}px;height:${sz}px"><svg viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${r}" class="t"/><circle cx="${c}" cy="${c}" r="${r}" class="f" stroke-dasharray="${(L * Math.max(0, Math.min(1, f))).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 ${c} ${c})"/></svg><b class="num">${t}</b></span>`; };
+/* barres d'une seule série : barre du jour pleine, autres atténuées, moyenne en pointillé, info-bulle par barre */
+function pChart(vals, lbls, o = {}) {
+  const w = 330, h = o.h || 176, pt = 28, pb = 24, n = vals.length, top = Math.max(...vals, 1), max = top * 1.12;
+  const gap = w / n, bw = Math.min(24, gap * (n > 10 ? .6 : .5)), ih = h - pt - pb, hi = o.hi ?? n - 1;
+  const tot = vals.reduce((a, b) => a + b, 0), avg = tot / n, best = vals.indexOf(top), ya = pt + ih * (1 - avg / max);
+  let s = `<svg class="pv-chart" viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${esc(o.label || 'Revenus nets')} : total ${fmt(tot)} FCFA, meilleur ${esc(lbls[best])} avec ${fmt(top)} FCFA">`;
+  if (avg) s += `<line class="avg" x1="0" x2="${w}" y1="${ya.toFixed(1)}" y2="${ya.toFixed(1)}"/><text class="avgl" x="${w}" y="${(ya - 5).toFixed(1)}" text-anchor="end">moy. ${fmt(Math.round(avg))}</text>`;
+  vals.forEach((v, i) => { const bh = v ? Math.max(6, ih * v / max) : 3, x = i * gap + (gap - bw) / 2, y = h - pb - bh;
+    s += `<g class="${i === hi ? 'hi' : ''}"><rect class="hit" x="${(i * gap).toFixed(1)}" y="${pt}" width="${gap.toFixed(1)}" height="${ih}"/><rect class="bar" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="${Math.min(5, bw / 2)}"/><title>${esc(lbls[i])} : ${fmt(v)} FCFA</title>`;
+    if (i === hi && v) s += `<text class="val" x="${(x + bw / 2).toFixed(1)}" y="${(y - 7).toFixed(1)}" text-anchor="${i === n - 1 ? 'end' : 'middle'}" dx="${i === n - 1 ? bw / 2 : 0}">${fmt(v)}</text>`;
+    if (n <= 8 || i % 5 === 0 || i === n - 1) s += `<text class="lb" x="${(x + bw / 2).toFixed(1)}" y="${h - 6}" text-anchor="middle">${esc(lbls[i])}</text>`;
+    s += '</g>'; });
+  return s + `<line class="base" x1="0" x2="${w}" y1="${h - pb}" y2="${h - pb}"/></svg>`;
+}
+/* état vide illustré : décor de route et pastille, l'icône au centre */
+const pEmpty = (icon, title, text, cta = '') => `<div class="pv-empty"><svg class="pv-empty-art" viewBox="0 0 220 120" aria-hidden="true"><ellipse class="e1" cx="110" cy="64" rx="96" ry="46"/><path class="road" d="M18 104 C70 84 150 92 202 70"/><circle class="e2" cx="38" cy="34" r="6"/><circle class="e2" cx="186" cy="28" r="4"/><circle class="e3" cx="172" cy="96" r="5"/><rect class="tile" x="80" y="26" width="60" height="60" rx="20"/></svg><span class="pv-empty-ic" aria-hidden="true">${ic(icon)}</span><h3>${title}</h3><p>${text}</p>${cta}</div>`;
+/* point de départ et d'arrivée d'une mission, reliés */
+const pRoute = (a, as, b, bs) => `<span class="pv-route"><span class="pv-route-p a"><i></i><span><b>${a}</b><small>${as}</small></span></span><span class="pv-route-p b"><i></i><span><b>${b}</b><small>${bs}</small></span></span></span>`;
 const pBack = (t, s = 'home', extra = '') => backHead(t, 'p_go', s, extra);
-const zenCard = (p, o = {}) => `<div class="gz-zen"><div class="gz-zen-top"><span class="gz-zen-ic">${ic('wallet')}</span><span>Crédits GOZEN</span><img src="assets/logo-mark-white.svg" alt="" width="34" height="25"></div>
-  <div class="gz-zen-amt"><b class="num" data-count="${zenAvail(p)}">${fmt(zenAvail(p))}</b><span>Zen</span></div>
-  <div class="gz-zen-s num">${p.reserved ? fmt(p.reserved) + ' Zen réservés pour la mission en cours · ' : ''}1 Zen = ${S.settings.zenValue} FCFA</div>
-  ${o.btn ? `<button class="gz-zen-btn" data-a="p_go" data-s="wallet">Recharger mes Zen</button>` : ''}</div>`;
+const pZenPer = () => { const o = S.missions.filter(m => m.status === 'open'); return Math.max(1, Math.round(o.reduce((s, m) => s + m.zenCost, 0) / (o.length || 1))) || 7; };
+const zenCard = p => { const z = zenAvail(p); const n = Math.floor(z / pZenPer()); const low = z < 10;
+  return `<section class="pv-zhero"><div class="pv-zhero-top"><span class="pv-zhero-ic" aria-hidden="true">${ic('bolt')}</span><span>Solde Zen</span><img src="assets/logo-mark-white.svg" alt="" width="30" height="22"></div>
+  <div class="pv-zhero-amt"><b class="num">${fmt(z)}</b><span>Zen disponibles</span></div>
+  <div class="pv-zhero-g" role="progressbar" aria-label="Solde Zen" aria-valuemin="0" aria-valuemax="200" aria-valuenow="${Math.min(200, z)}"><i style="transform:scaleX(${Math.min(1, z / 200)})"></i></div>
+  <dl class="pv-zhero-kv"><div><dt>Missions possibles</dt><dd class="num">≈ ${n}</dd></div><div><dt>Réservés</dt><dd class="num">${fmt(p.reserved || 0)}</dd></div><div><dt>Valeur</dt><dd class="num">${fmt(z * S.settings.zenValue)} FCFA</dd></div></dl>
+  ${low ? `<p class="pv-zhero-low">${ic('alert', 'sm')}Solde bas : rechargez avant d’accepter une mission.</p>` : ''}</section>`; };
 
 /* ---------- connexion et inscription du Pilote ----------
    Nouveau pilote : langue, numéro, code SMS, identité, véhicule, documents, agence et rendez-vous, charte, code PIN, biométrie, puis dossier en attente.
@@ -249,35 +273,37 @@ function pReview() {
 /* ---------- tableau de bord ---------- */
 function pHome() {
   const p = me(); const act = activeOf(p.id); const open = S.missions.filter(m => m.status === 'open' && S.settings.served[m.from]);
-  const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - (6 - i)); return d; });
-  const perDay = days.map(d => p.earn.filter(e => new Date(e.ts).toDateString() === d.toDateString()).reduce((s, e) => s + e.net, 0));
-  const lbl = days.map(d => d.toLocaleDateString('fr-FR', { weekday: 'short' }).slice(0, 3));
-  const n = unread(pKey()); const verified = p.status === 'active';
+  const n = unread(pKey()); const verified = p.status === 'active'; const first = esc(p.first || p.name.split(' ')[0]);
   const docIssue = Object.entries(p.docs).find(([, s]) => ['renew', 'refused', 'pending'].includes(s));
   const dFrom = m => dist(p.pos, ZONES[m.from]) * KM_PER_UNIT;
   const top = open.slice().sort((a, b) => (b.priority === 'urgent') - (a.priority === 'urgent') || dFrom(a) - dFrom(b)).slice(0, 3);
-  return statusBar('red') + `<main class="gz-view gz-phome" data-key="p-home">
-  <div class="gz-phead">
-    <header class="gz-top red"><button class="gz-icbtn" data-a="p_go" data-s="profile" aria-label="Menu et profil">${ic('menu')}</button><div class="gz-brand light"><img src="assets/logo-white.svg" alt="GOZEN" width="92" height="20"><span>Pilote</span></div>${bell('p_go', n)}</header>
-    <div class="gz-who"><div class="gz-avatar ring">${initials(p.name)}</div><div class="grow"><b>${esc(p.name)}</b>${verified ? `<button class="gz-online ${p.online ? 'on' : ''}" data-a="p_online" role="switch" aria-checked="${p.online}" aria-label="Passer en ligne"><i></i>${p.online ? 'En ligne' : 'Hors ligne'}</button>` : `<button class="gz-online pv-pend" data-a="p_go" data-s="${p.status === 'suspended' ? 'phelp' : 'review'}">${ic(p.status === 'suspended' ? 'ban' : 'clock', 'sm')}${p.status === 'suspended' ? 'Compte suspendu' : 'Dossier en vérification'}</button>`}</div></div>
+  const today = p.earn.filter(e => new Date(e.ts).toDateString() === new Date(now()).toDateString()); const tNet = today.reduce((s, e) => s + e.net, 0);
+  const av = availOf(p); const paused = av.pauseUntil > now(); const nz = av.zones.length;
+  const sw = verified ? `<button class="pv-go ${p.online ? 'on' : ''}" data-a="p_online" role="switch" aria-checked="${p.online}" aria-label="Disponible pour les missions"><i aria-hidden="true"></i><span>${p.online ? 'En ligne' : 'Hors ligne'}</span></button>`
+    : `<button class="pv-go pend" data-a="p_go" data-s="${p.status === 'suspended' ? 'phelp' : 'review'}">${ic(p.status === 'suspended' ? 'ban' : 'clock', 'sm')}<span>${p.status === 'suspended' ? 'Compte suspendu' : 'Dossier en vérification'}</span></button>`;
+  const kpi = (i, v, l, tone = '') => `<div class="pv-kpi ${tone}"><span aria-hidden="true">${ic(i, 'sm')}</span><b class="num">${v}</b><small>${l}</small></div>`;
+  return statusBar('red') + `<main class="gz-view gz-phome pv-home" data-key="p-home">
+  <div class="gz-phead pv-hhead">
+    <header class="pv-htop"><button class="pv-me" data-a="p_go" data-s="profile" aria-label="Mon profil, ${esc(p.name)}"><span class="gz-avatar">${initials(p.name)}</span></button>${sw}${bell('p_go', n)}</header>
+    <div class="pv-hhero"><small>Bonjour ${first} · aujourd’hui</small><b class="pv-hamt num">${fmt(tNet)}<span>FCFA</span></b><span class="pv-hsub num">Revenu net · ${today.length} mission${today.length > 1 ? 's' : ''} terminée${today.length > 1 ? 's' : ''}${verified ? ` · ${paused ? 'en pause jusqu’à ' + hhmm(av.pauseUntil) : nz === Object.keys(ZONES).length ? 'toutes les zones' : nz + ' zone' + (nz > 1 ? 's' : '')}` : ''}</span>
+    <div class="pv-kpis">${kpi('bolt', fmt(zenAvail(p)), 'Zen', zenAvail(p) < 10 ? 'low' : '')}${kpi('star', String(p.rating || 0).replace('.', ','), 'Note')}${kpi('check', fmt(p.missions), 'Terminées')}</div></div>
   </div>
-  <div class="pad gz-phome-b">
+  <div class="pad gz-phome-b pv-home-b">
   ${!verified ? lockCard(p) : ''}
-  ${zenCard(p, { btn: true })}
-  ${verified ? availLink(p) : ''}
-  ${festCard('partner')}<div class="gz-stats"><button class="gz-stat" data-a="p_go" data-s="missions">${ic('moto')}<b class="num" data-count="${open.length}">${open.length}</b><span>Disponibles</span></button><div class="gz-stat">${ic('check')}<b class="num" data-count="${p.missions}">${p.missions}</b><span>Terminées</span></div><div class="gz-stat">${ic('star')}<b class="num" data-count="${p.rating || 0}" data-dec="1">${String(p.rating || 0).replace('.', ',')}</b><span>Note</span></div></div>
-  ${docIssue && verified ? `<button class="gz-alert" data-a="p_go" data-s="dossier">${ic('alert')}<span class="grow"><b>Dossier à vérifier en agence</b><span>${DOC_TYPES[docIssue[0]].name} : ${DOC_STATUS[docIssue[1]][0].toLowerCase()}</span></span>${ic('chev', 'sm')}</button>` : ''}
-  ${zenAvail(p) < 10 && verified ? `<div class="err">${ic('alert', 'sm')}<span>Solde bas : sans Zen, vous ne pouvez plus accepter de mission.</span></div>` : ''}
-  ${act ? `<button class="gz-live" data-a="p_go" data-s="exec"><span class="gz-live-ic">${ic('navi')}</span><span class="grow"><span class="gz-live-t"><i class="live"></i>Mission en cours · ${act.id}</span><span class="gz-live-s">${STAGE_LABEL[act.status]} · ${zoneName(['delivering', 'at_dest', 'picked'].includes(act.status) ? act.to : act.from)}</span></span>${ic('chev')}</button>` : ''}
-  ${verified ? `<div class="gz-sec"><h2>Missions disponibles</h2><button class="gz-link" data-a="p_go" data-s="missions">Voir tout</button></div>
-  ${!p.online ? emptyState('moto', 'Vous êtes hors ligne', 'Passez en ligne pour recevoir les missions autour de vous.', `<button class="btn gz-btn red sm" data-a="p_online">Passer en ligne</button>`) : top.map(m => missionCard(m, dFrom(m))).join('') || emptyState('search', 'Aucune mission pour l’instant', 'De nouvelles missions arrivent toutes les minutes.')}` : ''}
-  <div class="gz-card gz-earn"><div class="row between"><div><span class="gz-fine">Revenus nets, 7 jours</span><b class="gz-earn-v num"><span data-count="${perDay.reduce((a, b) => a + b, 0)}">${fmt(perDay.reduce((a, b) => a + b, 0))}</span> FCFA</b></div><button class="gz-link" data-a="p_go" data-s="earnings">Détails</button></div>
-  ${barChart(perDay, lbl, { label: 'Revenus nets par jour', fmt: v => fmt(v), w: 320, h: 120, color: '#C8102E', soft: '#F3D6DB' })}</div>
+  ${docIssue && verified ? `<button class="pv-note warn" data-a="p_go" data-s="dossier"><span class="pv-note-ic">${ic('alert', 'sm')}</span><span class="grow"><b>Dossier à vérifier en agence</b><span>${DOC_TYPES[docIssue[0]].name} : ${DOC_STATUS[docIssue[1]][0].toLowerCase()}</span></span>${ic('chev', 'sm')}</button>` : ''}
+  ${zenAvail(p) < 10 && verified ? `<div class="pv-note bad" role="alert"><span class="pv-note-ic">${ic('alert', 'sm')}</span><span class="grow"><b>Solde Zen bas</b><span>Sans Zen, vous ne pouvez plus accepter de mission. Rechargez dans l’onglet Zen.</span></span></div>` : ''}
+  ${act ? pLive(act) : ''}
+  ${verified ? `<div class="pv-sec"><h2>Missions près de vous</h2>${p.online ? `<span class="pv-count-t num">${open.length} libre${open.length > 1 ? 's' : ''}</span>` : ''}</div>
+  ${!p.online ? pEmpty('moto', 'Vous êtes hors ligne', 'Touchez « Hors ligne » en haut de l’écran pour recevoir les missions autour de vous.') : top.map(m => missionCard(m, dFrom(m))).join('') || pEmpty('search', 'Aucune mission pour l’instant', 'De nouvelles missions arrivent toutes les minutes. Restez en ligne.')}` : ''}
+  ${festCard('partner')}
   ${simNote()}<div class="gz-end"></div></div></main>`;
 }
-function availLink(p) {
-  const a = availOf(p); const paused = a.pauseUntil > now(); const nz = a.zones.length;
-  return `<button class="gz-availlink" data-a="p_go" data-s="availability"><span class="gz-row-ic">${ic('clock')}</span><span class="grow"><b>Disponibilité</b><span>${paused ? 'En pause jusqu’à ' + hhmm(a.pauseUntil) : p.online ? 'En ligne' : 'Hors ligne'} · ${nz === Object.keys(ZONES).length ? 'toutes les zones' : nz + ' zone' + (nz > 1 ? 's' : '')}</span></span>${ic('chev', 'sm')}</button>`;
+/* mission en cours : carte vivante, trajet et étape */
+function pLive(m) {
+  const r = remainingKm(m); const idx = EXEC.indexOf(m.status); const toDest = ['picked', 'delivering', 'at_dest'].includes(m.status);
+  return `<button class="pv-live" data-a="p_go" data-s="exec" aria-label="Reprendre la mission ${m.id}, ${STAGE_LABEL[m.status]}"><span class="pv-live-h"><span class="pv-live-t"><i class="live" aria-hidden="true"></i>Mission en cours</span><span class="num">${m.id}</span></span>
+  <span class="pv-live-b"><span class="grow"><b>${STAGE_LABEL[m.status]}</b><span>Vers ${zoneName(toDest ? m.to : m.from)} · ${fcfa(pilotNet(m))} net</span></span><span class="pv-live-eta"><b class="num">${etaMin(r)}</b><small>min</small></span></span>
+  <span class="pv-live-bar" aria-hidden="true">${EXEC.slice(0, 6).map((_, i) => `<i class="${i < idx ? 'd' : i === idx ? 'c' : ''}"></i>`).join('')}</span></button>`;
 }
 function lockCard(p) {
   if (p.status === 'suspended') return `<div class="gz-card gz-lock"><b class="gz-h2">Compte suspendu</b><p class="small">${esc(p.note || 'Contactez votre agence.')}</p></div>`;
@@ -300,37 +326,38 @@ function pMissions() {
   const locked = p.status !== 'active';
   let body;
   if (locked) body = lockCard(p);
-  else if (!p.online && !showDecl) body = emptyState('moto', 'Vous êtes hors ligne', 'Passez en ligne pour voir les missions autour de vous.', `<button class="btn gz-btn red" data-a="p_online">Passer en ligne</button>`);
+  else if (!p.online && !showDecl) body = pEmpty('moto', 'Vous êtes hors ligne', 'Passez en ligne avec l’interrupteur de l’Accueil pour voir les missions autour de vous.');
   else if (skel('p-missions')) body = skelRows(4);
-  else if (showDecl) body = list.map(m => missionCard(m, dFrom(m), p)).join('') || emptyState('check', 'Aucune mission refusée', 'Les missions que vous refusez apparaissent ici. Vous pouvez les reprendre tant qu’elles sont libres.');
-  else if (!list.length) body = emptyState('search', 'Aucune mission avec ces filtres', 'De nouvelles missions arrivent toutes les minutes.', `<button class="btn gz-btn outline sm" data-a="p_resetFilters">Effacer les filtres</button>`);
+  else if (showDecl) body = list.map(m => missionCard(m, dFrom(m), p)).join('') || pEmpty('check', 'Aucune mission refusée', 'Les missions que vous refusez apparaissent ici. Vous pouvez les reprendre tant qu’elles sont libres.');
+  else if (!list.length) body = pEmpty('search', 'Aucune mission avec ces filtres', 'De nouvelles missions arrivent toutes les minutes.', `<button class="btn gz-btn outline sm" data-a="p_resetFilters">Effacer les filtres</button>`);
   else body = list.map(m => missionCard(m, dFrom(m))).join('');
-  return statusBar() + `<main class="gz-view" data-key="p-missions"><header class="gz-top plain"><h1 class="gz-title">Missions</h1><span class="gz-tag red num">${fmt(zenAvail(p))} Zen</span></header>
+  const best = list.length && !showDecl ? Math.max(...list.map(pilotNet)) : 0; const near = list.length && !showDecl ? Math.min(...list.map(dFrom)) : 0;
+  const band = !locked && p.online && !showDecl ? `<div class="pv-mband" role="group" aria-label="Résumé des missions"><div><b class="num">${list.length}</b><small>libre${list.length > 1 ? 's' : ''}</small></div><div><b class="num">${best ? fmt(best) : '–'}</b><small>FCFA, la mieux payée</small></div><div><b class="num">${list.length ? km(near) : '–'}</b><small>la plus proche</small></div></div>` : '';
+  return statusBar() + `<main class="gz-view pv-mis" data-key="p-missions"><header class="gz-top plain"><h1 class="gz-title">Missions</h1><span class="gz-tag red num">${fmt(zenAvail(p))} Zen</span></header>${band}
   ${locked ? '' : `<div class="gz-filters" role="group" aria-label="Type de mission">${[['all', 'Toutes'], ...Object.entries(SERVICES).map(([k, s]) => [k, s.short]), ['declined', 'Refusées' + (decl.length ? ' (' + decl.length + ')' : '')]].map(([k, l]) => `<button data-a="p_filter" data-k="type" data-v="${k}" aria-pressed="${f.type === k}">${l}</button>`).join('')}<button class="pv-urg" data-a="p_filter" data-k="urgent" aria-pressed="${f.urgent}">${ic('bolt', 'sm')}Urgent</button></div>`}
   <div class="pad">${locked ? '' : `<div class="gz-inline gz-fsel"><select class="input sm" aria-label="Trier" data-bind="ui.partner.filters.sort"><option value="dist" ${f.sort === 'dist' ? 'selected' : ''}>Plus proches</option><option value="pay" ${f.sort === 'pay' ? 'selected' : ''}>Mieux payées</option><option value="zen" ${f.sort === 'zen' ? 'selected' : ''}>Moins de Zen</option></select>
   <select class="input sm" aria-label="Zone" data-bind="ui.partner.filters.zone"><option value="all">Toutes zones</option>${Object.entries(ZONES).map(([k, z]) => `<option value="${k}" ${f.zone === k ? 'selected' : ''}>${z.name}</option>`).join('')}</select></div>`}
-  ${act && !locked ? `<button class="gz-live" data-a="p_go" data-s="exec"><span class="gz-live-ic">${ic('navi')}</span><span class="grow"><span class="gz-live-t"><i class="live"></i>Mission ${act.id} en cours</span><span class="gz-live-s">Terminez-la avant d’en accepter une autre.</span></span>${ic('chev')}</button>` : ''}${body}${simNote()}<div class="gz-end"></div></div></main>`;
+  ${act && !locked ? `<div class="pv-note info"><span class="pv-note-ic">${ic('navi', 'sm')}</span><span class="grow"><b>Mission ${act.id} en cours</b><span>Terminez-la avant d’en accepter une autre. Elle se reprend depuis l’Accueil.</span></span></div>` : ''}${body}${simNote()}<div class="gz-end"></div></div></main>`;
 }
 function missionCard(m, dk, p) {
-  const s = SERVICES[m.service]; const dc = p && (p.declined || []).find(x => x.id === m.id);
-  return `<article class="gz-mcard ${m.priority === 'urgent' ? 'urgent' : ''}" data-key="mc-${m.id}">
-  <button class="gz-mcard-main" data-a="p_detail" data-id="${m.id}" aria-label="Voir la mission ${m.id}">
-  <span class="gz-mcard-h"><span class="gz-tag red">${s.short}</span>${m.priority === 'urgent' ? '<span class="gz-tag urgent">Urgent</span>' : ''}<span class="grow"></span><span class="gz-fine num">${when(m.createdAt)}</span></span>
-  <span class="gz-mcard-r">${ic('pin', 'sm')}<b>${zoneName(m.from)}</b><i>→</i><b>${zoneName(m.to)}</b></span>
-  <span class="gz-mcard-m num">${ic('cash', 'sm')}<b>${fcfa(pilotNet(m))}</b> net · ${zen(m.zenCost)}</span>
-  <span class="gz-mcard-k num">${ic('route', 'sm')}${km(m.km)} <span>·</span> ${ic('clock', 'sm')}${etaMin(m.km)} min <span>·</span> à ${km(dk)} de vous</span></button>
-  ${dc ? `<div class="gz-mcard-dc"><span class="gz-fine">Refusée : ${esc(dc.reason)}${m.status === 'open' ? '' : ' · plus disponible'}</span>${m.status === 'open' ? `<button class="btn gz-btn outline xs" data-a="p_undecline" data-id="${m.id}">Reprendre</button>` : ''}</div>` : `<button class="btn gz-btn red xs gz-mcard-go" data-a="p_quickAccept" data-id="${m.id}">Accepter</button>`}</article>`;
+  const s = SERVICES[m.service]; const dc = p && (p.declined || []).find(x => x.id === m.id); const urg = m.priority === 'urgent';
+  return `<article class="pv-mc ${urg ? 'urgent' : ''}" data-key="mc-${m.id}">
+  <button class="pv-mc-main" data-a="p_detail" data-id="${m.id}" aria-label="Voir la mission ${m.id} : ${s.short}, ${zoneName(m.from)} vers ${zoneName(m.to)}, ${fcfa(pilotNet(m))} net">
+  <span class="pv-mc-h"><span class="pv-mc-svc"><span class="pv-mc-ic" aria-hidden="true">${ic(s.icon || 'box', 'sm')}</span>${s.short}</span>${urg ? `<span class="pv-mc-urg">${ic('bolt', 'sm')}Urgent</span>` : ''}<span class="grow"></span><span class="pv-mc-pay"><b class="num">${fmt(pilotNet(m))}</b><small>FCFA net</small></span></span>
+  ${pRoute(zoneName(m.from), `Collecte · à ${km(dk)} de vous`, zoneName(m.to), `Livraison · ${when(m.createdAt)}`)}
+  <span class="pv-mc-k num"><span>${ic('route', 'sm')}${km(m.km)}</span><span>${ic('clock', 'sm')}${etaMin(m.km)} min</span><span class="z">${ic('bolt', 'sm')}${zen(m.zenCost)}</span></span></button>
+  ${dc ? `<div class="pv-mc-f dc"><span class="gz-fine">Refusée : ${esc(dc.reason)}${m.status === 'open' ? '' : ' · plus disponible'}</span>${m.status === 'open' ? `<button class="btn gz-btn outline sm" data-a="p_undecline" data-id="${m.id}">Reprendre</button>` : ''}</div>` : `<div class="pv-mc-f"><button class="btn gz-btn red block pv-mc-go" data-a="p_quickAccept" data-id="${m.id}">Accepter · ${zen(m.zenCost)}</button></div>`}</article>`;
 }
 
 /* ---------- exécution de mission ---------- */
 const EXEC_SHORT = ['Prise', 'Départ', 'Collecte', 'Chargé', 'Trajet', 'Arrivée', 'Fin'];
 function pTimeline(m) {
-  const idx = EXEC.indexOf(m.status);
-  return `<ol class="gz-ptl" style="--p:${idx / 6}" aria-label="Étape ${idx + 1} sur 7">${EXEC_SHORT.map((l, i) => `<li class="${i < idx || idx === 6 ? 'done' : i === idx ? 'cur' : ''}" ${i === idx ? 'aria-current="step"' : ''}><span class="dot">${i < idx || idx === 6 ? ic('check', 'sm') : i + 1}</span><span class="lbl">${l}</span></li>`).join('')}</ol>${idx < 6 ? `<p class="gz-ptl-next">Ensuite : <b>${EXEC_LABELS[idx + 1]}</b></p>` : ''}`;
+  const idx = EXEC.indexOf(m.status); const fin = idx === 6;
+  return `<div class="pv-tl"><ol style="--p:${idx / 6}" aria-label="Étape ${idx + 1} sur 7 : ${EXEC_LABELS[idx]}">${EXEC_SHORT.map((l, i) => `<li class="${i < idx || fin ? 'done' : i === idx ? 'cur' : ''}" ${i === idx ? 'aria-current="step"' : ''}><span class="dot" aria-hidden="true">${i < idx || fin ? ic('check', 'sm') : i === idx ? '<i></i>' : ''}</span><span class="lbl">${l}</span></li>`).join('')}</ol>${idx < 6 ? `<p class="pv-tl-next">${ic('chev', 'sm')}<span>Ensuite : <b>${EXEC_LABELS[idx + 1]}</b></span></p>` : ''}</div>`;
 }
 function pExec() {
   const p = me(); const m = activeOf(p.id) || byId(S.missions, PU().lastDone);
-  if (!m) return statusBar() + `<main class="gz-view" data-key="p-exec-empty">${pBack('Mission en cours', 'missions')}${emptyState('navi', 'Aucune mission en cours', 'Acceptez une mission pour lancer la navigation.', `<button class="btn gz-btn red" data-a="p_go" data-s="missions">Voir les missions</button>`)}</main>`;
+  if (!m) return statusBar() + `<main class="gz-view" data-key="p-exec-empty">${pBack('Mission en cours', 'missions')}${pEmpty('navi', 'Aucune mission en cours', 'Acceptez une mission pour lancer la navigation.', `<button class="btn gz-btn red" data-a="p_go" data-s="missions">Voir les missions</button>`)}</main>`;
   const s = SERVICES[m.service]; const idx = EXEC.indexOf(m.status); const pr = PU().proof[m.id] || {};
   const c = byId(S.clients, m.clientId); const r = remainingKm(m);
   let panel = '';
@@ -351,13 +378,13 @@ function pExec() {
     ${fieldErr(PU().execErr)}
     <button class="btn gz-btn red block" data-a="p_finish" data-id="${m.id}">Valider la livraison</button>`;
   }
-  if (m.status === 'done') panel = `<div class="gz-pdone">${confetti()}${checkDraw()}<h2 class="gz-h2 c">Mission terminée</h2><p class="gz-fine c">Merci ${esc(p.first)}, le client a été prévenu.</p><div class="gz-card flat"><div class="kv"><span>Rémunération brute</span><b>${fcfa(m.price)}</b></div><div class="kv"><span>Commission GOZEN (${pct(S.settings.commission)})</span><b>−${fcfa(m.commission)}</b></div><div class="kv"><span>Frais LigdiCash (${pct(dcashRate('in'))})</span><b>−${fcfa(m.feeIn ?? dcashFee(m.price))}</b></div><div class="kv total"><span>Revenu net</span><b class="ok num">+<span data-count="${pilotNet(m)}">${fmt(pilotNet(m))}</span> FCFA</b></div><div class="kv"><span>Zen consommés</span><b>${zen(m.zenCost)}</b></div></div><p class="pv-fee">${ic('shield', 'sm')}<span>Mission faite : GOZEN prend sa commission maintenant et ajoute le revenu net à votre solde de retrait.</span></p><button class="btn gz-btn red block" data-a="p_go" data-s="missions">Voir d’autres missions</button><button class="btn gz-btn outline block" style="margin-top:10px" data-a="p_go" data-s="home">Retour à l’accueil</button></div>`;
+  if (m.status === 'done') panel = `<div class="gz-pdone">${confetti()}${checkDraw()}<h2 class="gz-h2 c">Mission terminée</h2><p class="pv-done-amt num">+${fmt(pilotNet(m))}<span>FCFA net</span></p><p class="gz-fine c">Merci ${esc(p.first)}, le client a été prévenu. ${km(m.km)} · ${zoneName(m.from)} → ${zoneName(m.to)}.</p><div class="gz-card flat"><div class="kv"><span>Rémunération brute</span><b>${fcfa(m.price)}</b></div><div class="kv"><span>Commission GOZEN (${pct(S.settings.commission)})</span><b>−${fcfa(m.commission)}</b></div><div class="kv"><span>Frais LigdiCash (${pct(dcashRate('in'))})</span><b>−${fcfa(m.feeIn ?? dcashFee(m.price))}</b></div><div class="kv total"><span>Revenu net</span><b class="ok num">+<span data-count="${pilotNet(m)}">${fmt(pilotNet(m))}</span> FCFA</b></div><div class="kv"><span>Zen consommés</span><b>${zen(m.zenCost)}</b></div></div><p class="pv-fee">${ic('shield', 'sm')}<span>Mission faite : GOZEN prend sa commission maintenant et ajoute le revenu net à votre solde de retrait.</span></p><button class="btn gz-btn red block" data-a="p_go" data-s="missions">Voir d’autres missions</button></div>`;
   const big = m.status === 'at_dest' && !s.person;
   return statusBar('red') + redHead('Mission ' + m.id, 'p_go', 'home', `<span class="gz-idchip">${s.short}</span>`) + `<main class="gz-view gz-exec ${big ? 'big' : ''}" data-key="p-exec">
   <div class="gz-trk-steps">${pTimeline(m)}</div>
   ${m.status !== 'done' ? `<div class="gz-exec-map"><div class="mapbox">${mapSVG({ mission: m, aspect: 390 / (big ? 180 : 260), pxWidth: 390 })}</div></div>` : ''}
   <section class="gz-exec-card">
-  ${m.status === 'done' ? '' : `<div class="gz-exec-h"><div><small class="num">Étape ${idx + 1} sur 7</small><h2>${EXEC_LABELS[idx]}</h2></div>${m.status !== 'done' ? `<div class="gz-eta r"><b class="num" data-eta="${m.id}">${etaMin(r)} min</b><span class="num" data-km="${m.id}">${km(r)}</span></div>` : ''}</div>`}
+  ${m.status === 'done' ? '' : `<div class="gz-exec-h"><div><small class="num">Étape ${idx + 1} sur 7</small><h2>${EXEC_LABELS[idx]}</h2></div>${m.status !== 'done' ? `<div class="gz-eta r"><b class="num" data-eta="${m.id}">${etaMin(r)} min</b><span class="num" data-km="${m.id}">${km(r)}</span></div>` : ''}</div><div class="pv-xroute">${pRoute(zoneName(m.from), idx >= 3 ? 'Collecte faite' : 'Collecte', zoneName(m.to), 'Livraison · ' + km(m.km))}<span class="pv-xgain"><b class="num">${fmt(pilotNet(m))}</b><small>FCFA net</small></span></div>`}
   <div>${panel}</div>
   ${m.status !== 'done' ? `<div class="gz-drv small"><div class="gz-avatar sm">${initials(c?.name || 'Client')}</div><div class="grow"><b>${esc(c?.name || 'Client')}</b><span class="gz-rt">${s.name} · ${fcfa(m.price)} · ${payName(m.payment)}</span></div><button class="gz-round" data-a="p_call" aria-label="Appeler le client">${ic('phone', 'sm')}</button><button class="gz-round" data-a="p_sheet" data-t="chat" data-id="${m.id}" aria-label="Messages">${ic('chat', 'sm')}</button></div>
   <button class="gz-link c" data-a="p_sheet" data-t="incident" data-id="${m.id}">${ic('alert', 'sm')}Signaler un incident</button>` : ''}
@@ -372,18 +399,18 @@ function pWallet() {
   const req = S.rechargeReq.filter(r => r.partnerId === p.id && r.status === 'pending');
   const lbl = { zen_buy: 'Recharge', zen_consume: 'Consommation', zen_reserve: 'Réservation', zen_release: 'Remboursement' };
   const plus = t => t.type === 'zen_buy' || t.type === 'zen_release';
-  return statusBar() + `<main class="gz-view" data-key="p-wallet"><header class="gz-top plain"><h1 class="gz-title">Mon portefeuille</h1></header><div class="pad">
+  return statusBar() + `<main class="gz-view" data-key="p-wallet"><header class="gz-top plain"><h1 class="gz-title">Mes Zen</h1></header><div class="pad pv-wal">
   ${zenCard(p)}
-  <p class="gz-fine">Les Zen servent à accéder aux missions. Ils sont distincts de vos revenus.</p>
+  <p class="pv-fee">${ic('info', 'sm')}<span>Les Zen donnent accès aux missions. Ils sont distincts de vos revenus en FCFA.</span></p>
   ${req.map(r => `<div class="gz-alert">${ic('clock')}<span class="grow"><b>Recharge en agence en attente</b><span>Référence ${r.id} · ${byId(S.settings.packs, r.packId).zen} Zen. Présentez-la au guichet.</span></span></div>`).join('')}
-  <h3 class="gz-h3">Acheter des Zen</h3>
-  <div class="gz-packs">${packs.map(k => `<button class="gz-pack" role="radio" aria-checked="${w.pack === k.id}" data-a="p_pack" data-id="${k.id}"><span class="gz-pack-n"><b class="num">${k.zen}</b><span>Zen</span></span><span class="gz-pack-bonus">${k.bonus ? `+${k.bonus} Zen offerts` : 'Sans bonus'}</span><strong class="num">${fcfa(k.price)}</strong><small class="num">${Math.round(k.price / (k.zen + (k.bonus || 0)))} FCFA par Zen</small></button>`).join('')}</div>
+  <div class="pv-sec"><h2>Recharger</h2><span class="pv-count-t">Paiement via LigdiCash</span></div>
+  <div class="gz-packs">${packs.map(k => `<button class="gz-pack" role="radio" aria-checked="${w.pack === k.id}" data-a="p_pack" data-id="${k.id}"><span class="gz-pack-n"><b class="num">${k.zen}</b><span>Zen</span></span>${k.bonus ? `<span class="gz-pack-bonus">+${k.bonus} offerts</span>` : '<span class="gz-pack-bonus none">Sans bonus</span>'}${k.id === packs[packs.length - 1].id ? '<span class="pv-pack-best">Meilleur prix</span>' : ''}<strong class="num">${fcfa(k.price)}</strong><small class="num">${Math.round(k.price / (k.zen + (k.bonus || 0)))} FCFA par Zen</small></button>`).join('')}</div>
   <div class="gz-paylogos" aria-label="Moyens de paiement acceptés">${['orange', 'moov', 'wave'].map(payLogo).join('')}<span class="pay-logo cash">${ic('building')}</span><span class="pv-paycap">Orange Money, Moov Money, Wave ou en agence · via LigdiCash</span></div>
   <button class="btn gz-btn red block" data-a="p_sheet" data-t="buy">Payer ${fcfa(byId(packs, w.pack).price)}</button>
   <p class="gz-fine">Zen valables 12 mois, non convertibles en argent. Réservés à l’acceptation, consommés à la fin de la mission, rendus si le client ou GOZEN annule.</p>
-  <h3 class="gz-h3">Historique</h3>
+  <div class="pv-sec"><h2>Historique</h2></div>
   <div class="seg gz-seg">${[['buy', 'Achats'], ['use', 'Consommations'], ['refund', 'Remboursements']].map(([k, l]) => `<button data-a="p_hist" data-v="${k}" aria-pressed="${w.hist === k}">${l}</button>`).join('')}</div>
-  <div class="gz-list">${histMap[w.hist].map(t => `<button class="gz-row" data-a="p_sheet" data-t="txr" data-id="${t.id}"><span class="gz-row-ic ${plus(t) ? 'ok' : ''}">${ic(t.type === 'zen_buy' ? 'plus' : t.type === 'zen_release' ? 'refresh' : 'moto')}</span><span class="grow"><b>${lbl[t.type]}</b><span class="num">${esc(t.method || t.ref)} · ${dmy(t.ts)} ${hhmm(t.ts)}</span></span><b class="num ${plus(t) ? 'ok' : ''}">${plus(t) ? '+' : '−'}${t.zen}</b></button>`).join('') || emptyState('wallet', 'Aucune opération', 'Vos recharges et consommations de Zen apparaîtront ici.')}</div>${simNote()}<div class="gz-end"></div></div></main>`;
+  <div class="gz-list">${histMap[w.hist].map(t => `<button class="gz-row" data-a="p_sheet" data-t="txr" data-id="${t.id}"><span class="gz-row-ic ${plus(t) ? 'ok' : ''}">${ic(t.type === 'zen_buy' ? 'plus' : t.type === 'zen_release' ? 'refresh' : 'moto')}</span><span class="grow"><b>${lbl[t.type]}</b><span class="num">${esc(t.method || t.ref)} · ${dmy(t.ts)} ${hhmm(t.ts)}</span></span><b class="num ${plus(t) ? 'ok' : ''}">${plus(t) ? '+' : '−'}${t.zen}</b></button>`).join('') || pEmpty('bolt', 'Aucune opération', 'Vos recharges et consommations de Zen apparaîtront ici.')}</div>${simNote()}<div class="gz-end"></div></div></main>`;
 }
 
 /* ---------- pénalité en cours (litige ou annulation à la charge du pilote) ---------- */
@@ -402,19 +429,27 @@ function pEarnings() {
   const p = me(); const tab = PU().earnTab;
   const span = { day: 1, week: 7, month: 30 }[tab];
   const rows = p.earn.filter(e => now() - e.ts < span * 86400000);
+  const prev = p.earn.filter(e => now() - e.ts >= span * 86400000 && now() - e.ts < 2 * span * 86400000).reduce((s, e) => s + e.net, 0);
   const gross = rows.reduce((s, e) => s + e.gross, 0), com = rows.reduce((s, e) => s + e.commission + (e.fee || 0), 0), fees = rows.reduce((s, e) => s + (e.fee || 0), 0);
+  const net = gross - com; const dlt = prev ? Math.round((net - prev) / prev * 100) : null;
   let vals, lbls;
   if (tab === 'day') { vals = [7, 9, 11, 13, 15, 17, 19].map(h => rows.filter(e => { const x = new Date(e.ts).getHours(); return x >= h && x < h + 2; }).reduce((s, e) => s + e.net, 0)); lbls = ['7 h', '9 h', '11 h', '13 h', '15 h', '17 h', '19 h']; }
   else { const n = tab === 'week' ? 7 : 30; const days = [...Array(n)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - (n - 1 - i)); return d; }); vals = days.map(d => p.earn.filter(e => new Date(e.ts).toDateString() === d.toDateString()).reduce((s, e) => s + e.net, 0)); lbls = days.map(d => tab === 'week' ? d.toLocaleDateString('fr-FR', { weekday: 'short' }).slice(0, 3) : String(d.getDate())); }
   const avail = payoutAvailable(p); const pend = S.payouts.filter(x => x.partnerId === p.id && x.status === 'pending').reduce((s, x) => s + x.amount, 0);
-  return statusBar('red') + `<main class="gz-view" data-key="p-earn"><div class="gz-phead slim"><header class="gz-top red"><h1 class="gz-title light">Revenus</h1></header>
+  const per = { day: 'hier', week: 'la semaine passée', month: 'le mois passé' }[tab];
+  const g = gross || 1; const seg = (v, c, l) => v > 0 ? `<i class="${c}" style="flex:${v / g}" title="${l}"></i>` : '';
+  return statusBar('red') + `<main class="gz-view pv-earn" data-key="p-earn"><div class="gz-phead slim pv-ehead"><header class="gz-top red"><h1 class="gz-title light">Revenus</h1></header>
   <div class="seg gz-seg light">${[['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois']].map(([k, l]) => `<button data-a="p_earnTab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>
-  <div class="gz-bigamt num"><span data-count="${gross - com}">${fmt(gross - com)}</span> <small>FCFA</small></div><div class="gz-bigsub num">Revenu net · ${rows.length} missions</div></div>
-  <div class="pad"><div class="gz-card">${(() => { const lt = pTheme() === 'light'; return tab === 'month' ? areaChart(vals, lbls, { w: 330, h: 150, label: 'Revenus nets sur 30 jours', color: lt ? '#941F32' : '#E5C98F' }) : barChart(vals, lbls, { w: 330, h: 150, label: 'Revenus nets', color: lt ? '#941F32' : '#E5C98F', soft: lt ? '#E9CFD4' : '#3A4558' }); })()}</div>
-  <div class="gz-card gz-kvs"><div class="kv"><span>Rémunération brute</span><b>${fcfa(gross)}</b></div><div class="kv"><span>Commissions GOZEN (missions faites)</span><b>−${fcfa(com - fees)}</b></div><div class="kv"><span>Frais LigdiCash</span><b>−${fcfa(fees)}</b></div><div class="kv"><span>Revenus nets</span><b class="ok">${fcfa(gross - com)}</b></div><div class="kv"><span>Missions réalisées</span><b>${rows.length}</b></div><div class="kv"><span>Revenu moyen par mission</span><b>${fcfa(rows.length ? (gross - com) / rows.length : 0)}</b></div></div>
-  ${pDebtCard(p)}<div class="hint">${ic('shield', 'sm')}<span>Le client paie à la commande. GOZEN garde l’argent et vous le verse dès que la mission est terminée. Retrait : frais LigdiCash de ${pct(dcashRate('out'))}.</span></div><div class="gz-card gz-wd"><div class="grow"><span class="gz-fine">Disponible au retrait</span><b class="gz-earn-v num">${fcfa(avail)}</b>${pend ? `<span class="gz-fine num">${fcfa(pend)} en traitement</span>` : ''}</div><button class="btn gz-btn dark" data-a="p_sheet" data-t="payout" ${avail >= 5000 ? '' : 'disabled'}>Retirer</button></div>
-  <h3 class="gz-h3">Paiements reçus</h3>
-  <div class="gz-list">${S.payouts.filter(x => x.partnerId === p.id).map(x => `<div class="gz-row">${payLogo({ 'Orange Money': 'orange', 'Moov Money': 'moov', Wave: 'wave' }[x.method] || 'orange')}<span class="grow"><b>${x.method}</b><span class="num">${x.id} · ${dmy(x.ts)}</span></span><span class="gz-row-r"><b class="num">${fcfa(x.amount)}</b><span class="gz-tag ${x.status === 'paid' ? 'ok' : 'warn'}">${x.status === 'paid' ? 'Payé' : 'En traitement'}</span></span></div>`).join('') || emptyState('cash', 'Aucun paiement', 'Vos retraits apparaîtront ici.')}</div>${simNote()}<div class="gz-end"></div></div></main>`;
+  <small class="pv-ekick">Revenu net</small><div class="gz-bigamt num">${fmt(net)} <small>FCFA</small></div>
+  <div class="pv-esub num"><span>${rows.length} mission${rows.length > 1 ? 's' : ''} · ${fcfa(rows.length ? net / rows.length : 0)} en moyenne</span>${dlt !== null ? `<span class="pv-delta ${dlt >= 0 ? 'up' : 'down'}">${ic(dlt >= 0 ? 'up' : 'down', 'sm')}${dlt >= 0 ? '+' : '−'}${Math.abs(dlt)} % vs ${per}</span>` : ''}</div></div>
+  <div class="pad pv-earn-b"><section class="pv-chartc"><div class="pv-chartc-h"><b>${tab === 'day' ? 'Par tranche de 2 heures' : tab === 'week' ? '7 derniers jours' : '30 derniers jours'}</b><span><i aria-hidden="true"></i>Aujourd’hui</span></div>${pChart(vals, lbls, { label: 'Revenus nets', h: tab === 'month' ? 160 : 176 })}</section>
+  <section class="pv-split"><div class="pv-split-h"><b>Où va l’argent</b><span class="num">${fcfa(gross)} brut</span></div>
+  <div class="pv-split-bar" aria-hidden="true">${seg(net, 'n', 'Net')}${seg(com - fees, 'c', 'Commission')}${seg(fees, 'f', 'Frais')}</div>
+  <ul class="pv-split-l"><li><i class="n"></i><span>Pour vous, net</span><b class="num">${fcfa(net)}</b></li><li><i class="c"></i><span>Commission GOZEN, missions faites</span><b class="num">−${fcfa(com - fees)}</b></li><li><i class="f"></i><span>Frais LigdiCash</span><b class="num">−${fcfa(fees)}</b></li></ul></section>
+  <section class="pv-wd"><div class="grow"><small>Disponible au retrait</small><b class="num">${fcfa(avail)}</b>${pend ? `<span class="num">${fcfa(pend)} en traitement</span>` : `<span>Frais de retrait LigdiCash : ${pct(dcashRate('out'))}</span>`}</div><button class="btn gz-btn pv-wd-btn" data-a="p_sheet" data-t="payout" ${avail >= 5000 ? '' : 'disabled'}>${ic('upload', 'sm')}Retirer</button></section>
+  ${pDebtCard(p)}<p class="pv-fee">${ic('shield', 'sm')}<span>Le client paie à la commande. GOZEN garde l’argent et vous le verse dès que la mission est terminée.</span></p>
+  <div class="pv-sec"><h2>Paiements reçus</h2></div>
+  <div class="gz-list">${S.payouts.filter(x => x.partnerId === p.id).map(x => `<div class="gz-row">${payLogo({ 'Orange Money': 'orange', 'Moov Money': 'moov', Wave: 'wave' }[x.method] || 'orange')}<span class="grow"><b>${x.method}</b><span class="num">${x.id} · ${dmy(x.ts)}</span></span><span class="gz-row-r"><b class="num">${fcfa(x.amount)}</b><span class="gz-tag ${x.status === 'paid' ? 'ok' : 'warn'}">${x.status === 'paid' ? 'Payé' : 'En traitement'}</span></span></div>`).join('') || pEmpty('cash', 'Aucun paiement', 'Vos retraits apparaîtront ici.')}</div>${simNote()}<div class="gz-end"></div></div></main>`;
 }
 
 /* ---------- progression ---------- */
@@ -423,10 +458,10 @@ function pProgress() {
   const badges = [['Premier trajet', p.missions >= 1, 'moto'], ['50 missions', p.missions >= 50, 'trophy'], ['100 missions', p.missions >= 100, 'trophy'], ['Pilote fiable', p.metrics.cancel <= .03, 'shield'], ['Excellence du service', p.rating >= 4.9, 'star'], ['1 an chez GOZEN', now() - p.joined > 365 * 86400000, 'clock']];
   const metrics = [['Taux de réussite', p.metrics.success], ['Ponctualité', p.metrics.punct], ['Satisfaction client', p.metrics.sat], ['Taux d’annulation (bas = mieux)', 1 - p.metrics.cancel]];
   return statusBar() + `<main class="gz-view" data-key="p-prog">${pBack('Progression', 'profile')}<div class="pad">
-  <div class="gz-card"><div class="row between"><div><span class="gz-fine">Missions terminées</span><b class="gz-bigamt dark num" data-count="${p.missions}">${p.missions}</b></div><div style="text-align:right"><span class="gz-fine">Prochain badge</span><b>100 missions</b></div></div><div class="bar gz-bar-prog"><i style="width:${Math.min(100, p.missions)}%"></i></div></div>
-  <h3 class="gz-h3">Badges</h3><div class="gz-badges">${badges.map(([l, ok, i]) => `<div class="gz-badgec ${ok ? '' : 'locked'}"><span>${ic(i)}</span>${l}</div>`).join('')}</div>
+  ${pHero(pRing(Math.min(1, p.missions / 100), fmt(p.missions)), 'Missions terminées', p.missions >= 100 ? 'Badge 100 missions obtenu' : `Encore ${100 - p.missions} pour le badge 100 missions`, `${badges.filter(b => b[1]).length} badges sur ${badges.length} · ${fmt(p.points)} points fidélité`, '', 'ring')}
+  <h3 class="gz-h3">Badges</h3><div class="gz-badges pv-badges">${badges.map(([l, ok, i]) => `<div class="gz-badgec ${ok ? '' : 'locked'}"><span>${ic(i)}</span>${l}</div>`).join('')}</div>
   <h3 class="gz-h3">Indicateurs</h3><div class="gz-card col" style="gap:14px">${metrics.map(([l, v]) => `<div><div class="row between small"><span>${l}</span><b class="num">${pct(v)}</b></div><div class="bar gz-bar-prog"><i style="width:${v * 100}%"></i></div></div>`).join('')}<div class="row between small"><span>Note client</span><b class="num">${String(p.rating).replace('.', ',')} / 5</b></div><div class="row between small"><span>Ancienneté</span><b class="num">${Math.floor((now() - p.joined) / 2592000000)} mois</b></div></div>
-  <div class="gz-sec"><h2>Points fidélité pilote</h2><span class="gz-tag gold num">${fmt(p.points)} pts</span></div>
+  <div class="pv-sec"><h2>Points fidélité</h2><span class="pv-count-t num">${fmt(p.points)} points</span></div>
   <p class="gz-fine">Distincts des Zen. Gagnés par la qualité de service, jamais par la vitesse.</p>
   <div class="gz-list">${[['Révision moto offerte', 500], ['Casque homologué neuf', 800], ['10 Zen offerts', 300], ['Gilet réfléchissant GOZEN', 150]].map(([l, c]) => `<div class="gz-row"><span class="gz-row-ic gold">${ic('gift')}</span><span class="grow"><b>${l}</b><span class="num">${c} points</span></span><button class="btn gz-btn xs ${p.points >= c ? 'dark' : 'outline'}" data-a="p_reward" data-c="${c}" data-l="${esc(l)}" ${p.points >= c ? '' : 'disabled'}>Échanger</button></div>`).join('')}</div>${simNote()}<div class="gz-end s"></div></div></main>`;
 }
@@ -435,8 +470,7 @@ function pProgress() {
 function pVehicles() {
   const p = me(); const avail = S.motos.filter(x => x.status === 'available'); const rental = S.rentals.find(r => r.partnerId === p.id && r.status !== 'ended'); const plan = PU().rentPlan || 'jour';
   return statusBar() + `<main class="gz-view" data-key="p-veh">${pBack('Mon véhicule', 'profile')}<div class="pad">
-  ${pVehHead()}
-  <div class="gz-row card"><span class="gz-row-ic">${ic('moto')}</span><span class="grow"><b>Type d’usage</b><span>${{ perso: 'Véhicule personnel', location: 'Location GOZEN', autre: 'Autre véhicule' }[p.vehicle.type]}</span></span><span class="gz-tag ok">Autorisé</span></div>
+  ${pVehHead(p)}
   ${rental ? `<div class="gz-card gz-rental"><div class="row between"><b>Location ${rental.id}</b><span class="gz-tag ${rental.status === 'active' ? 'ok' : 'warn'}">${rental.status === 'active' ? 'Actif' : 'En attente agence'}</span></div><div class="kv"><span>Moto</span><b>${byId(S.motos, rental.motoId).model} · ${byId(S.motos, rental.motoId).plate}</b></div><div class="kv"><span>Formule</span><b>${rental.plan === 'jour' ? fcfa(S.settings.rentDay) + ' / jour' : fcfa(S.settings.rentWeek) + ' / semaine'}</b></div><div class="kv"><span>Prochaine échéance</span><b>${dmy(rental.nextDue)}</b></div><div class="kv"><span>Prochain entretien</span><b>dans ${byId(S.motos, rental.motoId).nextService} km</b></div>${rentalTrack(rental)}${rental.status === 'pending' ? `<button class="btn gz-btn outline block" data-a="p_rentCancel" data-id="${rental.id}">Annuler ma demande</button>` : ''}</div>` : ''}
   <h3 class="gz-h3">Louer une moto GOZEN</h3><p class="gz-fine">Entretien et assurance inclus. Caution ${fcfa(S.settings.deposit)}, rendue au retour du véhicule.</p>
   <div class="seg gz-seg" role="group" aria-label="Formule de location">${[['jour', fcfa(S.settings.rentDay) + ' par jour'], ['semaine', fcfa(S.settings.rentWeek) + ' par semaine']].map(([k, l]) => `<button data-a="p_rentPlan" data-v="${k}" aria-pressed="${plan === k}">${l}</button>`).join('')}</div>
@@ -457,8 +491,7 @@ function pAvail() {
   const p = me(); const a = availOf(p); const paused = a.pauseUntil > now(); const verified = p.status === 'active';
   const ZK = Object.keys(ZONES);
   return statusBar() + `<main class="gz-view" data-key="p-avail">${pBack('Disponibilité', 'profile')}<div class="pad">
-  <div class="gz-card gz-avst ${p.online ? 'on' : ''}"><div class="row between"><div><b class="gz-h2">${paused ? 'En pause' : p.online ? 'Vous êtes en ligne' : 'Vous êtes hors ligne'}</b><span class="gz-fine">${paused ? 'Reprise possible à tout moment · fin prévue à ' + hhmm(a.pauseUntil) : p.online ? 'Les missions autour de vous s’affichent.' : 'Vous ne recevez aucune mission.'}</span></div>
-  ${verified ? `<button class="gz-switch ${p.online ? 'on' : ''}" role="switch" aria-checked="${p.online}" aria-label="En ligne" data-a="p_online"><i></i></button>` : ''}</div>${verified ? '' : '<p class="gz-fine">Disponible après activation de votre compte en agence.</p>'}</div>
+  ${pHero(`<i class="pv-dotst ${paused ? 'pause' : p.online ? 'on' : ''}"></i>`, 'Statut actuel', paused ? 'En pause' : p.online ? 'Vous êtes en ligne' : 'Vous êtes hors ligne', verified ? (paused ? 'Fin prévue à ' + hhmm(a.pauseUntil) + ' · reprise possible à tout moment' : 'L’interrupteur En ligne est en haut de l’Accueil.') : 'Disponible après activation de votre compte en agence.', `<span class="pv-chip">${a.zones.length}/${ZK.length} zones</span>`, 'status ' + (p.online && !paused ? 'on' : ''))}
   <h3 class="gz-h3">Faire une pause</h3>
   <div class="gz-chips">${[[15, '15 min'], [30, '30 min'], [60, '1 heure']].map(([m, l]) => `<button class="gz-chip2" data-a="p_pause" data-v="${m}" ${verified ? '' : 'disabled'}>${l}</button>`).join('')}${paused ? `<button class="gz-chip2 on" data-a="p_pause" data-v="0">Reprendre</button>` : ''}</div>
   <h3 class="gz-h3">Planning de la semaine</h3>
@@ -483,26 +516,27 @@ function pDossier() {
   const p = me(); const f = pProfOf(p);
   const rows = Object.keys(PDOCS).map(k => { const x = f.docs[k]; const st = pDocState(x); return `<div class="gz-card gz-pdoc"><div class="row between"><span class="gz-row-ic">${ic(k === 'photo' ? 'camera' : 'idcard')}</span><span class="grow"><b>${PDOCS[k]}</b><span class="gz-fine num">${st === 'pending' ? 'En vérification par l’agence' : st === 'missing' ? 'À fournir en agence' : (st === 'expired' ? 'Expiré le ' : 'Expire le ') + pFdate(x.exp)}</span></span>${pTag(st)}</div><button class="btn gz-btn xs ${st === 'valid' || st === 'pending' ? 'pv-quiet' : 'dark'} block" data-a="p_docOpen" data-k="${k}" aria-label="${st === 'missing' ? 'Ajouter' : 'Mettre à jour'} : ${PDOCS[k]}">${ic('camera', 'sm')}${st === 'missing' ? 'Ajouter la photo' : st === 'valid' || st === 'pending' ? 'Remplacer' : 'Mettre à jour maintenant'}</button></div>`; }).join('');
   const bad = Object.keys(PDOCS).filter(k => ['expired', 'renew'].includes(pDocState(f.docs[k]))).length;
-  return pScreen('p-dos', 'Mes documents', p.status === 'active' ? 'profile' : 'home', `<p class="gz-fine">Documents contrôlés par ${esc(byId(S.agencies, p.agency).name)}. ${bad ? `<b>${bad} document${bad > 1 ? 's' : ''} à mettre à jour.</b>` : 'Tout est à jour.'}</p>${rows}<div class="hint">${ic('lock', 'sm')}<span>Documents chiffrés. Accès limité à votre agence.</span></div>`);
+  const nOk = Object.keys(PDOCS).filter(k => pDocState(f.docs[k]) === 'valid').length; const nAll = Object.keys(PDOCS).length;
+  return pScreen('p-dos', 'Mes documents', p.status === 'active' ? 'profile' : 'home', `${pHero(pRing(nOk / nAll, nOk + '/' + nAll), 'Contrôlés par ' + esc(byId(S.agencies, p.agency).name), bad ? `${bad} document${bad > 1 ? 's' : ''} à mettre à jour` : 'Tout est à jour', `${nOk} validé${nOk > 1 ? 's' : ''} sur ${nAll}. Gardez-les valides pour continuer à rouler.`, '', 'ring')}${rows}<div class="hint">${ic('lock', 'sm')}<span>Documents chiffrés. Accès limité à votre agence.</span></div>`);
 }
 function pProfile() {
   const p = me(); const f = pProfOf(p); const ag = byId(S.agencies, p.agency); const mo = Math.floor((now() - p.joined) / 2592000000); const m = p.metrics;
-  const stats = [[pct(f.accept), 'Acceptation'], [pct(m.cancel), 'Annulation'], [pct(m.punct), 'Ponctualité'], [fmt(p.missions), 'Missions'], [String(p.rating).replace('.', ','), 'Note moyenne'], [mo + ' mois', 'Ancienneté']];
   const st = p.status === 'active' ? ['Actif', 'ok'] : p.status === 'suspended' ? ['Suspendu', 'bad'] : ['En vérification', 'warn'];
   const nDoc = Object.keys(PDOCS).filter(k => ['expired', 'renew'].includes(pDocState(f.docs[k]))).length;
-  return statusBar() + `<main class="gz-view" data-key="p-prof"><header class="gz-top plain"><h1 class="gz-title">Profil</h1></header><div class="pad">
-  <div class="gz-card gz-me gz-pme"><div class="gz-avatar lg red" aria-hidden="true">${initials(p.name)}</div><div class="grow"><b>${esc(p.name)}</b><span class="num">ID ${p.id} · ${esc(ag.name)}</span><span class="num">Inscrit le ${pFdate(p.joined)}</span><span class="gz-pme-t"><span class="gz-tag ${st[1]}">${st[0]}</span><span class="gz-tag gold">${ic('trophy', 'sm')}Niveau ${pProfLevel(p.missions)}</span></span></div></div>
-  <div class="gz-pstats">${stats.map(([v, l]) => `<div><b class="num">${v}</b><span>${l}</span></div>`).join('')}</div>
-  <h3 class="gz-h3">Mon compte</h3><div class="gz-list">${pLink('pinfo', 'user', 'Informations personnelles', 'Téléphone, email, adresse, urgence')}${pLink('dossier', 'idcard', 'Documents', nDoc ? nDoc + ' à mettre à jour' : 'Tous à jour')}${pLink('vehicles', 'moto', 'Mes véhicules et location', esc((f.vehicles[0].brand + ' ' + f.vehicles[0].model).trim()))}${pLink('ppay', 'wallet', 'Paiements et retraits', esc(f.pay.method) + ' · ' + f.pay.number)}</div>
-  <h3 class="gz-h3">Activité</h3><div class="gz-list">${pLink('pperf', 'star', 'Performance et avis', 'Avis clients, badges, objectifs')}${pLink('ptrain', 'trophy', 'Formation', 'Modules et progression')}${pLink('availability', 'clock', 'Disponibilité et zones', '')}${pLink('notifs', 'bell', 'Notifications', '')}</div>
+  const lv = pProfLevel(p.missions); const nx = [[50, 'Argent'], [100, 'Or'], [250, 'Platine']].find(([t]) => p.missions < t); const lo = nx ? ({ Argent: 0, Or: 50, Platine: 100 })[nx[1]] : 250;
+  return statusBar('red') + `<main class="gz-view pv-prof" data-key="p-prof"><div class="gz-phead pv-phero"><header class="gz-top red"><h1 class="gz-title light">Profil</h1></header>
+  <div class="pv-phero-id"><div class="gz-avatar lg" aria-hidden="true">${initials(p.name)}</div><div class="grow"><b>${esc(p.name)}</b><span class="num">ID ${p.id} · ${esc(ag.name)}</span><span class="pv-phero-t"><span class="pv-chip ${st[1]}">${st[0]}</span><span class="pv-chip gold">${ic('trophy', 'sm')}Niveau ${lv}</span></span></div></div>
+  <div class="pv-lvl"><div class="pv-lvl-h"><span>${nx ? `Plus que <b class="num">${nx[0] - p.missions}</b> missions pour le niveau ${nx[1]}` : 'Niveau maximal atteint'}</span><span class="num">${p.missions}${nx ? ' / ' + nx[0] : ''}</span></div><span class="pv-lvl-bar" role="progressbar" aria-label="Progression vers le niveau suivant" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${nx ? Math.round((p.missions - lo) / (nx[0] - lo) * 100) : 100}"><i style="transform:scaleX(${nx ? (p.missions - lo) / (nx[0] - lo) : 1})"></i></span></div></div>
+  <div class="pad pv-prof-b"><div class="pv-pstats">${[[String(p.rating).replace('.', ','), 'Note', 'star'], [pct(f.accept), 'Acceptation', 'check'], [pct(m.punct), 'Ponctualité', 'clock'], [mo + ' mois', 'Ancienneté', 'heart']].map(([v, l, i]) => `<div><span aria-hidden="true">${ic(i, 'sm')}</span><b class="num">${v}</b><small>${l}</small></div>`).join('')}</div>
+  <h3 class="gz-h3">Mon compte</h3><div class="gz-list">${pLink('pinfo', 'user', 'Informations personnelles', 'Téléphone, email, adresse, urgence')}${pLink('dossier', 'idcard', 'Documents', nDoc ? nDoc + ' à mettre à jour' : 'Tous à jour')}${pLink('vehicles', 'moto', 'Mes véhicules et location', esc((f.vehicles[0].brand + ' ' + f.vehicles[0].model).trim()))}${pLink('ppay', 'wallet', 'Compte de retrait', esc(f.pay.method) + ' · ' + f.pay.number)}</div>
+  <h3 class="gz-h3">Activité</h3><div class="gz-list">${pLink('pperf', 'star', 'Performance et récompenses', 'Avis, objectifs, badges, points')}${pLink('ptrain', 'trophy', 'Formation', 'Modules et progression')}${pLink('availability', 'clock', 'Disponibilité et zones', 'Pause, planning, quartiers')}</div>
   <h3 class="gz-h3">Apparence</h3><div class="gz-list">${themeSeg('partner')}${fxRows('partner')}</div>
   <h3 class="gz-h3">Sécurité et aide</h3><div class="gz-list">${pLink('psec', 'shield', 'Sécurité', 'Appareils, code PIN, biométrie')}${pLink('ppriv', 'lock', 'Confidentialité', 'Position, données, offres')}${pLink('phelp', 'help', 'Aide et signalement', 'Agence, accident, paiement')}</div>
-  <button class="btn gz-btn outline block" style="margin-top:16px" data-a="lockApp" data-app="partner">${ic('lock', 'sm')}Verrouiller l’application</button>
-  <button class="btn gz-btn outline block" style="margin-top:10px" data-a="p_logout">${ic('logout', 'sm')}Se déconnecter</button>${simNote()}${akenCredit(true)}<div class="gz-end"></div></div></main>`;
+  <div class="gz-act2 pv-out"><button class="btn gz-btn outline" data-a="lockApp" data-app="partner">${ic('lock', 'sm')}Verrouiller</button><button class="btn gz-btn outline" data-a="p_logout">${ic('logout', 'sm')}Se déconnecter</button></div>${simNote()}${akenCredit(true)}<div class="gz-end"></div></div></main>`;
 }
 function pInfo() {
   const p = me(); const f = pProfOf(p);
-  return pScreen('p-info', 'Informations personnelles', 'profile', `<div class="gz-list">${pRow('phone', 'Téléphone', '', `<b class="num">${esc(f.phone)}</b>`)}${pRow('sms', 'Email', '', `<b>${esc(f.email)}</b>`)}${pRow('clock', 'Date de naissance', 'JJ/MM/AAAA', `<b class="num">${esc(f.birth)}</b>`)}${pRow('pin', 'Adresse', '', `<b>${esc(f.addr)}</b>`)}${pRow('chat', 'Langue', '', `<b>${esc(f.lang)}</b>`)}</div>
+  return pScreen('p-info', 'Informations personnelles', 'profile', `${pHero(`<span class="gz-avatar">${initials(p.name)}</span>`, 'Compte vérifié par SMS', esc(p.name), `<span class="num">${esc(f.phone)}</span> · ${esc(f.lang)}`, '', 'av')}<div class="gz-list">${pRow('phone', 'Téléphone', '', `<b class="num">${esc(f.phone)}</b>`)}${pRow('sms', 'Email', '', `<b>${esc(f.email)}</b>`)}${pRow('clock', 'Date de naissance', 'JJ/MM/AAAA', `<b class="num">${esc(f.birth)}</b>`)}${pRow('pin', 'Adresse', '', `<b>${esc(f.addr)}</b>`)}${pRow('chat', 'Langue', '', `<b>${esc(f.lang)}</b>`)}</div>
   <button class="btn gz-btn dark block" data-a="p_sheet" data-t="info">${ic('pen', 'sm')}Modifier mes informations</button>
   <h3 class="gz-h3">Contacts d’urgence</h3><p class="gz-fine">Prévenus par votre agence en cas d’accident grave.</p>
   <div class="gz-list">${f.emerg.map(c => `<div class="gz-row"><span class="gz-row-ic">${ic('heart')}</span><span class="grow"><b>${esc(c.name)}</b><span class="num">${esc(c.rel)} · ${esc(c.phone)}</span></span><button class="gz-icbtn" data-a="p_emDel" data-id="${c.id}" aria-label="Supprimer ${esc(c.name)}">${ic('x', 'sm')}</button></div>`).join('') || '<p class="gz-fine">Aucun contact.</p>'}</div>
@@ -510,48 +544,46 @@ function pInfo() {
 }
 function pPay() {
   const p = me(); const f = pProfOf(p); const lg = { 'Orange Money': 'orange', 'Moov Money': 'moov', Wave: 'wave' };
-  const list = S.payouts.filter(x => x.partnerId === p.id);
-  return pScreen('p-pay', 'Paiements et retraits', 'profile', `<div class="gz-card"><span class="gz-fine">Compte de retrait</span><div class="row" style="gap:12px;margin:8px 0">${payLogo(lg[f.pay.method])}<span class="grow"><b>${f.pay.method}</b><span class="num gz-fine" style="display:block">+223 ${f.pay.number}</span></span><span class="gz-tag ok">Vérifié</span></div><button class="btn gz-btn outline block" data-a="p_sheet" data-t="payacct">Changer de compte</button></div>
-  <button class="btn gz-btn dark block" data-a="p_payNow">Retirer mes revenus</button><p class="pv-fee">${ic('info', 'sm')}<span>Chaque retrait passe par LigdiCash : frais de ${pct(dcashRate('out'))} (taux démo), affichés avant de confirmer.</span></p>
-  <h3 class="gz-h3">Historique des retraits</h3><div class="gz-list">${list.map(x => `<div class="gz-row">${payLogo(lg[x.method] || 'orange')}<span class="grow"><b>${x.method}</b><span class="num">${x.id} · ${dmy(x.ts)}</span></span><span class="gz-row-r"><b class="num">${fcfa(x.amount)}</b><span class="gz-tag ${x.status === 'paid' ? 'ok' : 'warn'}">${x.status === 'paid' ? 'Payé' : 'En cours'}</span></span></div>`).join('') || '<p class="gz-fine">Aucun retrait pour l’instant.</p>'}</div>
-  ${pLink('earnings', 'chart', 'Voir tous mes revenus', '')}`);
+  const list = S.payouts.filter(x => x.partnerId === p.id && x.status === 'paid');
+  return pScreen('p-pay', 'Compte de retrait', 'profile', `${pHero(payLogo(lg[f.pay.method]), 'Vos revenus arrivent ici', esc(f.pay.method), `<span class="num">+223 ${f.pay.number}</span>`, '<span class="pv-chip ok">Vérifié</span>', 'logo')}<button class="btn gz-btn outline block" data-a="p_sheet" data-t="payacct">${ic('pen', 'sm')}Changer de compte</button><p class="pv-fee">${ic('info', 'sm')}<span>Chaque retrait passe par LigdiCash : frais de ${pct(dcashRate('out'))} (taux démo), affichés avant de confirmer. Vos retraits se font depuis l’onglet Revenus.</span></p>
+  <div class="pv-tiles"><div><b class="num">${list.length}</b><small>retrait${list.length > 1 ? 's' : ''} effectué${list.length > 1 ? 's' : ''}</small></div><div><b class="num">${fmt(list.reduce((a, x) => a + x.amount, 0))}</b><small>FCFA versés au total</small></div></div>`);
 }
 function pPerf() {
   const p = me(); const f = pProfOf(p); const wk = S.missions.filter(m => m.partnerId === p.id && m.status === 'done' && (m.doneAt || 0) > now() - 7 * 86400000).length;
   const goals = [['Missions cette semaine', Math.max(wk, 3), 15], ['Note client d’au moins 4,8', Math.min(p.rating, 5) * 10, 48], ['Aucune annulation', Math.round((1 - p.metrics.cancel) * 100), 100]];
   const badges = [['Premier trajet', p.missions >= 1, 'moto'], ['50 missions', p.missions >= 50, 'trophy'], ['Pilote fiable', p.metrics.cancel <= .03, 'shield'], ['Excellence', p.rating >= 4.9, 'star']];
-  return pScreen('p-perf', 'Performance', 'profile', `<div class="gz-pstats"><div><b class="num">${String(p.rating).replace('.', ',')}</b><span>Note · ${p.reviews} avis</span></div><div><b class="num">${pct(f.accept)}</b><span>Acceptation</span></div><div><b class="num">${pct(p.metrics.punct)}</b><span>Ponctualité</span></div></div>
+  return pScreen('p-perf', 'Performance', 'profile', `${pHero(`<b class="num">${String(p.rating).replace('.', ',')}</b>`, 'Note moyenne des clients', `<span class="gz-stars" aria-label="${p.rating} sur 5">${'★'.repeat(Math.round(p.rating))}${'☆'.repeat(5 - Math.round(p.rating))}</span>`, `${p.reviews} avis · acceptation ${pct(f.accept)} · ponctualité ${pct(p.metrics.punct)}`, '', 'score')}
   <h3 class="gz-h3">Objectifs de la semaine</h3><div class="gz-card col" style="gap:14px">${goals.map(([l, c, t]) => `<div><div class="row between small"><span>${l}</span><b class="num">${l.startsWith('Missions') ? c + ' / ' + t : c >= t ? 'Atteint' : 'En cours'}</b></div><div class="bar gz-bar-prog" role="progressbar" aria-label="${l}" aria-valuenow="${Math.min(100, c / t * 100) | 0}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.min(100, c / t * 100)}%"></i></div></div>`).join('')}</div>
   <h3 class="gz-h3">Avis récents</h3><div class="gz-list">${f.reviews.map(r => `<div class="gz-row gz-rev"><span class="gz-avatar sm">${initials(r.who)}</span><span class="grow"><b>${esc(r.who)} <span class="gz-stars" aria-label="${r.r} sur 5">${'★'.repeat(r.r)}${'☆'.repeat(5 - r.r)}</span></b><span>« ${esc(r.text)} »</span></span><span class="gz-fine num">${dmy(r.ts)}</span></div>`).join('')}</div>
-  <h3 class="gz-h3">Badges</h3><div class="gz-badges">${badges.map(([l, ok, i]) => `<div class="gz-badgec ${ok ? '' : 'locked'}"><span>${ic(i)}</span>${l}</div>`).join('')}</div>${pLink('progress', 'trophy', 'Points et récompenses', fmt(p.points) + ' points')}`);
+  <div class="gz-list pv-gap">${pLink('progress', 'trophy', 'Badges, points et récompenses', fmt(p.points) + ' points · ' + badges.filter(b => b[1]).length + ' badges sur 6')}</div>`);
 }
 function pTrain() {
   const f = pProfOf(me()); const done = PTRAIN.filter(t => f.train[t[0]] >= t[2]).length;
-  return pScreen('p-train', 'Formation', 'profile', `<p class="gz-fine">${done} formation${done > 1 ? 's' : ''} terminée${done > 1 ? 's' : ''} sur ${PTRAIN.length}. Chaque module dure environ 5 minutes.</p>${PTRAIN.map(([id, n, tot, sub]) => { const c = f.train[id]; const ok = c >= tot; return `<div class="gz-card"><div class="row between"><div><b>${n}</b><span class="gz-fine" style="display:block">${sub}</span></div><span class="gz-tag ${ok ? 'ok' : c ? 'warn' : ''}">${ok ? 'Terminé' : c ? 'En cours' : 'À commencer'}</span></div><div class="bar gz-bar-prog" role="progressbar" aria-label="${n}" aria-valuenow="${c}" aria-valuemin="0" aria-valuemax="${tot}"><i style="width:${c / tot * 100}%"></i></div><div class="row between"><span class="gz-fine num">${c} / ${tot} modules</span>${ok ? '' : `<button class="btn gz-btn xs dark" data-a="p_train" data-id="${id}">${c ? 'Continuer' : 'Commencer'}</button>`}</div></div>`; }).join('')}`);
+  return pScreen('p-train', 'Formation', 'profile', `${pHero(pRing(done / PTRAIN.length, done + '/' + PTRAIN.length), 'Parcours du Pilote', done >= PTRAIN.length ? 'Formation terminée' : `${PTRAIN.length - done} formation${PTRAIN.length - done > 1 ? 's' : ''} à finir`, 'Chaque module dure environ 5 minutes. Gratuit, à votre rythme.', '', 'ring')}${PTRAIN.map(([id, n, tot, sub]) => { const c = f.train[id]; const ok = c >= tot; return `<div class="gz-card"><div class="row between"><div><b>${n}</b><span class="gz-fine" style="display:block">${sub}</span></div><span class="gz-tag ${ok ? 'ok' : c ? 'warn' : ''}">${ok ? 'Terminé' : c ? 'En cours' : 'À commencer'}</span></div><div class="bar gz-bar-prog" role="progressbar" aria-label="${n}" aria-valuenow="${c}" aria-valuemin="0" aria-valuemax="${tot}"><i style="width:${c / tot * 100}%"></i></div><div class="row between"><span class="gz-fine num">${c} / ${tot} modules</span>${ok ? '' : `<button class="btn gz-btn xs dark" data-a="p_train" data-id="${id}">${c ? 'Continuer' : 'Commencer'}</button>`}</div></div>`; }).join('')}`);
 }
 function pSec() {
   const p = me(); const f = pProfOf(p);
-  return pScreen('p-sec', 'Sécurité', 'profile', `<h3 class="gz-h3" style="margin-top:0">Connexion</h3><div class="gz-list">
+  const lv = (f.pin.on ? 1 : 0) + (f.bio ? 1 : 0) + 1;
+  return pScreen('p-sec', 'Sécurité', 'profile', `${pHero(ic('shield', 'lg'), 'Protection du compte', lv === 3 ? 'Compte bien protégé' : 'Protection à renforcer', `Code SMS${f.pin.on ? ', code PIN' : ''}${f.bio ? ', biométrie' : ''} · ${f.devices.length} appareil${f.devices.length > 1 ? 's' : ''}`, `<span class="pv-chip ${lv === 3 ? 'ok' : 'warn'}">${lv} sur 3</span>`, 'sec')}<h3 class="gz-h3">Connexion</h3><div class="gz-list">
   <div class="gz-row"><span class="gz-row-ic ok">${ic('lock')}</span><span class="grow"><b>Code PIN</b><span>${f.pin.on ? 'Activé' + (f.pin.ts ? ' · changé le ' + pFdate(f.pin.ts) : '') : 'Désactivé'}</span></span>${pTog(f.pin.on, 'Code PIN', 'p_tog', 'pin')}</div>
   ${pRow('pen', 'Changer mon code PIN', '', ic('chev', 'sm'), 'data-a="p_sheet" data-t="pin"')}
   <div class="gz-row"><span class="gz-row-ic ok">${ic('shield')}</span><span class="grow"><b>Biométrie (simulée)</b><span>Empreinte ou visage, pour se connecter et retirer</span></span>${pTog(f.bio, 'Biométrie', 'p_tog', 'bio')}</div></div>
-  <h3 class="gz-h3">Apparence</h3><div class="gz-list">${themeSeg('partner')}${fxRows('partner')}</div>
   <h3 class="gz-h3">Appareils connectés</h3><div class="gz-list">${f.devices.map(d => `<div class="gz-row"><span class="gz-row-ic">${ic('phone')}</span><span class="grow"><b>${esc(d.name)}</b><span>${d.cur ? 'Cet appareil · en ligne' : 'Dernière activité ' + dmy(d.ts)}</span></span>${d.cur ? '<span class="gz-tag ok">Actuel</span>' : `<button class="btn gz-btn xs outline" data-a="p_devOut" data-id="${d.id}" aria-label="Déconnecter ${esc(d.name)}">Déconnecter</button>`}</div>`).join('')}</div>`);
 }
 function pPriv() {
   const p = me(); const f = pProfOf(p);
   const t = [['Partage de position', 'Seulement en ligne et en mission. Conservé ' + S.settings.gpsRetention + ' jours.', p.consent, 'consent'], ['Offres et conseils GOZEN', 'Messages sur les récompenses et les formations.', f.consent2.offers, 'offers'], ['Statistiques partagées avec l’agence', 'Note, ponctualité et missions.', f.consent2.stats, 'stats']];
-  return pScreen('p-priv', 'Confidentialité', 'profile', `<div class="gz-list">${t.map(([l, s, on, k]) => `<div class="gz-row"><span class="grow"><b>${l}</b><span>${s}</span></span>${pTog(on, l, 'p_tog', k)}</div>`).join('')}</div>
-  <h3 class="gz-h3">Mes données</h3><button class="btn gz-btn outline block" data-a="p_dataReq">${ic('upload', 'sm')}Demander une copie de mes données</button><p class="gz-fine">Vos documents sont chiffrés et vus seulement par votre agence. GOZEN ne vend jamais vos données.</p>`);
+  return pScreen('p-priv', 'Confidentialité', 'profile', `${pHero(ic('lock', 'lg'), 'Vos données vous appartiennent', 'GOZEN ne vend jamais vos données', `${t.filter(x => x[2]).length} partage${t.filter(x => x[2]).length > 1 ? 's' : ''} actif${t.filter(x => x[2]).length > 1 ? 's' : ''} sur ${t.length} · documents chiffrés`, '', 'sec')}<div class="gz-list">${t.map(([l, s, on, k]) => `<div class="gz-row"><span class="grow"><b>${l}</b><span>${s}</span></span>${pTog(on, l, 'p_tog', k)}</div>`).join('')}</div>
+  <h3 class="gz-h3">Mes données</h3><button class="btn gz-btn outline block" data-a="p_dataReq">${ic('upload', 'sm')}Demander une copie de mes données</button><p class="pv-fee">${ic('info', 'sm')}<span>Vos documents sont vus seulement par votre agence. Copie envoyée sous 7 jours.</span></p>`);
 }
 function pHelp() {
   const p = me(); const ag = byId(S.agencies, p.agency);
-  return pScreen('p-help', 'Aide et signalement', 'profile', `<div class="gz-card"><b>${esc(ag.name)}</b><span class="gz-fine num" style="display:block">${esc(ag.phone)} · ${esc(ag.hours)}</span><button class="btn gz-btn dark block" style="margin-top:12px" data-a="p_call">${ic('phone', 'sm')}Contacter mon agence</button></div>
+  return pScreen('p-help', 'Aide et signalement', 'profile', `${pHero(ic('building', 'lg'), 'Votre agence GOZEN', esc(ag.name), `<span class="num">${esc(ag.phone)}</span> · ${esc(ag.hours)}`, `<button class="pv-call" data-a="p_call" aria-label="Appeler ${esc(ag.name)}">${ic('phone')}</button>`, 'agency')}
   <h3 class="gz-h3">Signaler un problème</h3><div class="gz-list">${Object.entries(PHELP).map(([k, l]) => pRow(k === 'accident' ? 'alert' : k === 'paiement' ? 'wallet' : k === 'bloque' ? 'lock' : k === 'colis' ? 'box' : 'user', l, '', ic('chev', 'sm'), `data-a="p_sheet" data-t="report" data-id="${k}"`)).join('')}</div><div class="pv-gate">${ic('alert', 'sm')}<span><b>En cas de danger, appelez d’abord les secours</b> : police 17, pompiers 18, SAMU 15. Puis prévenez votre agence.</span></div>`);
 }
-function pVehHead() {
-  const p = me(); const f = pProfOf(p);
-  return f.vehicles.map(v => { const ok = v.insp > now(); return `<div class="gz-card"><div class="row between"><b>${esc((v.brand + ' ' + v.model).trim())}</b><span class="gz-tag ${ok ? 'ok' : 'bad'}">Inspection ${ok ? 'à jour' : 'à refaire'}</span></div><div class="kv"><span>Immatriculation</span><b class="num">${esc(v.plate)}</b></div><div class="kv"><span>Couleur · année</span><b class="num">${esc(v.color)} · ${v.year}</b></div><div class="kv"><span>Inspection valable jusqu’au</span><b class="num">${pFdate(v.insp)}</b></div><button class="btn gz-btn xs outline block" data-a="p_inspect" data-id="${v.id}">${v.inspBooked ? 'Rendez-vous pris' : 'Planifier une inspection'}</button></div>`; }).join('');
+function pVehHead(p) {
+  const f = pProfOf(p); const use = { perso: 'Véhicule personnel', location: 'Location GOZEN', autre: 'Autre véhicule' }[p.vehicle.type];
+  return f.vehicles.map(v => { const ok = v.insp > now(); return `${pHero(ic('moto', 'lg'), use + ' · autorisé', esc((v.brand + ' ' + v.model).trim()), `<span class="num pv-plate">${esc(v.plate)}</span> ${esc(v.color)} · ${v.year}`, `<span class="pv-chip ${ok ? 'ok' : 'bad'}">${ok ? 'Inspection à jour' : 'Inspection à refaire'}</span>`, 'veh')}<div class="gz-card"><div class="kv"><span>Inspection valable jusqu’au</span><b class="num">${pFdate(v.insp)}</b></div><button class="btn gz-btn xs outline block" data-a="p_inspect" data-id="${v.id}">${v.inspBooked ? 'Rendez-vous pris' : 'Planifier une inspection'}</button></div>`; }).join('');
 }
 
 /* ---------- feuilles du profil ---------- */
@@ -580,7 +612,8 @@ function pSheet(t) {
   if (t.type === 'detail') {
     const m = byId(S.missions, t.id); if (!m) return '';
     const s = SERVICES[m.service]; const c = byId(S.clients, m.clientId);
-    h = `<div class="gz-mcard-h"><span class="gz-tag red">${s.name}</span>${m.priority === 'urgent' ? '<span class="gz-tag urgent">Urgent</span>' : '<span class="gz-tag">Normale</span>'}</div><h2 class="gz-h2">${zoneName(m.from)} → ${zoneName(m.to)}</h2><div class="gz-fine num">${m.id} · ${km(m.km)} · environ ${etaMin(m.km)} min · ${VEHICLES[m.vehicle].name}</div>
+    h = `<div class="gz-mcard-h"><span class="gz-tag red">${s.name}</span>${m.priority === 'urgent' ? '<span class="gz-tag urgent">Urgent</span>' : '<span class="gz-tag">Normale</span>'}</div><div class="pv-dhead"><div class="grow"><h2 class="gz-h2">${zoneName(m.from)} → ${zoneName(m.to)}</h2><div class="gz-fine num">${m.id} · ${VEHICLES[m.vehicle].name}</div></div><div class="pv-dgain"><b class="num">${fmt(pilotNet(m))}</b><small>FCFA net</small></div></div>
+    <div class="pv-dk num"><div><b>${km(m.km)}</b><small>trajet</small></div><div><b>${etaMin(m.km)} min</b><small>environ</small></div><div><b>${zen(m.zenCost)}</b><small>accès</small></div></div>
     <div class="mapbox gz-mapcard">${mapSVG({ mission: m, aspect: 350 / 150, pxWidth: 350 })}</div>
     <div class="gz-card flat"><div class="kv"><span>Montant brut</span><b>${fcfa(m.price)}</b></div><div class="kv"><span>Commission GOZEN (${pct(S.settings.commission)})</span><b>−${fcfa(m.commission)}</b></div><div class="kv"><span>Frais LigdiCash (${pct(dcashRate('in'))})</span><b>−${fcfa(m.feeIn ?? dcashFee(m.price))}</b></div><div class="kv"><span>Revenu net estimé</span><b class="ok">${fcfa(pilotNet(m))}</b></div><div class="kv"><span>Coût d’accès</span><b class="red">${zen(m.zenCost)}</b></div><div class="kv"><span>Paiement client</span><b class="gz-kvpay">${payLogo(m.payment)}${payName(m.payment)}</b></div><div class="kv"><span>Client</span><b>${esc(c ? c.name.split(' ')[0] + ' ' + (c.name.split(' ')[1] || ' ')[0] + '.' : 'Client')}</b></div></div>
     <p class="pv-fee">${ic('shield', 'sm')}<span>Le client a déjà payé par LigdiCash. GOZEN garde l’argent et vous le verse à la fin. La commission n’est prise que si la mission est faite.</span></p>
