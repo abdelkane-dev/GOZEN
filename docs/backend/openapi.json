@@ -5043,7 +5043,8 @@
         "x-idempotent": false,
         "x-dual-approval": false,
         "x-actions": [
-          "k_vCheckIn"
+          "k_vCheckIn",
+          "g_kiosk"
         ],
         "responses": {
           "201": {
@@ -5091,7 +5092,10 @@
         "x-idempotent": false,
         "x-dual-approval": false,
         "x-actions": [
-          "k_vTake"
+          "k_vTake",
+          "g_take",
+          "g_next",
+          "g_start"
         ],
         "responses": {
           "200": {
@@ -5207,7 +5211,9 @@
         "x-idempotent": false,
         "x-dual-approval": false,
         "x-actions": [
-          "k_vClose"
+          "k_vClose",
+          "g_close",
+          "g_absent"
         ],
         "responses": {
           "200": {
@@ -5292,6 +5298,64 @@
             }
           }
         ]
+      }
+    },
+    "/agent/v1/visits/{id}/rating": {
+      "servers": [
+        {
+          "url": "https://agent-api.gozen.ml",
+          "description": "GOZEN Agent (domaine à confirmer)"
+        }
+      ],
+      "post": {
+        "tags": [
+          "GOZEN Agent : accueil, guichet et fiches"
+        ],
+        "summary": "POST /agent/v1/visits/{id}/rating",
+        "description": "Rôle : agent\n\nEntrée : { stars: 1 à 5, comment?, skipped? } (saisi par le client sur la tablette du guichet)\n\nSortie : { rating, agent_score }\n\nErreurs : 409 déjà noté",
+        "operationId": "post_agent_v1_visits_By_id_rating",
+        "x-role": "agent",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "g_rate"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ rating, agent_score }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "{ stars: 1 à 5, comment?, skipped? } (saisi par le client sur la tablette du guichet)",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
       }
     },
     "/agent/v1/people/{type}/{id}": {
@@ -5817,7 +5881,8 @@
         "x-dual-approval": false,
         "x-actions": [
           "k_sell",
-          "k_pack"
+          "k_pack",
+          "g_zSell"
         ],
         "responses": {
           "201": {
@@ -9009,7 +9074,8 @@
         "x-idempotent": false,
         "x-dual-approval": false,
         "x-actions": [
-          "k_f"
+          "k_f",
+          "k_admTx"
         ],
         "responses": {
           "200": {
@@ -9155,7 +9221,8 @@
         "x-idempotent": true,
         "x-dual-approval": true,
         "x-actions": [
-          "k_payout"
+          "k_payout",
+          "k_admPo"
         ],
         "responses": {
           "200": {
@@ -10148,7 +10215,9 @@
         "x-role": "admin:content",
         "x-idempotent": false,
         "x-dual-approval": false,
-        "x-actions": [],
+        "x-actions": [
+          "k_admMsgSend"
+        ],
         "responses": {
           "201": {
             "description": "201 { campaign } (SMS : 🔐 au-delà de 5 000 destinataires)",

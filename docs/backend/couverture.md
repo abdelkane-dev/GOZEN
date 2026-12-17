@@ -2,10 +2,10 @@
 
 Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. Ne pas modifier à la main.
 
-- Routes du contrat : **232** (30 idempotentes 🔁, 9 en double validation 🔐).
-- Routes par public : 103 Client et Pilote, 62 Agent, 67 Admin.
-- Actions `data-a` trouvées dans la maquette : **333**.
-- Servies par au moins une route : **239** · locales, sans serveur seulement : **94** · **non couvertes : 0**.
+- Routes du contrat : **233** (30 idempotentes 🔁, 9 en double validation 🔐).
+- Routes par public : 103 Client et Pilote, 63 Agent, 67 Admin.
+- Actions `data-a` trouvées dans la maquette : **358**.
+- Servies par au moins une route : **250** · locales, sans serveur seulement : **108** · **non couvertes : 0**.
 
 ## client.js
 
@@ -101,6 +101,56 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `c_wallet` | `GET /v1/missions/{id}`<br>locale, sans serveur (navigation et feuilles) |
 | `markRead` | `POST /v1/notifications/read-all` |
 | `noop` | locale, sans serveur (studio de présentation) |
+
+## control-admin.js
+
+| Action | Route ou traitement |
+|---|---|
+| `k_admMsgOpen` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_admMsgSend` | `POST /admin/v1/notifications/campaigns` |
+| `k_admNudge` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_admPo` | `POST /admin/v1/payouts/{id}/approve` 🔁 🔐 |
+| `k_admTx` | `GET /admin/v1/finance/transactions` |
+| `k_close` | locale, sans serveur (navigation et feuilles) |
+| `k_fOpen` | `GET /agent/v1/people/{type}/{id}`<br>`GET /admin/v1/people/{type}/{id}` |
+| `k_open` | `GET /admin/v1/missions/{id}`<br>locale, sans serveur (navigation et feuilles) |
+| `k_page` | `GET /agent/v1/dashboard`<br>`GET /admin/v1/dashboard`<br>locale, sans serveur (navigation et feuilles) |
+| `k_payout` | `POST /admin/v1/payouts/{id}/approve` 🔁 🔐 |
+| `k_receipt` | `GET /agent/v1/receipts/{kind}/{id}`<br>locale, sans serveur (navigation et feuilles) |
+| `noop` | locale, sans serveur (studio de présentation) |
+
+## control-guichet.js
+
+| Action | Route ou traitement |
+|---|---|
+| `g_absent` | `POST /agent/v1/visits/{id}/close` |
+| `g_back` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `g_close` | `POST /agent/v1/visits/{id}/close` |
+| `g_issue` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `g_kiosk` | `POST /agent/v1/visits` |
+| `g_next` | `POST /agent/v1/visits/{id}/take` |
+| `g_rate` | `POST /agent/v1/visits/{id}/rating` |
+| `g_rateSkip` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `g_star` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `g_start` | `POST /agent/v1/visits/{id}/take` |
+| `g_take` | `POST /agent/v1/visits/{id}/take` |
+| `g_toClose` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `g_tool` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `g_zMethod` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `g_zNew` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `g_zPack` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `g_zPick` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `g_zSell` | `POST /agent/v1/zen/sales` 🔁 |
+| `g_zStep` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_cashReq` | `POST /agent/v1/zen/requests/{id}/collect` 🔁 |
+| `k_fs` | locale, sans serveur (thème, apparence, sons) |
+| `k_open` | `GET /admin/v1/missions/{id}`<br>locale, sans serveur (navigation et feuilles) |
+| `k_page` | `GET /agent/v1/dashboard`<br>`GET /admin/v1/dashboard`<br>locale, sans serveur (navigation et feuilles) |
+| `k_receipt` | `GET /agent/v1/receipts/{kind}/{id}`<br>locale, sans serveur (navigation et feuilles) |
+| `k_theme` | locale, sans serveur (thème, apparence, sons) |
+| `k_vOpen` | locale, sans serveur (navigation et feuilles) |
+| `k_vReceipt` | `GET /agent/v1/visits/{id}/receipt` |
+| `k_vTake` | `POST /agent/v1/visits/{id}/take` |
 
 ## control-map.js
 
@@ -416,4 +466,4 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 
 Appelées au chargement d'un écran, par le système (webhooks, tâches) ou prévues pour la production :
 
-`POST /v1/auth/refresh` · `GET /v1/me/emergency-contacts` · `GET /v1/me/devices` · `GET /v1/me/security-log` · `GET /v1/me/stats` · `GET /v1/me/loyalty` · `GET /v1/missions/{id}/messages` · `GET /v1/track/{token}` · `GET /v1/payments/{id}` · `POST /v1/payments/{id}/retry` 🔁 · `POST /webhooks/ligdicash/payin` · `POST /webhooks/ligdicash/payout` · `POST /v1/pilot/missions/{id}/cancel` 🔁 · `POST /v1/pilot/positions` · `GET /v1/pilot/debts` · `GET /v1/pilot/profile` · `PUT /v1/me/push-token` · `GET /v1/tickets` · `GET /agent/v1/me/audit` · `GET /agent/v1/approvals` · `GET /agent/v1/zen/requests` · `GET /agent/v1/cash/today` · `GET /agent/v1/me/wallet` · `GET /agent/v1/appointments` · `GET /agent/v1/motos` · `GET /admin/v1/approvals` · `GET /admin/v1/staff` · `POST /admin/v1/staff` · `GET /admin/v1/staff/{id}/performance` · `GET /admin/v1/sessions` · `GET /admin/v1/security/alerts` · `GET /admin/v1/devices` · `POST /admin/v1/devices/{id}/decision` · `GET /admin/v1/roles` · `PUT /admin/v1/roles/{profile}` 🔐 · `GET /admin/v1/finance/summary` · `GET /admin/v1/payouts` · `GET /admin/v1/pilots/{id}/debts` · `POST /admin/v1/pilots/{id}/penalties` 🔁 · `GET /admin/v1/reconciliation/{date}` · `GET /admin/v1/treasury` · `GET /admin/v1/treasury/journal` · `GET /admin/v1/treasury/bank-accounts` · `POST /admin/v1/treasury/bank-accounts` 🔐 · `PUT /admin/v1/treasury/limits` 🔐 · `GET /admin/v1/promos` · `GET /admin/v1/notifications/campaigns` · `POST /admin/v1/notifications/campaigns` · `GET /admin/v1/settings` · `PATCH /admin/v1/settings` 🔐
+`POST /v1/auth/refresh` · `GET /v1/me/emergency-contacts` · `GET /v1/me/devices` · `GET /v1/me/security-log` · `GET /v1/me/stats` · `GET /v1/me/loyalty` · `GET /v1/missions/{id}/messages` · `GET /v1/track/{token}` · `GET /v1/payments/{id}` · `POST /v1/payments/{id}/retry` 🔁 · `POST /webhooks/ligdicash/payin` · `POST /webhooks/ligdicash/payout` · `POST /v1/pilot/missions/{id}/cancel` 🔁 · `POST /v1/pilot/positions` · `GET /v1/pilot/debts` · `GET /v1/pilot/profile` · `PUT /v1/me/push-token` · `GET /v1/tickets` · `GET /agent/v1/me/audit` · `GET /agent/v1/approvals` · `GET /agent/v1/zen/requests` · `GET /agent/v1/cash/today` · `GET /agent/v1/me/wallet` · `GET /agent/v1/appointments` · `GET /agent/v1/motos` · `GET /admin/v1/approvals` · `GET /admin/v1/staff` · `POST /admin/v1/staff` · `GET /admin/v1/staff/{id}/performance` · `GET /admin/v1/sessions` · `GET /admin/v1/security/alerts` · `GET /admin/v1/devices` · `POST /admin/v1/devices/{id}/decision` · `GET /admin/v1/roles` · `PUT /admin/v1/roles/{profile}` 🔐 · `GET /admin/v1/finance/summary` · `GET /admin/v1/payouts` · `GET /admin/v1/pilots/{id}/debts` · `POST /admin/v1/pilots/{id}/penalties` 🔁 · `GET /admin/v1/reconciliation/{date}` · `GET /admin/v1/treasury` · `GET /admin/v1/treasury/journal` · `GET /admin/v1/treasury/bank-accounts` · `POST /admin/v1/treasury/bank-accounts` 🔐 · `PUT /admin/v1/treasury/limits` 🔐 · `GET /admin/v1/promos` · `GET /admin/v1/notifications/campaigns` · `GET /admin/v1/settings` · `PATCH /admin/v1/settings` 🔐

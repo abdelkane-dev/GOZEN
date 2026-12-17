@@ -231,11 +231,12 @@ Après chaque modification de ce fichier : `node tools/build-api.mjs` (régénè
 | GET | `/agent/v1/dashboard` | agent | — | `{ queue, cash_today, pending:{ dossiers, zen_requests, tickets, disputes }, alerts }` (agence du jeton) | — | `k_page` |
 | GET | `/agent/v1/search` | agent | `?q=` (8 caractères au moins pour un numéro) | `{ clients:[...], pilots:[...], missions:[...] }` (pilotes de l'agence ; clients en lecture limitée) | — | `k_gopen`, `k_vPick` |
 | GET | `/agent/v1/visits` | agent | `?status=waiting` | `{ items:[{ id, kind, person, reason, prio, ts, wait_estimate }] }` | — | `k_deskTab`, `k_repPer`, `k_perOpen`, `k_perPick`, `k_perApply` (la période part en paramètres de dates de la route de rapport ou d’audit) |
-| POST | `/agent/v1/visits` | agent:lead,multi,support,onboard,cash | `{ kind: client, pilot ou guest, person_id?, name?, reason, prio }` | `201 { visit:{ id, ticket_number } }` | 400 motif | `k_vCheckIn` |
-| POST | `/agent/v1/visits/{id}/take` | agent | `{ post_id }` | `{ visit }` | 409 déjà pris | `k_vTake` |
+| POST | `/agent/v1/visits` | agent:lead,multi,support,onboard,cash | `{ kind: client, pilot ou guest, person_id?, name?, reason, prio }` | `201 { visit:{ id, ticket_number } }` | 400 motif | `k_vCheckIn`, `g_kiosk` |
+| POST | `/agent/v1/visits/{id}/take` | agent | `{ post_id }` | `{ visit }` | 409 déjà pris | `k_vTake`, `g_take`, `g_next`, `g_start` |
 | POST | `/agent/v1/visits/{id}/escalate` | agent | `{ note }` | `{ visit, ticket_id }` | 400 note vide | `k_vEscalate` |
-| POST | `/agent/v1/visits/{id}/close` | agent | `{ issue: solved, routed, later ou gone, note? }` | `{ visit }` | 409 déjà clos | `k_vClose` |
+| POST | `/agent/v1/visits/{id}/close` | agent | `{ issue: solved, routed, later ou gone, note? }` | `{ visit }` | 409 déjà clos | `k_vClose`, `g_close`, `g_absent` |
 | GET | `/agent/v1/visits/{id}/receipt` | agent | — | PDF ou `{ lines }` | 404 | `k_vReceipt` |
+| POST | `/agent/v1/visits/{id}/rating` | agent | `{ stars: 1 à 5, comment?, skipped? }` (saisi par le client sur la tablette du guichet) | `{ rating, agent_score }` | 409 déjà noté | `g_rate` |
 | GET | `/agent/v1/people/{type}/{id}` | agent | `type` : `client` ou `pilot` | `{ person, missions, money, tickets, interactions }` (consultation journalisée ; pilote d'une autre agence : 404) | 404 | `k_fOpen`, `k_fSel`, `k_vFiche`, `k_deskSel`, `k_sel` |
 | POST | `/agent/v1/people/{type}/{id}/notes` | agent | `{ text }` | `201 { note }` | 400 texte vide | `k_fNote` |
 | POST | `/agent/v1/people/{type}/{id}/calls` | agent | `{ mode: call ou sms, outcome? }` | `201 { interaction, masked_number }` | — | `k_fCall` |
@@ -250,7 +251,7 @@ Après chaque modification de ce fichier : `node tools/build-api.mjs` (régénè
 
 | Méthode | Chemin | Rôle | Corps | Réponse | Erreurs | Actions |
 |---|---|---|---|---|---|---|
-| POST | `/agent/v1/zen/sales` 🔁 | agent:lead,cash,multi | `{ pilot_id, pack_id, method: cash, orange, moov ou wave, cash_received? }` + `X-Step-Up` | `201 { sale, receipt, zen_credited }` (vente au guichet ; Zen crédités tout de suite pour les espèces, au webhook pour le mobile money) | 404 pilote hors agence, 403 `SHIFT_REQUIRED`, 422 rendu de monnaie impossible | `k_sell`, `k_pack` |
+| POST | `/agent/v1/zen/sales` 🔁 | agent:lead,cash,multi | `{ pilot_id, pack_id, method: cash, orange, moov ou wave, cash_received? }` + `X-Step-Up` | `201 { sale, receipt, zen_credited }` (vente au guichet ; Zen crédités tout de suite pour les espèces, au webhook pour le mobile money) | 404 pilote hors agence, 403 `SHIFT_REQUIRED`, 422 rendu de monnaie impossible | `k_sell`, `k_pack`, `g_zSell` |
 | GET | `/agent/v1/zen/requests` | agent:lead,cash,multi | `?status=pending` | `{ items:[{ id, reference, pilot, pack, expires_at }] }` | — | — |
 | POST | `/agent/v1/zen/requests/{id}/collect` 🔁 | agent:lead,cash,multi | `{ cash_received }` + `X-Step-Up` | `{ request, sale, receipt }` | 409 déjà encaissée ou expirée | `k_cashReq` |
 | GET | `/agent/v1/cash/today` | agent:lead,cash,multi | — | `{ shift, float, cash_in, cash_out, expected, ops:[...] }` (poste et agence du jeton) | 403 `SHIFT_REQUIRED` | — |
@@ -341,11 +342,11 @@ Après chaque modification de ce fichier : `node tools/build-api.mjs` (régénè
 | Méthode | Chemin | Rôle | Corps | Réponse | Erreurs | Actions |
 |---|---|---|---|---|---|---|
 | GET | `/admin/v1/finance/summary` | admin:finance | `?period=` | `{ paid_in, escrow_held, released, refunded, commission, fees_in, fees_out, zen_sales, penalties_left }` | — | — |
-| GET | `/admin/v1/finance/transactions` | admin:finance | filtres + pagination | `{ items:[{ id, type, amount, fee, ref, method, status, ts }] }` | — | `k_f` |
+| GET | `/admin/v1/finance/transactions` | admin:finance | filtres + pagination | `{ items:[{ id, type, amount, fee, ref, method, status, ts }] }` | — | `k_f`, `k_admTx` |
 | GET | `/admin/v1/finance/transactions/export` | admin:finance | `?from&to&format=csv` | CSV (export journalisé) | 400 période de 92 jours au plus | `k_exportFinance` |
 | GET | `/admin/v1/reports/export` | admin | `?agency=&period=&format=csv` | CSV | — | `k_exportReport` |
 | GET | `/admin/v1/payouts` | admin:finance | `?status=pending` | `{ items }` | — | — |
-| POST | `/admin/v1/payouts/{id}/approve` 🔁 🔐 | admin:finance | `{ approve: true ou false, reason? }` + `X-Step-Up` | `{ payout:{ status: sent ou rejected } }` (versement LigdiCash ; 🔐 au-delà du seuil) | 409 déjà traité, 422 compte bloqué 24 h | `k_payout` |
+| POST | `/admin/v1/payouts/{id}/approve` 🔁 🔐 | admin:finance | `{ approve: true ou false, reason? }` + `X-Step-Up` | `{ payout:{ status: sent ou rejected } }` (versement LigdiCash ; 🔐 au-delà du seuil) | 409 déjà traité, 422 compte bloqué 24 h | `k_payout`, `k_admPo` |
 | POST | `/admin/v1/disputes/{id}/decision` 🔁 🔐 | admin:finance,support | `{ type: refund_full, refund_part, gesture ou reject, amount?, fault: none ou pilot, months: 1, 3 ou 6, channel, reason }` + `X-Step-Up` | `{ dispute, refund?, penalty? }` (faute du pilote : pénalité étalée, retenue de 30 %) | 400 `REASON_REQUIRED`, 422 montant supérieur au prix payé | `k_dDecide` |
 | POST | `/admin/v1/disputes/{id}/reopen` | admin:support | `{ reason }` | `{ dispute }` | 409 décision déjà versée | `k_dReopen` |
 | GET | `/admin/v1/disputes` | admin:support | `?status=` | `{ items }` | — | `k_dst` |
@@ -376,7 +377,7 @@ Après chaque modification de ce fichier : `node tools/build-api.mjs` (régénè
 | PATCH | `/admin/v1/promos/{code}` | admin:pricing | `{ active }` | `{ promo }` | 404 | `k_promo` |
 | PATCH | `/admin/v1/zones/{id}` | admin:ops | `{ served, reason }` | `{ zone }` (les devis vers une zone fermée sont refusés) | — | `k_zone` |
 | GET | `/admin/v1/notifications/campaigns` | admin:content | — | `{ items }` | — | — |
-| POST | `/admin/v1/notifications/campaigns` | admin:content | `{ audience: clients, pilots ou agency, agency_id?, channel: push ou sms, title, body, send_at? }` | `201 { campaign }` (SMS : 🔐 au-delà de 5 000 destinataires) | 400 texte trop long | — |
+| POST | `/admin/v1/notifications/campaigns` | admin:content | `{ audience: clients, pilots ou agency, agency_id?, channel: push ou sms, title, body, send_at? }` | `201 { campaign }` (SMS : 🔐 au-delà de 5 000 destinataires) | 400 texte trop long | `k_admMsgSend` |
 | GET | `/admin/v1/festive` | admin:content | — | `{ mode, force, level, fests:{ key:{ from, to, message } } }` | — | `k_festReset` |
 | PUT | `/admin/v1/festive` | admin:content | `{ mode: auto, off ou force, force?, level: calm, normal ou festive, fests? }` | `{ festive }` (publié dans `GET /v1/config` pour les quatre apps) | 400 dates invalides | `k_festApply`, `k_festAsk` |
 
@@ -394,10 +395,10 @@ Après chaque modification de ce fichier : `node tools/build-api.mjs` (régénè
 Actions de la maquette qui ne parlent jamais au serveur : navigation, onglets, filtres déjà chargés, thème, saisie d'un formulaire avant son envoi, outils du studio de présentation. Dans le vrai produit, elles restent dans l'application.
 
 - **Studio de présentation** (maquette seulement) : `view`, `os`, `fsOpen`, `fsHome`, `resetDemo`, `storeLink`, `noop`.
-- **Thème, apparence, sons** (stockés sur l'appareil) : `c_theme`, `p_theme`, `k_theme`, `themeSet`, `fxSet`, `k_keys`, `festHide`.
+- **Thème, apparence, sons** (stockés sur l'appareil) : `c_theme`, `p_theme`, `k_theme`, `k_fs`, `themeSet`, `fxSet`, `k_keys`, `festHide`.
 - **Navigation et feuilles** : `c_go`, `c_sheet`, `c_pOpen`, `c_pinOpen`, `c_closeSheet`, `c_toast`, `c_trk`, `c_wallet`, `p_go`, `p_sheet`, `p_closeSheet`, `p_payNow`, `k_page`, `k_space`, `k_lspace`, `k_nav`, `k_bell`, `k_close`, `k_toast`, `k_print`, `k_open`, `k_gGo`, `k_gTab`, `k_tOpen`, `k_tBack`, `k_vOpen`, `k_obNew`, `k_postOpen`, `k_receipt`, `k_qrOpen`, `k_mxFs`, `k_mxBack`, `k_mxFit`, `k_mxFollow`.
 - **Onglets et filtres d'une liste déjà chargée** : `c_ntab`, `c_ofilter`, `c_suptab`, `c_faq`, `p_filter`, `p_resetFilters`, `p_earnTab`, `p_hist`, `k_f`, `k_utab`, `k_tkf`, `k_agTab`, `k_deskTab`, `k_dst`, `k_auF`, `k_msel`, `k_fleetSel`, `k_zoom`, `k_mxChip`.
-- **Saisie d'un formulaire avant envoi** (le serveur reçoit le tout à la validation) : `c_set`, `c_pfset`, `c_adSet`, `c_addrNew`, `c_addrEdit`, `c_clrSearch`, `c_pickEdit`, `c_swap`, `c_back`, `c_next`, `c_new`, `c_start`, `c_quickRide`, `c_fav`, `c_rate`, `c_auGo`, `c_auNext`, `c_auSet`, `c_auStart`, `c_auTerm`, `c_obGo`, `c_socialSet`, `c_socialOff`, `c_suPhoto`, `c_bizTog`, `c_perm`, `p_auGo`, `p_auSet`, `p_auStart`, `p_startOb`, `p_term`, `p_vSet`, `p_slide`, `p_cam`, `p_camShot`, `p_socialOff`, `p_pack`, `p_wdAmt`, `p_wdMethod`, `p_debtAmt`, `p_debtMethod`, `p_dMethod`, `p_rentPlan`, `p_docOpen`, `p_docPhoto`, `p_clearSig`, `p_agency`, `p_apDay`, `p_slot`, `k_pack`, `k_sel`, `k_vKind`, `k_vPrio`, `k_vPick`, `k_tNext`, `k_lView`, `k_lShow`, `k_lBack`, `k_lCancel`, `k_lFac`, `k_lCh`, `k_lShAg`, `k_lShPost`, `k_lDevNext`, `k_fill`, `k_festMode`, `k_festLvl`, `k_festForce`, `k_festPrev`, `k_festReset`, `k_festAsk`, `k_prReset`.
+- **Saisie d'un formulaire avant envoi** (le serveur reçoit le tout à la validation) : `c_set`, `c_pfset`, `g_back`, `g_issue`, `g_star`, `g_rateSkip`, `g_toClose`, `g_tool`, `g_zMethod`, `g_zNew`, `g_zPack`, `g_zPick`, `g_zStep`, `k_admMsgOpen`, `k_admNudge` (la relance part par la route des campagnes), `c_adSet`, `c_addrNew`, `c_addrEdit`, `c_clrSearch`, `c_pickEdit`, `c_swap`, `c_back`, `c_next`, `c_new`, `c_start`, `c_quickRide`, `c_fav`, `c_rate`, `c_auGo`, `c_auNext`, `c_auSet`, `c_auStart`, `c_auTerm`, `c_obGo`, `c_socialSet`, `c_socialOff`, `c_suPhoto`, `c_bizTog`, `c_perm`, `p_auGo`, `p_auSet`, `p_auStart`, `p_startOb`, `p_term`, `p_vSet`, `p_slide`, `p_cam`, `p_camShot`, `p_socialOff`, `p_pack`, `p_wdAmt`, `p_wdMethod`, `p_debtAmt`, `p_debtMethod`, `p_dMethod`, `p_rentPlan`, `p_docOpen`, `p_docPhoto`, `p_clearSig`, `p_agency`, `p_apDay`, `p_slot`, `k_pack`, `k_sel`, `k_vKind`, `k_vPrio`, `k_vPick`, `k_tNext`, `k_lView`, `k_lShow`, `k_lBack`, `k_lCancel`, `k_lFac`, `k_lCh`, `k_lShAg`, `k_lShPost`, `k_lDevNext`, `k_fill`, `k_festMode`, `k_festLvl`, `k_festForce`, `k_festPrev`, `k_festReset`, `k_festAsk`, `k_prReset`.
 - **Écran de biométrie** (le téléphone fait la vérification ; seul le résultat signé part au serveur) : `bioMode`, `bioPinOpen`, `bioPinBack`, `bioCancel`.
 - **Verrouillage local** (l'écran se verrouille sur l'appareil ; le serveur expire le jeton seul) : `lockApp`, `k_lock`.
 - **Messages d'information et copie dans le presse-papiers** : `p_soon`, `p_pinForgot`, `c_promoCopy`, `k_mxCall` (appel téléphonique depuis l'appareil), `c_shareCopy` (le lien de suivi vient déjà de la route de partage).

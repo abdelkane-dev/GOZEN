@@ -448,7 +448,9 @@ body.mode-phone .fs-control .cx{height:100dvh;min-height:0;overflow:hidden}
   .cx .adm-td .btn{align-self:stretch;justify-content:center;min-height:44px}
   .cx .adm-act{margin-top:0}
   .cx .adm-act-b{width:100%}
-  .cx .adm-act-b .btn{flex:1 1 100%;max-width:none;min-height:44px;justify-content:center}
+  .cx .adm-act-b .btn{flex:1 1 calc(50% - 4px);max-width:none;min-height:44px;justify-content:center;padding:0 10px;font-size:13px}
+  .cx .adm-act-b .btn.primary{flex-basis:100%;font-size:14px}
+  .cx .adm-td-s{min-height:0}
   .cx .adm-com-r{grid-template-columns:minmax(0,1fr) 60px auto}
 }
 .cx .cx-drawer textarea.input{min-height:96px;padding-top:10px;resize:vertical}

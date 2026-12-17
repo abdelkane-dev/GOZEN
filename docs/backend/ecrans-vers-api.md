@@ -74,7 +74,7 @@ Première partie : chaque écran et les routes qu'il lit à l'ouverture. Seconde
 
 <!-- actions:debut -->
 
-_Bloc généré par `node tools/build-api.mjs` : 333 actions, 0 non couverte(s)._
+_Bloc généré par `node tools/build-api.mjs` : 358 actions, 0 non couverte(s)._
 
 ### client.js · Client
 
@@ -170,6 +170,56 @@ _Bloc généré par `node tools/build-api.mjs` : 333 actions, 0 non couverte(s).
 | `c_wallet` | `GET /v1/missions/{id}`<br>locale, sans serveur (navigation et feuilles) |
 | `markRead` | `POST /v1/notifications/read-all` |
 | `noop` | locale, sans serveur (studio de présentation) |
+
+### control-admin.js ·
+
+| Action `data-a` | Route appelée |
+|---|---|
+| `k_admMsgOpen` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_admMsgSend` | `POST /admin/v1/notifications/campaigns` |
+| `k_admNudge` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_admPo` | `POST /admin/v1/payouts/{id}/approve` 🔁 🔐 |
+| `k_admTx` | `GET /admin/v1/finance/transactions` |
+| `k_close` | locale, sans serveur (navigation et feuilles) |
+| `k_fOpen` | `GET /agent/v1/people/{type}/{id}`<br>`GET /admin/v1/people/{type}/{id}` |
+| `k_open` | `GET /admin/v1/missions/{id}`<br>locale, sans serveur (navigation et feuilles) |
+| `k_page` | `GET /agent/v1/dashboard`<br>`GET /admin/v1/dashboard`<br>locale, sans serveur (navigation et feuilles) |
+| `k_payout` | `POST /admin/v1/payouts/{id}/approve` 🔁 🔐 |
+| `k_receipt` | `GET /agent/v1/receipts/{kind}/{id}`<br>locale, sans serveur (navigation et feuilles) |
+| `noop` | locale, sans serveur (studio de présentation) |
+
+### control-guichet.js ·
+
+| Action `data-a` | Route appelée |
+|---|---|
+| `g_absent` | `POST /agent/v1/visits/{id}/close` |
+| `g_back` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `g_close` | `POST /agent/v1/visits/{id}/close` |
+| `g_issue` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `g_kiosk` | `POST /agent/v1/visits` |
+| `g_next` | `POST /agent/v1/visits/{id}/take` |
+| `g_rate` | `POST /agent/v1/visits/{id}/rating` |
+| `g_rateSkip` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `g_star` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `g_start` | `POST /agent/v1/visits/{id}/take` |
+| `g_take` | `POST /agent/v1/visits/{id}/take` |
+| `g_toClose` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `g_tool` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `g_zMethod` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `g_zNew` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `g_zPack` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `g_zPick` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `g_zSell` | `POST /agent/v1/zen/sales` 🔁 |
+| `g_zStep` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_cashReq` | `POST /agent/v1/zen/requests/{id}/collect` 🔁 |
+| `k_fs` | locale, sans serveur (thème, apparence, sons) |
+| `k_open` | `GET /admin/v1/missions/{id}`<br>locale, sans serveur (navigation et feuilles) |
+| `k_page` | `GET /agent/v1/dashboard`<br>`GET /admin/v1/dashboard`<br>locale, sans serveur (navigation et feuilles) |
+| `k_receipt` | `GET /agent/v1/receipts/{kind}/{id}`<br>locale, sans serveur (navigation et feuilles) |
+| `k_theme` | locale, sans serveur (thème, apparence, sons) |
+| `k_vOpen` | locale, sans serveur (navigation et feuilles) |
+| `k_vReceipt` | `GET /agent/v1/visits/{id}/receipt` |
+| `k_vTake` | `POST /agent/v1/visits/{id}/take` |
 
 ### control-map.js ·
 

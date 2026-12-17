@@ -217,3 +217,11 @@ Format : une entrée par décision, datée, avec la raison.
 - Vente de Zen en 3 étapes (pilote, montant et paiement, confirmation) puis reçu QR.
 - Bouton plein écran dans la barre du haut (API Fullscreen, repli CSS qui masque le menu).
 - Raison : le porteur veut un processus de guichet clair « comme en agence Orange », et la recherche de « Nouvelle vente » renvoyait au tableau de bord dès la 2e lettre (pilotes de démo sans téléphone : erreur de rendu, puis reprise vers l'accueil).
+
+## 2026-12-17 · Admin : actions principales et argent vérifié
+- Chaque page d_* a une zone « Actions principales » (1 bouton principal, 1 à 3 secondaires) ; le tableau de bord a un bandeau « À faire maintenant » (validations, litiges, retraits pilotes, paie des agents, recharges, réclamations et dossiers) avec un bouton direct (js/control-admin.js).
+- Finances : lignes du journal cliquables (détail, débit/crédit, fiche, mission, reçu), retraits des pilotes (à payer et historique), remboursements clients, commissions par agence.
+- Notifications : « Envoyer une annonce » (simulé, journalisé). Réclamations : l'administration voit tous les tickets ; liens vers les pages d_ (plus de saut vers l'espace agence).
+- Données de démo ajoutées une fois (fictives) : 2 validations, 2 retraits pilotes, 2 réclamations.
+- Plein écran : on réutilise le bouton de la barre du haut (js/control-guichet.js).
+- Raison : le porteur ne voyait pas les actions principales et certaines zones d'argent semblaient vides ou inactives. Vérifié par un script qui clique tout (0 tiroir vide, 0 clic sans effet, 0 erreur) et un parcours argent de bout en bout.
