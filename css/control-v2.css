@@ -537,3 +537,16 @@ body.mode-phone .fs-control .cx{height:100dvh;min-height:0;overflow:hidden}
 .ld-row .grow{display:flex;flex-direction:column;min-width:0}.ld-row .grow span{font-size:12.5px;color:var(--cx-mut,#5B6573)}
 [data-theme=dark] .ld-verdict{background:rgba(47,122,86,.18)}[data-theme=dark] .ld-verdict.bad{background:rgba(180,35,24,.2)}
 [data-theme=dark] .ld-row+.ld-row{border-top-color:rgba(255,255,255,.08)}[data-theme=dark] .ld-row .grow span,[data-theme=dark] .ld-verdict span:not(.cx-li-ic){color:#AEB7C4}
+/* connexion Agent/Admin sur téléphone : le titre ne se mêle plus aux noms de quartiers de la carte */
+@media (max-width:1024px){
+  .cx-login-map text{display:none}
+  .cx-login-veil{background:linear-gradient(180deg,rgba(10,15,23,.94) 0%,rgba(10,15,23,.62) 34%,rgba(10,15,23,.72) 60%,rgba(10,15,23,.97) 100%)!important}
+}
+/* menu latéral : fondu en bas pour signaler qu'il défile, au lieu d'un élément coupé net */
+@media (min-width:1025px){
+  .cx-nav{padding-bottom:18px;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 28px),transparent)}
+}
+.ld-giant{margin-top:18px}
+.ld-kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}
+.ld-kinds .ld-row{padding:8px 0}.ld-kinds .num{font-weight:700;font-variant-numeric:tabular-nums}
+@media (max-width:700px){.ld-kinds{grid-template-columns:1fr}}

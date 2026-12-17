@@ -128,3 +128,5 @@ Reste à faire :
 - Fait : test de charge Admin (Contrôle > Test de charge), corrections de passage à l'échelle dans `ops.js`, `core.js`, `api.js`.
 - Fait : site public en mode clair et sombre, redirection vers l'application quand elle est installée.
 - Reste : charge réelle sur serveur (à faire avec le backend), passe premium écran par écran à poursuivre.
+- Fait : test géant 20 M d'utilisateurs (`node tools/load-giant.mjs`), rapport dans Admin > Test de charge ; WebKit (Safari) vérifié ; revue écran par écran des 4 applications avec corrections (pluriels, heures coupées, carte de connexion sur téléphone, menu latéral, numéro vide, choix English « bientôt »).
+- Reste : traduction réelle (English, Bamanankan), test Firefox sur un poste, charge réelle sur serveurs.

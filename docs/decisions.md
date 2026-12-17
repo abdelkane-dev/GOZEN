@@ -263,3 +263,15 @@ Format : une entrée par décision, datée, avec la raison.
 
 - **Décision** : `site.html` renvoie vers l'application dès qu'elle tourne installée (mode autonome). Le site suit le thème du système, avec un bouton clair / sombre mémorisé.
 - **Raison** : une application installée ne doit jamais montrer la vitrine publique.
+
+## 2026-12-18 · Test géant (millions d'utilisateurs) et index de passage à l'échelle
+
+- **Décision** : `tools/load-giant.mjs` rejoue hors interface 20 millions d'utilisateurs (19 M clients, 1 M pilotes), les 4 agences avec toute la hiérarchie (directeurs, chefs d'équipe, agents) et 4 administrateurs, avec une pointe de 10 millions d'actions dans la même seconde. Les contrôles sont faits au fil de l'eau : chaque mission finie est vérifiée (payée, versée ou remboursée une seule fois) puis archivée. Le rapport est écrit dans `js/load-report.js` et affiché dans Admin > Contrôle > Test de charge.
+- **Raison** : 20 millions de fiches ne tiennent pas dans un onglet ouvert à la main ; le même code métier tourne dans un Chromium sans écran avec une grande mémoire.
+- **Corrections trouvées** : index géographique des pilotes libres (grille, un pilote occupé en sort et y revient à la fin de sa course), index des identifiants incrémental (`byId`), journal en ajout seul pendant le test (l'ajout en tête d'une liste de 300 000 lignes prenait 25 s), ventes de Zen identiques dans la même seconde : chaque reçu a désormais son numéro, un vrai double envoi reste bloqué.
+- **Limite honnête** : un seul cœur de processeur. En production, la charge se répartit sur plusieurs serveurs et une base de données.
+
+## 2026-12-18 · Navigateurs et conditions
+
+- Testé avec Chromium et WebKit (moteur de Safari, WebKitGTK 2.52) : mêmes écrans, mêmes résultats au test de charge. Firefox n'a pas pu être lancé dans cet environnement (téléchargement refusé), à refaire sur un poste.
+- Conditions : petits téléphones (360×640), grands téléphones, tablette, PC, réseau 3G lent, processeur ralenti ×4, mode sombre, animations réduites, téléphone en anglais, coupure réseau.

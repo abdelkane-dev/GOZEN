@@ -649,3 +649,6 @@
 .gz-partner[data-theme=light] .gz-seg:not(#_){--sg-track:#EEE9E1;--sg-thumb:#941F32;--sg-tx:#5A6472;--sg-on:#fff}
 .gz-partner[data-theme=light] .gz-seg.light:not(#_){--sg-track:rgba(255,255,255,.16);--sg-thumb:#fff;--sg-tx:rgba(255,255,255,.9);--sg-on:#941F32}
 .gz-partner .gz-seg[aria-label="Formule de location"]:not(#_){margin:12px 0}
+/* planning : l'heure entière reste lisible (19:00), flèche du menu comprise */
+.gz-partner .gz-hours .input.sm{width:96px;padding:0 20px 0 10px!important;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.gz-partner .gz-day .grow{min-width:30px}

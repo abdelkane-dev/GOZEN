@@ -51,7 +51,8 @@ Captures de tous les écrans (Playwright) : `node tools/captures.js <dossier> <c
   - mise en révision automatique d'un agent : 3 accès refusés en 10 min, ou code modifié ;
   - simulation d'attaques sur 500 à 10 000 comptes ;
   - boutons d'attaque réelle.
-- Test de charge (`js/control-load.js`, Admin > Contrôle > « Test de charge ») : rejoue des minutes d'activité sur 8 000 à 50 000 clients, sur un état isolé, et vérifie qu'aucune donnée ne se chevauche.
+- Test de charge (`js/control-load.js`, Admin > Contrôle > « Test de charge ») : rejoue des minutes d'activité sur 20 000 à 500 000 clients, avec une pointe d'actions dans la même seconde, sur un état isolé, et vérifie qu'aucune donnée ne se chevauche.
+- Test géant hors interface : `node tools/load-giant.mjs` (serveur local lancé ; 20 M d'utilisateurs, pointe de 10 M d'actions, environ 30 M d'actions ; plusieurs dizaines de minutes). Le rapport s'affiche ensuite dans la même page.
 - Site public : `site.html`, navigateur seulement (une application installée est renvoyée vers l'application), mode clair et sombre. Connexion : redirige vers l'application sur téléphone.
 - Code SMS : `2580` partout.
 - Agent (5 étapes) : identifiant et mot de passe, code SMS ou application, contrôle de l'appareil (un nouvel appareil attend l'approbation du responsable), biométrie (repli PIN 2580), ouverture du poste et de la caisse. Mot de passe oublié : demande à l'admin. Verrouillage après 3 erreurs.

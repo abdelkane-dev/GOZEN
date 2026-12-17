@@ -136,9 +136,9 @@ function pWelcome() {
 }
 function pLang() {
   const cur = pa().lang || 'fr';
-  const opt = (k, t, s, soon) => `<button class="gz-opt pv-lang" role="radio" aria-checked="${cur === k && !soon}" ${soon ? `aria-disabled="true" data-a="p_soon"` : `data-a="p_auSet" data-k="lang" data-v="${k}"`}><span class="pv-lang-ic" aria-hidden="true">${k === 'fr' ? 'Fr' : 'Bm'}</span><span class="grow"><b>${t}</b><span>${s}</span></span>${soon ? '<span class="gz-tag">Bientôt</span>' : '<span class="radio" aria-hidden="true"></span>'}</button>`;
+  const opt = (k, t, s, soon) => `<button class="gz-opt pv-lang" role="radio" aria-checked="${cur === k && !soon}" ${soon ? `aria-disabled="true" data-a="p_soon"` : `data-a="p_auSet" data-k="lang" data-v="${k}"`}><span class="pv-lang-ic" aria-hidden="true">${({ fr: 'Fr', bm: 'Bm', en: 'En' })[k]}</span><span class="grow"><b>${t}</b><span>${s}</span></span>${soon ? '<span class="gz-tag">Bientôt</span>' : '<span class="radio" aria-hidden="true"></span>'}</button>`;
   return paShell('lang', `<div class="pv-mark">${ic('chat', 'lg')}</div><h1 class="gz-h1">Choisissez votre langue</h1><p class="gz-sub">Vous pourrez la changer plus tard dans Profil, Informations personnelles.</p>
-  <div class="pv-list" role="radiogroup" aria-label="Langue de l’application">${opt('fr', 'Français', 'Langue de l’application', false)}${opt('bm', 'Bamanankan', 'Traduction en préparation', true)}</div>`,
+  <div class="pv-list" role="radiogroup" aria-label="Langue de l’application">${opt('fr', 'Français', 'Langue de l’application', false)}${opt('bm', 'Bamanankan', 'Traduction en préparation', true)}${opt('en', 'English', 'Translation in progress', true)}</div>`,
   `<button class="btn gz-btn red block" data-a="p_auNext">Continuer</button>`);
 }
 function pLogin() {
@@ -165,7 +165,7 @@ function pOtp() {
   const a = pa(); const v = digits4(a.otp); const wait = paLeft((a.sentAt || 0) + PA_WAIT * 1000); const lock = paLeft(a.lockUntil);
   const err = lock ? `Trop d’essais. Réessayez dans ${paMmss(lock)}.` : a.err; const g = a.gen || 0;
   return paShell('otp', `<div class="pv-mark">${ic('sms', 'lg')}</div><h1 class="gz-h1">Saisissez le code reçu</h1>
-  <p class="gz-sub">Envoyé par SMS au <b class="num pv-nowrap">+223 ${esc(paFmt(phone8(a.phone)))}</b>. <button class="gz-link inline" data-a="p_auGo" data-s="login">Modifier le numéro</button></p>
+  <p class="gz-sub">Envoyé par SMS ${phone8(a.phone) ? `au <b class="num pv-nowrap">+223 ${esc(paFmt(phone8(a.phone)))}</b>` : 'à votre numéro'}. <button class="gz-link inline" data-a="p_auGo" data-s="login">Modifier le numéro</button></p>
   <label class="gz-otp pv-otp ${err ? 'is-bad' : ''}" data-key="p-otpf-${g}" for="p-otp${g}"><span class="sr">Code à 4 chiffres</span><input id="p-otp${g}" class="num" inputmode="numeric" maxlength="4" data-bind="ui.partner.auth.otp" data-live data-autosubmit="p_verifyOtp" value="${esc(v)}" autocomplete="one-time-code" aria-describedby="p-otp-h${err ? ' p-otp-e' : ''}" ${err ? 'aria-invalid="true"' : ''} ${lock ? 'disabled' : ''}>${otpBoxes(v)}</label>
   ${paErr('p-otp-e', err)}
   <div class="pv-resend" aria-live="polite">${wait ? `<p>${ic('clock', 'sm')}<span>Renvoyer le code dans <b class="num">${paMmss(wait)}</b></span></p>` : `<p>Vous n’avez rien reçu ?</p><button class="btn gz-btn outline sm" data-a="p_resend">${ic('refresh', 'sm')}Renvoyer le code</button>`}</div>
@@ -458,7 +458,7 @@ function pEarnings() {
 function pProgress() {
   const p = me();
   const badges = [['Premier trajet', p.missions >= 1, 'moto'], ['50 missions', p.missions >= 50, 'trophy'], ['100 missions', p.missions >= 100, 'trophy'], ['Pilote fiable', p.metrics.cancel <= .03, 'shield'], ['Excellence du service', p.rating >= 4.9, 'star'], ['1 an chez GOZEN', now() - p.joined > 365 * 86400000, 'clock']];
-  const metrics = [['Taux de réussite', p.metrics.success], ['Ponctualité', p.metrics.punct], ['Satisfaction client', p.metrics.sat], ['Taux d’annulation (bas = mieux)', 1 - p.metrics.cancel]];
+  const metrics = [['Taux de réussite', p.metrics.success], ['Ponctualité', p.metrics.punct], ['Satisfaction client', p.metrics.sat], ['Missions menées sans annulation', 1 - p.metrics.cancel]];
   return statusBar() + `<main class="gz-view" data-key="p-prog">${pBack('Progression', 'profile')}<div class="pad">
   ${pHero(pRing(Math.min(1, p.missions / 100), fmt(p.missions)), 'Missions terminées', p.missions >= 100 ? 'Badge 100 missions obtenu' : `Encore ${100 - p.missions} pour le badge 100 missions`, `${badges.filter(b => b[1]).length} badges sur ${badges.length} · ${fmt(p.points)} points fidélité`, '', 'ring')}
   <h3 class="gz-h3">Badges</h3><div class="gz-badges pv-badges">${badges.map(([l, ok, i]) => `<div class="gz-badgec ${ok ? '' : 'locked'}"><span>${ic(i)}</span>${l}</div>`).join('')}</div>
@@ -703,7 +703,7 @@ Object.assign(A, {
   p_auStart: d => { const lang = pa().lang || 'fr'; PU().auth = { phone: '', otp: '', intent: d.v === 'new' ? 'new' : 'login', lang }; PU().ob = { step: 1 }; PU().screen = d.v === 'new' ? 'lang' : 'login'; PU().sheet = null; commit(); },
   p_auGo: d => { const a = pa(); a.err = ''; a.errs = {}; a.uerr = ''; a.upin = ''; if (d.s === 'pin') a.pin = null; PU().screen = d.s; PU().sheet = null; commit(); },
   p_auSet: d => { pa()[d.k] = d.v; commit(); },
-  p_soon: () => toast('partner', 'Bamanankan : bientôt disponible. L’application reste en français pour l’instant.', 'info'),
+  p_soon: () => toast('partner', 'Traduction bientôt disponible. L’application reste en français pour l’instant.', 'info'),
   p_slide: (d, el) => { const car = el.closest('.pv-wel-car')?.querySelector('.gz-carousel'); if (car) car.scrollTo({ left: +d.i * car.clientWidth, behavior: REDUCED() ? 'auto' : 'smooth' }); },
   p_social: d => { pa().social = { p: d.v, email: d.v === 'Apple' ? 'pilote.demo@icloud.com' : 'pilote.demo@gmail.com' }; commit(); toast('partner', `Compte ${d.v} relié (simulé). Vérifiez maintenant votre numéro.`, 'info'); },
   p_socialOff: () => { pa().social = null; commit(); },

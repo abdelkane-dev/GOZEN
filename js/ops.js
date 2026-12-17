@@ -8,7 +8,24 @@ const STAGE_LABEL = { open: 'Recherche d’un pilote', accepted: 'Mission accept
 /* mission en cours d'un pilote : lue par l'index p.cur (accès direct), repli sur la recherche pour les anciennes données */
 const activeOf = pid => { const p = byId(S.partners, pid); if (p && p.cur !== undefined) { const m = p.cur && byId(S.missions, p.cur); if (m && m.partnerId === pid && ACTIVE.includes(m.status)) return m; if (!p.cur) return undefined; } return S.missions.find(m => m.partnerId === pid && ACTIVE.includes(m.status)); };
 /* prévenir seulement les pilotes proches (15 au plus), jamais tout le réseau : indispensable à grande échelle */
+/* index géographique (grille) pour les grandes flottes : on ne parcourt que les cases proches au lieu de tous les pilotes */
+const NP_GRID = new WeakMap(), NP_CELL = 10; const npKey = (cx, cy) => cx * 100003 + cy;
+function npGrid(arr) { let g = NP_GRID.get(arr); if (g && g.len === arr.length && Date.now() - g.at < 5000) return g;
+  const cell = arr.length >= 200000 ? 3 : NP_CELL; /* flotte très dense : cases plus fines */
+  g = { cell, len: arr.length, at: Date.now(), cells: new Map(), in: new WeakSet(), minX: 1e9, maxX: -1e9, minY: 1e9, maxY: -1e9 };
+  for (const p of arr) { const cx = Math.floor((p.pos?.x ?? 0) / cell), cy = Math.floor((p.pos?.y ?? 0) / cell), k = npKey(cx, cy); let c = g.cells.get(k); if (!c) g.cells.set(k, c = []); c.push(p); g.in.add(p);
+    if (cx < g.minX) g.minX = cx; if (cx > g.maxX) g.maxX = cx; if (cy < g.minY) g.minY = cy; if (cy > g.maxY) g.maxY = cy; }
+  NP_GRID.set(arr, g); return g; }
+function npBack(p) { const g = NP_GRID.get(S.partners); if (!g || g.in.has(p)) return; const k = npKey(Math.floor((p.pos?.x ?? 0) / g.cell), Math.floor((p.pos?.y ?? 0) / g.cell)); let c = g.cells.get(k); if (!c) g.cells.set(k, c = []); c.push(p); g.in.add(p); }
 function nearPilots(zoneKey, n = 15) { const z = ZONES[zoneKey] || {}; const zx = z.x ?? 0, zy = z.y ?? 0; const d = p => ((p.pos?.x ?? 0) - zx) ** 2 + ((p.pos?.y ?? 0) - zy) ** 2;
+  if (S.partners.length >= 2000) { const g = npGrid(S.partners); const ox = Math.floor(zx / g.cell), oy = Math.floor(zy / g.cell); const out = [];
+    const span = Math.max(ox - g.minX, g.maxX - ox, oy - g.minY, g.maxY - oy);
+    for (let r = 0; r <= span; r++) {
+      for (let cx = ox - r; cx <= ox + r; cx++) for (let cy = oy - r; cy <= oy + r; cy += (cx === ox - r || cx === ox + r || !r) ? 1 : 2 * r) { const c = g.cells.get(npKey(cx, cy)); if (!c) continue;
+        for (let i = c.length - 1; i >= 0; i--) { const p = c[i]; if (p.status !== 'active' || !p.online || p.cur) { c[i] = c[c.length - 1]; c.pop(); g.in.delete(p); continue; } const v = d(p); if (out.length < n) { out.push([v, p]); if (out.length === n) out.sort((a, b) => a[0] - b[0]); } else if (v < out[n - 1][0]) { let j = n - 1; while (j > 0 && out[j - 1][0] > v) { out[j] = out[j - 1]; j--; } out[j] = [v, p]; } } } /* un pilote occupé sort de l'index ; il y revient quand il est libre (npBack) */
+      if (out.length >= n && out[n - 1][0] <= (r * g.cell) ** 2) break; /* la case suivante est forcément plus loin que les n trouvés */
+    }
+    out.sort((a, b) => a[0] - b[0]); return out.slice(0, n).map(x => x[1]); }
   const out = []; for (const p of S.partners) { if (p.status !== 'active' || !p.online || p.cur) continue; const v = d(p); if (out.length < n) { out.push([v, p]); out.sort((a, b) => a[0] - b[0]); } else if (v < out[n - 1][0]) { out[n - 1] = [v, p]; out.sort((a, b) => a[0] - b[0]); } } return out.map(x => x[1]); }
 const cid = () => S.ui.client.current;
 const client = () => byId(S.clients, cid());
@@ -64,7 +81,7 @@ function completeMission(m) {
   const p = byId(S.partners, m.partnerId);
   m.status = 'done'; m.doneAt = now(); m.log.push({ s: 'done', ts: now() });
   // consommation définitive : les Zen réservés sortent du solde
-  p.reserved = Math.max(0, p.reserved - m.zenCost); p.zen -= m.zenCost; if (p.cur === m.id) p.cur = null;
+  p.reserved = Math.max(0, p.reserved - m.zenCost); p.zen -= m.zenCost; if (p.cur === m.id) { p.cur = null; npBack(p); }
   S.tx.unshift({ id: seq('TX'), ts: now(), type: 'zen_consume', partnerId: p.id, zen: m.zenCost, ref: m.id, status: 'ok' });
   m.escrow = 'released'; m.releasedAt = now();
   const owed = debtLeft(p.id); const hold = owed ? Math.min(owed, Math.round(pilotNet(m) * PENALTY_HOLD / 25) * 25) : 0;
@@ -82,7 +99,7 @@ function cancelMission(m, by, reason) {
   if (!m || ['done', 'cancelled'].includes(m.status)) return;
   if (m.partnerId) {
     const p = byId(S.partners, m.partnerId);
-    p.reserved = Math.max(0, p.reserved - m.zenCost); if (p.cur === m.id) p.cur = null;
+    p.reserved = Math.max(0, p.reserved - m.zenCost); if (p.cur === m.id) { p.cur = null; npBack(p); }
     S.tx.unshift({ id: seq('TX'), ts: now(), type: 'zen_release', partnerId: p.id, zen: m.zenCost, ref: m.id, note: 'Annulation : ' + by, status: 'ok' });
     notify('partner:' + p.id, 'Mission annulée', `${m.id} annulée (${by}). ${zen(m.zenCost)} vous sont rendus.`, 'warn');
   }

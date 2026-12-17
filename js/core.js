@@ -29,8 +29,12 @@ const code4 = () => String(1000 + Math.floor(Math.random() * 9000));
 /* recherche par identifiant : index en mémoire pour les grandes listes (des dizaines de milliers d'éléments), recherche simple sinon */
 const BYID = new WeakMap();
 const byId = (arr, id) => { if (!arr) return undefined; if (arr.length < 300) return arr.find(x => x.id === id);
-  let c = BYID.get(arr); const hit = c && c.get(id); if (hit && hit.id === id) return hit;
-  const o = arr.find(x => x.id === id); if (o) { if (!c) BYID.set(arr, c = new Map()); c.set(id, o); } return o; };
+  let c = BYID.get(arr); const hit = c && c.m.get(id); if (hit && hit.id === id) return hit;
+  if (!c) BYID.set(arr, c = { m: new Map(), len: 0 });
+  /* éléments ajoutés depuis la dernière indexation : en tête (unshift) ou en fin (push) */
+  const dl = arr.length - c.len; if (dl > 0 && dl < arr.length / 4) { for (let i = 0; i < dl; i++) { c.m.set(arr[i].id, arr[i]); c.m.set(arr[arr.length - 1 - i].id, arr[arr.length - 1 - i]); } c.len = arr.length; const o = c.m.get(id); if (o && o.id === id) return o; }
+  if (dl === 0 && c.full) return undefined;
+  c.m = new Map(); for (const x of arr) c.m.set(x.id, x); c.len = arr.length; c.full = true; return c.m.get(id); };
 function getPath(o, p) { return p.split('.').reduce((a, k) => a == null ? a : a[k], o); }
 function setPath(o, p, v) { const ks = p.split('.'); const last = ks.pop(); const t = ks.reduce((a, k) => (a[k] ??= {}), o); t[last] = v; }
 
