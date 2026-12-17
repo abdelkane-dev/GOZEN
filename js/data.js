@@ -58,7 +58,7 @@ function seed() {
   const t0 = now();
   const day = 86400000;
   const s = {
-    v: 1, seq: 1047,
+    v: 1, gen: DATA_GEN, seq: 1047,
     settings: {
       tariffs: { moto: { base: 400, perKm: 125 }, colis: { base: 600, perKm: 150 }, docs: { base: 500, perKm: 140 }, courses: { base: 900, perKm: 150 }, express: { base: 900, perKm: 190 }, objets: { base: 700, perKm: 160 }, perso: { base: 1200, perKm: 175 } },
       urgentFee: 500, commission: 0.10, dcashIn: 0.02, dcashOut: 0.01, zenBase: 3, zenPerKm: 0.5, zenUrgent: 2, zenValue: 50,

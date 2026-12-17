@@ -3,6 +3,7 @@
 'use strict';
 
 const STORE_KEY = 'gozen-maquette-v1';
+const DATA_GEN = '2026-12-17'; // changer cette valeur remet les données de démo à neuf chez tout le monde
 let S = null;                 // état global partagé par les 3 applications
 const A = {};                 // registre des actions (data-a="nom")
 const R = {};                 // registre des rendus d'applications
@@ -110,7 +111,7 @@ function wordmark(color = 'currentColor', size = 22) {
 }
 
 /* ---------- état ---------- */
-function load() { try { const raw = localStorage.getItem(STORE_KEY); if (raw) { const s = JSON.parse(raw); if (s && s.v === 1) return migrateGeo(s); } } catch (e) { } return null; }
+function load() { try { const raw = localStorage.getItem(STORE_KEY); if (raw) { const s = JSON.parse(raw); if (s && s.v === 1 && s.gen === DATA_GEN) return migrateGeo(s); } } catch (e) { } return null; }
 /* données sauvegardées avant la carte réelle : replacer les motos près de leur quartier */
 function migrateGeo(s) {
   if (s.geo2) return s;

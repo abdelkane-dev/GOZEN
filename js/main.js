@@ -133,7 +133,12 @@ function morphInto(el, html) {
 function renderApps() {
   for (const app of ['client', 'partner', 'control']) {
     const el = document.getElementById('root-' + app); if (!el) continue;
-    try { morphInto(el, R[app]()); } catch (e) { console.error(e); el.innerHTML = `<div class="empty">Erreur d’affichage : ${esc(e.message)}</div>`; }
+    try { morphInto(el, R[app]()); } catch (e) {
+      console.error(e);
+      // reprise douce : on ferme la fiche ouverte et on revient à l'accueil de l'espace, puis on réessaie une fois
+      try { const u = S.ui[app] || {}; u.sheet = null; if (app === 'control') { u.page = u.role === 'admin' ? 'd_home' : 'a_home'; u.f = {}; } else if (u.view) u.view = 'home'; morphInto(el, R[app]()); }
+      catch (e2) { console.error(e2); el.innerHTML = `<div class="empty">Un souci d’affichage est survenu.<br><button class="btn brand" data-a="resetDemo" style="margin-top:14px">Recharger les données de démo</button></div>`; }
+    }
   }
   if (typeof hookPartnerCanvas === 'function' && document.getElementById('sigpad')) hookPartnerCanvas();
   ctlScrollTop();
@@ -231,7 +236,8 @@ S = load() || seed();
 // sécurité : à chaque ouverture, les sessions reprennent verrouillées
 if (S.ui.client.authed) S.ui.client.locked = true;
 if (S.ui.partner.authed) S.ui.partner.locked = true;
-if (S.ui.control.authed) S.ui.control.locked = true;
+/* Agent / Admin : une fois connecté, on reste connecté (déconnexion ou verrouillage seulement à la demande) */
+S.ui.control.locked = false;
 for (const k of ['client', 'partner', 'control']) { if (S.ui[k].sheet?.type === 'bio' || S.ui[k].sheet?.type === 'paying') S.ui[k].sheet = null; S.ui[k].bioScan = false; }
 // sur ordinateur, ?app=client|partner|control ouvre directement la vue correspondante
 if (!isPhone() && urlApp()) S.ui.view = urlApp();
