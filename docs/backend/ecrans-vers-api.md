@@ -74,7 +74,7 @@ Première partie : chaque écran et les routes qu'il lit à l'ouverture. Seconde
 
 <!-- actions:debut -->
 
-_Bloc généré par `node tools/build-api.mjs` : 313 actions, 2 non couverte(s)._
+_Bloc généré par `node tools/build-api.mjs` : 313 actions, 0 non couverte(s)._
 
 ### client.js · Client
 
@@ -142,7 +142,7 @@ _Bloc généré par `node tools/build-api.mjs` : 313 actions, 2 non couverte(s).
 | `c_set` | `GET /v1/zones`<br>`POST /v1/quotes`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `c_share` | `POST /v1/missions/{id}/share` |
 | `c_share2` | `GET /v1/me/referral` |
-| `c_shareCopy` | **non couverte** |
+| `c_shareCopy` | locale, sans serveur (messages d'information et copie dans le presse-papiers) |
 | `c_sheet` | locale, sans serveur (navigation et feuilles) |
 | `c_social` | `POST /v1/auth/social` |
 | `c_socialOff` | locale, sans serveur (saisie d'un formulaire avant envoi) |
@@ -417,7 +417,7 @@ _Bloc généré par `node tools/build-api.mjs` : 313 actions, 2 non couverte(s).
 | `p_saveInfo` | `PATCH /v1/pilot/profile` |
 | `p_savePay` | `PUT /v1/pilot/payout-account` |
 | `p_savePin` | `PUT /v1/me/pin` |
-| `p_scanQR` | **non couverte** |
+| `p_scanQR` | locale, sans serveur (démonstration) |
 | `p_sendOtp` | `POST /v1/auth/otp` |
 | `p_sendReport` | `POST /v1/pilot/reports` |
 | `p_sheet` | locale, sans serveur (navigation et feuilles) |
