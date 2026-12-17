@@ -549,7 +549,7 @@ const GZGL = (() => {
       box.classList.toggle('gmap-dark', theme === 'dark');
       // commandes hors des panneaux flottants posés sur la carte (o.pad = marges des panneaux)
       const pd = o.pad || [0, 0, 0, 0];
-      e.el.style.setProperty('--gl-top', (pd[0] >= 90 ? pd[0] : 12) + 'px');
+      e.el.style.setProperty('--gl-top', (o.ctlTop || (pd[0] >= 90 ? pd[0] : 12)) + 'px');
       e.el.style.setProperty('--gl-right', (pd[1] >= 100 ? pd[1] - 8 : 12) + 'px');
       e.el.classList.toggle('is-crowded', pd[1] >= 100);
       const lmv = liveMission(o); e.el.classList.toggle('has-live', !!(lmv && lmv.id && ACTIVE.includes(lmv.status)));
@@ -571,6 +571,7 @@ const GZGL = (() => {
       syncMotos(e, true);
       if (e.o.routes || e.o.mission) drawData(e);
       if (e.nav) navStep(e, false);
+      else if (e.o.trackId && e.motos[e.o.trackId]) e.map.easeTo({ center: LL(e.motos[e.o.trackId].toP), duration: reduced() ? 0 : 900 }); // suivi continu d'un pilote (carte en direct)
     }
   }
   return { on, hydrate, update, has: k => !!G.cache[k], action: (k, a) => G.cache[k] && action(G.cache[k], a), setMode, mode, _cache: G.cache };

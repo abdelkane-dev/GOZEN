@@ -6448,6 +6448,101 @@
         }
       }
     },
+    "/agent/v1/fleet": {
+      "servers": [
+        {
+          "url": "https://agent-api.gozen.ml",
+          "description": "GOZEN Agent (domaine à confirmer)"
+        }
+      ],
+      "get": {
+        "tags": [
+          "GOZEN Agent : dossiers pilotes et rendez-vous"
+        ],
+        "summary": "GET /agent/v1/fleet",
+        "description": "Rôle : agent\n\nEntrée : ?status=&vehicle=\n\nSortie : { pilots:[{ id, pos, status, mission }] } (pilotes de l'agence du jeton seulement ; le direct passe par le WebSocket)\n\nErreurs : 403 pilote hors agence",
+        "operationId": "get_agent_v1_fleet",
+        "x-role": "agent",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "k_mxSel"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ pilots:[{ id, pos, status, mission }] } (pilotes de l'agence du jeton seulement ; le direct passe par le WebSocket)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/agent/v1/pilots/{id}/messages": {
+      "servers": [
+        {
+          "url": "https://agent-api.gozen.ml",
+          "description": "GOZEN Agent (domaine à confirmer)"
+        }
+      ],
+      "post": {
+        "tags": [
+          "GOZEN Agent : dossiers pilotes et rendez-vous"
+        ],
+        "summary": "POST /agent/v1/pilots/{id}/messages",
+        "description": "Rôle : agent\n\nEntrée : { text } (500 caractères au plus)\n\nSortie : 201 { message } (notification au pilote)\n\nErreurs : 404 pilote hors agence",
+        "operationId": "post_agent_v1_pilots_By_id_messages",
+        "x-role": "agent",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "k_mxMsg"
+        ],
+        "responses": {
+          "201": {
+            "description": "201 { message } (notification au pilote)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "{ text } (500 caractères au plus)",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/agent/v1/pilots/{id}/corrections": {
       "servers": [
         {

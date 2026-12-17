@@ -263,6 +263,16 @@ const SC = {
   k_d_audit: ['control', ADM('d_audit')],
   k_d_guide: ['control', ADM('d_guide')],
   k_dark_home: ['control', `${ADM('d_home')} K().theme='dark';`],
+  // carte en direct (Agent, vue réduite) et flotte plein écran (Admin) : js/control-map.js
+  k_mx_agent: ['control', AG('a_map')],
+  k_mx_agentfs: ['control', `${AG('a_map')} K().mx=null; MX().fs=true;`],
+  k_mx_agentq: ['control', `${AG('a_map')} K().mx=null; MX().fs=true; MX().q='mo';`],
+  k_mx_agentcard: ['control', `${AG('a_map')} K().mx=null; MX().fs=true; MX().sel={t:'partner',id:'P-01'};`],
+  k_mx_fleet: ['control', ADM('d_fleet')],
+  k_mx_fleetfs: ['control', `${ADM('d_fleet')} K().mx=null; MX().fs=true;`],
+  k_mx_fleetq: ['control', `${ADM('d_fleet')} K().mx=null; MX().fs=true; MX().q='a';`],
+  k_mx_fleetcard: ['control', `${ADM('d_fleet')} K().mx=null; MX().fs=true; const m=S.missions.find(m=>ACTIVE.includes(m.status)); MX().sel=m?{t:'mission',id:m.id}:{t:'partner',id:'P-03'};`],
+  k_mx_fleetagency: ['control', `${ADM('d_fleet')} K().mx=null; MX().fs=true; MX().sel={t:'agency',id:'AG-FAL'};`],
 };
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const errs = []; // WebGL pour la carte MapLibre;

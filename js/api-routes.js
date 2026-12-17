@@ -1,5 +1,5 @@
 /* GOZEN : registre des routes de l'API (FICHIER GÉNÉRÉ, ne pas modifier à la main).
-   Source : docs/backend/api.md · Générateur : node tools/build-api.mjs · 230 routes.
+   Source : docs/backend/api.md · Générateur : node tools/build-api.mjs · 232 routes.
    Entrée : [méthode, chemin, rôle, drapeaux (1 = Idempotency-Key obligatoire, 2 = double validation), actions data-a servies]. */
 'use strict';
 const API_ROUTES = Object.freeze([["GET","/v1/config","public",0,"festHide"],
@@ -149,6 +149,8 @@ const API_ROUTES = Object.freeze([["GET","/v1/config","public",0,"festHide"],
 ["POST","/agent/v1/pilots","agent:lead,onboard",0,"k_obStart"],
 ["POST","/agent/v1/pilots/{id}/documents/{type}/scan","agent:lead,onboard",0,"k_obScan"],
 ["POST","/agent/v1/pilots/{id}/documents/{type}/review","agent:lead,onboard",0,"k_doc"],
+["GET","/agent/v1/fleet","agent",0,"k_mxSel"],
+["POST","/agent/v1/pilots/{id}/messages","agent",0,"k_mxMsg"],
 ["POST","/agent/v1/pilots/{id}/corrections","agent:lead,onboard",0,"k_correction"],
 ["POST","/agent/v1/pilots/{id}/reject","agent:lead,onboard",0,"k_rejectAll"],
 ["POST","/agent/v1/pilots/{id}/activate","agent:lead,onboard",1,"k_activate"],

@@ -116,7 +116,7 @@ function seed() {
 
   // flotte supplémentaire (démo) pour une carte vivante
   const extra = [['Ousmane Ballo', 'centre'], ['Aïssata Doumbia', 'aci'], ['Mamadou Fofana', 'faladie'], ['Yacouba Sylla', 'sogoniko'], ['Daouda Keïta', 'kalaban'], ['Nouhoum Diakité', 'lafiabougou'], ['Fanta Camara', 'badalabougou'], ['Tiémoko Bengaly', 'magnambougou'], ['Boureima Guindo', 'hamdallaye'], ['Sekou Dao', 'centre'], ['Abdoulaye Tangara', 'faladie'], ['Karim Diabaté', 'aci']];
-  extra.forEach(([n, z], i) => P('P-' + (11 + i), n, z, { agency: s.agencies[i % 4].id, zen: 40 + Math.floor(rnd() * 200), missions: 20 + Math.floor(rnd() * 250), rating: Math.round((4.4 + rnd() * .55) * 10) / 10, reviews: 30 + Math.floor(rnd() * 200), online: i !== 5, vehicle: i % 3 === 0 ? { type: 'location', model: 'Haojue DK125', plate: 'GZ-M' + (20 + i) } : { type: 'perso', model: ['Jakarta JK125', 'Sanili SL150', 'Haojue KA150'][i % 3], plate: 'A' + 'BCDE'[i % 4] + ' ' + Math.floor(1000 + rnd() * 8999) + ' MD' } }));
+  extra.forEach(([n, z], i) => P('P-' + (11 + i), n, z, { phone: '+223 7' + (i % 9) + ' ' + (20 + i * 3) + ' ' + (31 + i * 5) + ' ' + (10 + i * 4), agency: s.agencies[i % 4].id, zen: 40 + Math.floor(rnd() * 200), missions: 20 + Math.floor(rnd() * 250), rating: Math.round((4.4 + rnd() * .55) * 10) / 10, reviews: 30 + Math.floor(rnd() * 200), online: i !== 5, vehicle: i % 3 === 0 ? { type: 'location', model: 'Haojue DK125', plate: 'GZ-M' + (20 + i) } : { type: 'perso', model: ['Jakarta JK125', 'Sanili SL150', 'Haojue KA150'][i % 3], plate: 'A' + 'BCDE'[i % 4] + ' ' + Math.floor(1000 + rnd() * 8999) + ' MD' } }));
 
   // revenus des 30 derniers jours pour Moussa (pour les graphiques)
   const mo = s.partners[0];

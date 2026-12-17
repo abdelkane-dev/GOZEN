@@ -22,7 +22,7 @@ Object.assign(ICONS, {
 /* navigation groupée (les identifiants de page sont inchangés) */
 const AGENT_GROUPS = [['Guichet', [['a_home', 'grid', 'Tableau agence'], ['a_desk', 'desk', 'Accueil clients'], ['a_onboard', 'userplus', 'Inscription pilote'], ['a_dossiers', 'idcard', 'Vérification des dossiers']]],
   ['Caisse', [['a_zen', 'wallet', 'Vente de Zen'], ['a_cash', 'register', 'Caisse du jour']]],
-  ['Terrain', [['a_ops', 'navi', 'Opérations'], ['a_motos', 'moto', 'Motos et locations']]],
+  ['Terrain', [['a_map', 'map', 'Carte en direct'], ['a_ops', 'navi', 'Opérations'], ['a_motos', 'moto', 'Motos et locations']]],
   ['Service client', [['a_disputes', 'scale', 'Litiges'], ['a_tickets', 'help', 'Réclamations'], ['a_fiche', 'user', 'Fiche client et pilote'], ['a_guide', 'doc', 'Guide de résolution']]]];
 const ADMIN_GROUPS = [['Service client', [['d_approvals', 'check', 'Validations demandées'], ['d_fiche', 'user', 'Fiche client et pilote'], ['d_guide', 'doc', 'Guide de résolution'], ['d_disputes', 'scale', 'Litiges'], ['d_tickets', 'help', 'Réclamations']]],
   ['Pilotage', [['d_home', 'grid', 'Vue d’ensemble'], ['d_fleet', 'map', 'Flotte en temps réel'], ['d_missions', 'list', 'Missions'], ['d_analytics', 'chart', 'Analytics']]],
@@ -370,7 +370,7 @@ PAGES.a_home = () => {
   const motos = S.motos.filter(m => inScope(m.agency));
   const appts = S.appts.filter(a => inScope(a.agency) && isToday(a.ts)).sort((a, b) => a.ts - b.ts);
   const disp = S.disputes.filter(d => ['open', 'review'].includes(d.status) && inScope(d.agency));
-  return head(esc(ag.name), `Bonjour ${currentActor().name.split(' ')[0]}, ${dayLong()}`, `${demoNote}<button class="btn light sm" data-a="k_page" data-p="a_desk">${ic('desk', 'sm')}Accueillir un client</button><button class="btn primary sm" data-a="k_page" data-p="a_zen">${ic('wallet', 'sm')}Vendre des Zen</button>`) +
+  return head(esc(ag.name), `Bonjour ${currentActor().name.split(' ')[0]}, ${dayLong()}`, `${demoNote}<button class="btn light sm" data-a="k_page" data-p="a_flow">${ic('desk', 'sm')}Mon guichet</button><button class="btn primary sm" data-a="k_page" data-p="a_zen">${ic('wallet', 'sm')}Vendre des Zen</button>`) +
     kpis([kc('Dossiers à vérifier', pend.length, { ico: 'idcard', sub: 'dans votre périmètre', tone: pend.length ? 'warn' : '' }),
       kc('Ventes de Zen aujourd’hui', fcfa(sales.reduce((s, t) => s + t.fcfa, 0)), { ico: 'wallet', sub: sales.length + ' opérations', spark: serie(11, 14, 40), sparkTone: 'champ' }),
       kc('Litiges ouverts', disp.length, { ico: 'scale', sub: 'à traiter au guichet', tone: disp.length ? 'bad' : '' }),
@@ -398,7 +398,7 @@ function queueTable(rows = queueRows()) {
 PAGES.a_desk = () => {
   const k = K(); const tab = k.deskTab || 'queue'; const q = (k.deskQ || '').toLowerCase().trim();
   const cl = k.deskClient && byId(S.clients, k.deskClient);
-  const found = q.length > 1 ? S.clients.filter(c => c.name.toLowerCase().includes(q) || c.phone.replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§')).slice(0, 6) : [];
+  const found = q.length > 1 ? S.clients.filter(c => c.name.toLowerCase().includes(q) || (c.phone || "").replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§')).slice(0, 6) : [];
   const nWait = S.visits.filter(v => ['waiting', 'escalated'].includes(v.status) && v.agency === myAgency()).length;
   const agSel = k.role === 'admin' ? `<select class="input sm" aria-label="Agence" data-bind="ui.control.cashAg">${S.agencies.map(a => `<option value="${a.id}" ${myAgency() === a.id ? 'selected' : ''}>${a.name}</option>`).join('')}</select>` : '';
   const tabs = `${agSel}<button class="btn light sm" data-a="k_qrOpen">${ic('shield', 'sm')}Vérifier un QR</button><div class="seg"><button data-a="k_deskTab" data-v="queue" aria-pressed="${tab === 'queue'}">Arrivées et file${nWait ? ` <span class="num">${nWait}</span>` : ''}</button><button data-a="k_deskTab" data-v="client" aria-pressed="${tab === 'client'}">Client au guichet</button><button data-a="k_deskTab" data-v="parcel" aria-pressed="${tab === 'parcel'}">Dépôt de colis</button></div>`;
@@ -532,7 +532,7 @@ PAGES.a_dossiers = () => {
 
 PAGES.a_zen = () => {
   const k = K(); const q = (k.f.q || '').toLowerCase();
-  const found = q.length > 1 ? S.partners.filter(p => inScope(p.agency) && p.status === 'active' && (p.name.toLowerCase().includes(q) || p.phone.replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§'))) : [];
+  const found = q.length > 1 ? S.partners.filter(p => inScope(p.agency) && p.status === 'active' && (p.name.toLowerCase().includes(q) || (p.phone || "").replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§'))) : [];
   const sel = k.sel && byId(S.partners, k.sel); const pack = byId(S.settings.packs, k.pack || 'p2');
   const reqs = S.rechargeReq.filter(r => r.status === 'pending' && inScope(r.agency));
   const hist = S.tx.filter(t => t.type === 'zen_buy' && t.by && (k.role === 'admin' || t.by === currentActor().name)).slice(0, 8);
@@ -576,7 +576,7 @@ PAGES.a_cash = () => {
       <div class="cx-quote"><div><span>Espèces attendues</span><b class="num">${fcfa(c.expected)}</b></div><div><span>Espèces comptées</span><b class="num">${has ? fcfa(counted) : '—'}</b></div><div class="tot ${has && diff ? (diff < 0 ? 'neg' : 'pos') : ''}"><span>Écart</span><b class="num">${has ? (diff > 0 ? '+' : diff < 0 ? '−' : '') + fcfa(Math.abs(diff)) : '—'}</b></div></div>
       ${has && diff ? `<div class="field"><label for="k-cn">Justification de l’écart (obligatoire)</label><input id="k-cn" class="input" data-bind="ui.control.cashNote" value="${esc(k.cashNote || '')}" placeholder="Ex. rendu monnaie erroné à 11 h"></div>` : ''}
       <button class="btn dark block" data-a="k_cashClose" ${has ? '' : 'disabled'}>${ic('lock', 'sm')}Clôturer la caisse</button><p class="cx-note">Clôture confirmée par clé d’accès. Un écart est signalé automatiquement à l’administration.</p>`)}
-    ${panel('Dernières clôtures', S.cashClosures.filter(x => inScope(x.agency)).slice(0, 5).map(x => `<div class="kv"><span>${dmy(x.ts)} · ${agencyName(x.agency)}</span><b class="${x.diff ? 'cx-neg' : ''}">${x.diff ? (x.diff > 0 ? '+' : '−') + fcfa(Math.abs(x.diff)) : 'Sans écart'}</b></div>`).join('') || '<div class="cx-empty">Aucune clôture enregistrée dans cette maquette.</div>')}</div></div>`;
+    ${panel('Dernières clôtures', S.cashClosures.filter(x => inScope(x.agency)).slice(0, 5).map(x => `<button class="cx-li" data-a="k_receipt" data-k="close" data-id="${x.id}" aria-label="Bordereau ${x.id}"><span class="cx-li-ic ${x.diff ? 'bad' : 'ok'}">${ic(x.diff ? 'alert' : 'check', 'sm')}</span><span class="grow"><b>${dmy(x.ts)} · ${esc(x.by || '')}</b><span class="num">${x.id} · ${agencyName(x.agency)}</span></span><b class="num ${x.diff ? 'cx-neg' : ''}">${x.diff ? (x.diff > 0 ? '+' : '−') + fcfa(Math.abs(x.diff)) : 'Sans écart'}</b>${ic('chev', 'sm')}</button>`).join('') || '<div class="cx-empty">Aucune clôture enregistrée dans cette maquette.</div>')}</div></div>`;
 };
 
 /* ----- litiges ----- */
@@ -622,7 +622,7 @@ function ticketsTable(list) {
 PAGES.a_tickets = () => {
   const all = S.tickets.filter(ticketInScope); const fs = K().tkf || 'open'; const n = x => all.filter(t => x === 'all' ? true : x === 'open' ? t.status !== 'closed' : t.status === x).length;
   const list = all.filter(t => fs === 'all' ? true : fs === 'open' ? t.status !== 'closed' : t.status === fs);
-  const empty = all.length ? cxEmpty('check', 'Rien à traiter dans cette vue', 'Changez de filtre pour retrouver les réclamations résolues.') : cxEmpty('help', 'Aucune réclamation dans votre périmètre', 'Les réclamations des clients et des pilotes arrivent ici, avec l’agent qui les suit. Une personne présente au guichet peut aussi en déposer une depuis « Accueil clients » (motif « Réclamation »).', `<div class="cx-actions" style="justify-content:center"><button class="btn dark sm" data-a="k_page" data-p="a_desk">${ic('desk', 'sm')}Accueillir un client</button><button class="btn light sm" data-a="k_page" data-p="a_disputes">${ic('scale', 'sm')}Voir les litiges</button></div>`);
+  const empty = all.length ? cxEmpty('check', 'Rien à traiter dans cette vue', 'Changez de filtre pour retrouver les réclamations résolues.') : cxEmpty('help', 'Aucune réclamation dans votre périmètre', 'Les réclamations des clients et des pilotes arrivent ici, avec l’agent qui les suit. Une personne présente au guichet peut aussi en déposer une depuis « Accueil clients » (motif « Réclamation »).', `<div class="cx-actions" style="justify-content:center"><button class="btn dark sm" data-a="k_page" data-p="a_flow">${ic('desk', 'sm')}Mon guichet</button><button class="btn light sm" data-a="k_page" data-p="a_disputes">${ic('scale', 'sm')}Voir les litiges</button></div>`);
   return head('Réclamations et support', 'Clients et pilotes, avec suivi de l’agent responsable', `<button class="btn light sm" data-a="k_page" data-p="a_disputes">${ic('scale', 'sm')}Voir les litiges</button>`) +
     kpis([kc('À prendre en charge', n('open') - n('progress'), { ico: 'help', tone: n('open') - n('progress') ? 'bad' : '' }), kc('En cours', n('progress'), { ico: 'clock', tone: 'warn' }), kc('Résolues', n('closed'), { ico: 'check', tone: 'ok' }), kc('Délai de première réponse', '28 min', { ico: 'clock', sub: 'objectif 30 min', d: '−6 min', goodDown: true })]) +
     `<div class="cx-tabs">${[['open', 'À traiter'], ['closed', 'Résolues'], ['all', 'Toutes']].map(([v, l]) => `<button data-a="k_tkf" data-v="${v}" aria-pressed="${fs === v}">${l}<span class="num">${n(v)}</span></button>`).join('')}</div>` +
@@ -709,7 +709,7 @@ PAGES.d_fleet = () => {
 
 PAGES.d_users = () => {
   const tab = K().utab || 'partners'; const q = (K().f.q || '').toLowerCase();
-  const rows = (tab === 'clients' ? S.clients : S.partners).filter(u => !q || u.name.toLowerCase().includes(q) || u.phone.includes(q));
+  const rows = (tab === 'clients' ? S.clients : S.partners).filter(u => !q || u.name.toLowerCase().includes(q) || (u.phone || "").includes(q));
   const nP = st => S.partners.filter(p => p.status === st).length;
   return head('Utilisateurs', 'Clients et pilotes, avec historique et actions de modération') +
     kpis([kc('Pilotes actifs', nP('active'), { ico: 'helmet', tone: 'ok', sub: 'sur ' + S.partners.length + ' inscrits' }), kc('Dossiers à vérifier', nP('pending'), { ico: 'idcard', tone: nP('pending') ? 'warn' : '', sub: 'activation en agence' }), kc('Comptes suspendus', nP('suspended') + S.clients.filter(c => c.status === 'suspended').length, { ico: 'ban', tone: 'bad', sub: 'pilotes et clients' }), kc('Clients', S.clients.length, { ico: 'users', sub: S.clients.filter(c => c.status === 'active').length + ' actifs' })]) +

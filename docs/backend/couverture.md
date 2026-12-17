@@ -2,10 +2,10 @@
 
 Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. Ne pas modifier à la main.
 
-- Routes du contrat : **230** (30 idempotentes 🔁, 9 en double validation 🔐).
-- Routes par public : 103 Client et Pilote, 60 Agent, 67 Admin.
-- Actions `data-a` trouvées dans la maquette : **325**.
-- Servies par au moins une route : **237** · locales, sans serveur seulement : **88** · **non couvertes : 0**.
+- Routes du contrat : **232** (30 idempotentes 🔁, 9 en double validation 🔐).
+- Routes par public : 103 Client et Pilote, 62 Agent, 67 Admin.
+- Actions `data-a` trouvées dans la maquette : **333**.
+- Servies par au moins une route : **239** · locales, sans serveur seulement : **94** · **non couvertes : 0**.
 
 ## client.js
 
@@ -101,6 +101,19 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `c_wallet` | `GET /v1/missions/{id}`<br>locale, sans serveur (navigation et feuilles) |
 | `markRead` | `POST /v1/notifications/read-all` |
 | `noop` | locale, sans serveur (studio de présentation) |
+
+## control-map.js
+
+| Action | Route ou traitement |
+|---|---|
+| `k_mxBack` | locale, sans serveur (navigation et feuilles) |
+| `k_mxCall` | locale, sans serveur (messages d'information et copie dans le presse-papiers) |
+| `k_mxChip` | locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `k_mxFit` | locale, sans serveur (navigation et feuilles) |
+| `k_mxFollow` | locale, sans serveur (navigation et feuilles) |
+| `k_mxFs` | locale, sans serveur (navigation et feuilles) |
+| `k_mxMsg` | `POST /agent/v1/pilots/{id}/messages` |
+| `k_mxSel` | `GET /agent/v1/fleet` |
 
 ## control-money.js
 

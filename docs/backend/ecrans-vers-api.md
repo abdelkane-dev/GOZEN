@@ -74,7 +74,7 @@ Première partie : chaque écran et les routes qu'il lit à l'ouverture. Seconde
 
 <!-- actions:debut -->
 
-_Bloc généré par `node tools/build-api.mjs` : 325 actions, 0 non couverte(s)._
+_Bloc généré par `node tools/build-api.mjs` : 333 actions, 0 non couverte(s)._
 
 ### client.js · Client
 
@@ -170,6 +170,19 @@ _Bloc généré par `node tools/build-api.mjs` : 325 actions, 0 non couverte(s).
 | `c_wallet` | `GET /v1/missions/{id}`<br>locale, sans serveur (navigation et feuilles) |
 | `markRead` | `POST /v1/notifications/read-all` |
 | `noop` | locale, sans serveur (studio de présentation) |
+
+### control-map.js ·
+
+| Action `data-a` | Route appelée |
+|---|---|
+| `k_mxBack` | locale, sans serveur (navigation et feuilles) |
+| `k_mxCall` | locale, sans serveur (messages d'information et copie dans le presse-papiers) |
+| `k_mxChip` | locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `k_mxFit` | locale, sans serveur (navigation et feuilles) |
+| `k_mxFollow` | locale, sans serveur (navigation et feuilles) |
+| `k_mxFs` | locale, sans serveur (navigation et feuilles) |
+| `k_mxMsg` | `POST /agent/v1/pilots/{id}/messages` |
+| `k_mxSel` | `GET /agent/v1/fleet` |
 
 ### control-money.js · Admin (trésorerie) et Agent (portefeuille)
 
