@@ -9,7 +9,7 @@
 'use strict';
 
 Object.assign(ICONS, { fsOn: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', fsOff: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>' });
-const GF_STEPS = [['ticket', 'Ticket'], ['take', 'Prise en charge'], ['work', 'Traitement'], ['close', 'Clôture'], ['rate', 'Avis client']];
+const GF_STEPS = [['ticket', 'Ticket'], ['take', 'Prise en charge'], ['work', 'Traitement'], ['close', 'Clôture'], ['rate', 'Avis dans l’app du client']];
 /* motif de visite → page qui règle la demande */
 const GF_TOOL = {
   insc_client: ['a_desk', 'Ouvrir le compte du client', 'client'], insc_partner: ['a_onboard', 'Ouvrir l’inscription pilote'],
@@ -24,7 +24,7 @@ const gfTool = v => (v.kind === 'client' && ['pay', 'wallet'].includes(v.reason)
 /* client en cours de l'agent : ticket pris en charge, ou clôturé mais avis pas encore donné */
 function gfMine() {
   if (K().role === 'admin' && !K().agency) return null;
-  return (S.visits || []).find(v => v.servedBy === gfMe() && (v.status === 'serving' || (v.status === 'closed' && v.rateDue))) || null;
+  return (S.visits || []).find(v => v.servedBy === gfMe() && v.status === 'serving') || null;
 }
 const gfStepOf = v => !v ? 'ticket' : v.status === 'closed' ? 'rate' : v.gf === 'work' ? 'work' : v.gf === 'close' ? 'close' : 'take';
 const gfWait = v => Math.max(0, Math.round(((v.startedTs || now()) - v.ts) / 60000));
@@ -37,7 +37,7 @@ function gfStepper(steps, cur) {
 function gfScore(name) {
   const h = Math.abs(hashStr(name || 'x'));
   const base = { avg: 4.3 + (h % 50) / 100, n: 24 + h % 30 }; /* avis du mois déjà reçus (simulés) */
-  const mine = (S.visits || []).filter(v => v.closedBy === name && v.rating);
+  const mine = vrAll().filter(r => r.agent === name && r.status === 'done').map(r => ({ no: r.no, rating: r.stars, rateNote: r.note, ratedTs: r.doneTs })); /* avis donnés dans l'app des clients et pilotes */
   const n = base.n + mine.length; const avg = (base.avg * base.n + mine.reduce((s, v) => s + v.rating, 0)) / n;
   const tier = avg >= 4.5 ? [1, 'Excellent', 'ok'] : avg >= 4.2 ? [.7, 'Très bien', 'ok'] : avg >= 3.8 ? [.4, 'Correct', 'warn'] : [0, 'À améliorer', 'bad'];
   return { avg, n, mine, prime: Math.round(GF_PRIME * tier[0] / 500) * 500, pct: tier[0], label: tier[1], tone: tier[2], next: avg >= 4.5 ? null : avg >= 4.2 ? 4.5 : avg >= 3.8 ? 4.2 : 3.8 };
@@ -49,8 +49,8 @@ function gfScoreCard() {
   return panel('Ma note', `<div class="gf-score"><b class="gf-score-v num">${s.avg.toFixed(2).replace('.', ',')}</b><div>${gfStars(s.avg)}<span class="small muted">${s.n} avis ce mois · <span class="chip ${s.tone}">${s.label}</span></span></div></div>
     <div class="gf-prime"><div class="row between small"><span>Prime qualité du mois</span><b class="num">${fcfa(s.prime)} <span class="muted">/ ${fcfa(GF_PRIME)}</span></b></div><div class="cx-bar"><i style="width:${Math.round(s.pct * 100)}%"></i></div>
     <span class="tiny muted">${s.next ? `Atteignez ${String(s.next).replace('.', ',')} de moyenne pour passer au palier suivant.` : 'Palier maximal atteint : prime complète.'} Barème : 4,5 et plus = 100 %, 4,2 = 70 %, 3,8 = 40 %.</span></div>
-    ${last.length ? `<div class="gf-revs">${last.map(v => `<div class="gf-rev">${gfStars(v.rating)}<span class="grow small">${esc(v.rateNote || 'Sans commentaire')}</span><span class="tiny muted num">${v.no}</span></div>`).join('')}</div>` : '<p class="tiny muted">Les avis de vos clients du jour s’ajouteront ici.</p>'}
-    <p class="tiny muted">Avis du client (simulé) · Maquette · données simulées</p>`, { cls: 'gf-score-p' });
+    ${last.length ? `<div class="gf-revs">${last.map(v => `<div class="gf-rev">${gfStars(v.rating)}<span class="grow small">${esc(v.rateNote || 'Sans commentaire')}</span></div>`).join('')}</div>` : '<p class="tiny muted">Les avis de vos clients du jour s’ajouteront ici.</p>'}
+    <p class="tiny muted">Avis donnés par les clients et pilotes dans leur application, anonymes pour vous et impossibles à effacer · Maquette · données simulées</p>`, { cls: 'gf-score-p' });
 }
 
 /* ---------- page « Mon guichet » ---------- */
@@ -90,13 +90,8 @@ PAGES.a_flow = () => {
       ${k.gfErr ? `<div class="err" role="alert">${ic('alert', 'sm')}${esc(k.gfErr)}</div>` : ''}
       <div class="gf-cta"><button class="btn primary gf-big" data-a="g_close">${ic('lock', 'sm')}Clôturer et imprimer le reçu</button><button class="btn light" data-a="g_back">Retour au traitement</button></div>`;
   } else {
-    const st = k.gfStars || 0;
-    stage = `<div class="gf-stage-h"><span class="gf-kick">Étape 5 · Avis client (simulé)</span><h2>Le client note votre accueil</h2></div>${card}
-      <p class="gf-lead">Tournez l’écran vers le client, ou tendez-lui la tablette. Sa note compte pour votre prime qualité.</p>
-      <div class="gf-rate" role="radiogroup" aria-label="Note du client">${[1, 2, 3, 4, 5].map(i => `<button role="radio" aria-checked="${st === i}" class="${i <= st ? 'on' : ''}" data-a="g_star" data-v="${i}" aria-label="${i} étoile${i > 1 ? 's' : ''}">${ic('star', 'lg')}</button>`).join('')}<span class="gf-rate-l">${['Touchez une étoile', 'Très insatisfait', 'Insatisfait', 'Correct', 'Satisfait', 'Très satisfait'][st]}</span></div>
-      <div class="field"><label for="gf-rc">Commentaire du client</label><input id="gf-rc" class="input" data-bind="ui.control.gfRateNote" value="${esc(k.gfRateNote || '')}" placeholder="Facultatif"></div>
-      ${k.gfErr ? `<div class="err" role="alert">${ic('alert', 'sm')}${esc(k.gfErr)}</div>` : ''}
-      <div class="gf-cta"><button class="btn primary gf-big" data-a="g_rate">${ic('check', 'sm')}Enregistrer l’avis</button><button class="btn light" data-a="g_rateSkip">Le client ne souhaite pas noter</button>${v.receipt ? `<button class="btn light" data-a="k_vReceipt" data-id="${v.id}">${ic('printer', 'sm')}Reçu ${v.receipt}</button>` : ''}</div>`;
+    stage = `<div class="gf-stage-h"><span class="gf-kick">Étape 5 · Avis</span><h2>Avis demandé dans l’application du client</h2></div>${card}
+      <p class="gf-lead">La personne note sa visite sur son propre téléphone. Vous ne voyez jamais l’écran de notation et vous n’avez rien à montrer.</p>`;
   }
   const busy = !!v;
   const queue = [...esc2, ...wait];
@@ -105,14 +100,14 @@ PAGES.a_flow = () => {
     (busy && step !== 'ticket' ? `<div class="gf-lockbar" role="status">${ic('lock', 'sm')}<span><b>Terminez d’abord le client en cours.</b> L’appel du suivant est bloqué jusqu’à ${step === 'rate' ? 'l’avis du client' : 'la clôture'} du ticket ${v.no}.</span><button class="btn sm light" disabled>Appeler le suivant</button></div>` : '') +
     `<section class="cx-panel gf-flow">${gfStepper(GF_STEPS, step)}<div class="gf-body"><div class="gf-stage">${stage}</div>${gfAside(v, person, { wait, doneMe, avgWait })}</div></section>` +
     `<div class="cx-grid g-21"><div class="cx-col">${panel('File d’attente', qList, { right: `<span class="chip ${wait.length > 3 ? 'warn' : 'off'} num">${queue.length} en attente</span>` })}
-      ${panel('Mes clients du jour', doneMe.length ? `<div class="gf-queue">${doneMe.slice(0, 6).map(x => `<button class="gf-q" data-a="k_vReceipt" data-id="${x.id}"><b class="num">${x.no}</b><span class="grow"><b>${esc(x.name)}</b><span class="tiny muted">${esc(DESK_ISSUE[x.issue] || '')} · ${hhmm(x.closedTs)}</span></span>${x.rating ? gfStars(x.rating) : '<span class="tiny muted">sans avis</span>'}${ic('printer', 'sm')}</button>`).join('')}</div>` : cxEmpty('check', 'Aucun client servi aujourd’hui', 'Chaque visite clôturée s’affiche ici avec son reçu et l’avis du client.'), { right: `<span class="small muted">Attente moyenne ${avgWait ? avgWait + ' min' : '—'}</span>` })}</div>
+      ${panel('Mes clients du jour', doneMe.length ? `<div class="gf-queue">${doneMe.slice(0, 6).map(x => `<button class="gf-q" data-a="k_vReceipt" data-id="${x.id}"><b class="num">${x.no}</b><span class="grow"><b>${esc(x.name)}</b><span class="tiny muted">${esc(DESK_ISSUE[x.issue] || '')} · ${hhmm(x.closedTs)}</span></span><span class="tiny muted">avis dans l’app</span>${ic('printer', 'sm')}</button>`).join('')}</div>` : cxEmpty('check', 'Aucun client servi aujourd’hui', 'Chaque visite clôturée s’affiche ici avec son reçu. Les avis restent anonymes.'), { right: `<span class="small muted">Attente moyenne ${avgWait ? avgWait + ' min' : '—'}</span>` })}</div>
       <div class="cx-col">${gfScoreCard()}</div></div>`;
 };
 
 /* colonne de droite du parcours : dossier express du client en cours, sinon le point du jour */
 function gfAside(v, u, o) {
   const kv = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`;
-  if (!v) return `<aside class="gf-aside"><span class="gf-kick">Aujourd’hui</span><div class="gf-kv">${kv('En attente', `<span class="num">${o.wait.length}</span>`)}${kv('Clients servis', `<span class="num">${o.doneMe.length}</span>`)}${kv('Attente moyenne', o.avgWait ? o.avgWait + ' min' : '—')}${kv('Prochain prioritaire', o.wait.find(x => x.prio !== 'normal')?.no || 'aucun')}</div><p class="tiny muted">Un client à la fois : l’appel du suivant se débloque après l’avis du client.</p></aside>`;
+  if (!v) return `<aside class="gf-aside"><span class="gf-kick">Aujourd’hui</span><div class="gf-kv">${kv('En attente', `<span class="num">${o.wait.length}</span>`)}${kv('Clients servis', `<span class="num">${o.doneMe.length}</span>`)}${kv('Attente moyenne', o.avgWait ? o.avgWait + ' min' : '—')}${kv('Prochain prioritaire', o.wait.find(x => x.prio !== 'normal')?.no || 'aucun')}</div><p class="tiny muted">Un client à la fois : l’appel du suivant se débloque à la clôture du ticket. L’avis se donne ensuite dans l’app du client.</p></aside>`;
   const prev = (S.visits || []).filter(x => x.id !== v.id && ((v.personId && x.personId === v.personId) || (!v.personId && x.name === v.name)) && x.status === 'closed');
   let rows = kv('Type', v.kind === 'partner' ? 'Pilote' : 'Client') + kv('Téléphone', u && u.phone ? `<span class="num">${esc(u.phone)}</span>` : '—');
   if (u && v.kind === 'partner') rows += kv('Statut', (chipStatus[u.status] || ['—'])[0]) + kv('Solde', `<span class="num">${fmt(zenAvail(u))} Zen</span>`) + kv('Missions', `<span class="num">${fmt(u.missions || 0)}</span>`);
@@ -159,17 +154,9 @@ Object.assign(A, {
     const v = gfMine(); if (!v) return; const sum = String(K().gfSum || '').trim();
     if (sum.length < 5) { K().gfErr = 'Écrivez un court résumé de ce qui a été fait (5 caractères au moins).'; commit(); return setTimeout(() => document.getElementById('gf-sum')?.focus(), 30); }
     const r = deskClose(v.id, K().gfIssue || 'solved', sum, currentActor()); if (r.err) { K().gfErr = r.err; return commit(); }
-    r.rateDue = true; Object.assign(K(), { gfErr: '', gfSum: '', gfStars: 0, gfRateNote: '' }); commit(); toast('control', `Ticket ${r.no} clôturé · reçu ${r.receipt}`);
+    const av = visitReviewAsk(r); Object.assign(K(), { gfErr: '', gfSum: '', gfStars: 0, gfRateNote: '' }); commit();
+    toast('control', `Ticket ${r.no} clôturé · reçu ${r.receipt} · ${av && av.channel === 'app' ? 'avis demandé dans l’application de la personne' : 'lien d’avis envoyé par SMS (simulé)'}. Client suivant possible.`);
   },
-  g_star: d => { K().gfStars = +d.v; K().gfErr = ''; commit(); },
-  g_rate: () => {
-    const v = gfMine(); if (!v || v.status !== 'closed') return; const st = K().gfStars | 0;
-    if (st < 1 || st > 5) { K().gfErr = 'Le client doit choisir de 1 à 5 étoiles.'; return commit(); }
-    v.rating = st; v.rateNote = String(K().gfRateNote || '').trim(); v.rateDue = false; v.ratedTs = now();
-    audit(`Avis client (simulé) : ${st}/5 pour le ticket ${v.no}`, gfMe()); Object.assign(K(), { gfStars: 0, gfRateNote: '', gfErr: '' }); commit();
-    toast('control', `Merci ! Note ${st}/5 enregistrée. Vous pouvez appeler le client suivant.`);
-  },
-  g_rateSkip: () => { const v = gfMine(); if (!v) return; v.rateDue = false; v.rateSkip = true; Object.assign(K(), { gfStars: 0, gfRateNote: '', gfErr: '' }); commit(); toast('control', 'Visite terminée sans avis. Client suivant possible.', 'info'); },
 });
 /* la file classique (Accueil clients) respecte la même règle : un client à la fois */
 {

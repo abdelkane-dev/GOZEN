@@ -285,7 +285,7 @@ function pHome() {
   const kpi = (i, v, l, tone = '') => `<div class="pv-kpi ${tone}"><span aria-hidden="true">${ic(i, 'sm')}</span><b class="num">${v}</b><small>${l}</small></div>`;
   return statusBar('red') + `<main class="gz-view gz-phome pv-home" data-key="p-home">
   <div class="gz-phead pv-hhead">
-    <header class="pv-htop"><button class="pv-me" data-a="p_go" data-s="profile" aria-label="Mon profil, ${esc(p.name)}"><span class="gz-avatar">${initials(p.name)}</span></button>${sw}${bell('p_go', n)}</header>
+    <header class="pv-htop"><button class="pv-me" data-a="p_go" data-s="profile" aria-label="Mon profil, ${esc(p.name)}"><span class="gz-avatar">${initials(p.name)}</span></button>${sw}<button class="gz-icbtn pv-theme-b" data-a="p_theme" aria-label="${pTheme() === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'}">${ic(pTheme() === 'dark' ? 'sun' : 'moon')}</button>${bell('p_go', n)}</header>
     <div class="pv-hhero"><small>Bonjour ${first} · aujourd’hui</small><b class="pv-hamt num">${fmt(tNet)}<span>FCFA</span></b><span class="pv-hsub num">Revenu net · ${today.length} mission${today.length > 1 ? 's' : ''} terminée${today.length > 1 ? 's' : ''}${verified ? ` · ${paused ? 'en pause jusqu’à ' + hhmm(av.pauseUntil) : nz === Object.keys(ZONES).length ? 'toutes les zones' : nz + ' zone' + (nz > 1 ? 's' : '')}` : ''}</span>
     <div class="pv-kpis">${kpi('bolt', fmt(zenAvail(p)), 'Zen', zenAvail(p) < 10 ? 'low' : '')}${kpi('star', String(p.rating || 0).replace('.', ','), 'Note')}${kpi('check', fmt(p.missions), 'Terminées')}</div></div>
   </div>
@@ -293,6 +293,7 @@ function pHome() {
   ${!verified ? lockCard(p, true) : ''}
   ${docIssue && verified ? `<button class="pv-note warn" data-a="p_go" data-s="dossier"><span class="pv-note-ic">${ic('alert', 'sm')}</span><span class="grow"><b>Dossier à vérifier en agence</b><span>${DOC_TYPES[docIssue[0]].name} : ${DOC_STATUS[docIssue[1]][0].toLowerCase()}</span></span>${ic('chev', 'sm')}</button>` : ''}
   ${zenAvail(p) < 10 && verified ? `<div class="pv-note bad" role="alert"><span class="pv-note-ic">${ic('alert', 'sm')}</span><span class="grow"><b>Solde Zen bas</b><span>Sans Zen, vous ne pouvez plus accepter de mission. Rechargez dans l’onglet Zen.</span></span></div>` : ''}
+  ${vrCard('partner', p.id, 'p')}
   ${act ? pLive(act) : ''}
   ${verified ? `<div class="pv-sec"><h2>Missions près de vous</h2>${p.online ? `<span class="pv-count-t num">${open.length} libre${open.length > 1 ? 's' : ''}</span>` : ''}</div>
   ${!p.online ? pEmpty('moto', 'Vous êtes hors ligne', 'Touchez « Hors ligne » en haut de l’écran pour recevoir les missions autour de vous.') : top.map(m => missionCard(m, dFrom(m))).join('') || pEmpty('search', 'Aucune mission pour l’instant', 'De nouvelles missions arrivent toutes les minutes. Restez en ligne.')}` : ''}
@@ -625,6 +626,7 @@ function pSheet(t) {
     ${PU().acceptErr && PU().needZen ? `<button class="btn gz-btn dark block" style="margin-bottom:8px" data-a="p_go" data-s="wallet">Recharger ${PU().needZen} Zen ou plus</button>` : ''}
     <div class="gz-act2"><button class="btn gz-btn outline" data-a="p_sheet" data-t="decline" data-id="${m.id}">Refuser</button><button class="btn gz-btn red" data-a="p_accept" data-id="${m.id}">Accepter · ${zen(m.zenCost)}</button></div><p class="gz-fine c num">Solde après réservation : ${fmt(zenAvail(p) - m.zenCost)} Zen. Refuser est sans pénalité.</p>`;
   }
+  if (t.type === 'vreview') h = vrSheet('partner', PU().current, t.id, 'p', PU());
   if (t.type === 'buy') {
     const k = byId(S.settings.packs, PU().wallet.pack);
     h = `<h2 class="gz-h2">Recharger ${k.zen} Zen</h2><p class="gz-fine num">${fcfa(k.price)}${k.bonus ? ` · dont ${k.bonus} Zen offerts` : ''}</p>

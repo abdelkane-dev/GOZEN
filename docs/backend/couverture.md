@@ -2,10 +2,10 @@
 
 Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. Ne pas modifier à la main.
 
-- Routes du contrat : **239** (30 idempotentes 🔁, 9 en double validation 🔐).
-- Routes par public : 104 Client et Pilote, 63 Agent, 72 Admin.
-- Actions `data-a` trouvées dans la maquette : **370**.
-- Servies par au moins une route : **256** · locales, sans serveur seulement : **114** · **non couvertes : 0**.
+- Routes du contrat : **241** (30 idempotentes 🔁, 9 en double validation 🔐).
+- Routes par public : 106 Client et Pilote, 62 Agent, 73 Admin.
+- Actions `data-a` trouvées dans la maquette : **374**.
+- Servies par au moins une route : **260** · locales, sans serveur seulement : **114** · **non couvertes : 0**.
 
 ## client.js
 
@@ -130,9 +130,6 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `g_issue` | locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `g_kiosk` | `POST /agent/v1/visits` |
 | `g_next` | `POST /agent/v1/visits/{id}/take` |
-| `g_rate` | `POST /agent/v1/visits/{id}/rating` |
-| `g_rateSkip` | locale, sans serveur (saisie d'un formulaire avant envoi) |
-| `g_star` | locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `g_start` | `POST /agent/v1/visits/{id}/take` |
 | `g_take` | `POST /agent/v1/visits/{id}/take` |
 | `g_toClose` | locale, sans serveur (saisie d'un formulaire avant envoi) |
@@ -172,6 +169,7 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `k_mxFs` | locale, sans serveur (navigation et feuilles) |
 | `k_mxMsg` | `POST /agent/v1/pilots/{id}/messages` |
 | `k_mxSel` | `GET /agent/v1/fleet` |
+| `k_net` | `GET /admin/v1/fleet/cells` |
 
 ## control-money.js
 
@@ -488,6 +486,17 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `sh_live` | `POST /admin/v1/shield/drills` |
 | `sh_n` | locale, sans serveur (thème, apparence, sons) |
 | `sh_sim` | `POST /admin/v1/shield/simulations` |
+
+## visit-review.js
+
+| Action | Route ou traitement |
+|---|---|
+| `c_vrOpen` | `GET /v1/visits/reviews?status=pending` |
+| `c_vrSend` | `POST /v1/visits/reviews/{id}` |
+| `c_vrStar` | locale, sans serveur (thème, apparence, sons) |
+| `p_vrOpen` | `GET /v1/visits/reviews?status=pending` |
+| `p_vrSend` | `POST /v1/visits/reviews/{id}` |
+| `p_vrStar` | locale, sans serveur (thème, apparence, sons) |
 
 ## Routes sans action de la maquette
 

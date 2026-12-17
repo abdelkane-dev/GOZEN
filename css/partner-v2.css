@@ -652,3 +652,6 @@
 /* planning : l'heure entière reste lisible (19:00), flèche du menu comprise */
 .gz-partner .gz-hours .input.sm{width:96px;padding:0 20px 0 10px!important;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .gz-partner .gz-day .grow{min-width:30px}
+/* en-tête pilote : bouton clair/sombre à côté de la cloche */
+.gzapp.gz-partner .pv-htop{grid-template-columns:48px 1fr 44px 48px;gap:8px}
+.gzapp.gz-partner .pv-htop .pv-theme-b{width:44px;height:44px}

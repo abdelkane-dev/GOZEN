@@ -72,7 +72,10 @@ Captures de tous les écrans (Playwright) : `node tools/captures.js <dossier> <c
 - Control : postes de travail par agence, accueil physique (ticket, file, transmission, reçu), rapports filtrables et export CSV local.
 - Sécurité simulée : OTP SMS, biométrie, verrouillage de session, droits par poste et par agence, journal d'audit, blocage après 3 échecs.
 - **QR signés** sur les reçus, la preuve de livraison, le badge pilote et les documents d'agence ; l'agent vérifie un QR (outil « Vérifier un QR »), le pilote scanne celui du client à la livraison (simulé).
-- Contrat d'API du futur serveur : `docs/backend/` (227 routes, OpenAPI).
+- Contrat d'API du futur serveur : `docs/backend/` (241 routes, OpenAPI).
+- Avis de visite en agence : demandé dans l'app Client ou Pilote après le ticket, jamais sur l'écran de l'agent, impossible à effacer.
+- Bouton clair/sombre dans l'en-tête des 4 applications.
+- Flotte Admin : « Vue réseau · 1 M » pour afficher des millions de pilotes en densité (cellules agrégées).
 - GOZEN Control : six profils agents de démonstration sur quatre agences, habilitations configurables par l'administration, suspension/réactivation et journal nominatif.
 
 ## Structure

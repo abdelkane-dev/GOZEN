@@ -130,3 +130,10 @@ Reste à faire :
 - Reste : charge réelle sur serveur (à faire avec le backend), passe premium écran par écran à poursuivre.
 - Fait : test géant 20 M d'utilisateurs (`node tools/load-giant.mjs`), rapport dans Admin > Test de charge ; WebKit (Safari) vérifié ; revue écran par écran des 4 applications avec corrections (pluriels, heures coupées, carte de connexion sur téléphone, menu latéral, numéro vide, choix English « bientôt »).
 - Reste : traduction réelle (English, Bamanankan), test Firefox sur un poste, charge réelle sur serveurs.
+
+## 2026-12-18 · Avis en agence, thème, carte à grande échelle
+
+- Avis de visite : demandé dans l'app Client ou Pilote après la clôture du ticket, jamais sur l'écran de l'agent ; impossible à modifier ou effacer ; anonyme pour l'agent.
+- Bouton clair/sombre dans l'en-tête de Client, Pilote, Agent et Admin.
+- Flotte Admin : « Vue réseau · 1 M » (densité puis pastilles chiffrées, cellules agrégées côté serveur).
+- Contrôles : audit des 110 écrans sans bouton mort ni erreur ; contrat d'API sans action non couverte.

@@ -74,7 +74,7 @@ Première partie : chaque écran et les routes qu'il lit à l'ouverture. Seconde
 
 <!-- actions:debut -->
 
-_Bloc généré par `node tools/build-api.mjs` : 370 actions, 0 non couverte(s)._
+_Bloc généré par `node tools/build-api.mjs` : 374 actions, 0 non couverte(s)._
 
 ### client.js · Client
 
@@ -199,9 +199,6 @@ _Bloc généré par `node tools/build-api.mjs` : 370 actions, 0 non couverte(s).
 | `g_issue` | locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `g_kiosk` | `POST /agent/v1/visits` |
 | `g_next` | `POST /agent/v1/visits/{id}/take` |
-| `g_rate` | `POST /agent/v1/visits/{id}/rating` |
-| `g_rateSkip` | locale, sans serveur (saisie d'un formulaire avant envoi) |
-| `g_star` | locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `g_start` | `POST /agent/v1/visits/{id}/take` |
 | `g_take` | `POST /agent/v1/visits/{id}/take` |
 | `g_toClose` | locale, sans serveur (saisie d'un formulaire avant envoi) |
@@ -241,6 +238,7 @@ _Bloc généré par `node tools/build-api.mjs` : 370 actions, 0 non couverte(s).
 | `k_mxFs` | locale, sans serveur (navigation et feuilles) |
 | `k_mxMsg` | `POST /agent/v1/pilots/{id}/messages` |
 | `k_mxSel` | `GET /agent/v1/fleet` |
+| `k_net` | `GET /admin/v1/fleet/cells` |
 
 ### control-money.js · Admin (trésorerie) et Agent (portefeuille)
 
@@ -557,5 +555,16 @@ _Bloc généré par `node tools/build-api.mjs` : 370 actions, 0 non couverte(s).
 | `sh_live` | `POST /admin/v1/shield/drills` |
 | `sh_n` | locale, sans serveur (thème, apparence, sons) |
 | `sh_sim` | `POST /admin/v1/shield/simulations` |
+
+### visit-review.js ·
+
+| Action `data-a` | Route appelée |
+|---|---|
+| `c_vrOpen` | `GET /v1/visits/reviews?status=pending` |
+| `c_vrSend` | `POST /v1/visits/reviews/{id}` |
+| `c_vrStar` | locale, sans serveur (thème, apparence, sons) |
+| `p_vrOpen` | `GET /v1/visits/reviews?status=pending` |
+| `p_vrSend` | `POST /v1/visits/reviews/{id}` |
+| `p_vrStar` | locale, sans serveur (thème, apparence, sons) |
 
 <!-- actions:fin -->

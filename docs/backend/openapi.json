@@ -5300,29 +5300,24 @@
         ]
       }
     },
-    "/agent/v1/visits/{id}/rating": {
-      "servers": [
-        {
-          "url": "https://agent-api.gozen.ml",
-          "description": "GOZEN Agent (domaine à confirmer)"
-        }
-      ],
+    "/v1/visits/reviews/{id}": {
       "post": {
         "tags": [
           "GOZEN Agent : accueil, guichet et fiches"
         ],
-        "summary": "POST /agent/v1/visits/{id}/rating",
-        "description": "Rôle : agent\n\nEntrée : { stars: 1 à 5, comment?, skipped? } (saisi par le client sur la tablette du guichet)\n\nSortie : { rating, agent_score }\n\nErreurs : 409 déjà noté",
-        "operationId": "post_agent_v1_visits_By_id_rating",
-        "x-role": "agent",
+        "summary": "POST /v1/visits/reviews/{id}",
+        "description": "Rôle : client ou pilote propriétaire\n\nEntrée : { stars: 1 à 5, note? (280 car. max) }\n\nSortie : { review } (avis demandé par une notification de l'app après la clôture du passage ; stockage en ajout seul, aucune route de modification ni de suppression, même pour l'admin ; anonyme pour l'agent)\n\nErreurs : 409 déjà envoyé, 403 pas votre visite",
+        "operationId": "post_v1_visits_reviews_By_id",
+        "x-role": "client ou pilote propriétaire",
         "x-idempotent": false,
         "x-dual-approval": false,
         "x-actions": [
-          "g_rate"
+          "c_vrSend",
+          "p_vrSend"
         ],
         "responses": {
           "200": {
-            "description": "{ rating, agent_score }",
+            "description": "{ review } (avis demandé par une notification de l'app après la clôture du passage ; stockage en ajout seul, aucune route de modification ni de suppression, même pour l'admin ; anonyme pour l'agent)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5347,13 +5342,45 @@
         ],
         "requestBody": {
           "required": true,
-          "description": "{ stars: 1 à 5, comment?, skipped? } (saisi par le client sur la tablette du guichet)",
+          "description": "{ stars: 1 à 5, note? (280 car. max) }",
           "content": {
             "application/json": {
               "schema": {
                 "type": "object"
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/visits/reviews": {
+      "get": {
+        "tags": [
+          "GOZEN Agent : accueil, guichet et fiches"
+        ],
+        "summary": "GET /v1/visits/reviews",
+        "description": "Rôle : client ou pilote\n\nSortie : { items:[{ id, agency, agent_first_name, ts }] } (carte « Comment s'est passée votre visite ? »)",
+        "operationId": "get_v1_visits_reviews",
+        "x-role": "client ou pilote",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "c_vrOpen",
+          "p_vrOpen"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ items:[{ id, agency, agent_first_name, ts }] } (carte « Comment s'est passée votre visite ? »)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }
@@ -8915,6 +8942,43 @@
                 "type": "object"
               }
             }
+          }
+        }
+      }
+    },
+    "/admin/v1/fleet/cells": {
+      "servers": [
+        {
+          "url": "https://admin-api.gozen.ml",
+          "description": "GOZEN Admin, appareils enrôlés seulement (domaine à confirmer)"
+        }
+      ],
+      "get": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "GET /admin/v1/fleet/cells",
+        "description": "Rôle : admin:ops\n\nEntrée : ?z=&bbox=\n\nSortie : { cells:[{ lat, lng, total, busy }], cell_m } (agrégats par cellule calculés côté serveur, grille ou H3 selon le zoom ; jamais un point par pilote au-delà de quelques centaines)\n\nErreurs : 400 bbox trop large",
+        "operationId": "get_admin_v1_fleet_cells",
+        "x-role": "admin:ops",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "k_net"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ cells:[{ lat, lng, total, busy }], cell_m } (agrégats par cellule calculés côté serveur, grille ou H3 selon le zoom ; jamais un point par pilote au-delà de quelques centaines)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }

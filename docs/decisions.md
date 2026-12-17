@@ -275,3 +275,18 @@ Format : une entrée par décision, datée, avec la raison.
 
 - Testé avec Chromium et WebKit (moteur de Safari, WebKitGTK 2.52) : mêmes écrans, mêmes résultats au test de charge. Firefox n'a pas pu être lancé dans cet environnement (téléchargement refusé), à refaire sur un poste.
 - Conditions : petits téléphones (360×640), grands téléphones, tablette, PC, réseau 3G lent, processeur ralenti ×4, mode sombre, animations réduites, téléphone en anglais, coupure réseau.
+
+## 2026-12-18 · Avis de visite dans l'app du client, jamais sur l'écran de l'agent
+
+- **Décision** : à la clôture d'un passage en agence, l'avis est demandé par une notification dans l'application du client ou du pilote (SMS si la personne n'a pas de compte). L'étape « tournez l'écran vers le client » est supprimée de l'écran Agent.
+- **Raison** : l'agent ne doit jamais montrer son écran (données d'autres clients, caisse). Une note donnée devant l'agent n'est pas libre.
+- **Règles** : un avis envoyé ne se modifie ni ne s'efface, par personne (stockage en ajout seul côté serveur, objet figé dans la maquette). L'agent voit sa moyenne et les commentaires, sans nom ni numéro de ticket.
+
+## 2026-12-18 · Bouton clair/sombre dans l'en-tête des 4 applications
+
+- Client et Pilote : bouton soleil/lune à côté de la cloche. Agent et Admin : bouton lune dans la barre du haut, sur PC comme sur téléphone. Le choix est gardé sur l'appareil.
+
+## 2026-12-18 · Carte à l'échelle de millions de pilotes
+
+- **Décision** : au-delà de quelques centaines de pilotes, la carte n'affiche plus un marqueur par pilote. Le serveur agrège les positions par cellule (≈ 650 m, grille ou H3 selon le zoom) et la carte dessine une densité (zoom ville) puis des pastilles chiffrées (zoom quartier). Route prévue : `GET /admin/v1/fleet/cells?z=&bbox=`.
+- **Maquette** : bouton « Vue réseau · 1 M » sur la page Flotte de l'Admin, 1 000 000 de pilotes simulés répartis par quartier, rien sur le fleuve.

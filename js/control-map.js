@@ -195,3 +195,50 @@ Object.assign(A, {
     audit('Message au pilote depuis la carte', p.name); toast('control', `Message envoyé à ${p.name} : « Merci de rappeler l’agence dès que possible. » (simulé)`);
   }
 });
+
+/* ---------- vue réseau : des millions de pilotes sur la carte ----------
+   On n'affiche jamais un marqueur par pilote au-delà de quelques centaines.
+   Le serveur agrège les positions par cellule (≈ 650 m, grille ou H3) selon le zoom
+   et renvoie des cellules { lat, lng, total, occupés } : GET /admin/v1/fleet/cells?z=&bbox=.
+   La carte dessine une densité (zoom ville) puis des pastilles chiffrées (zoom quartier).
+   Ici les cellules sont calculées pour un réseau simulé de 1 000 000 pilotes. */
+const NET_TOTAL = 1000000;
+let NET_CACHE = null;
+function netCells() {
+  if (NET_CACHE) return NET_CACHE;
+  const rnd = mapRng(2026); const zs = Object.values(ZONES); const raw = [];
+  for (let lat = 12.566; lat <= 12.684; lat += 0.006) for (let lng = -8.096; lng <= -7.904; lng += 0.006) {
+    let w = 0; for (const z of zs) { const d2 = ((lat - z.lat) * 110.6) ** 2 + ((lng - z.lng) * 108.6) ** 2; w += Math.exp(-d2 / 4.5); }
+    w = w * (0.75 + rnd() * 0.5) + rnd() * 0.04;
+    const nearRiver = RIVER_LL.some(([a, o], i) => { const q = RIVER_LL[i + 1]; if (!q) return false; const t = Math.max(0, Math.min(1, ((lng - o) * (q[1] - o) + (lat - a) * (q[0] - a)) / ((q[1] - o) ** 2 + (q[0] - a) ** 2))); return ((lat - a - t * (q[0] - a)) * 110.6) ** 2 + ((lng - o - t * (q[1] - o)) * 108.6) ** 2 < 0.25; });
+    if (w > 0.06 && !nearRiver) raw.push({ lat: +lat.toFixed(4), lng: +lng.toFixed(4), w, b: Math.min(0.92, 0.15 + w * 0.25 + rnd() * 0.2) });
+  }
+  const sum = raw.reduce((a, c) => a + c.w, 0); const max = Math.max(...raw.map(c => c.w));
+  const kfmt = n => n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace('.', ',') + ' k' : String(n);
+  const cells = raw.map(c => { const n = Math.round(c.w / sum * NET_TOTAL); return { lat: c.lat, lng: c.lng, n, busy: Math.round(n * c.b), w: +(c.w / max).toFixed(3), b: +c.b.toFixed(2), t: kfmt(n) }; });
+  const gap = NET_TOTAL - cells.reduce((a, c) => a + c.n, 0); const top = cells.reduce((a, c) => c.n > a.n ? c : a, cells[0]); top.n += gap; top.t = kfmt(top.n);
+  const tot = cells.reduce((a, c) => a + c.n, 0); const busy = cells.reduce((a, c) => a + c.busy, 0);
+  const byZone = zs.map(z => ({ name: z.name, n: cells.filter(c => ((c.lat - z.lat) * 110.6) ** 2 + ((c.lng - z.lng) * 108.6) ** 2 < 2.2).reduce((a, c) => a + c.n, 0) })).sort((a, b) => b.n - a.n);
+  return (NET_CACHE = { cells, tot, busy, byZone, sig: 'net-' + cells.length });
+}
+const NET_MAPSVG = mapSVG;
+mapSVG = function (o = {}) {
+  const k = S.ui && S.ui.control;
+  if (o.key === 'fleet' && k && k.net && k.page === 'd_fleet') o = Object.assign({}, o, { density: netCells(), fleet: [], routes: [], mission: undefined, follow: null, followId: '' });
+  return NET_MAPSVG(o);
+};
+const NET_FLEET = PAGES.d_fleet;
+PAGES.d_fleet = () => {
+  const k = K(); let h = NET_FLEET();
+  const btn = `<button class="cx-net-b${k.net ? ' on' : ''}" data-a="k_net" aria-pressed="${k.net ? 'true' : 'false'}">${ic('grid', 'sm')}<span>${k.net ? 'Vue réseau' : 'Vue réseau · 1 M'}</span></button>`;
+  if (h.includes('<div class="cx-fl-filters">')) h = h.replace('<div class="cx-fl-filters">', '<div class="cx-fl-filters">' + btn);
+  if (!k.net || MX().fs) return h;
+  const n = netCells(); const nf = x => x.toLocaleString('fr-FR');
+  const panel = `<section class="cx-glass cx-net-p"><h2>Vue réseau <span class="chip num">simulé</span></h2>
+    <div class="cx-fl-stats"><div><span>Pilotes</span><b class="num">${nf(n.tot)}</b></div><div><span>En mission</span><b class="num">${nf(n.busy)}</b></div><div><span>Cellules</span><b class="num">${nf(n.cells.length)}</b></div><div><span>Taille cellule</span><b class="num">≈ 650 m</b></div></div>
+    <ol class="cx-net-z">${n.byZone.slice(0, 6).map(z => `<li><span>${esc(z.name)}</span><b class="num">${nf(z.n)}</b></li>`).join('')}</ol>
+    <p class="cx-fl-note">La carte reçoit des cellules agrégées par le serveur, jamais un point par pilote. Zoomez pour passer de la densité aux pastilles chiffrées ; le vert indique de la disponibilité, le rouge une zone saturée. Maquette · données simulées.</p></section>`;
+  h = h.replace(/<div class="cx-fl-sel empty">[\s\S]*?<\/div><\/div>/, `<div class="cx-fl-sel empty">${ic('info', 'sm')}<span>Vue réseau : densité à l’échelle de la ville, pastilles chiffrées au zoom quartier.</span><div class="cx-legend"><span><i style="background:#2E9E6B"></i>Pilotes disponibles</span><span><i style="background:#E8A33D"></i>Charge moyenne</span><span><i style="background:#C8102E"></i>Zone saturée</span></div></div>`);
+  return h.replace('<div class="cx-fl-right">', '<div class="cx-fl-right">' + panel);
+};
+A.k_net = () => { const k = K(); k.net = !k.net; k.fleetSel = null; audit(k.net ? 'Vue réseau de la flotte ouverte' : 'Vue réseau de la flotte fermée', 'Carte'); commit(); };

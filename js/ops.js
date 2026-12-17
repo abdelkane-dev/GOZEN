@@ -770,3 +770,25 @@ function setRight(type, id, perm, val, actor) {
   audit(`Droit ${val ? 'accordé' : 'retiré'} : ${what}`, who, actor);
   return { msg: `${what} : ${val ? 'activé' : 'désactivé'} pour ${who}` };
 }
+
+/* ---------- avis après une visite en agence ----------
+   L'avis est demandé dans l'application de la personne servie (client ou pilote), jamais sur l'écran de l'agent :
+   l'agent ne montre jamais son écran. Journal en ajout seul : un avis donné est figé, personne ne peut le modifier ni l'effacer. */
+function visitReviewAsk(v) {
+  S.visitReviews ||= [];
+  if (!v || S.visitReviews.some(r => r.visitId === v.id)) return null;
+  const r = { id: seq('AV'), visitId: v.id, no: v.no, receipt: v.receipt || '', agency: v.agency, agent: v.closedBy || '', kind: v.kind, personId: v.personId || null, name: v.name, reason: v.reason, ts: now(), status: 'pending', channel: v.personId ? 'app' : 'sms' };
+  S.visitReviews.unshift(r);
+  if (r.personId) notify((r.kind === 'partner' ? 'partner:' : 'client:') + r.personId, 'Comment s’est passée votre visite ?', `${agencyName(r.agency)} · ticket ${r.no}. Donnez votre avis dans l’application, en 10 secondes.`, 'info');
+  return r;
+}
+function visitReviewSend(id, who, stars, note) {
+  const r = byId(S.visitReviews || [], id);
+  if (!r || r.personId !== who) return { err: 'Avis introuvable.' };
+  if (r.status !== 'pending') return { err: 'Avis déjà donné : il ne peut plus être modifié.' };
+  stars = Math.round(+stars); if (!(stars >= 1 && stars <= 5)) return { err: 'Choisissez de 1 à 5 étoiles.' };
+  r.stars = stars; r.note = String(note || '').trim().slice(0, 280); r.status = 'done'; r.doneTs = now();
+  Object.freeze(r); /* figé : aucune modification possible ensuite */
+  audit(`Avis de visite reçu : ${stars}/5 · ticket ${r.no}`, r.agent || agencyName(r.agency));
+  return { ok: true, r };
+}
