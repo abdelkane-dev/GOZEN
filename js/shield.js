@@ -39,7 +39,7 @@ async function shCheckFiles() {
   if (typeof GZ_MANIFEST === 'undefined' || !crypto?.subtle) return { skipped: true };
   const bad = [];
   for (const [f, h] of Object.entries(GZ_MANIFEST.files)) {
-    try { const r = await fetch(f + '?i=' + Date.now(), { cache: 'no-store' }); if (!r.ok) continue; const d = await crypto.subtle.digest('SHA-256', await r.arrayBuffer());
+    try { const r = await fetch(f, { cache: 'no-cache' }); /* revalidation : 304 si rien n'a changé, presque rien à télécharger */ if (!r.ok) continue; const d = await crypto.subtle.digest('SHA-256', await r.arrayBuffer());
       const hex = [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join(''); if (hex !== h) bad.push(f); } catch (e) { /* hors ligne : on revérifiera */ }
   }
   SH().lastFileCheck = { ts: now(), n: Object.keys(GZ_MANIFEST.files).length, bad };
@@ -191,7 +191,10 @@ function shDecide(email, v) {
 })();
 
 /* démarrage : figer le code une fois tout chargé, puis surveiller */
-addEventListener('load', () => { setTimeout(() => { shSnapshot(); shWatchDom(); setInterval(shWatchCode, 1500); shCheckFiles(); }, 800); });
+/* contrôle des empreintes : quand l'appareil est au repos, jamais pendant le chargement ; sur réseau lent ou en économie de données, seulement à la demande (bouton « Revérifier ») */
+const shSlowNet = () => { const c = navigator.connection; return !!(c && (c.saveData || /(^|-)2g|3g/.test(c.effectiveType || ''))); };
+addEventListener('load', () => { setTimeout(() => { shSnapshot(); shWatchDom(); setInterval(shWatchCode, 1500);
+  if (!shSlowNet()) (window.requestIdleCallback || (f => setTimeout(f, 1)))(() => setTimeout(shCheckFiles, 4000), { timeout: 15000 }); }, 800); });
 
 /* inscriptions : un nouveau numéro ne reçoit pas plus de 3 codes SMS en 10 minutes (anti-robots) ; les comptes existants ne sont pas concernés */
 (() => {
