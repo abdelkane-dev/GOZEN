@@ -251,3 +251,15 @@ Format : une entrée par décision, datée, avec la raison.
 - La simulation d'attaques montre honnêtement ce qui passe : environ 99 % arrêté, quelques attaques très soignées passent la première ligne, et quelques vrais comptes sont gênés.
 - Raison : le porteur veut détecter, signaler et bloquer toute fraude ou modification, et tester avant la production.
 - Limite : dans un navigateur, un attaquant déterminé peut tout contourner. En production, ces contrôles doivent aussi tourner sur le serveur et dans l'application native (voir docs/ia-et-securite.md).
+
+## 2026-12-18 · Test de charge et passage à l'échelle
+
+- **Décision** : page Admin « Test de charge » (`js/control-load.js`). Elle rejoue l'activité d'une entreprise installée (jusqu'à 50 000 clients, 10 000 pilotes, 4 agences) sur un état isolé, avec les vraies opérations de `ops.js`, puis vérifie les invariants (identifiants uniques, une seule mission active par pilote, argent et Zen conservés).
+- **Raison** : prouver que les règles tiennent quand des milliers d'actions arrivent en même temps, sans toucher aux données de la démo.
+- **Corrections trouvées par le test** : index de mission active par pilote (`p.cur`), alerte des 15 pilotes libres les plus proches au lieu de tous, garde contre une double clôture, index `byId` pour les grandes listes, cache d'idempotence borné à 5 000 clés.
+- **Limite honnête** : c'est un seul navigateur. La vraie charge simultanée se mesurera sur le serveur (base, files, verrous).
+
+## 2026-12-18 · Site public : navigateur seulement, clair et sombre
+
+- **Décision** : `site.html` renvoie vers l'application dès qu'elle tourne installée (mode autonome). Le site suit le thème du système, avec un bouton clair / sombre mémorisé.
+- **Raison** : une application installée ne doit jamais montrer la vitrine publique.

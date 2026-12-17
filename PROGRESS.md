@@ -122,3 +122,9 @@ Reste à faire :
 - Agent et Admin sur téléphone : la page défile au doigt, chaque page du menu s'ouvre en haut et visible, le menu passe toujours au-dessus.
 - Choix d'adresse refait (adresses modifiables) ; un seul filtre de période dans les 4 applis, avec « Personnalisé ».
 - Trajets : ils suivent les rues et les ponts (calculés une fois, `js/roads.js`) ; le vrai serveur calculera les trajets en direct.
+
+## 2026-12-18 · Charge, site sombre
+
+- Fait : test de charge Admin (Contrôle > Test de charge), corrections de passage à l'échelle dans `ops.js`, `core.js`, `api.js`.
+- Fait : site public en mode clair et sombre, redirection vers l'application quand elle est installée.
+- Reste : charge réelle sur serveur (à faire avec le backend), passe premium écran par écran à poursuivre.

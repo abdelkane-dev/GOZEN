@@ -2,10 +2,10 @@
 
 Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. Ne pas modifier à la main.
 
-- Routes du contrat : **238** (30 idempotentes 🔁, 9 en double validation 🔐).
-- Routes par public : 104 Client et Pilote, 63 Agent, 71 Admin.
-- Actions `data-a` trouvées dans la maquette : **368**.
-- Servies par au moins une route : **255** · locales, sans serveur seulement : **113** · **non couvertes : 0**.
+- Routes du contrat : **239** (30 idempotentes 🔁, 9 en double validation 🔐).
+- Routes par public : 104 Client et Pilote, 63 Agent, 72 Admin.
+- Actions `data-a` trouvées dans la maquette : **370**.
+- Servies par au moins une route : **256** · locales, sans serveur seulement : **114** · **non couvertes : 0**.
 
 ## client.js
 
@@ -152,6 +152,13 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `k_vOpen` | locale, sans serveur (navigation et feuilles) |
 | `k_vReceipt` | `GET /agent/v1/visits/{id}/receipt` |
 | `k_vTake` | `POST /agent/v1/visits/{id}/take` |
+
+## control-load.js
+
+| Action | Route ou traitement |
+|---|---|
+| `ld_run` | `POST /admin/v1/loadtests` |
+| `ld_size` | locale, sans serveur (thème, apparence, sons) |
 
 ## control-map.js
 

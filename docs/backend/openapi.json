@@ -8871,6 +8871,54 @@
         }
       }
     },
+    "/admin/v1/loadtests": {
+      "servers": [
+        {
+          "url": "https://admin-api.gozen.ml",
+          "description": "GOZEN Admin, appareils enrôlés seulement (domaine à confirmer)"
+        }
+      ],
+      "post": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "POST /admin/v1/loadtests",
+        "description": "Rôle : admin:tech\n\nEntrée : { size: s\\|m\\|l }\n\nSortie : { run, checks[] } (test de charge sur un environnement isolé, jamais la production)\n\nErreurs : 409 test déjà en cours",
+        "operationId": "post_admin_v1_loadtests",
+        "x-role": "admin:tech",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "ld_run"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ run, checks[] } (test de charge sur un environnement isolé, jamais la production)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "{ size: s\\|m\\|l }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/v1/staff/{id}/operations": {
       "servers": [
         {

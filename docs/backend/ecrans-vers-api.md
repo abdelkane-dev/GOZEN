@@ -74,7 +74,7 @@ Première partie : chaque écran et les routes qu'il lit à l'ouverture. Seconde
 
 <!-- actions:debut -->
 
-_Bloc généré par `node tools/build-api.mjs` : 368 actions, 0 non couverte(s)._
+_Bloc généré par `node tools/build-api.mjs` : 370 actions, 0 non couverte(s)._
 
 ### client.js · Client
 
@@ -221,6 +221,13 @@ _Bloc généré par `node tools/build-api.mjs` : 368 actions, 0 non couverte(s).
 | `k_vOpen` | locale, sans serveur (navigation et feuilles) |
 | `k_vReceipt` | `GET /agent/v1/visits/{id}/receipt` |
 | `k_vTake` | `POST /agent/v1/visits/{id}/take` |
+
+### control-load.js ·
+
+| Action `data-a` | Route appelée |
+|---|---|
+| `ld_run` | `POST /admin/v1/loadtests` |
+| `ld_size` | locale, sans serveur (thème, apparence, sons) |
 
 ### control-map.js ·
 

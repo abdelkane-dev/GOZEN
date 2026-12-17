@@ -26,7 +26,11 @@ const when = ts => { const d = (now() - ts) / 60000; if (d < 1) return "à l'ins
 const initials = n => String(n).split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 const seq = p => p + '-' + (++S.seq);
 const code4 = () => String(1000 + Math.floor(Math.random() * 9000));
-const byId = (arr, id) => arr.find(x => x.id === id);
+/* recherche par identifiant : index en mémoire pour les grandes listes (des dizaines de milliers d'éléments), recherche simple sinon */
+const BYID = new WeakMap();
+const byId = (arr, id) => { if (!arr) return undefined; if (arr.length < 300) return arr.find(x => x.id === id);
+  let c = BYID.get(arr); const hit = c && c.get(id); if (hit && hit.id === id) return hit;
+  const o = arr.find(x => x.id === id); if (o) { if (!c) BYID.set(arr, c = new Map()); c.set(id, o); } return o; };
 function getPath(o, p) { return p.split('.').reduce((a, k) => a == null ? a : a[k], o); }
 function setPath(o, p, v) { const ks = p.split('.'); const last = ks.pop(); const t = ks.reduce((a, k) => (a[k] ??= {}), o); t[last] = v; }
 

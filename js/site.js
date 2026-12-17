@@ -5,6 +5,19 @@
 (function () {
   'use strict';
 
+  /* Application installée (écran d'accueil du téléphone) : jamais le site public, on ouvre directement l'application. */
+  if (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true) { location.replace('index.html'); return; }
+
+  /* Thème : celui du téléphone ou de l'ordinateur par défaut ; le choix manuel est retenu. */
+  const TK = 'gozen-site-theme';
+  try { const t = localStorage.getItem(TK); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; } catch (e) { /* stockage indisponible */ }
+  document.addEventListener('click', function (e) {
+    const b = e.target.closest && e.target.closest('[data-theme-toggle]'); if (!b) return;
+    const cur = document.documentElement.dataset.theme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    const next = cur === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = next;
+    try { localStorage.setItem(TK, next); } catch (err) { /* rien */ }
+  });
+
   const APP_URL = { client: 'index.html?app=client', pilote: 'index.html?app=pilote' };
 
   function isPhone() {

@@ -318,3 +318,37 @@ h2{font-size:clamp(32px,6.4vw,52px);font-weight:800}
 /* finition : la carte « Course à moto » remplit son espace (trajet en grand, lumière douce) */
 .c-moto{background:radial-gradient(120% 70% at 85% 10%,rgba(255,255,255,.16),transparent 60%),linear-gradient(160deg,#A8253A 0%,#941F32 45%,#741627 100%)}
 @media (min-width:760px){.c-moto .deco{width:76%;max-width:380px;top:22px;right:-6px;color:rgba(255,255,255,.34)}.c-moto .ic{position:relative;z-index:1}}
+/* ---------- thème sombre : automatique (réglage de l'appareil) ou choisi ---------- */
+.theme-t{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:12px;border:0;background:transparent;color:var(--navy);cursor:pointer}
+.theme-t:hover{background:var(--ivory-2)}
+.theme-t svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.theme-t .i-sun{display:none}
+@media (pointer:fine) and (min-width:821px){.theme-t{width:40px;height:40px}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--cream:#0E131A;--paper:#161D27;--ivory:#1B2330;--ivory-2:#232D3C;--navy:#F3F5F8;--navy-2:#DDE2E9;--navy-3:#C3CBD6;--ink:#E4E8EE;--muted:#A9B3C1;--faint:#8D97A6;--b-50:rgba(196,58,82,.18);--b-100:rgba(196,58,82,.32);--sh-1:0 0 0 1px rgba(255,255,255,.06),0 8px 24px -10px rgba(0,0,0,.6);--sh-2:0 0 0 1px rgba(255,255,255,.07),0 24px 48px -18px rgba(0,0,0,.7)}
+  :root:not([data-theme=light]) .theme-t .i-sun{display:block}:root:not([data-theme=light]) .theme-t .i-moon{display:none}}
+:root[data-theme=dark]{color-scheme:dark;--cream:#0E131A;--paper:#161D27;--ivory:#1B2330;--ivory-2:#232D3C;--navy:#F3F5F8;--navy-2:#DDE2E9;--navy-3:#C3CBD6;--ink:#E4E8EE;--muted:#A9B3C1;--faint:#8D97A6;--b-50:rgba(196,58,82,.18);--b-100:rgba(196,58,82,.32);--sh-1:0 0 0 1px rgba(255,255,255,.06),0 8px 24px -10px rgba(0,0,0,.6);--sh-2:0 0 0 1px rgba(255,255,255,.07),0 24px 48px -18px rgba(0,0,0,.7)}
+:root[data-theme=dark] .theme-t .i-sun{display:block}:root[data-theme=dark] .theme-t .i-moon{display:none}
+/* sombre : îlots qui restent clairs (carte, fiche de gains) et sections toujours foncées */
+.map,.pilot-pic figcaption{--navy:#202A39;--navy-2:#2A3648;--navy-3:#3A475B;--ink:#202A39;--muted:#5A6271;--faint:#767C87;--paper:#FFFFFF;--ivory:#F7F5F1;--ivory-2:#EFEBE4;color:#202A39}
+.sec.dark,.steps .no,.av,.who-ic.p,.skip{--navy:#202A39;--navy-2:#2A3648;--navy-3:#3A475B}
+.sec.dark{background:#1A2330}
+:root[data-theme=dark] .top{background:rgba(14,19,26,.84);box-shadow:0 1px 0 rgba(255,255,255,.06)}
+:root[data-theme=dark] .hero{background:radial-gradient(1200px 500px at 85% -10%,rgba(148,31,50,.28) 0%,rgba(148,31,50,0) 60%),var(--cream)}
+:root[data-theme=dark] .sim-badge{background:rgba(198,165,107,.16);color:#E3C995}
+:root[data-theme=dark] .tag{color:#F1B6C1}
+:root[data-theme=dark] .kicker,:root[data-theme=dark] .hero h1 em{color:#F07A8F}
+:root[data-theme=dark] .steps .no{background:#2E3A4D}
+:root[data-theme=dark] .btn.ghost,:root[data-theme=dark] .btn.soft{color:#F3F5F8}
+:root[data-theme=dark] .ticks li::before{background-color:rgba(47,122,86,.25)}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme=light]) .top{background:rgba(14,19,26,.84);box-shadow:0 1px 0 rgba(255,255,255,.06)}
+  :root:not([data-theme=light]) .hero{background:radial-gradient(1200px 500px at 85% -10%,rgba(148,31,50,.28) 0%,rgba(148,31,50,0) 60%),var(--cream)}
+  :root:not([data-theme=light]) .sim-badge{background:rgba(198,165,107,.16);color:#E3C995}
+  :root:not([data-theme=light]) .tag{color:#F1B6C1}
+  :root:not([data-theme=light]) .kicker,:root:not([data-theme=light]) .hero h1 em{color:#F07A8F}
+  :root:not([data-theme=light]) .steps .no{background:#2E3A4D}
+  :root:not([data-theme=light]) .btn.ghost,:root:not([data-theme=light]) .btn.soft{color:#F3F5F8}
+  :root:not([data-theme=light]) .ticks li::before{background-color:rgba(47,122,86,.25)}
+}
+:root[data-theme=dark] .brand img{content:url(../assets/logo-white.svg)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .brand img{content:url(../assets/logo-white.svg)}}

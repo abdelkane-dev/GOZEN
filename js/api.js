@@ -43,7 +43,7 @@ const api = (() => {
     const hit = IDEM.get(k);
     if (hit && (key || Date.now() - hit.ts < SIG_TTL)) { log({ route, op: name, key: k, replay: true }); return hit.result; }
     depth++; let res; try { res = fn(); } finally { depth--; }
-    if (!(res && res.err)) IDEM.set(k, { ts: Date.now(), result: res });
+    if (!(res && res.err)) { IDEM.set(k, { ts: Date.now(), result: res }); if (IDEM.size > 5000) IDEM.delete(IDEM.keys().next().value); } /* mémoire bornée (en production : cache à durée de vie limitée) */
     log({ route, op: name, key: k, ok: !(res && res.err), idem: !!(r && r.idem) });
     return res;
   }

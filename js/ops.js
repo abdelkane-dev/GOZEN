@@ -5,7 +5,11 @@
 
 const ACTIVE = ['accepted', 'to_pickup', 'at_pickup', 'picked', 'delivering', 'at_dest'];
 const STAGE_LABEL = { open: 'Recherche d’un pilote', accepted: 'Mission acceptée', to_pickup: 'En route vers la collecte', at_pickup: 'Arrivé à la collecte', picked: 'Prise en charge effectuée', delivering: 'En livraison', at_dest: 'Arrivé à destination', done: 'Terminée', cancelled: 'Annulée' };
-const activeOf = pid => S.missions.find(m => m.partnerId === pid && ACTIVE.includes(m.status));
+/* mission en cours d'un pilote : lue par l'index p.cur (accès direct), repli sur la recherche pour les anciennes données */
+const activeOf = pid => { const p = byId(S.partners, pid); if (p && p.cur !== undefined) { const m = p.cur && byId(S.missions, p.cur); if (m && m.partnerId === pid && ACTIVE.includes(m.status)) return m; if (!p.cur) return undefined; } return S.missions.find(m => m.partnerId === pid && ACTIVE.includes(m.status)); };
+/* prévenir seulement les pilotes proches (15 au plus), jamais tout le réseau : indispensable à grande échelle */
+function nearPilots(zoneKey, n = 15) { const z = ZONES[zoneKey] || {}; const zx = z.x ?? 0, zy = z.y ?? 0; const d = p => ((p.pos?.x ?? 0) - zx) ** 2 + ((p.pos?.y ?? 0) - zy) ** 2;
+  const out = []; for (const p of S.partners) { if (p.status !== 'active' || !p.online || p.cur) continue; const v = d(p); if (out.length < n) { out.push([v, p]); out.sort((a, b) => a[0] - b[0]); } else if (v < out[n - 1][0]) { out[n - 1] = [v, p]; out.sort((a, b) => a[0] - b[0]); } } return out.map(x => x[1]); }
 const cid = () => S.ui.client.current;
 const client = () => byId(S.clients, cid());
 
@@ -14,13 +18,13 @@ function createOrder(d) {
   const urgent = d.service === 'express';
   const m = {
     id: seq('GZ'), service: d.service, from: d.from, to: d.to, km: q.km, price: q.total, zenCost: zenCostFor(q.km, urgent), commission: commissionFor(q.total), feeIn: dcashFee(q.total), escrow: 'held',
-    priority: urgent ? 'urgent' : 'normal', vehicle: d.veh, status: 'open', clientId: cid(), partnerId: null, createdAt: now(), otp: code4(), payment: d.pay,
+    priority: urgent ? 'urgent' : 'normal', vehicle: d.veh, status: 'open', clientId: d.clientId || cid(), partnerId: null, createdAt: now(), otp: code4(), payment: d.pay,
     note: d.note || '', recipient: { name: d.recName || '', phone: d.recPhone || '' }, size: d.size, budget: d.budget || '', progress: 0, log: [{ s: 'open', ts: now() }], proof: {}, chat: [], promo: q.promo, discount: q.disc,
   };
   S.missions.unshift(m);
-  S.tx.unshift({ id: seq('TX'), ts: now(), type: 'order_pay', clientId: cid(), fcfa: m.price, fee: m.feeIn, method: PAYMENTS[d.pay].name + ' · LigdiCash', ref: m.id, note: 'Conservé par GOZEN (séquestre)', status: 'ok' });
+  S.tx.unshift({ id: seq('TX'), ts: now(), type: 'order_pay', clientId: m.clientId, fcfa: m.price, fee: m.feeIn, method: PAYMENTS[d.pay].name + ' · LigdiCash', ref: m.id, note: 'Conservé par GOZEN (séquestre)', status: 'ok' });
   notify('client:' + m.clientId, 'Paiement reçu et protégé', `${fcfa(m.price)} conservés par GOZEN. Versés au pilote seulement quand la mission est terminée, sinon remboursés.`, 'ok');
-  for (const p of S.partners.filter(p => p.status === 'active' && p.online)) notify('partner:' + p.id, 'Nouvelle mission disponible', `${m.id} · ${zoneName(m.from)} vers ${zoneName(m.to)} · ${zen(m.zenCost)}`, 'info');
+  for (const p of nearPilots(m.from)) notify('partner:' + p.id, 'Nouvelle mission disponible', `${m.id} · ${zoneName(m.from)} vers ${zoneName(m.to)} · ${zen(m.zenCost)}`, 'info');
   return m;
 }
 
@@ -34,7 +38,7 @@ function acceptMission(mid, pid, auto = false) {
   // Verrou de la mission + réservation des Zen : les deux changent ensemble ou pas du tout.
   m.status = 'accepted'; m.partnerId = pid; m.auto = auto; m.progress = 0; m.acceptedAt = now();
   m.start = { x: p.pos.x, y: p.pos.y }; m.log.push({ s: 'accepted', ts: now() });
-  p.reserved += m.zenCost;
+  p.reserved += m.zenCost; p.cur = m.id;
   S.tx.unshift({ id: seq('TX'), ts: now(), type: 'zen_reserve', partnerId: pid, zen: m.zenCost, ref: m.id, status: 'ok' });
   notify('client:' + m.clientId, 'Pilote trouvé', `${p.name} a accepté votre commande ${m.id}.`, 'ok');
   if (auto) m.wait = now() + 1500;
@@ -56,10 +60,11 @@ function setStage(m, st) {
 }
 
 function completeMission(m) {
+  if (!m || !ACTIVE.includes(m.status) || !m.partnerId) return; /* verrou : une mission n'est terminée et payée qu'une fois */
   const p = byId(S.partners, m.partnerId);
   m.status = 'done'; m.doneAt = now(); m.log.push({ s: 'done', ts: now() });
   // consommation définitive : les Zen réservés sortent du solde
-  p.reserved = Math.max(0, p.reserved - m.zenCost); p.zen -= m.zenCost;
+  p.reserved = Math.max(0, p.reserved - m.zenCost); p.zen -= m.zenCost; if (p.cur === m.id) p.cur = null;
   S.tx.unshift({ id: seq('TX'), ts: now(), type: 'zen_consume', partnerId: p.id, zen: m.zenCost, ref: m.id, status: 'ok' });
   m.escrow = 'released'; m.releasedAt = now();
   const owed = debtLeft(p.id); const hold = owed ? Math.min(owed, Math.round(pilotNet(m) * PENALTY_HOLD / 25) * 25) : 0;
@@ -77,7 +82,7 @@ function cancelMission(m, by, reason) {
   if (!m || ['done', 'cancelled'].includes(m.status)) return;
   if (m.partnerId) {
     const p = byId(S.partners, m.partnerId);
-    p.reserved = Math.max(0, p.reserved - m.zenCost);
+    p.reserved = Math.max(0, p.reserved - m.zenCost); if (p.cur === m.id) p.cur = null;
     S.tx.unshift({ id: seq('TX'), ts: now(), type: 'zen_release', partnerId: p.id, zen: m.zenCost, ref: m.id, note: 'Annulation : ' + by, status: 'ok' });
     notify('partner:' + p.id, 'Mission annulée', `${m.id} annulée (${by}). ${zen(m.zenCost)} vous sont rendus.`, 'warn');
   }
@@ -632,7 +637,7 @@ const CTLT = {
     if (!a.admin && np.agency !== a.agency) return { err: 'Le pilote doit dépendre de votre agence.' };
     if (zenAvail(np) < m.zenCost) return { err: 'Ce pilote n’a pas assez de Zen.' };
     if (m.status === 'open') { const r = acceptMission(m.id, np.id); if (r && r.err) return r; }
-    else { const old = byId(S.partners, m.partnerId); old.reserved = Math.max(0, old.reserved - m.zenCost); S.tx.unshift({ id: seq('TX'), ts: now(), type: 'zen_release', partnerId: old.id, zen: m.zenCost, ref: m.id, note: 'Réaffectation', status: 'ok' }); np.reserved += m.zenCost; m.partnerId = np.id; m.start = { ...np.pos }; m.status = 'accepted'; m.progress = 0; m.wait = now() + 1000; m.log.push({ s: 'accepted', ts: now() }); notify('partner:' + old.id, 'Mission retirée', `${m.id} a été confiée à un autre pilote.`, 'warn'); }
+    else { const old = byId(S.partners, m.partnerId); old.reserved = Math.max(0, old.reserved - m.zenCost); S.tx.unshift({ id: seq('TX'), ts: now(), type: 'zen_release', partnerId: old.id, zen: m.zenCost, ref: m.id, note: 'Réaffectation', status: 'ok' }); np.reserved += m.zenCost; m.partnerId = np.id; np.cur = m.id; if (old.cur === m.id) old.cur = null; m.start = { ...np.pos }; m.status = 'accepted'; m.progress = 0; m.wait = now() + 1000; m.log.push({ s: 'accepted', ts: now() }); notify('partner:' + old.id, 'Mission retirée', `${m.id} a été confiée à un autre pilote.`, 'warn'); }
     notify('partner:' + np.id, 'Mission réassignée', `${m.id} vous est confiée.`, 'info'); return { msg: `Mission ${m.id} confiée à ${np.name}`, tgt: m.id + ' vers ' + np.name }; } },
   dispute: { l: 'Litige ouvert', run(u, v, a, pt) {
     const m = ctlTMis(u, pt, v.mission); if (!m) return { err: 'Choisissez une mission de cette personne.' }; if (ctlTNeed(v, 'desc')) return { err: 'Décrivez le problème.' };
