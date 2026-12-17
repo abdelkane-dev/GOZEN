@@ -422,7 +422,7 @@ function cTrack() {
   const toward = rank < 3 ? m.from : m.to; const disc = m.discount || 0;
   const act = (a, icon, label, extra = '', badge = '') => `<button class="gz-tk-act" data-a="${a}" ${extra}><span class="gz-tk-act-ic">${ic(icon)}${badge}</span><span>${label}</span></button>`;
   return statusBar('red') + redHead('Suivi de ma mission', 'c_go', 'home', `<span class="gz-idchip num">${m.id}</span>`) + `<div class="gz-trk gz-tk" data-key="c-track">
-  <div class="gz-trk-map"><div class="mapbox">${mapSVG({ theme: cTheme(), mission: m, aspect: 390 / 470, pxWidth: 390, pad: [86, 64, 352, 56] })}</div>
+  <div class="gz-trk-map"><div class="mapbox">${mapSVG({ theme: cTheme(), mission: m, aspect: 390 / 470, pxWidth: 390, pad: [80, 16, 346, 16] })}</div>
     <div class="gz-tk-pill" role="status"><i class="gz-tk-live" aria-hidden="true"></i><span class="grow"><small>${rank < 3 ? (svc.person ? 'Vers votre point de départ' : 'Vers la collecte') : 'Vers la destination'}</small><b>${esc(zoneName(toward))}</b></span><span class="gz-tk-pill-ic" aria-hidden="true">${ic('navi', 'sm')}</span></div>
   </div>
   <section class="gz-dsheet" data-sheet="peek" data-state="${isOpen ? 'open' : 'closed'}" data-toggle="c_trk" aria-label="Détails du suivi">
@@ -432,7 +432,7 @@ function cTrack() {
         <div class="gz-tk-arr"><small>Restant</small><b class="num" data-km="${m.id}">${km(r)}</b></div></div>
       <ol class="gz-tk-seg" aria-label="Avancement : ${segs[Math.max(0, tr)]}">${segs.map((l, i) => `<li class="${i < tr ? 'done' : i === tr ? 'cur' : ''}"${i === tr ? ' aria-current="step"' : ''}><span class="gz-tk-bar"><i${i === tr && legOn ? ` data-prog="${m.id}" style="width:${Math.round(m.progress * 100)}%"` : ''}></i></span><span class="gz-tk-lbl">${l}</span></li>`).join('')}</ol>
       <div class="gz-tk-drv"><div class="gz-tk-av" aria-hidden="true">${initials(p.name)}<i>${ic('moto', 'sm')}</i></div>
-        <div class="grow"><b>${esc(p.name)}</b><span class="gz-tk-rt"><span class="gz-tk-star">${ic('star', 'sm')}<b class="num">${String(p.rating).replace('.', ',')}</b></span><span class="num">${p.reviews} avis</span><span>${fmt(p.missions)} missions</span></span></div>
+        <div class="grow"><b>${esc(p.name)}</b><span class="gz-tk-rt"><span class="gz-tk-star">${ic('star', 'sm')}<b class="num">${String(p.rating).replace('.', ',')}</b></span><span class="num">${p.reviews} avis</span></span></div>
         <div class="gz-tk-veh"><span class="gz-tk-plate num">${esc(p.vehicle.plate)}</span><small>${esc(p.vehicle.model || 'Moto')}</small></div></div>
       <div class="gz-tk-acts" role="group" aria-label="Contacter et partager">${act('c_call', 'phone', 'Appeler', `aria-label="Appeler ${esc(p.first)} (numéro masqué)"`)}${act('c_sheet', 'chat', 'Message', `data-t="chat" aria-label="Messages${m.chat.length ? ', ' + m.chat.length + ' non lus' : ''}"`, m.chat.length ? `<span class="gz-badge num">${m.chat.length}</span>` : '')}${act('c_share', 'share', 'Partager')}${act('c_sheet', 'help', 'Assistance', 'data-t="support"')}</div>
       ${m.status === 'at_dest' && !svc.person ? `<div class="gz-code"><span>Code de réception à donner au pilote</span><b class="num">${m.otp}</b>${secureQR('L', m.id + '-' + m.otp, m.price, m.createdAt, { px: 104, compact: true, title: 'Ou faites scanner ce QR', note: 'À usage unique · expire à la livraison' })}<small>Ne le montrez qu’une fois l’envoi en main.</small></div>` : ''}
@@ -454,6 +454,8 @@ function cDone(m) {
   <div class="gz-card gz-done-h">${confetti()}${checkDraw()}
   <h1 class="gz-h1 c">${svc.person ? 'Vous êtes arrivé' : 'Livré à ' + esc(m.recipient.name || 'votre destinataire')}</h1><p class="gz-sub c num">${m.id} · ${dmy(m.doneAt || m.createdAt)} à ${hhmm(m.doneAt || m.createdAt)} · ${zoneName(m.to)}</p>
   ${m.pointsEarned ? `<span class="gz-tag gold">+<span data-count="${m.pointsEarned}">${m.pointsEarned}</span> points fidélité</span>` : ''}</div>
+  <section class="gz-done-trip" aria-label="Trajet effectué"><div class="mapbox gz-done-map">${mapSVG({ theme: cTheme(), mission: m, lite: true, pad: [22, 22, 22, 22] })}</div>
+  <div class="gz-tk-route"><span><i class="a" aria-hidden="true"></i><small>${svc.person ? 'Départ' : 'Collecte'}</small><b>${esc(zoneName(m.from))}</b></span><span><i class="b" aria-hidden="true"></i><small>${svc.person ? 'Arrivée' : 'Livré'} · <span class="num">${km(m.km)}</span></small><b>${esc(zoneName(m.to))}</b></span></div></section>
   ${svc.person ? '' : `<h3 class="gz-h3">Preuves de livraison</h3>
   ${fakePhoto('drop', m)}
   <div class="gz-card" style="margin-top:12px"><div class="kv"><span>Code de réception</span><b class="ok">${m.proof.code ? 'Vérifié' : 'Non requis'}</b></div><div class="kv"><span>Reçu par</span><b>${esc(m.proof.signName || m.recipient.name || 'Destinataire')}</b></div>

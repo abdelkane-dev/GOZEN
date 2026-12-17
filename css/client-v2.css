@@ -575,7 +575,7 @@
 .gzapp.gz-client .gz-tk .gz-trk-map{position:relative;flex:1;min-height:0}
 .gzapp.gz-client .gz-tk .gz-trk-map .mapbox{position:absolute;inset:0;height:auto;min-height:0;border-radius:0;box-shadow:none}
 /* attribution visible au-dessus de la feuille repliée */
-.gzapp.gz-client .gz-tk .gz-trk-map .leaflet-bottom{bottom:calc(var(--peek) - 18px)}
+.gzapp.gz-client .gz-tk .gz-trk-map .leaflet-bottom{bottom:calc(var(--peek) + 2px)}
 /* pastille flottante en verre : prochaine étape */
 .gzapp.gz-client .gz-tk-pill{position:absolute;z-index:3;left:14px;top:14px;max-width:calc(100% - 92px);display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;border-radius:18px;background:var(--tk-glass);color:var(--gz-ink);box-shadow:0 1px 2px rgba(16,22,34,.08),0 10px 28px -10px rgba(16,22,34,.35),inset 0 0 0 1px rgba(22,32,47,.06);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5)}
 .gzapp.gz-client .gz-tk-pill .grow{min-width:0;display:flex;flex-direction:column}
@@ -691,3 +691,8 @@
 .gzapp.gz-client .gz-tk .gz-dsheet-in>.simnote{text-align:center;margin:6px 0 0}
 .gzapp.gz-client .gz-tk .gz-code{margin-top:12px}
 @media (prefers-reduced-motion: reduce){.gzapp.gz-client .gz-tk-act-ic{transition:none}}
+/* livraison confirmée : trajet effectué en vignette */
+.gzapp.gz-client .gz-done-trip{margin-top:12px;border-radius:20px;overflow:hidden;background:var(--gz-paper);border:1px solid var(--gz-line)}
+.gzapp.gz-client .gz-done-map{height:150px;border-radius:0;box-shadow:none}
+.gzapp.gz-client .gz-done-trip .gz-tk-route{padding:14px 16px}
+.gzapp.gz-client .gz-done-trip .gz-tk-route::before{left:26px;top:30px}

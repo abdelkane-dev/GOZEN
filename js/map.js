@@ -41,7 +41,7 @@ function motoIcon(c, sel, action, id, label, hero) {
   return L.divIcon({ className: 'gz-mk-wrap', iconSize: [44, 44], iconAnchor: [22, 22], html: `<div class="gz-moto${sel ? ' is-sel' : ''}${hero ? ' is-hero' : ''}" style="--c:${c}"${a}><i class="gz-halo"></i>${hero ? '<span class="gz-head"><i></i></span>' : ''}<span class="gz-moto-body"><span class="gz-moto-rot">${MOTO_TOP}</span></span></div>` });
 }
 /* départ (rond) et arrivée (carré), avec étiquette en pastille placée du côté opposé à l'autre point */
-const stopIcon = (kind, cap, name, side, lite) => L.divIcon({ className: 'gz-mk-wrap', iconSize: [22, 22], iconAnchor: [11, 11], html: `<div class="gz-stop gz-stop-${kind} side-${side}" title="${esc(cap + ' : ' + name)}"><i class="gz-stop-dot"></i>${lite ? '' : `<span class="gz-stop-lbl"><small>${cap}</small><b>${esc(name)}</b></span>`}</div>` });
+const stopIcon = (kind, cap, name, side, lite, only) => L.divIcon({ className: 'gz-mk-wrap', iconSize: [22, 22], iconAnchor: [11, 11], html: `<div class="gz-stop gz-stop-${kind} side-${side}${only ? ' is-lbl' : ''}" ${only ? 'aria-hidden="true"' : `title="${esc(cap + ' : ' + name)}"`}>${only ? '' : '<i class="gz-stop-dot"></i>'}${lite ? '' : `<span class="gz-stop-lbl"><small>${cap}</small><b>${esc(name)}</b></span>`}</div>` });
 const pinIcon = (kind, label) => stopIcon(kind, kind === 'from' ? 'Départ' : 'Arrivée', label.replace(/^[^:]*:\s*/, ''), kind === 'from' ? 'l' : 'r', true);
 const agencyIcon = name => L.divIcon({ className: 'gz-mk-wrap', iconSize: [30, 30], iconAnchor: [15, 15], html: `<div class="gz-agency" title="${esc(name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 5l8 5.5V19H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 19v-5h4v5" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>` });
 
@@ -78,7 +78,7 @@ function createMap(key, o) {
   const tiles = L.tileLayer(TILE_URL[theme], { attribution: lite ? '© OpenStreetMap' : TILE_ATTR, maxZoom: 19 }).addTo(map);
   const e = { key, el, map, tiles, theme, view: '', layers: { static: L.layerGroup().addTo(map), routes: L.layerGroup().addTo(map), marks: L.layerGroup().addTo(map) }, motos: {}, o, seen: ++GMAP.clock };
   map.on('zoomstart', () => el.classList.add('is-zooming'));
-  const far = () => el.classList.toggle('is-far', map.getZoom() < 13.25);
+  const far = () => { el.classList.toggle('is-far', map.getZoom() < 13.25); el.classList.toggle('is-city', map.getZoom() < 12.4); };
   map.on('zoomend', () => { el.classList.remove('is-zooming'); far(); });
   map.setView(BAMAKO, 12.5, { animate: false });
   // le conteneur change de taille (tiroir, panneaux, rotation) : recalculer sans recharger les tuiles
@@ -89,7 +89,12 @@ function createMap(key, o) {
 
 /* cadrage : n'est refait que si la « signature de vue » change (sinon le zoom de l'utilisateur est gardé).
    o.pad = [haut, droite, bas, gauche] : marges pour les panneaux flottants posés sur la carte. */
-function padOpts(o) { const p = o.pad || [34, 34, 34, 34]; return { paddingTopLeft: [p[3], p[0]], paddingBottomRight: [p[1], p[2]] }; }
+function padOpts(o) {
+  const p = (o.pad || [34, 34, 34, 34]).slice();
+  // étiquettes « Départ / Arrivée » posées à côté des points : on garde la place pour qu'elles ne soient pas coupées
+  if (o.mission && !o.lite && o.labels !== false) { p[0] += 44; p[2] += 44; p[1] += 36; p[3] += 36; }
+  return { paddingTopLeft: [p[3], p[0]], paddingBottomRight: [p[1], p[2]] };
+}
 function frame(e, o, force, anim) {
   const sig = viewSig(o);
   if (!force && e.view === sig) return;
@@ -153,9 +158,14 @@ function drawStatic(e, o) {
   if (o.geofence) for (const [k, z] of Object.entries(ZONES)) if (S.settings.served[k] !== false) L.circle([z.lat, z.lng], { radius: 800, color: e.theme === 'dark' ? '#FF6B78' : '#C8102E', weight: 1, opacity: .4, dashArray: '3 6', fillOpacity: .025, interactive: false }).addTo(g);
   if (o.mission) {
     const P = ZONES[o.mission.from], D = ZONES[o.mission.to]; const lite = !!o.lite || o.labels === false;
-    const fromL = P.lng <= D.lng ? 'l' : 'r', toL = fromL === 'l' ? 'r' : 'l';
-    L.marker([P.lat, P.lng], { icon: stopIcon('from', 'Départ', P.name, fromL, lite), keyboard: false, zIndexOffset: 300 }).addTo(g);
-    L.marker([D.lat, D.lng], { icon: stopIcon('to', 'Arrivée', D.name, toL, lite), keyboard: false, zIndexOffset: 320 }).addTo(g);
+    const fromL = P.lat >= D.lat ? 't' : 'b', toL = fromL === 't' ? 'b' : 't';
+    L.marker([P.lat, P.lng], { icon: stopIcon('from', 'Départ', P.name, fromL, true), keyboard: false, zIndexOffset: 300 }).addTo(g);
+    L.marker([D.lat, D.lng], { icon: stopIcon('to', 'Arrivée', D.name, toL, true), keyboard: false, zIndexOffset: 320 }).addTo(g);
+    // étiquettes posées au-dessus de la moto (marqueurs à part, sans point) pour rester lisibles quand le pilote est sur place
+    if (!lite) {
+      L.marker([P.lat, P.lng], { icon: stopIcon('from', 'Départ', P.name, fromL, false, true), keyboard: false, interactive: false, zIndexOffset: 1200 }).addTo(g);
+      L.marker([D.lat, D.lng], { icon: stopIcon('to', 'Arrivée', D.name, toL, false, true), keyboard: false, interactive: false, zIndexOffset: 1200 }).addTo(g);
+    }
   }
   if (o.agencies) for (const a of S.agencies) { const z = ZONES[a.zone]; if (z) L.marker([z.lat + .0035, z.lng + .0045], { icon: agencyIcon(a.name), keyboard: false, zIndexOffset: 200 }).addTo(g); }
 }
@@ -192,7 +202,7 @@ function drawRoutes(e, o) {
 function motoList(o) {
   const out = [];
   if (o.fleet) for (const f of o.fleet) { const p = livePos(f.id) || { x: f.x, y: f.y }; out.push({ id: f.id, p, c: f.color || '#C8102E', sel: !!f.selected, action: f.action, label: f.label }); }
-  if (o.mission && !['open', 'cancelled'].includes(o.mission.status) && o.mission.id) {
+  if (o.mission && !['open', 'cancelled', 'done'].includes(o.mission.status) && o.mission.id) {
     const m = S.missions.find(x => x.id === o.mission.id) || o.mission;
     if (!out.some(x => x.id === m.id)) out.push({ id: m.id, p: posOf(m), c: 'var(--mk-brand)', sel: true, mission: true, hero: !o.lite });
   }

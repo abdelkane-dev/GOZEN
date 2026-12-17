@@ -47,15 +47,16 @@ const trLog = (label, debit, credit, amount) => trState().journal.unshift({ ts: 
 /* ---------- Administration : trésorerie et comptabilité ---------- */
 const trTotal = acc => acc.reduce((t, a) => t + Math.max(0, a[2]), 0);
 const trPct = (v, acc) => { const t = trTotal(acc); return t ? Math.round(Math.max(0, v) * 100 / t) : 0; };
+const trPctL = (v, acc) => { const p = trPct(v, acc); return p === 0 && v > 0 ? '< 1' : p; }; /* libellé : jamais « 0 % » pour un compte non vide */
 /* bandeau principal : total sous gestion, répartition entre les quatre comptes, entrées et sorties du mois */
 function trHero(acc, F) {
   const T = trState(); const tot = trTotal(acc); const m0 = new Date(now()); m0.setDate(1); m0.setHours(0, 0, 0, 0);
   const outM = T.journal.filter(j => j.ts >= +m0).reduce((t, j) => t + j.amount, 0) + T.out.filter(o => !o.seed && o.ts >= +m0 && o.status === 'done').reduce((t, o) => t + o.amount, 0);
   const inM = S.tx.filter(x => x.ts >= +m0 && ['zen_buy', 'order_pay', 'debt_pay'].includes(x.type)).reduce((t, x) => t + (x.fcfa || 0), 0);
   return `<section class="cx-panel cx-tr-hero"><div class="cx-tr-hero-main"><span class="cx-tr-eyebrow">Total sous gestion · 4 comptes séparés</span><b class="cx-tr-total num" title="${fcfa(tot)}">${fcfa(tot)}</b>
-    <div class="cx-tr-split" role="img" aria-label="Répartition : ${acc.map(a => a[1] + ' ' + trPct(a[2], acc) + ' %').join(', ')}">${acc.map((a, n) => `<i class="trs${n}" style="width:${trPct(a[2], acc)}%"></i>`).join('')}</div>
-    <div class="cx-tr-legend">${acc.map((a, n) => `<span><i class="cx-tr-dot trs${n}"></i>${a[1]} <b class="num">${trPct(a[2], acc)} %</b></span>`).join('')}</div></div>
-    <div class="cx-tr-hero-side"><div><span>Entrées du mois</span><b class="num cx-pos">+${fcfa(inM)}</b></div><div><span>Sorties du mois</span><b class="num">−${fcfa(outM)}</b></div><div><span>Paie restant à verser</span><b class="num">${fcfa(F.due)}</b></div></div></section>`;
+    <div class="cx-tr-split" role="img" aria-label="Répartition : ${acc.map(a => a[1] + ' ' + trPctL(a[2], acc) + ' %').join(', ')}">${acc.map((a, n) => `<i class="trs${n}" style="width:${trPct(a[2], acc)}%"></i>`).join('')}</div>
+    <div class="cx-tr-legend">${acc.map((a, n) => `<span><i class="cx-tr-dot trs${n}"></i>${a[1]} <b class="num">${trPctL(a[2], acc)} %</b></span>`).join('')}</div></div>
+    <div class="cx-tr-hero-side"><div><span>Entrées du mois</span><b class="num cx-pos">+${mfcT(inM)}</b></div><div><span>Sorties du mois</span><b class="num">−${mfcT(outM)}</b></div><div><span>Paie restant à verser</span><b class="num">${mfcT(F.due)}</b></div></div></section>`;
 }
 PAGES.d_treasury = () => {
   const T = trState(); const F = trFigures(); const f = K().trForm || (K().trForm = { amount: '1000000', bank: 'BK-1', note: '' });
@@ -66,7 +67,7 @@ PAGES.d_treasury = () => {
   const amt = Math.round(Number(String(f.amount).replace(/\s/g, '')) || 0);
   return head('Trésorerie et comptabilité', 'Quatre comptes séparés, chaque sortie signée et journalisée', demoNote) +
     trHero(accounts, F) +
-    `<div class="cx-tr-acc">${accounts.map(([i, l, v, s, t], n) => `<div class="cx-tr-card${t ? ' t-' + t : ''}"><div class="cx-tr-top"><span class="cx-kpi-ic">${ic(i)}</span><span class="cx-tr-pc num"><i class="cx-tr-dot trs${n}"></i>${trPct(v, accounts)} %</span></div><span class="cx-tr-l">${l}</span><b class="num">${fcfa(v)}</b><p>${s}</p></div>`).join('')}</div>
+    `<div class="cx-tr-acc">${accounts.map(([i, l, v, s, t], n) => `<div class="cx-tr-card${t ? ' t-' + t : ''}"><div class="cx-tr-top"><span class="cx-kpi-ic">${ic(i)}</span><span class="cx-tr-pc num"><i class="cx-tr-dot trs${n}"></i>${trPctL(v, accounts)} %</span></div><span class="cx-tr-l">${l}</span><b class="num">${fcfa(v)}</b><p>${s}</p></div>`).join('')}</div>
     <div class="cx-grid g-21"><div class="cx-col">
     ${panel('Paie du mois · ' + trMonthName(), `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Agent</th><th>Agence</th><th>Poste</th><th class="r">Montant</th><th>Statut</th><th></th></tr></thead><tbody>${F.staff.map(x => { const p = T.pay[trMonth() + ':' + x.email]; const a = TR_SALARY[x.profile] || 130000; return `<tr><td><b>${esc(x.name)}</b></td><td>${esc(agencyName(x.agency))}</td><td>${esc(x.post || "")}</td><td class="r num">${fcfa(a)}</td><td>${p ? `<span class="chip ok">Payé ${dmy(p.ts)}</span>` : '<span class="chip warn">À payer</span>'}</td><td class="r">${p ? '' : `<button class="btn light sm" data-a="k_trPay" data-e="${esc(x.email)}">Payer</button>`}</td></tr>`; }).join('')}</tbody></table></div>
       <div class="cx-tr-foot"><span>Reste à verser : <b class="num">${fcfa(F.due)}</b></span>${F.due ? `<button class="btn primary sm" data-a="k_trPayAll">${ic('send', 'sm')}Payer tous les agents</button>` : ''}</div>`, { flush: true })}
