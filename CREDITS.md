@@ -13,3 +13,4 @@
 | Logo Aken | Aken | Tous droits réservés |
 | Photos de pilote (`assets/rider*.jpg`) | À confirmer avant publication | À confirmer |
 | Génération des QR codes (`js/qr-lib.js`) | qrcode-generator, Kazuhiko Arase | MIT |
+- Trajets routiers entre quartiers : calculés une fois avec OSRM (project-osrm.org), données © contributeurs OpenStreetMap (ODbL), stockés dans `js/roads.js`.

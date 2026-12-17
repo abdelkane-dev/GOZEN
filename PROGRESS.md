@@ -108,4 +108,4 @@ Reste à faire :
 - Carte vectorielle (MapLibre) : Plan, Satellite, Relief 3D ; véhicules animés ; itinéraires fléchés ; suivi de course.
 - Agent et Admin sur téléphone : la page défile au doigt, chaque page du menu s'ouvre en haut et visible, le menu passe toujours au-dessus.
 - Choix d'adresse refait (adresses modifiables) ; un seul filtre de période dans les 4 applis, avec « Personnalisé ».
-- Reste : les trajets sont des lignes droites simulées (un service d'itinéraire viendra avec le serveur).
+- Trajets : ils suivent les rues et les ponts (calculés une fois, `js/roads.js`) ; le vrai serveur calculera les trajets en direct.

@@ -189,7 +189,17 @@ function riverY(x) {
   return RIVER[RIVER.length - 1].y;
 }
 function bankOf(p) { return p.bank || (p.y < riverY(p.x) ? 'N' : 'S'); }
-function route(a, b) {
+/* trajet par les rues entre deux quartiers (js/roads.js), sinon tracé simplifié par le pont le plus proche */
+function zoneKeyAt(p) { for (const k in ZONES) if (Math.abs(ZONES[k].x - p.x) < 1e-6 && Math.abs(ZONES[k].y - p.y) < 1e-6) return k; return null; }
+function roadPath(a, b) {
+  if (typeof ROADS_LL === 'undefined') return null;
+  const ka = zoneKeyAt(a), kb = zoneKeyAt(b); if (!ka || !kb || ka === kb) return null;
+  let ll = ROADS_LL[ka + '>' + kb], rev = false; if (!ll) { ll = ROADS_LL[kb + '>' + ka]; rev = true; } if (!ll) return null;
+  const pts = (rev ? ll.slice().reverse() : ll).map(([la, ln]) => fromLL(la, ln));
+  pts[0] = { x: a.x, y: a.y }; pts[pts.length - 1] = { x: b.x, y: b.y }; return pts;
+}
+function route(a, b) { return roadPath(a, b) || routeStraight(a, b); }
+function routeStraight(a, b) {
   if (bankOf(a) === bankOf(b)) return [{ x: a.x, y: a.y }, { x: b.x, y: b.y }];
   const n = bankOf(a) === 'N';
   let best = BRIDGES[0], bd = Infinity;
@@ -204,7 +214,7 @@ function along(pts, t) {
   return { ...pts[pts.length - 1] };
 }
 /* distance routière ≈ distance à vol d'oiseau × 1,3 (détours des rues) */
-const routeKm = (from, to) => Math.max(1.2, polyLen(route(ZONES[from], ZONES[to])) * KM_PER_UNIT * 1.3);
+const routeKm = (from, to) => Math.max(1.2, polyLen(routeStraight(ZONES[from], ZONES[to])) * KM_PER_UNIT * 1.3); // tarif inchangé : base à vol d'oiseau × 1,3
 
 /* positions et distances d'une mission */
 function legs(m) {
@@ -232,7 +242,7 @@ function restPath(m) {
   return [p, ...l2.slice(1)];
 }
 function remainingKm(m) {
-  const { l1, l2 } = legs(m); const k = KM_PER_UNIT * 1.3;
+  const { l1, l2 } = legs(m); const k = KM_PER_UNIT * (typeof ROADS_LL !== 'undefined' ? 1.05 : 1.3); // trajets par les rues : déjà la vraie longueur
   switch (m.status) {
     case 'open': return polyLen(l2) * k;
     case 'accepted': return (polyLen(l1) + polyLen(l2)) * k;
