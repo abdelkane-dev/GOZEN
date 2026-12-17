@@ -4,7 +4,7 @@ Maquette front-end de **GOZEN**, plateforme de mobilité et de livraison à Bama
 
 - **GOZEN Client** (mobile) : commander un trajet, une livraison ou des courses.
 - **GOZEN Pilote** (mobile) : application des « Pilotes GOZEN » (terrain).
-- **GOZEN Agent** (publique, stores) : guichet, caisse, dossiers et service client des agences. Ouvrir avec `?app=control` (ou `?app=agent`).
+- **GOZEN Agent** (publique, stores) : guichet, caisse, dossiers et service client des agences. Ouvrir avec `?app=control` (ou `?app=agent`). L'agent qui reçoit du public arrive sur « Mon guichet » : ticket, prise en charge, traitement, clôture, avis du client (simulé), un client à la fois. Bouton plein écran dans la barre du haut.
 - **GOZEN Admin** (interne, non publiée) : administration centrale, finances, trésorerie, sécurité. Ouvrir avec `?app=admin` ; elle n'apparaît pas dans le lanceur.
 
 > Données simulées. Aucun paiement (Orange Money, Moov Money), SMS, empreinte/Face ID ni GPS réel n'est utilisé. Tout tourne dans le navigateur.

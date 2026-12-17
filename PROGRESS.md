@@ -1,8 +1,10 @@
 # Avancement — GOZEN
 
-Dernière mise à jour : 2026-12-15
+Dernière mise à jour : 2026-12-17
 
 ## Fait
+
+- [x] GOZEN Agent : « Mon guichet » guidé (ticket, prise en charge, traitement, clôture, avis client simulé), un client à la fois, « Ma note » et prime ; vente de Zen en 3 étapes avec reçu QR ; plein écran ; recherche de vente réparée ; clôtures et réclamations de démo par agence.
 
 - [x] GOZEN Control : équipe de six agents de démonstration sur quatre agences, six profils de poste, affectation et habilitations administrables.
 - [x] Contrôle d’accès par profil et périmètre agence dans la navigation et les pages opérationnelles ; journal d’audit nominatif.

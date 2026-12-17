@@ -8,6 +8,7 @@
    Aussi : vente de Zen en 3 étapes, clôtures de caisse passées, mode plein écran. Tout est simulé. */
 'use strict';
 
+Object.assign(ICONS, { fsOn: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', fsOff: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>' });
 const GF_STEPS = [['ticket', 'Ticket'], ['take', 'Prise en charge'], ['work', 'Traitement'], ['close', 'Clôture'], ['rate', 'Avis client']];
 /* motif de visite → page qui règle la demande */
 const GF_TOOL = {
@@ -18,6 +19,8 @@ const GF_TOOL = {
 };
 const GF_PRIME = 30000; /* prime qualité mensuelle maximale (simulée) */
 const gfMe = () => currentActor().name;
+/* outil adapté : un client qui parle de paiement ou de portefeuille va sur son compte, un pilote sur la vente de Zen */
+const gfTool = v => (v.kind === 'client' && ['pay', 'wallet'].includes(v.reason)) ? ['a_desk', 'Ouvrir le compte du client', 'client'] : (v.kind === 'partner' && ['assist', 'trip', 'insc_client'].includes(v.reason)) ? ['a_fiche', 'Ouvrir la fiche du pilote'] : (GF_TOOL[v.reason] || GF_TOOL.other);
 /* client en cours de l'agent : ticket pris en charge, ou clôturé mais avis pas encore donné */
 function gfMine() {
   if (K().role === 'admin' && !K().agency) return null;
@@ -69,12 +72,12 @@ PAGES.a_flow = () => {
       : `<p class="gf-lead">Les clients prennent un ticket à la borne de l’entrée. Il apparaîtra ici automatiquement.</p><div class="gf-cta"><button class="btn primary gf-big" data-a="g_kiosk">${ic('plus', 'sm')}Borne d’entrée : un client prend un ticket (simulé)</button><button class="btn light" data-a="k_page" data-p="a_desk">Enregistrer une arrivée au comptoir</button></div>`}`;
   } else if (step === 'take') {
     stage = `<div class="gf-stage-h"><span class="gf-kick">Étape 2 · Prise en charge</span><h2>Accueillez le client</h2></div>${card}
-      <ul class="gf-check"><li>${ic('check', 'sm')}Saluez le client et confirmez son ticket <b class="num">${v.no}</b>.</li><li>${ic('idcard', 'sm')}${person ? 'Comparez sa pièce d’identité avec le compte.' : 'Personne non inscrite : notez son nom exact.'}</li><li>${ic('help', 'sm')}Faites-lui préciser sa demande : <b>${esc(DESK_REASONS[v.reason])}</b>.</li></ul>
+      <ul class="gf-check"><li>${ic('check', 'sm')}<span>Saluez le client et confirmez son ticket <b class="num">${v.no}</b>.</span></li><li>${ic('idcard', 'sm')}<span>${person ? 'Comparez sa pièce d’identité avec le compte.' : 'Personne non inscrite : notez son nom exact.'}</span></li><li>${ic('help', 'sm')}<span>Faites-lui préciser sa demande : <b>${esc(DESK_REASONS[v.reason])}</b>.</span></li></ul>
       <label class="cx-check"><input type="checkbox" data-bind="ui.control.gfId" ${k.gfId ? 'checked' : ''}> ${person ? 'J’ai vérifié l’identité du client' : 'J’ai noté le nom et la demande du client'}</label>
       ${k.gfErr ? `<div class="err" role="alert">${ic('alert', 'sm')}${esc(k.gfErr)}</div>` : ''}
       <div class="gf-cta"><button class="btn primary gf-big" data-a="g_start">${ic('desk', 'sm')}Commencer le traitement</button><button class="btn light" data-a="g_absent">Client absent à l’appel</button></div>`;
   } else if (step === 'work') {
-    const t = GF_TOOL[v.reason] || GF_TOOL.other; const okTool = canAccess(t[0]);
+    const t = gfTool(v); const okTool = canAccess(t[0]);
     stage = `<div class="gf-stage-h"><span class="gf-kick">Étape 3 · Traitement</span><h2>Réglez la demande</h2></div>${card}
       <div class="gf-tool"><span class="cx-kpi-ic">${ic('tool')}</span><div class="grow"><b>${esc(DESK_REASONS[v.reason])}</b><span class="small muted">${okTool ? 'L’outil adapté s’ouvre avec le client déjà sélectionné. Revenez ici avec la barre rouge en haut.' : 'Cette demande relève d’un autre poste : transmettez-la.'}</span></div>
       ${okTool ? `<button class="btn dark" data-a="g_tool">${t[1]}${ic('chev', 'sm')}</button>` : ''}</div>
@@ -100,11 +103,24 @@ PAGES.a_flow = () => {
   const qList = queue.length ? `<div class="gf-queue">${queue.slice(0, 8).map((x, i) => `<div class="gf-q${i === 0 && !busy ? ' is-next' : ''}"><b class="num">${x.no}</b><span class="grow"><b>${esc(x.name)}</b><span class="tiny muted">${esc(DESK_REASONS[x.reason])} · ${x.status === 'escalated' ? 'transmis à vous' : 'depuis ' + hhmm(x.ts)}</span></span>${x.prio !== 'normal' ? `<span class="chip ${DESK_PRIO[x.prio][1]}">${DESK_PRIO[x.prio][0]}</span>` : ''}<button class="btn xs ${busy ? 'light' : 'dark'}" data-a="g_take" data-id="${x.id}" ${busy ? 'disabled title="Terminez d’abord le client en cours"' : ''}>Appeler</button></div>`).join('')}</div>` : cxEmpty('users', 'File vide', 'Aucun client n’attend dans votre agence.');
   return head('Mon guichet', `${esc(agencyName(ag))}${post ? ' · ' + esc(post.name) : ''} · un client à la fois, du ticket à l’avis`, `<button class="btn light sm" data-a="g_kiosk">${ic('plus', 'sm')}Borne : nouveau ticket</button><button class="btn light sm" data-a="k_page" data-p="a_desk">${ic('users', 'sm')}Toute la file</button>`) +
     (busy && step !== 'ticket' ? `<div class="gf-lockbar" role="status">${ic('lock', 'sm')}<span><b>Terminez d’abord le client en cours.</b> L’appel du suivant est bloqué jusqu’à ${step === 'rate' ? 'l’avis du client' : 'la clôture'} du ticket ${v.no}.</span><button class="btn sm light" disabled>Appeler le suivant</button></div>` : '') +
-    `<section class="cx-panel gf-flow">${gfStepper(GF_STEPS, step)}<div class="gf-stage">${stage}</div></section>` +
+    `<section class="cx-panel gf-flow">${gfStepper(GF_STEPS, step)}<div class="gf-body"><div class="gf-stage">${stage}</div>${gfAside(v, person, { wait, doneMe, avgWait })}</div></section>` +
     `<div class="cx-grid g-21"><div class="cx-col">${panel('File d’attente', qList, { right: `<span class="chip ${wait.length > 3 ? 'warn' : 'off'} num">${queue.length} en attente</span>` })}
       ${panel('Mes clients du jour', doneMe.length ? `<div class="gf-queue">${doneMe.slice(0, 6).map(x => `<button class="gf-q" data-a="k_vReceipt" data-id="${x.id}"><b class="num">${x.no}</b><span class="grow"><b>${esc(x.name)}</b><span class="tiny muted">${esc(DESK_ISSUE[x.issue] || '')} · ${hhmm(x.closedTs)}</span></span>${x.rating ? gfStars(x.rating) : '<span class="tiny muted">sans avis</span>'}${ic('printer', 'sm')}</button>`).join('')}</div>` : cxEmpty('check', 'Aucun client servi aujourd’hui', 'Chaque visite clôturée s’affiche ici avec son reçu et l’avis du client.'), { right: `<span class="small muted">Attente moyenne ${avgWait ? avgWait + ' min' : '—'}</span>` })}</div>
       <div class="cx-col">${gfScoreCard()}</div></div>`;
 };
+
+/* colonne de droite du parcours : dossier express du client en cours, sinon le point du jour */
+function gfAside(v, u, o) {
+  const kv = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`;
+  if (!v) return `<aside class="gf-aside"><span class="gf-kick">Aujourd’hui</span><div class="gf-kv">${kv('En attente', `<span class="num">${o.wait.length}</span>`)}${kv('Clients servis', `<span class="num">${o.doneMe.length}</span>`)}${kv('Attente moyenne', o.avgWait ? o.avgWait + ' min' : '—')}${kv('Prochain prioritaire', o.wait.find(x => x.prio !== 'normal')?.no || 'aucun')}</div><p class="tiny muted">Un client à la fois : l’appel du suivant se débloque après l’avis du client.</p></aside>`;
+  const prev = (S.visits || []).filter(x => x.id !== v.id && ((v.personId && x.personId === v.personId) || (!v.personId && x.name === v.name)) && x.status === 'closed');
+  let rows = kv('Type', v.kind === 'partner' ? 'Pilote' : 'Client') + kv('Téléphone', u && u.phone ? `<span class="num">${esc(u.phone)}</span>` : '—');
+  if (u && v.kind === 'partner') rows += kv('Statut', (chipStatus[u.status] || ['—'])[0]) + kv('Solde', `<span class="num">${fmt(zenAvail(u))} Zen</span>`) + kv('Missions', `<span class="num">${fmt(u.missions || 0)}</span>`);
+  else if (u) rows += kv('Statut', (chipStatus[u.status] || ['—'])[0]) + kv('Commandes', `<span class="num">${fmt(u.orders || 0)}</span>`) + kv('Litiges ouverts', `<span class="num">${S.disputes.filter(d => d.clientId === u.id && ['open', 'review'].includes(d.status)).length}</span>`);
+  else rows += kv('Compte', 'Non inscrit');
+  rows += kv('Visites passées', `<span class="num">${prev.length}</span>`);
+  return `<aside class="gf-aside"><span class="gf-kick">Dossier express</span><div class="gf-kv">${rows}</div>${prev[0] ? `<p class="tiny muted">Dernière visite : ${dmy(prev[0].closedTs)} · ${esc(DESK_ISSUE[prev[0].issue] || '')}</p>` : ''}${u ? `<button class="btn light sm block" data-a="k_open" data-t="${v.kind === 'partner' ? 'partner' : 'client'}" data-id="${u.id}">${ic('idcard', 'sm')}Voir la fiche complète</button>` : ''}</aside>`;
+}
 
 /* ---------- actions du guichet ---------- */
 function gfTake(v) {
@@ -128,7 +144,7 @@ Object.assign(A, {
   g_start: () => { const v = gfMine(); if (!v) return; if (!K().gfId) { K().gfErr = 'Cochez la vérification avant de commencer.'; return commit(); } K().gfErr = ''; v.gf = 'work'; v.log.push({ s: 'work', ts: now(), who: gfMe() }); commit(); },
   g_absent: () => { const v = gfMine(); if (!v) return; const r = deskClose(v.id, 'gone', 'Client absent à l’appel', currentActor()); if (r.err) return toast('control', r.err, 'bad'); commit(); toast('control', `Ticket ${r.no} clôturé : client absent`, 'info'); },
   g_tool: () => {
-    const v = gfMine(); if (!v) return; const t = GF_TOOL[v.reason] || GF_TOOL.other; const k = K();
+    const v = gfMine(); if (!v) return; const t = gfTool(v); const k = K();
     if (t[2] === 'client' && v.kind === 'client' && v.personId) { k.deskClient = v.personId; k.deskTab = 'client'; k.deskIdOk = false; }
     if (t[0] === 'a_zen' && v.kind === 'partner' && v.personId) k.zw = { step: 2, q: '', pid: v.personId, pack: 'p2', method: 'Espèces', given: '' };
     if (t[0] === 'a_onboard' && !v.personId) k.ob = Object.assign(k.ob || {}, { name: v.name });
@@ -182,11 +198,11 @@ PAGES.a_zen = () => {
   const hist = S.tx.filter(t => t.type === 'zen_buy' && t.by && (k.role === 'admin' || t.by === currentActor().name)).slice(0, 8);
   const given = zwNum(z.given); const change = given - pack.price;
   const cur = z.step === 4 ? 4 : sel ? Math.max(2, z.step) : 1;
-  const steps = [['p', 'Pilote'], ['m', 'Montant et paiement'], ['c', 'Confirmation'], ['r', 'Reçu']];
+  const steps = [['p', 'Pilote'], ['m', 'Montant'], ['c', 'Confirmation'], ['r', 'Reçu']];
   const pRow = p => `<button class="cx-li${z.pid === p.id ? ' is-sel' : ''}" data-a="g_zPick" data-id="${p.id}"><span class="avatar sm">${initials(p.name)}</span><span class="grow"><b>${esc(p.name)}</b><span class="num">${esc(p.phone || '—')} · ${p.id} · ${esc(agencyName(p.agency))}</span></span><b class="num small">${fmt(zenAvail(p))} Zen</b>${ic('chev', 'sm')}</button>`;
   const selCard = sel ? `<div class="cx-idcard"><span class="avatar">${initials(sel.name)}</span><div class="grow"><b>${esc(sel.name)}</b><span class="num">${esc(sel.phone || '—')} · ${sel.id}</span><span>Solde actuel ${fmt(zenAvail(sel))} Zen</span></div>${cur < 4 ? '<button class="btn xs light" data-a="g_zPick" data-id="">Changer</button>' : ''}</div>` : '';
   let body = '';
-  if (cur === 1) body = `<div class="field"><label for="k-zq">Rechercher un pilote actif (nom, téléphone ou identifiant)</label><div class="cx-search inline gf-search">${ic('search', 'sm')}<input id="k-zq" class="input" type="search" autocomplete="off" data-bind="ui.control.zw.q" data-live value="${esc(z.q)}" placeholder="Ex. Moussa, 76 45 ou P-01"></div></div>
+  if (cur === 1) body = `<div class="field"><label for="k-zq">Rechercher un pilote actif (nom, téléphone ou identifiant)</label><div class="gf-search">${ic('search', 'sm')}<input id="k-zq" class="input" type="search" autocomplete="off" data-bind="ui.control.zw.q" data-live value="${esc(z.q)}" placeholder="Ex. Moussa, 76 45 ou P-01"></div></div>
     <div class="row between small muted"><span>${q ? `${found.length} résultat${found.length > 1 ? 's' : ''}` : 'Pilotes récents de votre agence'}</span></div>
     ${found.length ? `<div class="cx-list gf-results">${found.slice(0, 6).map(pRow).join('')}</div>` : cxEmpty('search', 'Aucun pilote actif trouvé', 'Vérifiez l’orthographe ou le numéro. Les comptes non activés ne peuvent pas acheter de Zen.')}`;
   else if (cur === 2) body = `${selCard}<div class="field"><span class="small">Forfait</span><div class="cx-packs" role="radiogroup" aria-label="Forfait">${S.settings.packs.map(p => `<button class="pack" role="radio" aria-checked="${pack.id === p.id}" data-a="g_zPack" data-id="${p.id}"><b class="num">${p.zen}</b><span>Zen${p.bonus ? ` · dont ${p.bonus} offerts` : ''}</span><em class="num">${fcfa(p.price)}</em></button>`).join('')}</div></div>
@@ -236,6 +252,16 @@ function gfSeedClosures() {
   S.agencies.forEach((a, i) => [1, 2, 3].forEach(n => { const exp = 50000 + ((hashStr(a.id + n) >>> 0) % 40) * 2500; const diff = (i + n) % 5 === 0 ? -1500 : 0; S.cashClosures.push({ id: 'CL-' + a.id.slice(3) + '-' + n, ts: t0 - n * d, agency: a.id, expected: exp, counted: exp + diff, diff, note: diff ? 'Rendu monnaie erroné (simulé)' : '', by: who[a.id] || a.manager || 'Agent', seed: true }); }));
   S.cashClosures.sort((a, b) => b.ts - a.ts);
 }
+/* réclamations d'agence (simulées) : la page n'est jamais vide en démonstration */
+function gfSeedTickets() {
+  S.tickets ||= []; if (S.tickets.some(t => t.seed)) return;
+  const done = S.missions.filter(m => m.status === 'done'); const h = 3600000;
+  const subj = [['client', 'Colis livré en retard, demande de geste commercial', 'open'], ['partner', 'Zen non recrédités après une annulation', 'progress'], ['client', 'Pilote injoignable au moment de la collecte', 'closed']];
+  S.agencies.forEach((a, i) => subj.forEach(([from, sub, st], n) => {
+    const m = done[(i * 3 + n) % Math.max(1, done.length)]; const who = from === 'client' ? (byId(S.clients, m?.clientId)?.name || S.clients[(i + n) % S.clients.length].name) : (S.partners.find(p => p.agency === a.id && p.status === 'active')?.name || 'Pilote');
+    S.tickets.push({ id: 'TK-' + a.id.slice(3) + '-' + (n + 1), type: 'reclamation', from, who, missionId: m ? m.id : '—', subject: sub, status: st, ts: now() - (n + 1 + i) * 2 * h, agent: st === 'open' ? '' : (a.manager || 'Agent'), agency: a.id, seed: true });
+  }));
+}
 
 /* ---------- plein écran : API Fullscreen, repli CSS (menu masqué) ---------- */
 document.addEventListener('fullscreenchange', () => { const k = S.ui.control; if (k && k.fs && k.fsApi && !document.fullscreenElement) { k.fs = false; k.fsApi = false; commit(); } });
@@ -250,10 +276,10 @@ A.k_fs = () => {
 {
   const rc0 = R.control;
   R.control = function () {
-    const k = K(); if (k.authed) gfSeedClosures();
+    const k = K(); if (k.authed) { gfSeedClosures(); gfSeedTickets(); }
     let h = rc0();
     if (!k.authed) return h;
-    const fsBtn = `<button class="cx-ib" data-a="k_fs" aria-pressed="${!!k.fs}" aria-label="${k.fs ? 'Quitter le plein écran' : 'Plein écran'}" title="${k.fs ? 'Quitter le plein écran' : 'Plein écran (masque le menu)'}"><svg viewBox="0 0 24 24" aria-hidden="true" class="ic"><path d="${k.fs ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+    const fsBtn = `<button class="cx-ib" data-a="k_fs" aria-pressed="${!!k.fs}" aria-label="${k.fs ? 'Quitter le plein écran' : 'Plein écran'}" title="${k.fs ? 'Quitter le plein écran' : 'Plein écran (masque le menu)'}">${ic(k.fs ? 'fsOff' : 'fsOn')}</button>`;
     h = h.replace('<button class="cx-ib" data-a="k_theme"', fsBtn + '<button class="cx-ib" data-a="k_theme"');
     h = h.replace('<div class="cx" data-space=', `<div class="cx" data-fs="${k.fs ? 'on' : 'off'}" data-space=`);
     const v = !k.locked && gfMine();

@@ -210,3 +210,10 @@ Format : une entrée par décision, datée, avec la raison.
 ## 2026-12-17 · Agent et Admin sur téléphone : un seul conteneur qui défile
 - Sous 860 px, la zone principale est le seul conteneur qui défile (100dvh), chaque nouvelle page revient en haut (`ctlScrollTop`) et la zone principale forme sa propre pile pour que le menu passe toujours devant.
 - Raison : la zone principale ne défilait pas, le contenu passait au-dessus du menu et une page courte semblait vide après une page longue.
+
+## 2026-12-17 · GOZEN Agent : « Mon guichet », un client à la fois
+- Nouvelle page d'accueil de l'agent (`a_flow`, js/control-guichet.js) : Ticket → Prise en charge → Traitement → Clôture → Avis client (simulé). Une grande action par étape ; l'appel d'un autre client est bloqué tant que le client en cours n'a pas été noté (ou a refusé de noter). Un bandeau rouge ramène au client en cours depuis toutes les pages.
+- La note des clients alimente « Ma note » et la prime qualité (barème simulé : 4,5 = 100 %, 4,2 = 70 %, 3,8 = 40 % de 30 000 FCFA).
+- Vente de Zen en 3 étapes (pilote, montant et paiement, confirmation) puis reçu QR.
+- Bouton plein écran dans la barre du haut (API Fullscreen, repli CSS qui masque le menu).
+- Raison : le porteur veut un processus de guichet clair « comme en agence Orange », et la recherche de « Nouvelle vente » renvoyait au tableau de bord dès la 2e lettre (pilotes de démo sans téléphone : erreur de rendu, puis reprise vers l'accueil).
