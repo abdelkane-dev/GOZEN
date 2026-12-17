@@ -129,7 +129,7 @@ function audit(action, target, who) {
 }
 function currentActor() {
   const c = S.ui.control;
-  if (c.role === 'admin') return { name: 'Kadiatou Keïta', role: 'Administratrice centrale' };
+  if (c.role === 'admin') { const a = typeof ACCOUNTS !== 'undefined' && ACCOUNTS[c.email]; const L = a && typeof ADM_LEVELS !== 'undefined' && ADM_LEVELS[a.level]; return { name: a ? a.name : 'Kadiatou Keïta', role: L ? 'Admin · ' + L.n : 'Administratrice centrale' }; }
   const staff = (S.staff || []).find(x => x.email === c.email);
   if (staff) return { name: staff.name, role: staff.post + ' · ' + ((S.agencies || []).find(a => a.id === staff.agency)?.name || 'Agence') };
   return { name: 'Awa Traoré', role: 'Agente · Agence ACI 2000' };

@@ -738,3 +738,13 @@ const OPS_API = {
   debtRepay: [() => 'POST /v1/pilot/debts/repayments', null],
   pilotPenalty: [() => 'POST /admin/v1/pilots/{id}/penalties', null],
 };
+
+/* Droits individuels (interrupteurs) : la loi est vérifiée ici, jamais seulement dans l'interface.
+   type : agent | admin | partner | client ; id : e-mail (agent, admin) ou identifiant (pilote, client). */
+function setRight(type, id, perm, val, actor) {
+  if (typeof rlCanGrant !== 'function' || !rlCanGrant(type, id, perm)) { denyAccess('Modification de droit refusée : ' + type + ' ' + perm); return { err: 'Vous n’avez pas le pouvoir de modifier ce droit. Tentative journalisée.' }; }
+  S.rights ||= {}; ((S.rights[type] ||= {})[id] ||= {})[perm] = !!val;
+  const who = rlSubjectName(type, id), what = rlPermName(type, perm);
+  audit(`Droit ${val ? 'accordé' : 'retiré'} : ${what}`, who, actor);
+  return { msg: `${what} : ${val ? 'activé' : 'désactivé'} pour ${who}` };
+}

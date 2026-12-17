@@ -38,8 +38,13 @@ Captures de tous les écrans (Playwright) : `node tools/captures.js <dossier> <c
 | Agent | `AGT-04` ou `s.coulibaly@gozen.ml` (opérations, Badalabougou) | `Gozen#2026` |
 | Agent | `AGT-05` ou `r.samake@gozen.ml` (accueil et support, Faladié) | `Gozen#2026` |
 | Agent | `AGT-06` ou `i.traore@gozen.ml` (polyvalent, ACI 2000) | `Gozen#2026` |
-| Admin (interne) | `k.keita@gozen.ml` (administratrice centrale) | `Gozen#2026` |
+| Admin (interne) | `k.keita@gozen.ml` (super-administration : tout) | `Gozen#2026` |
+| Admin (interne) | `o.sangare@gozen.ml` (opérations et réseau) | `Gozen#2026` |
+| Admin (interne) | `m.dembele@gozen.ml` (finances) | `Gozen#2026` |
+| Admin (interne) | `b.sidibe@gozen.ml` (technique, développeur) | `Gozen#2026` |
 
+- Chaque application a sa propre adresse : `?app=client`, `?app=partner`, `?app=agent`, `?app=admin`. Sur PC, la racine affiche le choix des applications (l'Admin n'y figure pas).
+- Hiérarchie : Admin (super, opérations, finances, technique) > Agent (direction de l'agence mère AGT-01, chef d'agence AGT-05, agent) > Pilote et Client. Droits par interrupteur : Admin « Droits et accès », Agent « Droits de mon équipe ». Lois : `js/control-roles.js`.
 - Code SMS : `2580` partout.
 - Agent (5 étapes) : identifiant et mot de passe, code SMS ou application, contrôle de l'appareil (un nouvel appareil attend l'approbation du responsable), biométrie (repli PIN 2580), ouverture du poste et de la caisse. Mot de passe oublié : demande à l'admin. Verrouillage après 3 erreurs.
 - Admin (4 étapes) : e-mail et mot de passe, TOTP, clé physique ou biométrie, contrôle de l'appareil et du lieu ; session de 15 min. Un agent est refusé et la tentative est journalisée.

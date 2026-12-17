@@ -74,7 +74,7 @@ Première partie : chaque écran et les routes qu'il lit à l'ouverture. Seconde
 
 <!-- actions:debut -->
 
-_Bloc généré par `node tools/build-api.mjs` : 360 actions, 0 non couverte(s)._
+_Bloc généré par `node tools/build-api.mjs` : 363 actions, 0 non couverte(s)._
 
 ### client.js · Client
 
@@ -244,6 +244,14 @@ _Bloc généré par `node tools/build-api.mjs` : 360 actions, 0 non couverte(s).
 | `k_trPayAll` | `POST /admin/v1/treasury/payroll` 🔁 🔐 |
 | `k_trSign` | `POST /admin/v1/approvals/{id}/decision` 🔁<br>`POST /admin/v1/treasury/transfers/{id}/sign` 🔁 |
 | `k_trWithdraw` | `POST /admin/v1/treasury/transfers` 🔁 🔐 |
+
+### control-roles.js ·
+
+| Action `data-a` | Route appelée |
+|---|---|
+| `rl_sel` | locale, sans serveur (thème, apparence, sons) |
+| `rl_tog` | `PUT /v1/rights/{type}/{id}/{perm}` |
+| `rl_type` | locale, sans serveur (thème, apparence, sons) |
 
 ### control-tools.js · Agent et Admin (outils)
 

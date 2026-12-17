@@ -38,4 +38,4 @@
 
 ## Points ouverts
 - Les vrais taux LigdiCash.
-- L'onglet « Admin · interne » du studio de présentation : à retirer avant de montrer la maquette au public ?
+- Fait le 18/12 : plus d'onglets dans le studio ; chaque application a son adresse, l'Admin reste caché (`?app=admin`).

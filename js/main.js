@@ -2,7 +2,8 @@
    rendu par morph DOM (les animations ne redémarrent pas, le clavier mobile reste ouvert). */
 'use strict';
 
-const VIEWS = [['duo', 'Client + Pilote'], ['client', 'GOZEN Client'], ['partner', 'GOZEN Pilote'], ['control', 'GOZEN Agent']];  /* Admin : jamais dans le lanceur, seulement par ?app=admin (application interne) */
+/* Chaque application est séparée, à sa propre adresse (?app=client|partner|agent|admin). Plus de vue « Client + Pilote ».
+   Admin : jamais dans le lanceur, seulement par ?app=admin (application interne). */
 const APPS = {
   client: ['GOZEN Client', 'Commander une course, une livraison ou des achats, et suivre le pilote en direct.'],
   partner: ['GOZEN Pilote', 'L’application des pilotes : missions, Zen et revenus.'],
@@ -54,18 +55,18 @@ function renderStage() {
   document.body.classList.toggle('mode-desk', !phone);
   if (!S.ui.os) S.ui.os = /Android/i.test(navigator.userAgent) ? 'android' : 'ios';
   if (phone) return renderPhone(stage);
-  const v = S.ui.view; const os = S.ui.os;
+  const v = urlApp(); const os = S.ui.os; S.ui.view = v || '';
   $('#studio-brand').innerHTML = `<img src="assets/logo-white.svg" alt="GOZEN" width="132" height="29"><span class="studio-sep"></span><small>Maquette interactive</small>`;
-  $('#studio-tabs').innerHTML = VIEWS.map(([k, l]) => `<button data-a="view" data-v="${k}" aria-pressed="${v === k}"${k === 'admin' ? ' class="studio-internal" title="Application interne : non publiée, installée par GOZEN sur les appareils de la direction"' : ''}>${k === 'admin' ? ic('lock', 'sm') : ''}${l}</button>`).join('');
+  $('#studio-tabs').innerHTML = !v ? '' : (v === 'admin' ? `<span class="studio-cur studio-internal">${ic('lock', 'sm')}GOZEN Admin · application interne</span>` : `<button data-a="fsHome">${ic('grid', 'sm')}Applications</button><span class="studio-cur">${APPS[v][0]}</span>`);
   let osw = $('#os-switch');
   if (!osw) { osw = document.createElement('div'); osw.id = 'os-switch'; osw.className = 'os-switch'; osw.setAttribute('role', 'group'); osw.setAttribute('aria-label', 'Habillage du téléphone'); const tools = $('.studio-tools'); tools.insertBefore(osw, tools.querySelector('[data-a="resetDemo"]')); }
   const ctl = v === 'control' || v === 'admin'; if (ctl) setPortal(v === 'admin' ? 'admin' : 'agent');
   osw.hidden = ctl;
   osw.innerHTML = [['ios', 'iPhone'], ['android', 'Android']].map(([k, l]) => `<button data-a="os" data-v="${k}" aria-pressed="${os === k}">${l}</button>`).join('');
-  stage.className = 'stage' + (ctl ? ' control-mode' : '') + (v === 'duo' ? ' duo' : '');
+  stage.className = 'stage' + (ctl ? ' control-mode' : '') + (v ? '' : ' desk-launch');
   const device = (app, label) => `<div class="device" data-app="${app}"><div class="device-label">${label}</div><div class="phone os-${os}"><div class="screen"><div class="app-root" id="root-${app}"></div><div class="toast-wrap" data-toasts="${app}" aria-live="polite"></div></div></div></div>`;
   const steps = list => `<ol class="g-steps">${list.map(([t, d]) => `<li class="g-step"><span class="g-no"></span><div><b>${t}</b><span>${d}</span></div></li>`).join('')}</ol>`;
-  if (v === 'duo') stage.innerHTML = device('client', 'GOZEN Client') + `<aside class="guide"><h1>Une commande, deux applications.</h1><p>Commandez à gauche, acceptez à droite : la carte, le temps d’arrivée et les Zen se mettent à jour des deux côtés.</p>${steps([['Commandez', 'Dans GOZEN Client : service, trajet, paiement.'], ['Acceptez', 'Dans GOZEN Pilote : la mission arrive, les Zen sont réservés.'], ['Suivez', 'Carte, temps d’arrivée et preuve de livraison côté client.']])}<div class="note">Paiements, SMS, biométrie et GPS sont simulés dans le navigateur. Données fictives.</div><button class="btn light sm" data-a="view" data-v="control">Ouvrir le centre de contrôle</button></aside>` + device('partner', 'GOZEN Pilote');
+  if (!v) { osw.hidden = true; stage.innerHTML = launchHTML(os); return; }
   else if (ctl) stage.innerHTML = `<div id="root-control"></div><div class="toast-wrap" data-toasts="control" aria-live="polite"></div>`;
   else { const g = GUIDES[v]; stage.innerHTML = `<aside class="guide"><h1>${g[0]}</h1><p>${g[1]}</p>${steps(g[2])}${storeCTA(v)}<div class="note">Données de démonstration. Paiements, SMS, biométrie et GPS simulés.</div></aside>` + device(v, g[0]); }
   renderApps();
@@ -83,11 +84,7 @@ function renderPhone(stage) {
   const os = S.ui.os;
   stage.className = 'stage fs-stage';
   if (!FS_APP) {
-    stage.innerHTML = `<div class="launch">
-      <div class="launch-top"><img class="launch-logo" src="assets/logo.svg" alt="GOZEN" width="190" height="42"><p>Commandez. Déplacez-vous. Livrez.</p></div>
-      <div class="launch-list">${Object.entries(APPS).map(([k, [n, d]]) => `<a class="launch-app" href="?app=${k}" data-a="fsOpen" data-v="${k}"><span class="launch-ic ${k}"><img src="assets/logo-mark${k === 'partner' ? '' : '-white'}.svg" alt="" width="34" height="26"></span><span class="grow"><b>${n}</b><span>${d}</span></span>${ic('chev')}</a>`).join('')}</div>
-      <div class="launch-os" role="group" aria-label="Version de l’application"><span>Version</span>${[['ios', 'iPhone'], ['android', 'Android']].map(([k, l]) => `<button data-a="os" data-v="${k}" aria-pressed="${os === k}">${l}</button>`).join('')}</div>
-      <div class="launch-foot"><span class="demo-flag">Maquette · données simulées</span><button class="launch-reset" data-a="resetDemo">Réinitialiser la démo</button></div>${akenCredit()}</div>`;
+    stage.innerHTML = launchHTML(os);
     return;
   }
   if (FS_APP === 'control' || FS_APP === 'admin') setPortal(FS_APP === 'admin' ? 'admin' : 'agent');
@@ -97,6 +94,13 @@ function renderPhone(stage) {
   renderApps();
 }
 
+function launchHTML(os) {
+  return `<div class="launch">
+      <div class="launch-top"><img class="launch-logo" src="assets/logo.svg" alt="GOZEN" width="190" height="42"><p>Commandez. Déplacez-vous. Livrez.</p></div>
+      <div class="launch-list">${Object.entries(APPS).map(([k, [n, d]]) => `<a class="launch-app" href="?app=${k === 'control' ? 'agent' : k}" data-a="fsOpen" data-v="${k}"><span class="launch-ic ${k}"><img src="assets/logo-mark${k === 'partner' ? '' : '-white'}.svg" alt="" width="34" height="26"></span><span class="grow"><b>${n}</b><span>${d}</span></span>${ic('chev')}</a>`).join('')}</div>
+      <div class="launch-os" role="group" aria-label="Version de l’application"><span>Version</span>${[['ios', 'iPhone'], ['android', 'Android']].map(([k, l]) => `<button data-a="os" data-v="${k}" aria-pressed="${os === k}">${l}</button>`).join('')}</div>
+      <div class="launch-foot"><span class="demo-flag">Maquette · données simulées</span><button class="launch-reset" data-a="resetDemo">Réinitialiser la démo</button></div>${akenCredit()}</div>`;
+}
 /* ---------- rendu : morph DOM ---------- */
 const LEAVING = [];
 const MORPH_OPTS = {
@@ -219,8 +223,8 @@ document.addEventListener('click', e => { if (suppressClick && e.target.closest(
 /* ---------- actions du studio et du plein écran ---------- */
 Object.assign(A, {
   os: d => { S.ui.os = d.v === 'android' ? 'android' : 'ios'; save(); renderStage(); },
-  view: d => { S.ui.view = d.v; save(); renderStage(); window.scrollTo(0, 0); },
-  fsOpen: d => { history.pushState({ app: d.v }, '', '?app=' + d.v); startSplash(d.v); renderStage(); },
+  view: d => { history.pushState({ app: d.v }, '', '?app=' + (d.v === 'control' ? 'agent' : d.v)); renderStage(); window.scrollTo(0, 0); },
+  fsOpen: d => { history.pushState({ app: d.v }, '', '?app=' + (d.v === 'control' ? 'agent' : d.v)); startSplash(d.v); renderStage(); },
   fsHome: () => { history.pushState({}, '', location.pathname); renderStage(); },
   resetDemo: () => {
     if (!confirm('Réinitialiser toutes les données de la démonstration ?')) return;
@@ -239,9 +243,7 @@ S = load() || seed();
 S.ui.control.locked = false;
 for (const k of ['client', 'partner', 'control']) { if (S.ui[k].sheet?.type === 'bio' || S.ui[k].sheet?.type === 'paying') S.ui[k].sheet = null; S.ui[k].bioScan = false; }
 // sur ordinateur, ?app=client|partner|control ouvre directement la vue correspondante
-if (!isPhone() && urlApp()) S.ui.view = urlApp();
-if (!isPhone() && S.ui.view === 'admin' && urlApp() !== 'admin') S.ui.view = 'duo';
-if (isPhone()) { if (urlApp()) startSplash(urlApp()); } else { startSplash('client'); startSplash('partner'); }
+if (urlApp()) startSplash(urlApp());
 renderStage();
 setInterval(tick, 300);
 

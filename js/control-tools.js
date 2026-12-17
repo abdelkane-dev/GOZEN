@@ -44,8 +44,8 @@ const kToolsFor = (pt, admin) => Object.entries(kTU).filter(([, t]) => (!t.pt ||
 /* ---------- bandeau d'espace : identité visuelle Agence / Administration ---------- */
 function kSpaceBar(space, me) {
   const adm = K().role === 'admin';
-  if (space === 'admin') return `<div class="cx-spacebar is-admin" role="note">${ic('shield', 'sm')}<b>Administration centrale</b><span>Toutes les agences · actions sensibles journalisées</span><i class="cx-sb-role">Rôle : Administratrice</i></div>`;
-  return `<div class="cx-spacebar is-agency" role="note">${ic('building', 'sm')}<b>Espace Agence</b><span>${esc(agencyName(adm ? 'AG-ACI' : K().agency))} · guichet et service client</span><i class="cx-sb-role">${adm ? 'Vue de l’administratrice' : 'Rôle : Agent'}</i></div>`;
+  if (space === 'admin') return `<div class="cx-spacebar is-admin" role="note">${ic('shield', 'sm')}<b>Administration centrale</b><span>Toutes les agences · actions sensibles journalisées</span><i class="cx-sb-role">${esc(typeof ADM_LEVELS !== 'undefined' ? 'Niveau : ' + (ADM_LEVELS[admLevel(K().email)]?.n || '') : 'Rôle : Administration')}</i></div>`;
+  return `<div class="cx-spacebar is-agency" role="note">${ic('building', 'sm')}<b>Espace Agence</b><span>${esc(agencyName(adm ? 'AG-ACI' : K().agency))} · guichet et service client</span><i class="cx-sb-role">${adm ? 'Vue de l’administration' : (typeof AGT_GRADES !== 'undefined' ? AGT_GRADES[agtGrade(K().email)].n : 'Agent')}</i></div>`;
 }
 
 /* ---------- fiche client / pilote ---------- */

@@ -2,10 +2,10 @@
 
 Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. Ne pas modifier à la main.
 
-- Routes du contrat : **233** (30 idempotentes 🔁, 9 en double validation 🔐).
-- Routes par public : 103 Client et Pilote, 63 Agent, 67 Admin.
-- Actions `data-a` trouvées dans la maquette : **360**.
-- Servies par au moins une route : **250** · locales, sans serveur seulement : **110** · **non couvertes : 0**.
+- Routes du contrat : **234** (30 idempotentes 🔁, 9 en double validation 🔐).
+- Routes par public : 104 Client et Pilote, 63 Agent, 67 Admin.
+- Actions `data-a` trouvées dans la maquette : **363**.
+- Servies par au moins une route : **251** · locales, sans serveur seulement : **112** · **non couvertes : 0**.
 
 ## client.js
 
@@ -175,6 +175,14 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `k_trPayAll` | `POST /admin/v1/treasury/payroll` 🔁 🔐 |
 | `k_trSign` | `POST /admin/v1/approvals/{id}/decision` 🔁<br>`POST /admin/v1/treasury/transfers/{id}/sign` 🔁 |
 | `k_trWithdraw` | `POST /admin/v1/treasury/transfers` 🔁 🔐 |
+
+## control-roles.js
+
+| Action | Route ou traitement |
+|---|---|
+| `rl_sel` | locale, sans serveur (thème, apparence, sons) |
+| `rl_tog` | `PUT /v1/rights/{type}/{id}/{perm}` |
+| `rl_type` | locale, sans serveur (thème, apparence, sons) |
 
 ## control-tools.js
 

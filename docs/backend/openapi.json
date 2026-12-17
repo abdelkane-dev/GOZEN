@@ -8612,6 +8612,74 @@
         }
       }
     },
+    "/v1/rights/{type}/{id}/{perm}": {
+      "put": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "PUT /v1/rights/{type}/{id}/{perm}",
+        "description": "Rôle : admin:rights ou agent:grade\n\nEntrée : { on } (type : agent, admin, pilote, client)\n\nSortie : { right, audit_id } (appliqué tout de suite, sessions concernées rafraîchies)\n\nErreurs : 403 GRANT_FORBIDDEN (hors hiérarchie, droit non possédé, soi-même)",
+        "operationId": "put_v1_rights_By_type_By_id_By_perm",
+        "x-role": "admin:rights ou agent:grade",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "rl_tog"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ right, audit_id } (appliqué tout de suite, sessions concernées rafraîchies)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "perm",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "{ on } (type : agent, admin, pilote, client)",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/v1/staff/{id}/operations": {
       "servers": [
         {
