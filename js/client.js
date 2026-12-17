@@ -417,22 +417,35 @@ function cTrack() {
   if (m.status === 'done') return cDone(m);
   const r = remainingKm(m); const rank = RANK[m.status]; const isOpen = !!C().trkOpen;
   const title = { accepted: `${p.first} a accepté`, to_pickup: svc.person ? `${p.first} arrive vers vous` : `${p.first} va chercher votre envoi`, at_pickup: `${p.first} est sur place`, picked: svc.person ? 'Course en cours' : 'Envoi récupéré', delivering: svc.person ? 'En route' : 'En livraison', at_dest: 'Arrivé à destination' }[m.status];
-  return statusBar('red') + redHead('Suivi de ma mission', 'c_go', 'home', `<span class="gz-idchip num">${m.id}</span>`) + `<div class="gz-trk" data-key="c-track">
-  <div class="gz-trk-steps">${stepper(m)}</div>
-  <div class="gz-trk-map"><div class="mapbox">${mapSVG({ theme: cTheme(), mission: m, aspect: 390 / 470, pxWidth: 390 })}</div></div>
+  const tr = TRACK_RANK[m.status]; const legOn = m.status === 'to_pickup' || m.status === 'delivering';
+  const segs = svc.person ? ['Acceptée', 'En route', 'À bord', 'En trajet'] : ['Acceptée', 'En route', 'Prise en charge', 'En livraison'];
+  const toward = rank < 3 ? m.from : m.to; const disc = m.discount || 0;
+  const act = (a, icon, label, extra = '', badge = '') => `<button class="gz-tk-act" data-a="${a}" ${extra}><span class="gz-tk-act-ic">${ic(icon)}${badge}</span><span>${label}</span></button>`;
+  return statusBar('red') + redHead('Suivi de ma mission', 'c_go', 'home', `<span class="gz-idchip num">${m.id}</span>`) + `<div class="gz-trk gz-tk" data-key="c-track">
+  <div class="gz-trk-map"><div class="mapbox">${mapSVG({ theme: cTheme(), mission: m, aspect: 390 / 470, pxWidth: 390, pad: [86, 64, 352, 56] })}</div>
+    <div class="gz-tk-pill" role="status"><i class="gz-tk-live" aria-hidden="true"></i><span class="grow"><small>${rank < 3 ? (svc.person ? 'Vers votre point de départ' : 'Vers la collecte') : 'Vers la destination'}</small><b>${esc(zoneName(toward))}</b></span><span class="gz-tk-pill-ic" aria-hidden="true">${ic('navi', 'sm')}</span></div>
+  </div>
   <section class="gz-dsheet" data-sheet="peek" data-state="${isOpen ? 'open' : 'closed'}" data-toggle="c_trk" aria-label="Détails du suivi">
-    <div class="gz-dsheet-grab" data-drag data-a="c_trk" role="button" tabindex="0" aria-label="Afficher ou réduire les détails"><i></i></div>
+    <div class="gz-dsheet-grab" data-drag data-a="c_trk" role="button" tabindex="0" aria-label="${isOpen ? 'Réduire les détails' : 'Afficher les détails'}" aria-expanded="${isOpen}"><i></i></div>
     <div class="gz-dsheet-in" data-key="c-track-in">
-      <div class="gz-drv" data-drag><div class="gz-avatar">${initials(p.name)}</div><div class="grow"><b>${esc(p.name)}</b><span class="gz-rt">${ic('star', 'sm')}<b class="num">${String(p.rating).replace('.', ',')}</b> (${p.reviews} avis) · <span class="plate">${esc(p.vehicle.plate)}</span></span></div>
-        <div class="gz-eta"><small>${title}</small><b class="num">Dans <span data-eta="${m.id}">${etaMin(r)} min</span></b><span class="num" data-km="${m.id}">${km(r)}</span></div><span class="gz-nav-ic">${ic('navi')}</span></div>
-      <div class="bar gz-bar-prog"><i data-prog="${m.id}" style="width:${Math.round(m.progress * 100)}%"></i></div>
+      <div class="gz-tk-hero" data-drag><div class="grow"><span class="gz-tk-st">${title}</span><b class="gz-tk-eta num"><span data-eta="${m.id}">${etaMin(r)} min</span></b></div>
+        <div class="gz-tk-arr"><small>Restant</small><b class="num" data-km="${m.id}">${km(r)}</b></div></div>
+      <ol class="gz-tk-seg" aria-label="Avancement : ${segs[Math.max(0, tr)]}">${segs.map((l, i) => `<li class="${i < tr ? 'done' : i === tr ? 'cur' : ''}"${i === tr ? ' aria-current="step"' : ''}><span class="gz-tk-bar"><i${i === tr && legOn ? ` data-prog="${m.id}" style="width:${Math.round(m.progress * 100)}%"` : ''}></i></span><span class="gz-tk-lbl">${l}</span></li>`).join('')}</ol>
+      <div class="gz-tk-drv"><div class="gz-tk-av" aria-hidden="true">${initials(p.name)}<i>${ic('moto', 'sm')}</i></div>
+        <div class="grow"><b>${esc(p.name)}</b><span class="gz-tk-rt"><span class="gz-tk-star">${ic('star', 'sm')}<b class="num">${String(p.rating).replace('.', ',')}</b></span><span class="num">${p.reviews} avis</span><span>${fmt(p.missions)} missions</span></span></div>
+        <div class="gz-tk-veh"><span class="gz-tk-plate num">${esc(p.vehicle.plate)}</span><small>${esc(p.vehicle.model || 'Moto')}</small></div></div>
+      <div class="gz-tk-acts" role="group" aria-label="Contacter et partager">${act('c_call', 'phone', 'Appeler', `aria-label="Appeler ${esc(p.first)} (numéro masqué)"`)}${act('c_sheet', 'chat', 'Message', `data-t="chat" aria-label="Messages${m.chat.length ? ', ' + m.chat.length + ' non lus' : ''}"`, m.chat.length ? `<span class="gz-badge num">${m.chat.length}</span>` : '')}${act('c_share', 'share', 'Partager')}${act('c_sheet', 'help', 'Assistance', 'data-t="support"')}</div>
       ${m.status === 'at_dest' && !svc.person ? `<div class="gz-code"><span>Code de réception à donner au pilote</span><b class="num">${m.otp}</b>${secureQR('L', m.id + '-' + m.otp, m.price, m.createdAt, { px: 104, compact: true, title: 'Ou faites scanner ce QR', note: 'À usage unique · expire à la livraison' })}<small>Ne le montrez qu’une fois l’envoi en main.</small></div>` : ''}
-      <div class="gz-contact"><button class="btn gz-btn outline grow" data-a="c_call">${ic('phone', 'sm')}Appeler ${esc(p.first)}</button><button class="gz-round" data-a="c_sheet" data-t="chat" aria-label="Messages${m.chat.length ? ', ' + m.chat.length : ''}">${ic('chat')}${m.chat.length ? `<span class="gz-badge num">${m.chat.length}</span>` : ''}</button></div>
-      <div class="gz-acts"><button data-a="c_share">${ic('share', 'sm')}Partager le suivi</button><button data-a="c_sheet" data-t="support">${ic('help', 'sm')}Assistance</button></div>
-      <h3 class="gz-h3">Étapes de la commande</h3>
-      <div class="timeline">${CLIENT_STEPS(m).map(([k, l], i) => { const lg = m.log.find(x => RANK[x.s] === i); return `<div class="tl ${i <= rank ? 'done' : ''} ${i === rank + 1 ? 'cur' : ''}"><span class="b">${i <= rank ? ic('check', 'sm') : ''}</span><div class="grow row between"><span class="t">${l}</span><span class="tiny muted num">${lg ? hhmm(lg.ts) : ''}</span></div></div>`; }).join('')}</div>
-      ${rank < 3 ? `<button class="btn gz-btn outline block" style="margin-top:18px" data-a="c_cancel" data-id="${m.id}">Annuler la commande</button>` : ''}
-      <p class="gz-fine c">Position GPS simulée et accélérée pour la démonstration.</p>
+      <h3 class="gz-tk-h">Étapes de la commande</h3>
+      <ol class="gz-tk-tl">${CLIENT_STEPS(m).map(([k, l], i) => { const lg = m.log.find(x => RANK[x.s] === i); const st = i <= rank ? 'done' : i === rank + 1 ? 'cur' : ''; return `<li class="${st}"><span class="gz-tk-dot" aria-hidden="true">${i <= rank ? ic('check', 'sm') : ''}</span><span class="grow">${l}${i === 2 || i === 3 ? `<small>${esc(zoneName(m.from))}</small>` : i === 5 ? `<small>${esc(zoneName(m.to))}</small>` : ''}</span><time class="num">${lg ? hhmm(lg.ts) : i === rank + 1 ? 'en cours' : ''}</time></li>`; }).join('')}</ol>
+      <h3 class="gz-tk-h">Récapitulatif</h3>
+      <div class="gz-tk-recap">
+        <div class="gz-tk-route"><span><i class="a" aria-hidden="true"></i><small>${svc.person ? 'Départ' : 'Collecte'}</small><b>${esc(zoneName(m.from))}</b></span><span><i class="b" aria-hidden="true"></i><small>${svc.person ? 'Arrivée' : 'Livraison'}${m.recipient && m.recipient.name ? ' · ' + esc(m.recipient.name) : ''}</small><b>${esc(zoneName(m.to))}</b></span></div>
+        <dl class="gz-tk-price"><div><dt>${esc(svc.name)} · <span class="num">${km(m.km)}</span></dt><dd class="num">${fcfa(m.price + disc)}</dd></div>${disc ? `<div><dt>Code promo ${esc(m.promo || '')}</dt><dd class="num ok">−${fcfa(disc)}</dd></div>` : ''}<div class="tot"><dt>Total payé</dt><dd class="num">${fcfa(m.price)}</dd></div><div class="pay"><dt>Paiement</dt><dd>${payLogo(m.payment)}${payName(m.payment)}</dd></div></dl>
+        ${escrowBox(m, true)}
+      </div>
+      ${rank < 3 ? `<button class="btn gz-btn outline block gz-tk-cancel" data-a="c_cancel" data-id="${m.id}">Annuler la commande</button>` : ''}
+      <p class="gz-fine c">Position GPS simulée et accélérée pour la démonstration.</p>${simNote()}
     </div></section></div>`;
 }
 function cDone(m) {
