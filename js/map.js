@@ -155,7 +155,7 @@ function coveredPath(m) {
 
 function drawStatic(e, o) {
   const g = e.layers.static; g.clearLayers();
-  if (o.geofence) for (const [k, z] of Object.entries(ZONES)) if (S.settings.served[k] !== false) L.circle([z.lat, z.lng], { radius: 800, color: e.theme === 'dark' ? '#FF6B78' : '#C8102E', weight: 1, opacity: .4, dashArray: '3 6', fillOpacity: .025, interactive: false }).addTo(g);
+  if (o.geofence) for (const [k, z] of Object.entries(ZONES)) if (S.settings.served[k] !== false) L.circle([z.lat, z.lng], { radius: 800, color: e.theme === 'dark' ? '#E0566A' : '#941F32', weight: 1.2, opacity: e.theme === 'dark' ? .35 : .28, dashArray: '2 5', fillColor: e.theme === 'dark' ? '#E0566A' : '#941F32', fillOpacity: e.theme === 'dark' ? .06 : .035, interactive: false }).addTo(g);
   if (o.mission) {
     const P = ZONES[o.mission.from], D = ZONES[o.mission.to]; const lite = !!o.lite || o.labels === false;
     const fromL = P.lat >= D.lat ? 't' : 'b', toL = fromL === 't' ? 'b' : 't';

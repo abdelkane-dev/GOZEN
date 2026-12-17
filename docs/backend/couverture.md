@@ -4,8 +4,12 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 
 - Routes du contrat : **227** (30 idempotentes 🔁, 9 en double validation 🔐).
 - Routes par public : 100 Client et Pilote, 60 Agent, 67 Admin.
-- Actions `data-a` trouvées dans la maquette : **311**.
-- Servies par au moins une route : **231** · locales, sans serveur seulement : **80** · **non couvertes : 0**.
+- Actions `data-a` trouvées dans la maquette : **313**.
+- Servies par au moins une route : **231** · locales, sans serveur seulement : **80** · **non couvertes : 2**.
+
+## Actions non couvertes (à ajouter dans api.md)
+
+`c_shareCopy` (client.js), `p_scanQR` (partner.js)
 
 ## client.js
 
@@ -73,6 +77,7 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `c_set` | `GET /v1/zones`<br>`POST /v1/quotes`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `c_share` | `POST /v1/missions/{id}/share` |
 | `c_share2` | `GET /v1/me/referral` |
+| `c_shareCopy` | **non couverte** |
 | `c_sheet` | locale, sans serveur (navigation et feuilles) |
 | `c_social` | `POST /v1/auth/social` |
 | `c_socialOff` | locale, sans serveur (saisie d'un formulaire avant envoi) |
@@ -347,6 +352,7 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `p_saveInfo` | `PATCH /v1/pilot/profile` |
 | `p_savePay` | `PUT /v1/pilot/payout-account` |
 | `p_savePin` | `PUT /v1/me/pin` |
+| `p_scanQR` | **non couverte** |
 | `p_sendOtp` | `POST /v1/auth/otp` |
 | `p_sendReport` | `POST /v1/pilot/reports` |
 | `p_sheet` | locale, sans serveur (navigation et feuilles) |
