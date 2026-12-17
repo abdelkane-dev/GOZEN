@@ -2,10 +2,10 @@
 
 Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. Ne pas modifier à la main.
 
-- Routes du contrat : **234** (30 idempotentes 🔁, 9 en double validation 🔐).
-- Routes par public : 104 Client et Pilote, 63 Agent, 67 Admin.
-- Actions `data-a` trouvées dans la maquette : **363**.
-- Servies par au moins une route : **251** · locales, sans serveur seulement : **112** · **non couvertes : 0**.
+- Routes du contrat : **238** (30 idempotentes 🔁, 9 en double validation 🔐).
+- Routes par public : 104 Client et Pilote, 63 Agent, 71 Admin.
+- Actions `data-a` trouvées dans la maquette : **368**.
+- Servies par au moins une route : **255** · locales, sans serveur seulement : **113** · **non couvertes : 0**.
 
 ## client.js
 
@@ -471,6 +471,16 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `bioScan` | `POST /v1/auth/webauthn/options`<br>`POST /v1/auth/webauthn/assert` |
 | `lockApp` | locale, sans serveur (verrouillage local) |
 | `unlockApp` | `POST /v1/auth/webauthn/options`<br>`POST /v1/auth/webauthn/assert` |
+
+## shield.js
+
+| Action | Route ou traitement |
+|---|---|
+| `sh_check` | `POST /admin/v1/shield/integrity-check` |
+| `sh_decide` | `POST /admin/v1/reviews/{account}/decision` |
+| `sh_live` | `POST /admin/v1/shield/drills` |
+| `sh_n` | locale, sans serveur (thème, apparence, sons) |
+| `sh_sim` | `POST /admin/v1/shield/simulations` |
 
 ## Routes sans action de la maquette
 

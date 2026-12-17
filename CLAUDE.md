@@ -13,7 +13,7 @@ Maquette front-end interactive de GOZEN (mobilité et livraison à Bamako). Troi
 
 - Lancer : ouvrir `index.html` ou `python3 -m http.server` puis http://localhost:8000.
 - Tests : aucun pour l'instant (voir `PROGRESS.md`).
-- Build : aucun.
+- Build : aucun. Avant chaque commit qui touche `js/` : `node tools/build-manifest.mjs` (registre d'intégrité lu par `js/shield.js` ; un registre périmé = fausse alerte « fichier modifié »).
 - Réinitialiser les données : bouton « Réinitialiser » dans la barre du haut (ou vider le `localStorage`).
 
 ## Structure

@@ -813,6 +813,7 @@ Object.assign(A, {
     if (!s.first.trim()) e.first = 'Indiquez votre prénom.'; else if (!nameOk(s.first)) e.first = 'Le prénom doit contenir au moins 2 lettres, sans chiffres.';
     if (!s.last.trim()) e.last = 'Indiquez votre nom de famille.'; else if (!nameOk(s.last)) e.last = 'Le nom doit contenir au moins 2 lettres, sans chiffres.';
     if (s.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s.email.trim())) e.email = 'Adresse e-mail invalide. Exemple : nom@exemple.ml. Vous pouvez aussi la laisser vide.';
+    else if (s.email.trim() && typeof shEmailOK === 'function' && !shEmailOK(s.email.trim())) e.email = 'Les adresses e-mail temporaires ne sont pas acceptées. Utilisez votre vraie adresse : un lien de vérification vous sera envoyé.';
     if (Object.keys(e).length) { commit(); setTimeout(() => document.querySelector('#root-client [aria-invalid="true"]')?.focus(), 40); return; }
     s.first = s.first.trim().replace(/\s+/g, ' '); s.last = s.last.trim().replace(/\s+/g, ' '); C().screen = 'perms'; commit();
   },

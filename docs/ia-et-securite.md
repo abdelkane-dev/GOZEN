@@ -65,3 +65,33 @@ Aucun système n'est inviolable. Le but est de rendre l'attaque trop coûteuse e
 - **Limites de débit** et blocage automatique des comportements anormaux.
 - **Moindre privilège partout**, y compris pour les développeurs : pas d'accès direct à la production.
 - **Tests d'intrusion** avant le lancement, puis chaque année. Programme de récompense pour les failles signalées.
+
+## 5. Ce que la maquette simule déjà (js/shield.js)
+
+1. Registre d'intégrité : empreinte de chaque fichier. Tout fichier qui n'a pas été livré par GOZEN est isolé.
+2. Garde du code : une fonction de sécurité modifiée (à la main ou par un outil d'IA) est restaurée, et le compte est bloqué pour révision.
+3. Garde de la page : un script injecté, un cadre ou une extension est retiré.
+4. Personnel : un agent ou un directeur qui tente des actions hors de ses droits est bloqué pour révision. L'admin réactive s'il s'agit d'une erreur, ou révoque s'il s'agit d'une fraude.
+5. Inscriptions : numéro malien vérifié par SMS, e-mails jetables refusés, 3 codes SMS au plus en 10 minutes pour un nouveau numéro.
+
+## 6. Une bulle de données par compte
+
+- Chaque compte (client, pilote, agent) a son propre espace dans la base :
+  - sécurité au niveau de chaque ligne (Row Level Security) ;
+  - une clé de chiffrement par compte.
+- Un agent ne lit que les bulles de son agence, et seulement les champs utiles à sa tâche.
+- L'admin lit selon son niveau, et chaque lecture sensible est journalisée.
+- La suppression d'un compte détruit sa clé : les données deviennent illisibles.
+
+## 7. Pour la version réelle (Flutter)
+
+- **Signature des versions** : seul le build signé par GOZEN est accepté par le serveur, grâce à Play Integrity et App Attest.
+- **Protection de l'application à l'exécution (RASP)** :
+  - détection du débogueur, de Frida, de l'émulateur, du root ou du jailbreak ;
+  - en cas de détection : session coupée, compte signalé.
+- **Clés d'accès** sur les appareils du personnel, liées à l'appareil enrôlé.
+- **Anti-robots** au serveur :
+  - limites de débit par numéro, appareil et réseau ;
+  - preuve de travail légère ;
+  - score de risque.
+- **Toute règle de la maquette est aussi appliquée par le serveur.** L'application ne fait que l'afficher.

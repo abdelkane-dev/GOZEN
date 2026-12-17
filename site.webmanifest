@@ -49,7 +49,7 @@
     },
     {
       "name": "GOZEN Pilote",
-      "url": "/?app=partner",
+      "url": "/?app=pilote",
       "icons": [
         {
           "src": "/icons/icon-192.png",
@@ -59,7 +59,7 @@
     },
     {
       "name": "GOZEN Control",
-      "url": "/?app=control",
+      "url": "/?app=agent",
       "icons": [
         {
           "src": "/icons/icon-192.png",

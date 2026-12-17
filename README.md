@@ -43,8 +43,15 @@ Captures de tous les écrans (Playwright) : `node tools/captures.js <dossier> <c
 | Admin (interne) | `m.dembele@gozen.ml` (finances) | `Gozen#2026` |
 | Admin (interne) | `b.sidibe@gozen.ml` (technique, développeur) | `Gozen#2026` |
 
-- Chaque application a sa propre adresse : `?app=client`, `?app=partner`, `?app=agent`, `?app=admin`. Sur PC, la racine affiche le choix des applications (l'Admin n'y figure pas).
+- Chaque application a sa propre adresse : `?app=client`, `?app=pilote`, `?app=agent`, `?app=admin`. Sur PC, la racine affiche le choix des applications (l'Admin n'y figure pas).
 - Hiérarchie : Admin (super, opérations, finances, technique) > Agent (directeurs d'agence AGT-01 et AGT-05, agents ; agences séparées) > Pilote et Client. Droits par interrupteur : Admin « Droits et accès », Agent « Droits de mon équipe ». Lois : `js/control-roles.js`.
+- Bouclier (`js/shield.js`, Admin > Contrôle > « Bouclier et simulations ») :
+  - registre d'empreintes des fichiers, à régénérer avec `node tools/build-manifest.mjs` avant chaque commit ;
+  - garde du code et de la page ;
+  - mise en révision automatique d'un agent : 3 accès refusés en 10 min, ou code modifié ;
+  - simulation d'attaques sur 500 à 10 000 comptes ;
+  - boutons d'attaque réelle.
+- Site public : `site.html` (connexion : redirige vers l'application sur téléphone).
 - Code SMS : `2580` partout.
 - Agent (5 étapes) : identifiant et mot de passe, code SMS ou application, contrôle de l'appareil (un nouvel appareil attend l'approbation du responsable), biométrie (repli PIN 2580), ouverture du poste et de la caisse. Mot de passe oublié : demande à l'admin. Verrouillage après 3 erreurs.
 - Admin (4 étapes) : e-mail et mot de passe, TOTP, clé physique ou biométrie, contrôle de l'appareil et du lieu ; session de 15 min. Un agent est refusé et la tentative est journalisée.

@@ -8680,6 +8680,197 @@
         }
       }
     },
+    "/admin/v1/shield/simulations": {
+      "servers": [
+        {
+          "url": "https://admin-api.gozen.ml",
+          "description": "GOZEN Admin, appareils enrôlés seulement (domaine à confirmer)"
+        }
+      ],
+      "post": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "POST /admin/v1/shield/simulations",
+        "description": "Rôle : admin:security\n\nEntrée : { population }\n\nSortie : { run } (population synthétique, règles du bouclier, aucune donnée réelle)\n\nErreurs : 403 niveau insuffisant",
+        "operationId": "post_admin_v1_shield_simulations",
+        "x-role": "admin:security",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "sh_sim"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ run } (population synthétique, règles du bouclier, aucune donnée réelle)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "{ population }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/v1/shield/integrity-check": {
+      "servers": [
+        {
+          "url": "https://admin-api.gozen.ml",
+          "description": "GOZEN Admin, appareils enrôlés seulement (domaine à confirmer)"
+        }
+      ],
+      "post": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "POST /admin/v1/shield/integrity-check",
+        "description": "Rôle : admin:security\n\nSortie : { files, bad[] } (empreintes SHA-256 comparées au registre signé)\n\nErreurs : 409 TAMPERED (version isolée)",
+        "operationId": "post_admin_v1_shield_integrity_check",
+        "x-role": "admin:security",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "sh_check"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ files, bad[] } (empreintes SHA-256 comparées au registre signé)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/admin/v1/shield/drills": {
+      "servers": [
+        {
+          "url": "https://admin-api.gozen.ml",
+          "description": "GOZEN Admin, appareils enrôlés seulement (domaine à confirmer)"
+        }
+      ],
+      "post": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "POST /admin/v1/shield/drills",
+        "description": "Rôle : admin:security\n\nEntrée : { kind } (environnement de test uniquement)\n\nSortie : { incident }\n\nErreurs : 403 hors environnement de test",
+        "operationId": "post_admin_v1_shield_drills",
+        "x-role": "admin:security",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "sh_live"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ incident }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "{ kind } (environnement de test uniquement)",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/v1/reviews/{account}/decision": {
+      "servers": [
+        {
+          "url": "https://admin-api.gozen.ml",
+          "description": "GOZEN Admin, appareils enrôlés seulement (domaine à confirmer)"
+        }
+      ],
+      "post": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "POST /admin/v1/reviews/{account}/decision",
+        "description": "Rôle : admin:security\n\nEntrée : { decision: reinstate\\|revoke, reason }\n\nSortie : { review } (réactivation ou révocation, journalisé)\n\nErreurs : 409 révision close",
+        "operationId": "post_admin_v1_reviews_By_account_decision",
+        "x-role": "admin:security",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "sh_decide"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ review } (réactivation ou révocation, journalisé)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "account",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "{ decision: reinstate\\|revoke, reason }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/v1/staff/{id}/operations": {
       "servers": [
         {

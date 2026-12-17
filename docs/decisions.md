@@ -240,3 +240,14 @@ Format : une entrée par décision, datée, avec la raison.
 - Un agent n'ouvre jamais l'administration, même avec tous ses interrupteurs actifs.
 - Les interrupteurs Pilote et Client coupent vraiment l'action : missions, achat de Zen, retraits, location, commandes, codes promo.
 - Le choix iPhone / Android est supprimé partout : l'habillage suit automatiquement le téléphone utilisé (`?os=` reste possible pour les tests).
+
+## 2026-12-18 — Bouclier anti-fraude et anti-modification
+- js/shield.js agit pour de vrai dans la maquette :
+  - registre SHA-256 des fichiers (js/manifest.js) vérifié au démarrage ;
+  - fonctions de sécurité et registre d'actions figés : une modification est annulée ;
+  - tout script, cadre ou élément étranger (extension, outil d'IA) est retiré ;
+  - 3 accès refusés en 10 min, ou 60 actions en 20 s, mettent le compte en révision : session coupée, connexion refusée.
+- Décision finale par l'admin (super, opérations ou technique) : réactiver s'il s'agit d'une erreur, révoquer s'il s'agit d'une fraude. La super-administration n'est pas bloquée automatiquement : elle reste sous double signature.
+- La simulation d'attaques montre honnêtement ce qui passe : environ 99 % arrêté, quelques attaques très soignées passent la première ligne, et quelques vrais comptes sont gênés.
+- Raison : le porteur veut détecter, signaler et bloquer toute fraude ou modification, et tester avant la production.
+- Limite : dans un navigateur, un attaquant déterminé peut tout contourner. En production, ces contrôles doivent aussi tourner sur le serveur et dans l'application native (voir docs/ia-et-securite.md).

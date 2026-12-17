@@ -27,7 +27,9 @@ const isPhone = () => MQ_PHONE.matches;
 let FS_APP = null;            // application ouverte en plein écran (téléphone)
 const SPLASH = {};            // fin de l'écran de démarrage, par application (non persisté)
 
-function urlApp() { let a = new URLSearchParams(location.search).get('app'); if (a === 'agent') a = 'control'; return ['client', 'partner', 'control', 'admin'].includes(a) ? a : null; }
+/* adresse visible : client, pilote, agent, admin (les noms internes partner/control restent dans le code) */
+const appSlug = k => ({ control: 'agent', partner: 'pilote' })[k] || k;
+function urlApp() { let a = new URLSearchParams(location.search).get('app'); if (a === 'agent') a = 'control'; if (a === 'pilote') a = 'partner'; return ['client', 'partner', 'control', 'admin'].includes(a) ? a : null; }
 /* Deux applications distinctes sur le même moteur : GOZEN Agent (publique, stores) et GOZEN Admin (interne, appareils enrôlés).
    Changer d'application ferme la session si le rôle ne correspond pas. */
 function setPortal(p) {
@@ -93,8 +95,8 @@ function renderPhone(stage) {
 function launchHTML(os) {
   return `<div class="launch">
       <div class="launch-top"><img class="launch-logo" src="assets/logo.svg" alt="GOZEN" width="190" height="42"><p>Commandez. Déplacez-vous. Livrez.</p></div>
-      <div class="launch-list">${Object.entries(APPS).map(([k, [n, d]]) => `<a class="launch-app" href="?app=${k === 'control' ? 'agent' : k}" data-a="fsOpen" data-v="${k}"><span class="launch-ic ${k}"><img src="assets/logo-mark${k === 'partner' ? '' : '-white'}.svg" alt="" width="34" height="26"></span><span class="grow"><b>${n}</b><span>${d}</span></span>${ic('chev')}</a>`).join('')}</div>
-      <div class="launch-foot"><span class="demo-flag">Maquette · données simulées</span><button class="launch-reset" data-a="resetDemo">Réinitialiser la démo</button></div>${akenCredit()}</div>`;
+      <div class="launch-list">${Object.entries(APPS).map(([k, [n, d]]) => `<a class="launch-app" href="?app=${appSlug(k)}" data-a="fsOpen" data-v="${k}"><span class="launch-ic ${k}"><img src="assets/logo-mark${k === 'partner' ? '' : '-white'}.svg" alt="" width="34" height="26"></span><span class="grow"><b>${n}</b><span>${d}</span></span>${ic('chev')}</a>`).join('')}</div>
+      <div class="launch-foot"><span class="demo-flag">Maquette · données simulées</span><a class="launch-reset" href="site.html">Site public</a><button class="launch-reset" data-a="resetDemo">Réinitialiser la démo</button></div>${akenCredit()}</div>`;
 }
 /* ---------- rendu : morph DOM ---------- */
 const LEAVING = [];
@@ -218,8 +220,8 @@ document.addEventListener('click', e => { if (suppressClick && e.target.closest(
 /* ---------- actions du studio et du plein écran ---------- */
 Object.assign(A, {
   os: d => { S.ui.os = d.v === 'android' ? 'android' : 'ios'; save(); renderStage(); },
-  view: d => { history.pushState({ app: d.v }, '', '?app=' + (d.v === 'control' ? 'agent' : d.v)); renderStage(); window.scrollTo(0, 0); },
-  fsOpen: d => { history.pushState({ app: d.v }, '', '?app=' + (d.v === 'control' ? 'agent' : d.v)); startSplash(d.v); renderStage(); },
+  view: d => { history.pushState({ app: d.v }, '', '?app=' + appSlug(d.v)); renderStage(); window.scrollTo(0, 0); },
+  fsOpen: d => { history.pushState({ app: d.v }, '', '?app=' + appSlug(d.v)); startSplash(d.v); renderStage(); },
   fsHome: () => { history.pushState({}, '', location.pathname); renderStage(); },
   resetDemo: () => {
     if (!confirm('Réinitialiser toutes les données de la démonstration ?')) return;

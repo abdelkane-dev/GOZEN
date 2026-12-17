@@ -74,7 +74,7 @@ Première partie : chaque écran et les routes qu'il lit à l'ouverture. Seconde
 
 <!-- actions:debut -->
 
-_Bloc généré par `node tools/build-api.mjs` : 363 actions, 0 non couverte(s)._
+_Bloc généré par `node tools/build-api.mjs` : 368 actions, 0 non couverte(s)._
 
 ### client.js · Client
 
@@ -540,5 +540,15 @@ _Bloc généré par `node tools/build-api.mjs` : 363 actions, 0 non couverte(s).
 | `bioScan` | `POST /v1/auth/webauthn/options`<br>`POST /v1/auth/webauthn/assert` |
 | `lockApp` | locale, sans serveur (verrouillage local) |
 | `unlockApp` | `POST /v1/auth/webauthn/options`<br>`POST /v1/auth/webauthn/assert` |
+
+### shield.js ·
+
+| Action `data-a` | Route appelée |
+|---|---|
+| `sh_check` | `POST /admin/v1/shield/integrity-check` |
+| `sh_decide` | `POST /admin/v1/reviews/{account}/decision` |
+| `sh_live` | `POST /admin/v1/shield/drills` |
+| `sh_n` | locale, sans serveur (thème, apparence, sons) |
+| `sh_sim` | `POST /admin/v1/shield/simulations` |
 
 <!-- actions:fin -->

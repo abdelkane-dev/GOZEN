@@ -516,3 +516,15 @@ body.mode-phone .fs-control .cx{height:100dvh;min-height:0;overflow:hidden}
 [data-theme=dark] .rl-list .cx-li .grow span,[data-theme=dark] .rl-row .grow span,[data-theme=dark] .rl-who .grow span{color:#AEB7C4}
 [data-theme=dark] .rl-row+.rl-row{border-top-color:rgba(255,255,255,.08)}
 .rl-row .toggle{position:relative}.rl-row .toggle::before{content:"";position:absolute;inset:-12px -6px}
+/* Bouclier (js/shield.js) */
+.sh-layers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.sh-layer{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:14px;background:var(--panel,#fff);box-shadow:0 1px 2px rgba(16,24,40,.06)}
+.sh-layer .grow{display:flex;flex-direction:column;min-width:0}.sh-layer .grow span{font-size:12.5px;color:var(--cx-mut,#5B6573);line-height:1.4}
+.sh-layer.t-warn{box-shadow:inset 0 0 0 1.5px rgba(181,110,0,.35)}.sh-layer.t-bad{box-shadow:inset 0 0 0 1.5px rgba(180,35,24,.45)}
+.sh-run{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 14px}
+.sh-live{display:flex;flex-wrap:wrap;gap:8px}
+.sh-dec{display:flex;gap:6px;flex-wrap:wrap}
+.sh-miss{color:#B42318}
+[data-theme=dark] .sh-layer{background:rgba(255,255,255,.05)}[data-theme=dark] .sh-layer .grow span{color:#AEB7C4}
+@media (max-width:1200px){.sh-layers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.sh-layers{grid-template-columns:1fr}}
