@@ -21,7 +21,7 @@ python3 -m http.server
 
 puis ouvrir http://localhost:8000.
 
-Pas de dépendance, pas d'installation. Il faut une connexion internet seulement pour les polices (Google Fonts) et le fond de carte (tuiles OpenStreetMap).
+Pas de dépendance, pas d'installation. Il faut une connexion internet seulement pour les polices (Google Fonts) et le fond de carte (OpenFreeMap, imagerie satellite Esri).
 
 Captures de tous les écrans (Playwright) : `node tools/captures.js <dossier> <c|p|k|all> [largeur hauteur]`, puis `python3 tools/planche.py` pour une planche.
 
@@ -52,7 +52,7 @@ Captures de tous les écrans (Playwright) : `node tools/captures.js <dossier> <c
 - Parcours complets Client, Pilote et Control, reliés par un même état.
 - Missions : commande, acceptation, étapes, fin, annulation, recharge.
 - **Zen** (crédits internes des pilotes) : 1 Zen = 50 FCFA. Réservé à l'acceptation d'une mission, consommé à la fin, rendu en cas d'annulation. Jamais de solde négatif.
-- Carte réelle de Bamako (Leaflet, tuiles OpenStreetMap) ; positions des motos simulées.
+- Carte réelle de Bamako (MapLibre GL : Plan, Satellite, Relief 3D, bouton « Type de carte ») ; repli Leaflet si WebGL manque (`?map=leaflet` pour le forcer) ; positions des motos simulées (« GPS simulé »).
 - Client : pas de Zen ni de portefeuille ; paiement direct LigdiCash protégé (séquestre), « Paiements et reçus », historique filtrable et « Commander à nouveau », notifications et préférences, FAQ et réclamations.
 - Partner : mission en 7 étapes, refus de mission, disponibilité (planning, zones, pauses), retrait et location simulés.
 - Control : postes de travail par agence, accueil physique (ticket, file, transmission, reçu), rapports filtrables et export CSV local.

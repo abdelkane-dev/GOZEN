@@ -276,3 +276,14 @@ body.mode-phone .fs-control .cx{height:100dvh;min-height:0;overflow:hidden}
   body.mode-phone .fs-control .cx-side{padding-bottom:calc(12px + env(safe-area-inset-bottom));overscroll-behavior:contain}
 }
 @media (min-width:861px) and (pointer:fine){.cx .seg:not(#_){--sg-h:28px;--sg-fs:12.5px;--sg-r:10px}.cx .seg:not(#_)>button{padding:0 14px}}
+/* Téléphone : sur les petites cartes (tableau de bord, opérations, fiches), glisser verticalement fait défiler la page
+   au lieu d'être capturé par la carte ; le geste horizontal et le pincement restent à la carte. La carte de flotte garde tous les gestes. */
+@media (max-width:860px){
+  body.mode-phone .cx-main:not(.is-bleed) .maplibregl-canvas-container,body.mode-phone .cx-main:not(.is-bleed) .maplibregl-canvas,
+  body.mode-phone .cx-main:not(.is-bleed) .leaflet-container{touch-action:pan-y pinch-zoom!important}
+}
+/* Téléphone : pas de zone qui défile dans la page qui défile (listes de missions, tableaux en cartes, historiques) :
+   le doigt faisait défiler une petite boîte au lieu de la page. */
+@media (max-width:860px){
+  .cx .cx-mlist,.cx .cx-scrollp .cx-pb,.cx .cx-pb.flush .tbl-wrap,.cx .kt-tl{max-height:none;overflow:visible;padding-right:0}
+}

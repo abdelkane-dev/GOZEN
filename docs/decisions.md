@@ -197,3 +197,12 @@ Format : une entrée par décision, datée, avec la raison.
 - Vérification : outil « Vérifier un QR » pour l'agent (journalisé) et scan simulé du QR client par le pilote à la livraison (la saisie du code reste possible).
 - Raison : le code-barre était décoratif et copiable. Dans la maquette la signature est simulée (empreinte locale) ; le vrai serveur signera en HMAC-SHA256 avec une clé tenue côté serveur.
 - Les codes promo ne sont pas en QR : ils sont communs à tous et ne prouvent rien.
+
+## 2026-12-17 — Carte vectorielle MapLibre (Plan, Satellite, Relief 3D)
+
+- Moteur : MapLibre GL JS 5 (BSD-3), copié dans `js/lib/maplibre/` (version UMD : la 6 n'existe plus qu'en module ES). Code dans `js/map-gl.js`.
+- Fonds sans clé : OpenFreeMap « liberty » repeint (clair façon grandes applis de cartes, sombre marine), libellés en français ; Esri World Imagery pour « Satellite » avec rues et quartiers par-dessus ; « Relief 3D » = carte inclinée à 60° avec bâtiments en volume.
+- Choix du fond mémorisé dans `S.ui.mapLayer`. Motos, voitures et tricycles vus de dessus, tournés selon le cap, déplacés en continu ; fiche pilote au survol ou au toucher ; regroupement en vue large ; itinéraire bordeaux avec flèches de direction, partie parcourue grisée ; mode « Suivre la course » (caméra inclinée derrière la moto).
+- Repli : si WebGL ou le chargement des styles échoue (ou `?map=leaflet`), l'ancienne carte Leaflet de `js/map.js` reprend la main.
+- CSP (`vercel.json`) : ajout de tiles.openfreemap.org et server.arcgisonline.com (img-src, connect-src) et de `worker-src blob:` / `child-src blob:` (MapLibre calcule les tuiles dans un worker).
+- Raison : le porteur jugeait la carte grise « moche et inutile » ; il veut une vraie carte, en 3D et satellite, avec des véhicules animés. Positions toujours simulées (« GPS simulé »).

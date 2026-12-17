@@ -1153,7 +1153,7 @@ Object.assign(A, {
   k_print: () => window.print(),
   k_receipt: d => { K().sheet = { type: 'receipt', kind: d.k, id: d.id }; commit(); },
   k_zoom: d => { if (d.v === 'reset') { K().fleetSel = null; commit(); } mapAction('fleet', d.v); },
-  k_msel: d => { K().msel = d.id; commit(); },
+  k_msel: d => { K().msel = d.id; if (window.matchMedia('(max-width: 860px)').matches) return A.k_open({ t: 'mission', id: d.id }); commit(); },  /* téléphone : le détail s'ouvre en volet, sinon il restait sous la liste, hors de vue */
   k_doc: d => { const p = byId(S.partners, d.id); if (!p || !inScope(p.agency)) { denyAccess('Document pilote hors agence'); commit(); return; } if (d.v === 'refused' && !K().rejectReason.trim()) { K().drawerErr = 'Indiquez le motif du refus : le pilote le verra dans Mon dossier.'; return commit(); } p.docs[d.k] = d.v; if (d.v === 'refused') { (p.docNotes ||= {})[d.k] = K().rejectReason; notify('partner:' + p.id, 'Document refusé', `${DOC_TYPES[d.k].name} : ${K().rejectReason}`, 'warn', 'sms'); } K().drawerErr = ''; audit(`Document ${d.v === 'valid' ? 'validé' : 'refusé'} : ${DOC_TYPES[d.k].name}`, p.name); commit(); },
   k_activate: d => {
     const p = byId(S.partners, d.id); if (!inScope(p.agency)) return;

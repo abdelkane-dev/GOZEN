@@ -20,6 +20,7 @@ Dernière mise à jour : 2026-12-15
 - [x] Partner : mission en 7 étapes, refus de mission, disponibilité, retrait et location simulés.
 - [x] Control : postes de travail, accueil physique complet, rapports filtrables et export CSV local.
 - [x] Cartes : tuiles OpenStreetMap (CARTO exige désormais une clé).
+- [x] Carte vectorielle MapLibre (`js/map-gl.js`) : Plan, Satellite, Relief 3D, véhicules animés, itinéraire fléché, mode « Suivre la course ». Leaflet reste en repli.
 - [x] Captures automatiques de tous les écrans (tools/captures.js) : 360, 390, 412, 768, 1440, 1920 px.
 
 ## Reste à faire

@@ -109,7 +109,8 @@
 .gl-map .maplibregl-ctrl-attrib{margin:0 6px 6px 0!important;font:500 9.5px/16px var(--f-body,'Instrument Sans',system-ui,sans-serif);border-radius:999px;background:var(--mk-glass);color:var(--mk-muted);padding:0 8px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .gl-map .maplibregl-ctrl-attrib a{color:var(--mk-muted)}
 .gl-map .maplibregl-ctrl-attrib.maplibregl-compact{min-height:22px;padding:0 24px 0 6px;border-radius:12px}
-.gl-map .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show){padding:0;width:22px;height:22px}
+.gl-map .maplibregl-ctrl-attrib.maplibregl-compact{box-sizing:border-box}
+.gl-map .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show){padding:0;width:22px;height:22px;min-height:22px;overflow:hidden}
 .gl-map .maplibregl-ctrl-attrib-button{width:22px;height:22px;background-size:16px;border-radius:50%}
 .gl-map.is-dark .maplibregl-ctrl-attrib-button{filter:invert(1)}
 .gl-map[data-mode="sat"] .maplibregl-ctrl-attrib{background:rgba(12,16,24,.62);color:#E5E9F0}
@@ -117,7 +118,7 @@
 .gl-map .maplibregl-ctrl-logo{display:none}
 
 /* commandes flottantes, façon appli de cartes : verre, ombre douce, cibles 40 px (44 px au doigt) */
-.gl-ctl{position:absolute;top:var(--gl-top,12px);right:12px;z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.gl-ctl{position:absolute;top:var(--gl-top,12px);right:var(--gl-right,12px);z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
 .gl-b,.gl-zoom{background:var(--mk-paper);box-shadow:0 1px 2px rgba(16,22,34,.12),0 6px 18px -6px rgba(16,22,34,.32),inset 0 0 0 1px var(--mk-line)}
 .gl-b{width:40px;height:40px;display:grid;place-items:center;border:0;padding:0;margin:0;border-radius:12px;color:var(--mk-ink);cursor:pointer;font:inherit;transition:transform .15s ease,background-color .15s ease}
 .gl-b svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -128,7 +129,9 @@
 .gl-zoom .gl-b{box-shadow:none;border-radius:0;background:transparent}
 .gl-zoom .gl-b+.gl-b{box-shadow:inset 0 1px 0 var(--mk-line)}
 .gl-fit{color:var(--mk-brand)}
-.gl-nav{color:var(--mk-brand)}
+.gl-nav{color:var(--mk-brand);display:none}
+.gl-map.has-live .gl-nav{display:grid}
+.gl-map.is-crowded .maplibregl-ctrl-bottom-right{right:calc(var(--gl-right,12px) - 12px)}
 .gl-nav[aria-pressed="true"]{background:var(--mk-brand);color:#fff}
 .gl-compass{display:none}
 .gl-map.is-rotated .gl-compass{display:grid}
@@ -140,7 +143,7 @@
 @media (pointer:coarse){.gl-b,.gl-map.is-small .gl-b{width:44px;height:44px}}
 
 /* sélecteur de type de carte */
-.gl-menu{position:absolute;top:var(--gl-top,12px);right:62px;z-index:5;padding:12px 12px 10px;border-radius:16px;background:var(--mk-paper);color:var(--mk-ink);box-shadow:0 2px 6px rgba(16,22,34,.12),0 18px 40px -12px rgba(16,22,34,.42),inset 0 0 0 1px var(--mk-line);transform-origin:top right;animation:glMenu .18s cubic-bezier(.2,.7,.3,1)}
+.gl-menu{position:absolute;top:var(--gl-top,12px);right:calc(var(--gl-right,12px) + 50px);z-index:5;padding:12px 12px 10px;border-radius:16px;background:var(--mk-paper);color:var(--mk-ink);box-shadow:0 2px 6px rgba(16,22,34,.12),0 18px 40px -12px rgba(16,22,34,.42),inset 0 0 0 1px var(--mk-line);transform-origin:top right;animation:glMenu .18s cubic-bezier(.2,.7,.3,1)}
 .gl-menu[hidden]{display:none}
 @keyframes glMenu{from{opacity:0;transform:scale(.94) translateY(-4px)}}
 .gl-menu-t{margin:0 2px 8px;font:700 11px/1.2 var(--f-body,'Instrument Sans',system-ui,sans-serif);letter-spacing:.06em;text-transform:uppercase;color:var(--mk-muted)}
@@ -188,9 +191,9 @@
 .gl-veh.is-hero .gl-chev{top:-3px;border-bottom-color:var(--c)}
 .gl-veh.is-hero .gl-cone{display:block;position:absolute;left:50%;top:-30px;width:56px;height:48px;margin-left:-28px;background:radial-gradient(60% 100% at 50% 100%,var(--c) 0%,transparent 75%);opacity:.3;clip-path:polygon(50% 100%,6% 0,94% 0)}
 .gl-veh.is-hero .gl-pulse{inset:2px;animation:glPulse 2s cubic-bezier(.2,.6,.3,1) infinite}
-.gl-veh.is-grouped{opacity:0;transform:scale(.4);pointer-events:none}
+.gl-mk.is-grouped .gl-veh{opacity:0;transform:scale(.4);pointer-events:none}
 .gl-map.is-far .gl-veh:not(.is-hero):not(.is-sel){transform:scale(.84)}
-.gl-map.is-far .gl-veh.is-grouped{transform:scale(.4)}
+.gl-map.is-far .gl-mk.is-grouped .gl-veh{transform:scale(.4)}
 .gl-map.is-lite .gl-veh{transform:scale(.8)}
 .gl-map.is-lite .gl-veh .gl-cone,.gl-map.is-lite .gl-pulse{display:none}
 
@@ -201,7 +204,7 @@
 .gl-map.is-dark .gl-cluster{background:conic-gradient(#3DBE8B 0 calc(var(--p)*1%),#E2A93B 0);box-shadow:0 0 0 3px rgba(17,26,43,.9),0 4px 14px -4px rgba(0,0,0,.6)}
 
 /* départ (anneau) et arrivée (goutte), avec étiquette */
-.gl-pin{position:relative;display:grid;place-items:center;pointer-events:none}
+.gl-pin{display:grid;place-items:center;pointer-events:none}
 .gl-pin-from{width:22px;height:22px}
 .gl-o{display:block;width:18px;height:18px;border-radius:50%;background:#fff;box-sizing:border-box;border:5px solid var(--mk-ink);box-shadow:0 2px 6px rgba(16,22,34,.35)}
 .gl-map.is-dark .gl-o{background:#111A2B;border-color:#EEF2F8}
@@ -212,10 +215,11 @@
 .gl-pin.is-lite.gl-pin-to{width:22px;height:30px}
 .gl-pin.is-lite .gl-drop{width:22px;height:30px}
 .gl-pin.is-lite .gl-o{width:14px;height:14px;border-width:4px}
-.gl-tag{position:absolute;left:50%;display:flex;flex-direction:column;align-items:center;padding:5px 11px 6px;border-radius:12px;white-space:nowrap;background:var(--mk-paper);color:var(--mk-ink);box-shadow:0 1px 2px rgba(16,22,34,.1),0 8px 20px -8px rgba(16,22,34,.38),inset 0 0 0 1px var(--mk-line);transform:translateX(-50%)}
-.gl-pin.side-t .gl-tag{bottom:calc(100% + 8px)}
-.gl-pin.side-b .gl-tag{top:calc(100% + 8px)}
-.gl-pin-to.side-t .gl-tag{bottom:calc(100% + 4px)}
+.gl-tag{position:absolute;left:50%;display:flex;flex-direction:column;align-items:center;padding:5px 11px 6px;border-radius:12px;white-space:nowrap;background:var(--mk-paper);color:var(--mk-ink);box-shadow:0 1px 2px rgba(16,22,34,.1),0 8px 20px -8px rgba(16,22,34,.38),inset 0 0 0 1px var(--mk-line);transform:translateX(calc(-50% + var(--dx,0px)))}
+.gl-pin.side-t .gl-tag{bottom:calc(100% + 22px)}
+.gl-pin.side-b .gl-tag{top:calc(100% + 22px)}
+.gl-pin-to.side-t .gl-tag{bottom:calc(100% + 6px)}
+.gl-pin-to.side-b .gl-tag{top:calc(100% + 6px)}
 .gl-tag small{font:700 9.5px/1.3 var(--f-body,'Instrument Sans',system-ui,sans-serif);letter-spacing:.06em;text-transform:uppercase;color:var(--mk-muted)}
 .gl-tag b{font:700 12.5px/1.25 var(--f-head,'Bricolage Grotesque',system-ui,sans-serif);letter-spacing:-.005em}
 .gl-pin-to .gl-tag small{color:var(--mk-brand)}

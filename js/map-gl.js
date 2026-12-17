@@ -6,7 +6,7 @@
 'use strict';
 
 const GZGL = (() => {
-  const ST = { liberty: 'https://tiles.openfreemap.org/styles/liberty', dark: 'https://tiles.openfreemap.org/styles/dark' };
+  const ST = { liberty: 'https://tiles.openfreemap.org/styles/liberty' };
   const SAT_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
   const SAT_ATTR = 'Imagerie : Esri, Maxar, Earthstar Geographics';
   const SAT_PREVIEW = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/13/3805/3913';
@@ -36,8 +36,8 @@ const GZGL = (() => {
   }
   function loadBase() {
     if (G.base || G.loading) return; G.loading = true;
-    Promise.all([ST.liberty, ST.dark].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })))
-      .then(([light, dark]) => { G.base = { light, dark }; for (const k in G.cache) applyStyle(G.cache[k], true); })
+    Promise.all([ST.liberty].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })))
+      .then(([light]) => { G.base = { light }; for (const k in G.cache) applyStyle(G.cache[k], true); })
       .catch(err => fail('styles ' + err.message));
   }
 
@@ -65,21 +65,35 @@ const GZGL = (() => {
       if (l.id === 'building-3d') { l.minzoom = 13.5; paint(l, 'fill-extrusion-color', ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 5], 0, '#E9E4DB', 30, '#DCD5CA']); paint(l, 'fill-extrusion-opacity', .92); }
       if (/^road_(trunk_primary|motorway)$|^bridge_(trunk_primary|motorway)$/.test(l.id)) paint(l, 'line-color', '#FCD889');
       if (/^road_(trunk_primary|motorway)_casing$|^bridge_(trunk_primary|motorway)_casing$/.test(l.id)) paint(l, 'line-color', '#E5B35E');
+      if (l.id === 'label_city' || l.id === 'label_city_capital') l.layout['text-size'] = ['interpolate', ['linear'], ['zoom'], 4, 11, 10, 15, 14, 16];
       if (/^(highway-name|label_)/.test(l.id)) { paint(l, 'text-color', /^label_/.test(l.id) ? '#3E4757' : '#5C6370'); paint(l, 'text-halo-color', 'rgba(255,255,255,.95)'); paint(l, 'text-halo-width', 1.4); }
     }
     frLabels(s.layers);
     return s;
   }
+  /* sombre : la même carte détaillée (Plan) repeinte en marine, lisible comme les grands modes nuit */
   function planDark() {
-    const s = clone(G.base.dark);
-    const at = s.layers.findIndex(l => l.id === 'building');
+    const s = clone(G.base.light);
+    s.layers = s.layers.filter(l => !/^(road_one_way|highway-shield|road_shield|natural_earth)/.test(l.id));
+    const D = { bg: '#1A2131', res: '#1D2537', park: '#1B3330', water: '#12304D', bld: '#262F42', ext: '#2B3549', other: '#202838', casing: '#131925', major: '#6A5B44', sec: '#3C475B', minor: '#2E3848', rail: '#394153' };
     for (const l of s.layers) {
-      if (l.id === 'background') paint(l, 'background-color', '#111A2B');
-      if (l.id === 'water') paint(l, 'fill-color', '#0A2944');
-      if (l.id === 'building') { l.maxzoom = 13.5; paint(l, 'fill-color', '#1B2638'); }
-      if (/^place_/.test(l.id)) { paint(l, 'text-color', '#C9D3E3'); paint(l, 'text-halo-color', 'rgba(10,16,28,.9)'); }
+      const id = l.id;
+      if (l.type === 'background') paint(l, 'background-color', D.bg);
+      else if (l.type === 'fill') {
+        if (/pattern/.test(id)) { paint(l, 'fill-opacity', .12); continue; }
+        const c = /water/.test(id) ? D.water : /park|grass|wood|wetland/.test(id) ? D.park : id === 'landuse_residential' ? D.res : id === 'building' ? D.bld : D.other;
+        paint(l, 'fill-color', c); if (l.paint['fill-outline-color']) paint(l, 'fill-outline-color', D.casing);
+        if (id === 'building') l.maxzoom = 13.5;
+      } else if (l.type === 'fill-extrusion') { l.minzoom = 13.5; paint(l, 'fill-extrusion-color', D.ext); paint(l, 'fill-extrusion-opacity', .92); }
+      else if (l.type === 'line') {
+        const c = /waterway/.test(id) ? D.water : /park_outline/.test(id) ? 'rgba(0,0,0,0)' : /casing/.test(id) ? D.casing : /motorway|trunk_primary/.test(id) ? D.major : /secondary_tertiary/.test(id) ? D.sec : /rail|transit/.test(id) ? D.rail : /boundary/.test(id) ? '#4A5468' : D.minor;
+        paint(l, 'line-color', c);
+      } else if (l.type === 'symbol') {
+        paint(l, 'text-color', /^label_/.test(id) ? '#CBD3E0' : /water/.test(id) ? '#6E95BF' : /^poi/.test(id) ? '#9AA5B8' : '#8E99AC');
+        paint(l, 'text-halo-color', 'rgba(17,22,34,.92)'); paint(l, 'text-halo-width', 1.3);
+        if (l.layout && l.layout['icon-image']) paint(l, 'icon-opacity', .78);
+      } else if (l.type === 'raster') paint(l, 'raster-opacity', .15);
     }
-    if (at >= 0) s.layers.splice(at + 1, 0, { id: 'building-3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 13.5, paint: { 'fill-extrusion-color': '#223049', 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 5], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': .9 } });
     frLabels(s.layers);
     return s;
   }
@@ -191,7 +205,7 @@ const GZGL = (() => {
     const p = S.partners.find(x => x.id === (m ? m.partnerId : id));
     return { m, p };
   }
-  function popHTML(id) {
+  function popHTML(id, compact) {
     const { m, p } = info(id); const live = m && ACTIVE.includes(m.status);
     const name = p ? p.name : 'Pilote GOZEN';
     const veh = p && p.vehicle ? [p.vehicle.model, p.vehicle.plate].filter(v => v && v !== '—').join(' · ') : '';
@@ -200,8 +214,8 @@ const GZGL = (() => {
     const ini = name.split(' ').map(w => w[0]).slice(0, 2).join('');
     return `<div class="gl-card"><div class="gl-card-h"><span class="gl-av" aria-hidden="true">${esc(ini)}</span><span class="gl-card-t"><b>${esc(name)}</b>${veh ? `<small>${esc(veh)}</small>` : ''}</span>${p && p.rating ? `<span class="gl-rate">★ ${String(p.rating).replace('.', ',')}</span>` : ''}</div>
       <div class="gl-card-s"><span class="gl-st ${live ? 'is-on' : p && p.online ? 'is-free' : 'is-off'}"><i></i>${st}</span>${eta ? `<span class="gl-eta">${eta} min</span>` : ''}</div>
-      ${live ? `<div class="gl-card-r"><span><small>Mission ${esc(m.id)}</small><b>${esc(zoneName(m.from))} → ${esc(zoneName(m.to))}</b></span></div>` : ''}
-      <p class="gl-card-f">GPS simulé · position de démonstration</p></div>`;
+      ${live && !compact ? `<div class="gl-card-r"><span><small>Mission ${esc(m.id)}</small><b>${esc(zoneName(m.from))} → ${esc(zoneName(m.to))}</b></span></div>` : ''}
+      <p class="gl-card-f">${live && compact ? `Mission ${esc(m.id)} · ` : ''}GPS simulé</p></div>`;
   }
   function motoEl(x) {
     const el = document.createElement('div');
@@ -243,7 +257,11 @@ const GZGL = (() => {
     if (e.o.lite) return;
     const show = () => {
       if (!mk.pop) mk.pop = new maplibregl.Popup({ closeButton: false, closeOnClick: true, offset: x.hero ? 30 : 24, className: 'gl-pop' + (e.theme === 'dark' ? ' is-dark' : ''), maxWidth: '280px', focusAfterOpen: false });
-      mk.pop.setHTML(popHTML(x.id)).setLngLat(mk.marker.getLngLat());
+      const y = e.map.project(mk.marker.getLngLat()).y; const pd = e.o.pad || [0, 0, 0, 0];
+      // fiche sous la moto quand elle est dans le haut de la carte (sinon elle passerait sous les bandeaux posés sur la carte)
+      const above = y - (pd[0] || 0), below = e.el.clientHeight - (pd[2] || 0) - y; const need = e.el.clientWidth < 520 ? 150 : 240; const anchor = above >= need || below < need ? 'bottom' : 'top';
+      if (mk.pop.options.anchor !== anchor) { mk.pop.remove(); mk.pop.options.anchor = anchor; }
+      mk.pop.setHTML(popHTML(x.id, e.el.clientWidth < 520)).setLngLat(mk.marker.getLngLat());
       if (!mk.pop.isOpen()) mk.pop.addTo(e.map);
     };
     const hide = () => { if (mk.pop && !mk.pinned) mk.pop.remove(); };
@@ -268,13 +286,13 @@ const GZGL = (() => {
     e.clusters = [];
     const z = e.map.getZoom(); const items = Object.values(e.motos);
     for (const mk of items) mk.el.classList.remove('is-grouped');
-    if (z >= 12.4) return;
+    if (z >= 14) return;
     const pts = items.map(mk => ({ mk, s: e.map.project(mk.marker.getLngLat()), keep: mk.hero || mk.el.querySelector('.is-sel') }));
     const used = new Set();
     for (const a of pts) {
       if (used.has(a) || a.keep) continue;
-      const grp = pts.filter(b => !used.has(b) && !b.keep && Math.hypot(a.s.x - b.s.x, a.s.y - b.s.y) < 46);
-      if (grp.length < 3) continue;
+      const grp = pts.filter(b => !used.has(b) && !b.keep && Math.hypot(a.s.x - b.s.x, a.s.y - b.s.y) < 40);
+      if (grp.length < 3 && !(grp.length === 2 && Math.hypot(grp[0].s.x - grp[1].s.x, grp[0].s.y - grp[1].s.y) < 26)) continue;
       grp.forEach(b => { used.add(b); b.mk.el.classList.add('is-grouped'); });
       const lng = grp.reduce((s, b) => s + b.mk.marker.getLngLat().lng, 0) / grp.length, lat = grp.reduce((s, b) => s + b.mk.marker.getLngLat().lat, 0) / grp.length;
       const busy = grp.filter(b => b.mk.el.querySelector('.is-busy')).length;
@@ -308,18 +326,33 @@ const GZGL = (() => {
       const fs = P.lat >= D.lat ? 't' : 'b', ts = fs === 't' ? 'b' : 't';
       put(pinEl('from', P.name, fs, !!o.lite, label), [P.lng, P.lat]);
       put(pinEl('to', D.name, ts, !!o.lite, label), [D.lng, D.lat], 'bottom');
-      for (const mk of e.statics) mk.getElement().style.zIndex = 4;
+      for (const mk of e.statics) mk.getElement().style.zIndex = 5;
+      requestAnimationFrame(() => clampTags(e));
+    }
+  }
+
+  /* étiquettes Départ / Arrivée : jamais coupées par le bord de la carte */
+  function clampTags(e) {
+    const tags = e.el.querySelectorAll('.gl-tag'); if (!tags.length) return;
+    const box = e.el.getBoundingClientRect();
+    for (const t of tags) {
+      t.style.setProperty('--dx', '0px');
+      const r = t.getBoundingClientRect(); let dx = 0;
+      if (r.right > box.right - 8) dx = box.right - 8 - r.right;
+      if (r.left + dx < box.left + 8) dx = box.left + 8 - r.left;
+      if (dx) t.style.setProperty('--dx', Math.round(dx) + 'px');
     }
   }
 
   /* ---------- cadrage ---------- */
   function padOf(o, e) {
     const h = e.el.clientHeight || 320, w = e.el.clientWidth || 400; const small = h < 260 || w < 340;
-    const d = small ? 16 : 36; const p = (o.pad || [d, d, d, d]).slice();
-    const lbl = !!o.mission && !o.lite && o.labels !== false && h >= 185 && w >= 280;
+    const d = small ? 16 : 36; const p = (o.pad || [d, d, d, d + 6]).slice();
+    const lbl = !!o.mission && !o.lite && o.labels !== false && h >= 240 && w >= 280;
     e.labelsOn = lbl;
     if (lbl) { const v = small ? 40 : 48, s = small ? 26 : 36; p[0] += v; p[2] += v + 14; p[1] += s; p[3] += s; }
-    if (o.mission) p[0] += 30; // la goutte d'arrivée dépasse au-dessus du point
+    if (o.mission) p[0] += h >= 240 ? 30 : 26; // la goutte d'arrivée dépasse au-dessus du point
+    if (o.mission) for (let i = 0; i < 4; i++) p[i] = Math.max(p[i], 30); // place pour la moto et sa pulsation
     // ne jamais demander plus de marge que la carte n'en a
     const fx = Math.min(1, (w - 40) / Math.max(1, p[1] + p[3])), fy = Math.min(1, (h - 40) / Math.max(1, p[0] + p[2]));
     return { top: p[0] * fy, right: p[1] * fx, bottom: p[2] * fy, left: p[3] * fx };
@@ -334,6 +367,7 @@ const GZGL = (() => {
   function frame(e, force, anim) {
     const o = e.o; const sig = viewSig(o) + '|' + e.mode;
     if (!force && e.view === sig) return;
+    if (e.view.split('|').slice(0, -1).join('|') !== sig.split('|').slice(0, -1).join('|')) e.userMoved = false;
     e.view = sig;
     if (!e.el.clientWidth || !e.el.clientHeight) { e.reframe = true; return; }
     let pts = framePts(o); const c3 = cam3d(e); const dur = anim && !reduced() ? 900 : 0;
@@ -343,7 +377,15 @@ const GZGL = (() => {
     const b = pts.reduce((bb, p) => bb.extend(p), new maplibregl.LngLatBounds(pts[0], pts[0]));
     const cam = e.map.cameraForBounds(b, { padding, maxZoom: 14.6, bearing: c3.bearing });
     if (!cam) return;
-    if (c3.pitch) cam.zoom = Math.max(cam.zoom - .35, 10.5);
+    const lm = liveMission(o);
+    if (c3.pitch && lm && lm.id && ACTIVE.includes(lm.status)) { // 3D : vue rapprochée derrière la moto, orientée vers la route
+      const p = posOf(lm), r = restPath(lm); let brg = c3.bearing;
+      if (r.length > 1) brg = Math.atan2(r[1].x - p.x, -(r[1].y - p.y)) * 180 / Math.PI;
+      const o3 = { center: LL(p), zoom: 15.2, pitch: 60, bearing: brg, padding: { top: e.el.clientHeight * .28, bottom: Math.min(padding.bottom, e.el.clientHeight * .4), left: 0, right: 0 }, duration: dur };
+      if (dur) e.map.flyTo(o3); else e.map.jumpTo(o3);
+      return;
+    }
+    if (c3.pitch) cam.zoom = Math.min(cam.zoom + .3, 15);
     const opts = Object.assign({}, cam, { pitch: c3.pitch, bearing: c3.bearing, duration: dur, padding: { top: 0, right: 0, bottom: 0, left: 0 } });
     if (dur) e.map.flyTo(Object.assign(opts, { curve: 1.3 })); else e.map.jumpTo(opts);
   }
@@ -361,8 +403,8 @@ const GZGL = (() => {
     const mk = e.motos[m.id]; const p = mk ? mk.curP : posOf(m); const r = restPath(m);
     let brg = e.map.getBearing();
     if (r.length > 1) { const b = r[Math.min(1, r.length - 1)]; brg = Math.atan2(b.x - p.x, -(b.y - p.y)) * 180 / Math.PI; }
-    const h = e.el.clientHeight;
-    e.map.easeTo({ center: LL(p), zoom: 15.6, pitch: 60, bearing: brg, padding: { top: h * .3, bottom: 0, left: 0, right: 0 }, duration: jump || reduced() ? 0 : 1000, easing: t => t });
+    const h = e.el.clientHeight, pd = e.o.pad || [0, 0, 0, 0]; const bot = Math.min(pd[2] || 0, h * .5);
+    e.map.easeTo({ center: LL(p), zoom: 15.6, pitch: 60, bearing: brg, padding: { top: Math.max(0, (h - bot) * .45), bottom: bot + 24, left: 0, right: 0 }, duration: jump || reduced() ? 0 : 1000, easing: t => t });
   }
   function setNav(e, v) {
     e.nav = v; e.el.classList.toggle('is-nav', v);
@@ -440,7 +482,8 @@ const GZGL = (() => {
       map = new maplibregl.Map({ container: el, style: styleFor(e), center: [-7.9930, 12.6235], zoom: 11.5, minZoom: 10, maxZoom: 18.5, maxBounds: BOUNDS, maxPitch: 70, attributionControl: false, interactive: !lite, renderWorldCopies: false, fadeDuration: reduced() ? 0 : 180, canvasContextAttributes: { antialias: true }, cooperativeGestures: false, locale: { 'NavigationControl.ZoomIn': 'Zoomer', 'NavigationControl.ZoomOut': 'Dézoomer', 'AttributionControl.ToggleAttribution': 'Afficher les crédits de la carte' } });
     } catch (err) { el.remove(); fail(err && err.message); return null; }
     e.map = map; e.styleSig = (G.base ? 'b' : '-') + e.mode.replace('3d', 'plan') + e.theme;
-    map.addControl(new maplibregl.AttributionControl({ compact: lite || undefined, customAttribution: 'GPS simulé' }), 'bottom-right');
+    map.addControl(new maplibregl.AttributionControl({ compact: lite || el.clientWidth < 640 || !!(o.pad && o.pad[1] >= 100), customAttribution: 'GPS simulé' }), 'bottom-right');
+    map.once('idle', () => { const a = el.querySelector('.maplibregl-compact-show'); if (a) a.classList.remove('maplibregl-compact-show'); });
     if (lite) el.classList.add('is-lite');
     el.classList.toggle('is-dark', theme === 'dark');
     map.on('style.load', () => addOwn(e));
@@ -448,10 +491,15 @@ const GZGL = (() => {
     map.on('rotate', () => { for (const id in e.motos) setRot(e, e.motos[id]); const n = el.querySelector('.gl-needle'); if (n) n.style.transform = `rotate(${-map.getBearing()}deg)`; });
     map.on('pitch', () => el.classList.toggle('is-tilted', map.getPitch() > 5));
     const tilt = () => el.classList.toggle('is-rotated', Math.abs(map.getBearing()) > 1 || map.getPitch() > 5);
+    map.on('move', () => clampTags(e));
     map.on('moveend', () => { tilt(); if (e.o.fleet && e.o.fleet.length >= 8) declutter(e); });
     map.on('zoom', () => el.classList.toggle('is-far', map.getZoom() < 12.3));
     map.on('dragstart', ev => { if (ev.originalEvent && e.nav) setNav(e, false); });
-    if (window.ResizeObserver) new ResizeObserver(() => { if (!el.isConnected || !el.clientWidth) return; el.classList.toggle('is-small', el.clientHeight < 230); map.resize(); if (e.reframe) { e.reframe = false; e.view = ''; frame(e, true); } }).observe(el);
+        // la carte change de taille (tiroir qui s'ouvre, panneaux, rotation) : recadrer tant que l'utilisateur n'a pas bougé la carte
+    const touched = ev => { if (ev && ev.originalEvent) e.userMoved = true; };
+    map.on('dragstart', touched); map.on('zoomstart', touched); map.on('rotatestart', touched); map.on('pitchstart', touched);
+    let rt = 0;
+    if (window.ResizeObserver) new ResizeObserver(() => { if (!el.isConnected || !el.clientWidth) return; el.classList.toggle('is-small', el.clientHeight < 230); map.resize(); clearTimeout(rt); rt = setTimeout(() => { if (!el.isConnected) return; if (e.reframe || (!e.userMoved && !e.nav && !e.o.followId)) { e.reframe = false; e.view = ''; frame(e, true); } }, 120); }).observe(el);
     controls(e);
     G.cache[key] = e;
     return e;
@@ -498,6 +546,12 @@ const GZGL = (() => {
       e.o = o; e.seen = ++G.clock;
       if (theme !== e.theme) { e.theme = theme; e.el.classList.toggle('is-dark', theme === 'dark'); applyStyle(e); }
       box.classList.toggle('gmap-dark', theme === 'dark');
+      // commandes hors des panneaux flottants posés sur la carte (o.pad = marges des panneaux)
+      const pd = o.pad || [0, 0, 0, 0];
+      e.el.style.setProperty('--gl-top', (pd[0] >= 90 ? pd[0] : 12) + 'px');
+      e.el.style.setProperty('--gl-right', (pd[1] >= 100 ? pd[1] - 8 : 12) + 'px');
+      e.el.classList.toggle('is-crowded', pd[1] >= 100);
+      const lmv = liveMission(o); e.el.classList.toggle('has-live', !!(lmv && lmv.id && ACTIVE.includes(lmv.status)));
       if (!o.lite && e.mode !== mode()) { e.mode = mode(); markMode(e); applyStyle(e); }
       if (!fresh) e.map.resize();
       if (o.nav && fresh) e.nav = true;
