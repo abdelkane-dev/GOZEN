@@ -296,3 +296,10 @@ Format : une entrée par décision, datée, avec la raison.
 - **Décision** : `maplibre-gl.js` (1 Mo) n'est plus chargé au démarrage. Il se charge au premier écran qui montre une carte, avec contrôle d'empreinte SHA-256 (attribut `integrity`, valeur lue dans le registre `js/manifest.js`). Échec ou empreinte fausse : repli Leaflet.
 - **Gain** : Client et Pilote démarrent avec 2,1 Mo au lieu de 3,1 Mo. Agent et Admin chargent la carte dès la connexion (carte en fond).
 - **Bouclier** : ce fichier précis est déclaré comme script attendu, tout autre script ajouté reste bloqué.
+
+## 2026-12-18 · Résultat du test géant (20 millions d'utilisateurs)
+
+- 19 millions de clients, 1 million de pilotes, 4 agences avec toute leur hiérarchie, 4 administrateurs : **45,9 millions d'actions, 26 types d'action, 0 anomalie**.
+- La pointe : 9,2 millions d'actions dans la même seconde simulée. Le calcul a pris 250 s sur un seul cœur, 117 min pour tout le test.
+- Palier intermédiaire : 2 millions d'utilisateurs, 3,6 millions d'actions en 93 s, 0 anomalie.
+- 1,4 million de commandes annulées faute de pilote libre pendant la pointe, toutes remboursées : la flotte simulée est volontairement trop petite pour cette pointe.

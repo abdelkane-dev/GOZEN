@@ -138,3 +138,4 @@ Reste à faire :
 - Flotte Admin : « Vue réseau · 1 M » (densité puis pastilles chiffrées, cellules agrégées côté serveur).
 - Contrôles : audit des 110 écrans sans bouton mort ni erreur ; contrat d'API sans action non couverte.
 - Carte chargée à la demande : Client et Pilote démarrent avec 1 Mo de moins (2,1 Mo).
+- Test géant terminé : 20 millions d'utilisateurs, 45,9 millions d'actions, pointe de 9,2 millions dans la même seconde, 0 anomalie (rapport dans l'Admin, page Test de charge).

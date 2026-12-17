@@ -26,7 +26,7 @@ const GZ_MANIFEST = {
   "js/control-guichet.js": "09f6bff96ccefbc563f3ddea4271bcba5b1c3faa8e3253db532c18ef373cea39",
   "js/control-admin.js": "49051e99e5364eb4762fc7c24eac94bf7e68f886063781b06f10ce21cbdd4229",
   "js/control-roles.js": "d8d07c5dcf06cb6dcbb49d7a5d9be24e21e4a472385b14b39afc5aa52dc28a19",
-  "js/load-report.js": "c4ba37da15f9f65fb417175980927ce30aabf62f068640b055a2e8fcdcbd0da0",
+  "js/load-report.js": "21d0ab7bafc3308960bb0f0aeddac684677272e44f9b18e31c80f8277b672c45",
   "js/control-load.js": "1675a71028ff9d77a32bdc929ca2d63e1cac8190acba1cb5a8927a14dc223052",
   "js/finish-rules.js": "566e21d9fa102f242c093ab08a249b08b211051d71cfaa40210aa14345a6fb81",
   "js/fest.js": "2c3fadd68ac61568a6df66c83ea2f15a11f6e5a9298ab58347a99f17af27ad48",
