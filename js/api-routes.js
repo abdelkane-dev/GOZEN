@@ -1,5 +1,5 @@
 /* GOZEN : registre des routes de l'API (FICHIER GÉNÉRÉ, ne pas modifier à la main).
-   Source : docs/backend/api.md · Générateur : node tools/build-api.mjs · 227 routes.
+   Source : docs/backend/api.md · Générateur : node tools/build-api.mjs · 230 routes.
    Entrée : [méthode, chemin, rôle, drapeaux (1 = Idempotency-Key obligatoire, 2 = double validation), actions data-a servies]. */
 'use strict';
 const API_ROUTES = Object.freeze([["GET","/v1/config","public",0,"festHide"],
@@ -22,6 +22,9 @@ const API_ROUTES = Object.freeze([["GET","/v1/config","public",0,"festHide"],
 ["POST","/v1/me/avatar","user",0,"c_suPhoto"],
 ["POST","/v1/me/identity","client",0,"c_idSend"],
 ["PATCH","/v1/me/settings","user",0,"c_pref c_ptog c_perm p_tog"],
+["POST","/v1/me/addresses","client",0,"c_adSave"],
+["PATCH","/v1/me/addresses/{id}","client",0,"c_adSave"],
+["DELETE","/v1/me/addresses/{id}","client",0,"c_adDel"],
 ["PUT","/v1/me/pin","user",0,"c_pinSave p_savePin"],
 ["DELETE","/v1/me/pin","user",0,"c_pinOff"],
 ["GET","/v1/me/emergency-contacts","user",0,""],
@@ -118,7 +121,7 @@ const API_ROUTES = Object.freeze([["GET","/v1/config","public",0,"festHide"],
 ["POST","/admin/v1/auth/step-up","admin",0,"k_unlock"],
 ["GET","/agent/v1/dashboard","agent",0,"k_page"],
 ["GET","/agent/v1/search","agent",0,"k_gopen k_vPick"],
-["GET","/agent/v1/visits","agent",0,"k_deskTab"],
+["GET","/agent/v1/visits","agent",0,"k_deskTab k_repPer k_perOpen k_perPick k_perApply"],
 ["POST","/agent/v1/visits","agent:lead,multi,support,onboard,cash",0,"k_vCheckIn"],
 ["POST","/agent/v1/visits/{id}/take","agent",0,"k_vTake"],
 ["POST","/agent/v1/visits/{id}/escalate","agent",0,"k_vEscalate"],

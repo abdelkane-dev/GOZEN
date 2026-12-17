@@ -266,3 +266,10 @@
   .gl-veh:not(.is-busy):not(.is-sel):not(.is-hero) .gl-pulse{opacity:0}
   .gl-rot,.gl-ico,.gl-veh,.gl-disc,.gl-menu{transition:none;animation:none}
 }
+/* petites cartes : crédits repliés en « i » tant qu’on ne les ouvre pas (MapLibre les redéplie au redimensionnement) */
+.gl-map .maplibregl-ctrl-attrib.maplibregl-compact.maplibregl-compact-show:not(:hover):not(:focus-within){padding:0;width:22px;height:22px;min-height:22px;overflow:hidden}
+.gl-map .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) .maplibregl-ctrl-attrib-inner,.gl-map .maplibregl-ctrl-attrib.maplibregl-compact.maplibregl-compact-show:not(:hover):not(:focus-within) .maplibregl-ctrl-attrib-inner{display:none}
+.gl-map .maplibregl-ctrl-attrib.maplibregl-compact{background:var(--mk-glass,rgba(255,255,255,.85))}
+.gl-map details.maplibregl-ctrl-attrib.maplibregl-compact:not([open]){padding:0;width:22px;height:22px;min-height:22px;overflow:hidden}
+.gl-map details.maplibregl-ctrl-attrib>summary::-webkit-details-marker{display:none}
+.gl-map details.maplibregl-ctrl-attrib>summary{list-style:none}

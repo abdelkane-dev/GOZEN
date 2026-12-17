@@ -2,16 +2,21 @@
 
 Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. Ne pas modifier à la main.
 
-- Routes du contrat : **227** (30 idempotentes 🔁, 9 en double validation 🔐).
-- Routes par public : 100 Client et Pilote, 60 Agent, 67 Admin.
-- Actions `data-a` trouvées dans la maquette : **313**.
-- Servies par au moins une route : **231** · locales, sans serveur seulement : **82** · **non couvertes : 0**.
+- Routes du contrat : **230** (30 idempotentes 🔁, 9 en double validation 🔐).
+- Routes par public : 103 Client et Pilote, 60 Agent, 67 Admin.
+- Actions `data-a` trouvées dans la maquette : **325**.
+- Servies par au moins une route : **237** · locales, sans serveur seulement : **88** · **non couvertes : 0**.
 
 ## client.js
 
 | Action | Route ou traitement |
 |---|---|
 | `altLogin` | `POST /v1/auth/social` |
+| `c_adDel` | `DELETE /v1/me/addresses/{id}` |
+| `c_adSave` | `POST /v1/me/addresses`<br>`PATCH /v1/me/addresses/{id}` |
+| `c_adSet` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_addrEdit` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_addrNew` | locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `c_altLogin` | `GET /v1/legal/{doc}` |
 | `c_auGo` | locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `c_auNext` | locale, sans serveur (saisie d'un formulaire avant envoi) |
@@ -29,6 +34,7 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `c_cancel` | `POST /v1/missions/{id}/cancel` 🔁 |
 | `c_chat` | `POST /v1/missions/{id}/messages` |
 | `c_closeSheet` | locale, sans serveur (navigation et feuilles) |
+| `c_clrSearch` | locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `c_confirm` | `POST /v1/missions` 🔁 |
 | `c_copyRef` | `GET /v1/me/referral` |
 | `c_dataDl` | `POST /v1/me/data-export` |
@@ -55,6 +61,7 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `c_pSave` | `PATCH /v1/me` |
 | `c_perm` | `PATCH /v1/me/settings`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `c_pfset` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_pickEdit` | locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `c_pinOff` | `DELETE /v1/me/pin` |
 | `c_pinOpen` | locale, sans serveur (navigation et feuilles) |
 | `c_pinSave` | `PUT /v1/me/pin` |
@@ -83,6 +90,7 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `c_suNext` | `POST /v1/auth/signup` |
 | `c_suPhoto` | `POST /v1/me/avatar`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `c_suptab` | `GET /v1/help/articles`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `c_swap` | locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `c_theme` | locale, sans serveur (thème, apparence, sons) |
 | `c_ticket` | `POST /v1/tickets`<br>`POST /v1/missions/{id}/disputes` |
 | `c_toast` | locale, sans serveur (navigation et feuilles) |
@@ -119,6 +127,10 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `k_fSel` | `GET /agent/v1/people/{type}/{id}` |
 | `k_gGo` | locale, sans serveur (navigation et feuilles) |
 | `k_gTab` | locale, sans serveur (navigation et feuilles) |
+| `k_perApply` | `GET /agent/v1/visits` |
+| `k_perOpen` | `GET /agent/v1/visits` |
+| `k_perPick` | `GET /agent/v1/visits` |
+| `k_repPer` | `GET /agent/v1/visits` |
 | `k_tBack` | locale, sans serveur (navigation et feuilles) |
 | `k_tDo` | `POST /agent/v1/people/{type}/{id}/actions/{act}` 🔁 |
 | `k_tNext` | `POST /agent/v1/people/{type}/{id}/actions/{act}` 🔁<br>locale, sans serveur (saisie d'un formulaire avant envoi) |

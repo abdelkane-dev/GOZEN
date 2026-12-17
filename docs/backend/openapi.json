@@ -932,6 +932,132 @@
         }
       }
     },
+    "/v1/me/addresses": {
+      "post": {
+        "tags": [
+          "Compte et profil (Client et Pilote)"
+        ],
+        "summary": "POST /v1/me/addresses",
+        "description": "Rôle : client\n\nEntrée : { label: maison, bureau ou autre, name?, zone_id, details?, lat?, lng? }\n\nSortie : 201 { address }\n\nErreurs : 400 VALIDATION_ERROR, 409 au-delà de 10 adresses",
+        "operationId": "post_v1_me_addresses",
+        "x-role": "client",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "c_adSave"
+        ],
+        "responses": {
+          "201": {
+            "description": "201 { address }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "{ label: maison, bureau ou autre, name?, zone_id, details?, lat?, lng? }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/addresses/{id}": {
+      "patch": {
+        "tags": [
+          "Compte et profil (Client et Pilote)"
+        ],
+        "summary": "PATCH /v1/me/addresses/{id}",
+        "description": "Rôle : client\n\nEntrée : mêmes champs, tous facultatifs\n\nSortie : { address }\n\nErreurs : 404, 400",
+        "operationId": "patch_v1_me_addresses_By_id",
+        "x-role": "client",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "c_adSave"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ address }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "mêmes champs, tous facultatifs",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Compte et profil (Client et Pilote)"
+        ],
+        "summary": "DELETE /v1/me/addresses/{id}",
+        "description": "Rôle : client\n\nSortie : 204\n\nErreurs : 404",
+        "operationId": "delete_v1_me_addresses_By_id",
+        "x-role": "client",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "c_adDel"
+        ],
+        "responses": {
+          "204": {
+            "description": "204"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/v1/me/pin": {
       "put": {
         "tags": [
@@ -4884,7 +5010,11 @@
         "x-idempotent": false,
         "x-dual-approval": false,
         "x-actions": [
-          "k_deskTab"
+          "k_deskTab",
+          "k_repPer",
+          "k_perOpen",
+          "k_perPick",
+          "k_perApply"
         ],
         "responses": {
           "200": {

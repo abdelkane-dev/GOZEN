@@ -103,3 +103,9 @@ Reste à faire :
 - Agent et Admin : une session par portail (plus de déconnexion en passant de l'un à l'autre), confirmation avant de se déconnecter et outil « Vérifier un QR ».
 - QR signés partout où un document fait preuve (voir `docs/decisions.md`).
 - Contrat d'API complet dans `docs/backend/` : 227 routes, 100 % des actions couvertes.
+
+## 17/12/2026 · Vraie carte, Admin sur téléphone, adresses et filtres
+- Carte vectorielle (MapLibre) : Plan, Satellite, Relief 3D ; véhicules animés ; itinéraires fléchés ; suivi de course.
+- Agent et Admin sur téléphone : la page défile au doigt, chaque page du menu s'ouvre en haut et visible, le menu passe toujours au-dessus.
+- Choix d'adresse refait (adresses modifiables) ; un seul filtre de période dans les 4 applis, avec « Personnalisé ».
+- Reste : les trajets sont des lignes droites simulées (un service d'itinéraire viendra avec le serveur).

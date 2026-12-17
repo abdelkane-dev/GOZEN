@@ -287,3 +287,22 @@ body.mode-phone .fs-control .cx{height:100dvh;min-height:0;overflow:hidden}
 @media (max-width:860px){
   .cx .cx-mlist,.cx .cx-scrollp .cx-pb,.cx .cx-pb.flush .tbl-wrap,.cx .kt-tl{max-height:none;overflow:visible;padding-right:0}
 }
+/* Téléphone : le contenu des pages (panneaux de la carte de flotte, z-index élevés) passait au-dessus du menu ouvert
+   et de son voile : le doigt touchait la page au lieu du menu. La zone principale forme sa propre pile. */
+@media (max-width:860px){.cx-main{isolation:isolate}}
+/* Téléphone : sélecteurs à segments (onglets, périodes). Les colonnes égales écrasaient les libellés longs
+   (« Arrivées et file 2Client au guichet ») ; chaque choix prend sa largeur, la piste défile si besoin, le choix actif porte le fond. */
+@media (max-width:860px){
+  .cx .seg:not(#_){grid-auto-columns:minmax(max-content,1fr);max-width:100%}
+  .cx .seg:not(#_)::before{display:none}
+  .cx .seg:not(#_)>button[aria-pressed=true]{background:var(--sg-thumb,var(--panel));box-shadow:0 1px 2px rgba(16,24,40,.12),0 2px 8px -2px rgba(16,24,40,.12)}
+  .cx-head-r .seg:not(#_){flex:1 1 100%}
+  .cx-search input{text-overflow:ellipsis}
+}
+/* Téléphone : pièces du dossier pilote, « Valider / Refuser » passent sous le libellé au lieu de sortir du volet */
+@media (max-width:520px){
+  .cx .cx-doc{flex-wrap:wrap}
+  .cx .cx-doc .grow{min-width:0;flex:1 1 calc(100% - 90px)}
+  .cx .cx-doc .cx-actions{flex:1 1 100%;justify-content:flex-end;flex-wrap:wrap}
+  .cx .cx-doc .cx-actions .btn{min-height:44px;flex:1 1 0}
+}

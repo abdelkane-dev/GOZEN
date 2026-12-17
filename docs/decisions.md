@@ -206,3 +206,7 @@ Format : une entrée par décision, datée, avec la raison.
 - Repli : si WebGL ou le chargement des styles échoue (ou `?map=leaflet`), l'ancienne carte Leaflet de `js/map.js` reprend la main.
 - CSP (`vercel.json`) : ajout de tiles.openfreemap.org et server.arcgisonline.com (img-src, connect-src) et de `worker-src blob:` / `child-src blob:` (MapLibre calcule les tuiles dans un worker).
 - Raison : le porteur jugeait la carte grise « moche et inutile » ; il veut une vraie carte, en 3D et satellite, avec des véhicules animés. Positions toujours simulées (« GPS simulé »).
+
+## 2026-12-17 · Agent et Admin sur téléphone : un seul conteneur qui défile
+- Sous 860 px, la zone principale est le seul conteneur qui défile (100dvh), chaque nouvelle page revient en haut (`ctlScrollTop`) et la zone principale forme sa propre pile pour que le menu passe toujours devant.
+- Raison : la zone principale ne défilait pas, le contenu passait au-dessus du menu et une page courte semblait vide après une page longue.

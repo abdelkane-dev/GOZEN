@@ -483,7 +483,8 @@ const GZGL = (() => {
     } catch (err) { el.remove(); fail(err && err.message); return null; }
     e.map = map; e.styleSig = (G.base ? 'b' : '-') + e.mode.replace('3d', 'plan') + e.theme;
     map.addControl(new maplibregl.AttributionControl({ compact: lite || el.clientWidth < 640 || !!(o.pad && o.pad[1] >= 100), customAttribution: 'GPS simulé' }), 'bottom-right');
-    map.once('idle', () => { const a = el.querySelector('.maplibregl-compact-show'); if (a) a.classList.remove('maplibregl-compact-show'); });
+    const fold = () => { const a = el.querySelector('.maplibregl-ctrl-attrib.maplibregl-compact'); if (a) { a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); } }; // crédits repliés en « i » (MapLibre 5 : <details open>)
+    map.once('idle', fold); map.on('resize', () => setTimeout(fold, 0));
     if (lite) el.classList.add('is-lite');
     el.classList.toggle('is-dark', theme === 'dark');
     map.on('style.load', () => addOwn(e));
