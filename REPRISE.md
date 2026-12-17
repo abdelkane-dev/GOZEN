@@ -6,7 +6,7 @@
 
 - Maquette complète et en ligne : https://gozen-maquette.vercel.app
   - Client : `?app=client` · Pilote : `?app=pilote` · Agent : `?app=agent` · Admin (interne) : `?app=admin` · Site public : `site.html`
-- Branche de référence : `main` (même contenu que la branche de production `ccr-fe13a414-6cigun-wip`).
+- Branche de la maquette : `ccr-fe13a414-6cigun-wip` (publiée sur Vercel). `main` est réservée à la future version en production : ne pas y publier la maquette.
 - Vercel : projet `gozen-maquette` (`prj_MOcqz09ObITXmzolh7yRzROybtQo`), équipe `team_iIVgnEihFHXeSNHaT5z4Iwyv`. La production se déploie depuis `ccr-fe13a414-6cigun-wip`. Ne créer aucun autre projet Vercel.
 - Tout est simulé (paiement, SMS, GPS, biométrie). Données marquées « Maquette · données simulées ».
 
@@ -17,7 +17,7 @@
 - Avis de visite en agence : demandé dans l'app du client ou du pilote, jamais sur l'écran de l'agent, impossible à modifier ou effacer.
 - Bouton clair/sombre dans les 4 applications ; site public clair/sombre.
 - Carte : MapLibre chargée à la demande (empreinte vérifiée), repli Leaflet, « Vue réseau · 1 M » (cellules agrégées) pour des millions de pilotes.
-- Test géant : 20 millions d'utilisateurs, 45,9 millions d'actions, pointe de 9,2 millions dans la même seconde, 0 anomalie (`tools/load-giant.mjs`, rapport dans `js/load-report.js`).
+- Test de charge simulé (comptes fictifs, aucun vrai utilisateur) : jusqu'à 20 millions de comptes et 45,9 millions d'actions rejouées, 0 anomalie (`tools/load-giant.mjs`, rapport dans `js/load-report.js`).
 - Contrat d'API du futur serveur : `docs/backend/` (241 routes, OpenAPI), chaque bouton relié à sa route.
 
 ## Pas possible dans la maquette (à faire avec le vrai produit)
@@ -60,5 +60,5 @@ node tools/build-api.mjs --strict
 
 ## Pour reprendre
 
-Ouvrir une session Claude Code sur le dépôt `abdelkane-dev/GOZEN`, branche `main`, et dire par exemple :
+Ouvrir une session Claude Code sur le dépôt `abdelkane-dev/GOZEN`, branche `ccr-fe13a414-6cigun-wip`, et dire par exemple :
 « Lis REPRISE.md et CLAUDE.md, puis continue GOZEN. »

@@ -9,7 +9,7 @@
 
 ![HTML CSS JS](https://img.shields.io/badge/HTML_·_CSS_·_JS-vanilla-202A39?style=flat-square)
 ![Dépendances](https://img.shields.io/badge/dépendances_npm-0-2E9E6B?style=flat-square)
-![Test de charge](https://img.shields.io/badge/test_de_charge-20_M_utilisateurs_·_0_anomalie-2E9E6B?style=flat-square)
+![Test de charge](https://img.shields.io/badge/test_de_charge_simulé-0_anomalie-2E9E6B?style=flat-square)
 ![API](https://img.shields.io/badge/contrat_d’API-241_routes_·_OpenAPI-C6A56B?style=flat-square)
 ![Flutter](https://img.shields.io/badge/prochaine_étape-Flutter-02569B?style=flat-square&logo=flutter&logoColor=white)
 ![Données](https://img.shields.io/badge/données-simulées-8A97AD?style=flat-square)
@@ -73,22 +73,104 @@ Quatre applications reliées par un même état, prêtes à être reproduites en
 
 **Robustesse**
 - **Bouclier** : fraude, fichiers modifiés, scripts injectés, mise en révision automatique
-- Test géant : **20 millions d’utilisateurs, 45,9 millions d’actions, 9,2 millions dans la même seconde, 0 anomalie**
-- Carte pour des millions de pilotes : « Vue réseau · 1 M » (cellules agrégées)
+- Test de charge **simulé** dans le navigateur (aucun vrai utilisateur) : jusqu’à 20 millions de comptes fictifs et 45,9 millions d’actions rejouées, 0 anomalie. Sert à vérifier la logique, pas à mesurer de vrais serveurs
+- Carte prête pour une grande flotte : « Vue réseau » (cellules agrégées, données fictives)
 
 </td>
 </tr>
 </table>
 
-<p align="center"><img src="assets/readme/reseau.jpg" alt="Admin : vue réseau de la flotte, 1 million de pilotes" width="100%"></p>
+<p align="center"><img src="assets/readme/reseau.jpg" alt="Admin : vue réseau de la flotte (données fictives)" width="100%"></p>
 
 <details>
-<summary><b>Voir le guichet agent et le rapport du test géant</b></summary>
+<summary><b>Voir le guichet agent et le rapport du test de charge simulé</b></summary>
 <br>
 <img src="assets/readme/guichet.jpg" alt="Agent : mon guichet" width="100%">
 <br><br>
-<img src="assets/readme/charge.jpg" alt="Admin : rapport du test géant de 20 millions d’utilisateurs" width="100%">
+<img src="assets/readme/charge.jpg" alt="Admin : rapport du test de charge simulé" width="100%">
 </details>
+
+## ✦ Schémas
+
+### Architecture actuelle et cible
+
+```mermaid
+flowchart LR
+  subgraph Maquette["Maquette (aujourd'hui)"]
+    UI["4 applications<br/>HTML · CSS · JS"] --> A["Actions A"]
+    A --> OPS["ops.js<br/>opérations atomiques"]
+    OPS --> S[("État S<br/>localStorage")]
+    S --> R["Rendu"] --> UI
+    OPS -. "api.call" .-> API
+  end
+  subgraph Cible["Version finale"]
+    F["Apps Flutter<br/>Client · Pilote · Agent"] --> API["API REST + WebSocket<br/>241 routes"]
+    W["Admin web"] --> API
+    API --> DB[("Base de données")]
+    API --> PAY["LigdiCash"]
+    API --> SMS["SMS · Push"]
+  end
+```
+
+### Hiérarchie et droits
+
+```mermaid
+flowchart TD
+  SUP["Admin · Super-administration"] --> OPS["Admin · Opérations"]
+  SUP --> FIN["Admin · Finances"]
+  SUP --> TECH["Admin · Technique"]
+  SUP --> DIR["Directeur d'agence"]
+  DIR --> CHEF["Chef d'équipe"]
+  CHEF --> AG["Agent de guichet"]
+  AG --> P["Pilotes de l'agence"]
+  AG --> C["Clients"]
+```
+
+### Vie d'une mission
+
+```mermaid
+stateDiagram-v2
+  [*] --> Ouverte: le client commande et paie (séquestre)
+  Ouverte --> Acceptée: un pilote accepte (Zen réservés)
+  Ouverte --> Annulée: aucun pilote · client annule
+  Acceptée --> VersCollecte
+  VersCollecte --> Récupérée: colis ou passager pris
+  Récupérée --> EnLivraison
+  EnLivraison --> Terminée: QR du client scanné
+  Acceptée --> Annulée: annulation
+  Terminée --> [*]: pilote payé · Zen consommés
+  Annulée --> [*]: client remboursé · Zen rendus
+```
+
+### Argent : qui reçoit quoi
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant G as GOZEN (séquestre)
+  participant P as Pilote
+  C->>G: Paie la course (LigdiCash)
+  G-->>P: Mission proposée
+  P->>G: Accepte (Zen réservés)
+  P->>C: Livre, scanne le QR
+  G->>P: Verse sa part
+  Note over G,P: En cas d'annulation : client remboursé, Zen rendus
+```
+
+### Répartition des actions du test simulé
+
+```mermaid
+pie showData
+  title Actions rejouées (test simulé, comptes fictifs, en millions)
+  "Acceptations de mission" : 12.6
+  "Étapes de mission" : 11.7
+  "Commandes" : 6.6
+  "Missions terminées" : 4.2
+  "Suivi de commande" : 2.2
+  "Achats et ventes de Zen" : 1.9
+  "Annulations client" : 1.0
+  "Autres" : 5.7
+```
 
 ## ✦ Lancer en local
 
@@ -137,7 +219,7 @@ Code SMS et code PIN : **`2580`** partout. Mot de passe Agent et Admin : **`Goze
 | `node tools/build-manifest.mjs` | Registre d’intégrité lu par le bouclier, **avant chaque commit qui touche `js/`** |
 | `node tools/audit-front.mjs` | Parcourt 110 écrans : 0 bouton mort, 0 erreur attendus (serveur local lancé) |
 | `node tools/build-api.mjs --strict` | Chaque bouton doit avoir sa route dans `docs/backend/api.md` ; régénère l’OpenAPI |
-| `node tools/load-giant.mjs` | Test géant hors interface (jusqu’à 20 M d’utilisateurs) ; rapport visible dans l’Admin |
+| `node tools/load-giant.mjs` | Test de charge simulé hors interface (comptes fictifs) ; rapport visible dans l’Admin |
 | `node tools/captures.js <dossier> all 390 844` | Captures de tous les écrans |
 
 ## ✦ Structure

@@ -57,7 +57,7 @@ function splashHTML(app) {
   return `<div class="gz-splash ${app}" data-key="${app}-splash" role="img" aria-label="GOZEN ${app === 'client' ? 'Client' : 'Pilote'}, chargement">
     <div class="gz-splash-glow"></div>
     <div class="gz-splash-mark"><img src="assets/logo-mark-white.svg" alt="" width="120" height="88"></div>
-    <div class="gz-splash-word"><img src="assets/logo-white.svg" alt="" width="170" height="38"><span>${app === 'client' ? 'Client' : 'Pilote'}</span></div>
+    <div class="gz-splash-word"><img src="assets/logo-white.svg" alt="" width="170" height="38"><span>${app === 'client' ? 'Client' : 'Pilote'}</span></div><b class="gz-splash-name">GOZEN <em>${app === 'client' ? 'Client' : 'Pilote'}</em></b>
     <p class="gz-splash-tag">Commandez. Déplacez-vous. Livrez.</p>
     <div class="gz-splash-bar"><i></i></div></div>`;
 }

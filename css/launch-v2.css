@@ -1,0 +1,53 @@
+/* GOZEN · accueil des applications (téléphone et PC) et écran de chargement, version premium sombre */
+.stage .launch{position:relative;isolation:isolate;color:#fff;justify-content:space-between}
+body.mode-phone,.stage.fs-stage,.stage.desk-launch{background:#0E131A}
+.stage .launch::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+  radial-gradient(90% 55% at 88% -5%,rgba(225,29,53,.42),transparent 62%),
+  radial-gradient(70% 45% at -10% 105%,rgba(198,165,107,.16),transparent 60%),
+  linear-gradient(165deg,#0E131A 0%,#1A2330 55%,#2A0F17 100%)}
+.stage .launch-logo{filter:none;width:150px}
+.stage .launch-top{gap:16px}
+.stage .launch-top p{color:#fff;font-size:clamp(30px,8.2vw,40px);line-height:1.04;letter-spacing:-.04em}
+.launch-sub{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#F1B6C1}
+.stage .launch-app{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 40px -26px rgba(0,0,0,.8);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;border-radius:22px}
+.stage .launch-app:hover{border-color:rgba(255,255,255,.26);box-shadow:0 22px 44px -24px rgba(0,0,0,.9)}
+.stage .launch-app:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.stage .launch-app b{color:#fff}
+.stage .launch-app .grow>span{color:#C9D1DC}
+.stage .launch-app>svg{color:#F1B6C1}
+.stage .launch-ic{width:52px;height:52px;border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 22px -10px rgba(0,0,0,.7)}
+.stage .launch-ic.partner{background:linear-gradient(145deg,#3E4F68,#1C2737);border:1px solid rgba(255,255,255,.12)}
+.stage .launch-foot .demo-flag{color:#E9D3A8;border-color:rgba(233,211,168,.35);background:rgba(233,211,168,.06)}
+.stage .launch-reset{color:#C9D1DC}
+.stage .launch .aken-credit{color:#8A97AD}
+@media (prefers-reduced-motion:no-preference){
+  .stage .launch-top,.stage .launch-app,.stage .launch-foot{animation:lv-in .55s cubic-bezier(.2,.8,.2,1) both}
+  .stage .launch-app:nth-child(1){animation-delay:.08s}.stage .launch-app:nth-child(2){animation-delay:.14s}.stage .launch-app:nth-child(3){animation-delay:.2s}
+  .stage .launch-foot{animation-delay:.26s}
+}
+@keyframes lv-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* écran de chargement : icône d'application, nom lisible, barre fine */
+.gzapp .gz-splash.gz-splash{gap:18px;background:
+  radial-gradient(80% 50% at 50% 30%,rgba(225,29,53,.38),transparent 65%),
+  linear-gradient(170deg,#141B26 0%,#1A2330 50%,#3A0F19 100%)}
+.gzapp .gz-splash.gz-splash.partner{background:
+  radial-gradient(80% 50% at 50% 30%,rgba(198,165,107,.26),transparent 65%),
+  linear-gradient(170deg,#0E131A 0%,#1A2330 60%,#202A39 100%)}
+.gzapp .gz-splash.gz-splash .gz-splash-glow{display:none}
+.gzapp .gz-splash.gz-splash .gz-splash-word{display:none}
+.gzapp .gz-splash.gz-splash .gz-splash-mark{display:grid;place-items:center;width:104px;height:104px;border-radius:30px;background:linear-gradient(145deg,#C8243C,#7A1529);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 24px 50px -18px rgba(225,29,53,.65)}
+.gzapp .gz-splash.gz-splash.partner .gz-splash-mark{background:linear-gradient(145deg,#3E4F68,#1C2737);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 24px 50px -18px rgba(0,0,0,.8)}
+.gzapp .gz-splash.gz-splash .gz-splash-mark img{width:62px;height:auto}
+.gzapp .gz-splash-name{font:700 30px/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.03em;color:#fff;position:relative}
+.gzapp .gz-splash-name em{font-style:normal;color:#F1B6C1}
+.gzapp .gz-splash.partner .gz-splash-name em{color:#E9D3A8}
+.gzapp .gz-splash.gz-splash .gz-splash-tag{font-size:14px;opacity:1;color:#C9D1DC}
+.gzapp .gz-splash.gz-splash .gz-splash-bar{width:128px;height:4px;margin-top:10px;background:rgba(255,255,255,.16)}
+@media (prefers-reduced-motion:no-preference){
+  .gzapp .gz-splash.gz-splash .gz-splash-mark{animation:lv-pop .7s cubic-bezier(.2,.9,.25,1.2) both}
+  .gzapp .gz-splash-name,.gzapp .gz-splash.gz-splash .gz-splash-tag,.gzapp .gz-splash.gz-splash .gz-splash-bar{animation:lv-in .6s .15s cubic-bezier(.2,.8,.2,1) both}
+}
+@keyframes lv-pop{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.gzapp .gz-splash.gz-splash .gz-splash-bar i{animation:none;width:100%}}
+.launch-top .nw{white-space:nowrap}
