@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-label="GOZEN, mobilité et livraison à Bamako">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0E131A"/><stop offset=".55" stop-color="#1A2330"/><stop offset="1" stop-color="#3A0F19"/></linearGradient>
+<radialGradient id="glow" cx=".82" cy=".1" r=".7"><stop offset="0" stop-color="#E11D35" stop-opacity=".55"/><stop offset="1" stop-color="#E11D35" stop-opacity="0"/></radialGradient>
+<radialGradient id="glow2" cx=".1" cy="1" r=".6"><stop offset="0" stop-color="#C6A56B" stop-opacity=".22"/><stop offset="1" stop-color="#C6A56B" stop-opacity="0"/></radialGradient>
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#FFFFFF" stroke-opacity=".05"/></pattern>
+</defs>
+<rect width="1280" height="420" rx="28" fill="url(#bg)"/>
+<rect width="1280" height="420" rx="28" fill="url(#grid)"/>
+<rect width="1280" height="420" rx="28" fill="url(#glow)"/>
+<rect width="1280" height="420" rx="28" fill="url(#glow2)"/>
+<g fill="none" stroke="#E11D35" stroke-width="3" stroke-linecap="round" opacity=".85"><path d="M820 330 C900 250 980 300 1040 220 S1160 140 1210 170" stroke-dasharray="2 12"/></g>
+<g fill="#FFFFFF"><circle cx="820" cy="330" r="9" fill="#0E131A" stroke="#FFFFFF" stroke-width="4"/><rect x="1200" y="160" width="20" height="20" rx="4" fill="#E11D35"/></g>
+<g opacity=".9"><circle cx="1000" cy="270" r="30" fill="#E11D35" fill-opacity=".18"/><circle cx="1000" cy="270" r="14" fill="#E11D35"/><circle cx="1110" cy="300" r="22" fill="#E8A33D" fill-opacity=".25"/><circle cx="1110" cy="300" r="10" fill="#E8A33D"/><circle cx="920" cy="180" r="18" fill="#2E9E6B" fill-opacity=".25"/><circle cx="920" cy="180" r="8" fill="#2E9E6B"/></g>
+<svg x="72" y="78" width="324" height="72" viewBox="0 0 360.5 80"><g transform="scale(0.16) translate(-30 -30)" fill="#E11D35"><path d="M640 45H405C330 45 262 95 222 192H292C318 152 360 130 420 130H545Z"/>
+<path d="M432 214H692C686 372 600 506 440 510H262L318 420H452C515 420 562 372 578 300H392Z"/>
+<path d="M132 206H278L264 240H120C110 240 108 206 132 206Z"/>
+<path d="M66 290H246L232 324H54C40 324 44 290 66 290Z"/>
+<path d="M118 384H332L312 420H104C90 420 96 384 118 384Z"/></g><path transform="translate(124.8 15) scale(0.6873)" fill="#FFFFFF" d="M37.7 73.9C57.9 73.9 71.3 61.6 71.3 42.6V32.1H38.3V46.6H51.5C51.3 52.5 46.7 56.3 38.4 56.3C27.9 56.3 22.5 49.4 22.5 36.4C22.5 23.5 27.8 16.4 38.1 16.4C45.1 16.4 49 19.7 50 25.1H70.8C69.4 9.3 55 -1.2 37.3 -1.2C17.4 -1.2 2 12.1 2 36.4C2 59.4 16 73.9 37.7 73.9Z M109.3 73.9C129.1 73.9 144.7 60.7 144.7 36.4C144.7 12.1 129.1 -1.2 109.3 -1.2C89.5 -1.2 74 12.1 74 36.4C74 60.5 89.5 73.9 109.3 73.9ZM109.3 56.3C99.8 56.3 94.5 49 94.5 36.4C94.5 23.8 99.8 16.4 109.3 16.4C118.9 16.4 124.2 23.8 124.2 36.4C124.2 49 118.9 56.3 109.3 56.3Z M147.1 72.8H207.4V55.6H172.7C175.3 52.7 177.8 49.9 180.3 47L207.1 15.2V0H147.8V17.2H182.1C179.4 20.1 176.8 23 174.3 25.9L147.1 57.5Z M211.8 72.8H268.1V55.6H232.1V44.7H265.3V28.1H232.1V17.2H268.1V0H211.8Z M273 72.8H293.3V46.2C293.3 43.3 293.3 37.5 293 31C296.4 37.3 299.7 42.9 301.7 46.2L318.3 72.8H339V0H318.7V26.7C318.7 30.1 318.7 36 318.9 41.9C316.1 36.7 313.1 31.3 311.4 28.6L293.7 0H273Z"/>
+</svg>
+<text x="74" y="228" fill="#FFFFFF" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="46" font-weight="700" letter-spacing="-1">Bougez et livrez dans tout Bamako.</text>
+<text x="76" y="276" fill="#C9D1DC" font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="22">Client · Pilote · Agent · Admin : une plateforme, quatre applications.</text>
+<g font-family="'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="600">
+<rect x="74" y="318" width="210" height="36" rx="18" fill="#FFFFFF" fill-opacity=".08" stroke="#FFFFFF" stroke-opacity=".18"/><text x="94" y="341" fill="#F1B6C1">● Maquette interactive</text>
+<rect x="296" y="318" width="236" height="36" rx="18" fill="#FFFFFF" fill-opacity=".08" stroke="#FFFFFF" stroke-opacity=".18"/><text x="316" y="341" fill="#E9D3A8">20 M d’utilisateurs testés</text>
+<rect x="544" y="318" width="190" height="36" rx="18" fill="#FFFFFF" fill-opacity=".08" stroke="#FFFFFF" stroke-opacity=".18"/><text x="564" y="341" fill="#A8E0C4">Prête pour Flutter</text>
+</g>
+</svg>

@@ -1,126 +1,182 @@
-# GOZEN — Maquette interactive
+<div align="center">
 
-Maquette front-end de **GOZEN**, plateforme de mobilité et de livraison à Bamako. Elle montre trois applications :
+<a href="https://gozen-maquette.vercel.app"><img src="assets/readme/banner.svg" alt="GOZEN, mobilité et livraison à Bamako" width="100%"></a>
 
-- **GOZEN Client** (mobile) : commander un trajet, une livraison ou des courses.
-- **GOZEN Pilote** (mobile) : application des « Pilotes GOZEN » (terrain).
-- **GOZEN Agent** (publique, stores) : guichet, caisse, dossiers et service client des agences. Ouvrir avec `?app=control` (ou `?app=agent`). L'agent qui reçoit du public arrive sur « Mon guichet » : ticket, prise en charge, traitement, clôture, avis du client (simulé), un client à la fois. Bouton plein écran dans la barre du haut.
-- **GOZEN Admin** (interne, non publiée) : administration centrale, finances, trésorerie, sécurité. Ouvrir avec `?app=admin` ; elle n'apparaît pas dans le lanceur.
+<br>
 
-> Données simulées. Aucun paiement (Orange Money, Moov Money), SMS, empreinte/Face ID ni GPS réel n'est utilisé. Tout tourne dans le navigateur.
+[![En ligne](https://img.shields.io/badge/En_ligne-gozen--maquette.vercel.app-E11D35?style=for-the-badge&logo=vercel&logoColor=white)](https://gozen-maquette.vercel.app)
+[![Site public](https://img.shields.io/badge/Site_public-site.html-1A2330?style=for-the-badge)](https://gozen-maquette.vercel.app/site.html)
 
-## Lancer la maquette
+![HTML CSS JS](https://img.shields.io/badge/HTML_·_CSS_·_JS-vanilla-202A39?style=flat-square)
+![Dépendances](https://img.shields.io/badge/dépendances_npm-0-2E9E6B?style=flat-square)
+![Test de charge](https://img.shields.io/badge/test_de_charge-20_M_utilisateurs_·_0_anomalie-2E9E6B?style=flat-square)
+![API](https://img.shields.io/badge/contrat_d’API-241_routes_·_OpenAPI-C6A56B?style=flat-square)
+![Flutter](https://img.shields.io/badge/prochaine_étape-Flutter-02569B?style=flat-square&logo=flutter&logoColor=white)
+![Données](https://img.shields.io/badge/données-simulées-8A97AD?style=flat-square)
 
-Option 1 : ouvrir `index.html` dans un navigateur.
+**Maquette interactive complète de GOZEN** : courses à moto, livraisons et courses à Bamako.<br>
+Quatre applications reliées par un même état, prêtes à être reproduites en Flutter et branchées sur un vrai serveur.
 
-Option 2 (recommandée) :
+[Ouvrir la maquette](https://gozen-maquette.vercel.app) · [Comptes de démo](#-comptes-de-démo) · [Reprendre le projet](REPRISE.md) · [Contrat d’API](docs/backend/api.md)
+
+</div>
+
+---
+
+## ✦ Les quatre applications
+
+| | Application | Pour qui | Lien |
+|:-:|---|---|---|
+| 📱 | **GOZEN Client** | Commander un trajet, une livraison ou des courses, suivre la moto, payer en toute sécurité | [`?app=client`](https://gozen-maquette.vercel.app/?app=client) |
+| 🏍️ | **GOZEN Pilote** | Missions, gains, Zen, disponibilité, dossier vérifié en agence | [`?app=pilote`](https://gozen-maquette.vercel.app/?app=pilote) |
+| 🏢 | **GOZEN Agent** | Guichet, caisse, vente de Zen, dossiers et service client des agences (PC et téléphone) | [`?app=agent`](https://gozen-maquette.vercel.app/?app=agent) |
+| 🛡️ | **GOZEN Admin** | Administration centrale interne : réseau, finances, droits, sécurité (absente du lanceur) | [`?app=admin`](https://gozen-maquette.vercel.app/?app=admin) |
+
+<p align="center"><img src="assets/readme/mobile.jpg" alt="Écrans Client et Pilote, en clair et en sombre" width="100%"></p>
+
+> [!NOTE]
+> **Maquette · données simulées.** Aucun paiement (LigdiCash, Orange Money, Moov Money, Wave), SMS, GPS ni biométrie réels. Tout tourne dans le navigateur.
+
+## ✦ Points forts
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Expérience**
+- Design premium, clair et sombre (bouton dans chaque en-tête, réglage du système par défaut)
+- Peau iPhone ou Android automatique (`?os=ios` / `?os=android` pour forcer)
+- Vraie carte de Bamako (MapLibre GL : Plan, Satellite, Relief 3D), chargée à la demande ; repli Leaflet
+- Contraste AA, cibles de 44 px, `prefers-reduced-motion`, hors ligne propre
+
+</td>
+<td width="50%" valign="top">
+
+**Métier**
+- Missions de bout en bout : commande, acceptation, étapes, fin, annulation
+- Paiement protégé (séquestre) : le pilote est payé à la fin
+- **Zen** des pilotes : 1 Zen = 50 FCFA, jamais de solde négatif
+- QR signés sur reçus, preuves de livraison et badges
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**Organisation**
+- Hiérarchie stricte : Admin (super, opérations, finances, technique) › Agence (directeur, chef, agent) › Pilote et Client
+- Agences séparées, droits par interrupteur, journal d’audit nominatif
+- Avis de visite en agence demandé **dans l’app du client**, jamais sur l’écran de l’agent, impossible à effacer
+
+</td>
+<td valign="top">
+
+**Robustesse**
+- **Bouclier** : fraude, fichiers modifiés, scripts injectés, mise en révision automatique
+- Test géant : **20 millions d’utilisateurs, 45,9 millions d’actions, 9,2 millions dans la même seconde, 0 anomalie**
+- Carte pour des millions de pilotes : « Vue réseau · 1 M » (cellules agrégées)
+
+</td>
+</tr>
+</table>
+
+<p align="center"><img src="assets/readme/reseau.jpg" alt="Admin : vue réseau de la flotte, 1 million de pilotes" width="100%"></p>
+
+<details>
+<summary><b>Voir le guichet agent et le rapport du test géant</b></summary>
+<br>
+<img src="assets/readme/guichet.jpg" alt="Agent : mon guichet" width="100%">
+<br><br>
+<img src="assets/readme/charge.jpg" alt="Admin : rapport du test géant de 20 millions d’utilisateurs" width="100%">
+</details>
+
+## ✦ Lancer en local
+
+Aucune installation, aucune dépendance.
 
 ```bash
-python3 -m http.server
+python3 -m http.server 8000
 ```
 
-puis ouvrir http://localhost:8000.
+Puis ouvrir http://localhost:8000. Internet n’est nécessaire que pour les polices et les fonds de carte.
 
-Pas de dépendance, pas d'installation. Il faut une connexion internet seulement pour les polices (Google Fonts) et le fond de carte (OpenFreeMap, imagerie satellite Esri).
+## ✦ Comptes de démo
 
-Captures de tous les écrans (Playwright) : `node tools/captures.js <dossier> <c|p|k|all> [largeur hauteur]`, puis `python3 tools/planche.py` pour une planche.
+Code SMS et code PIN : **`2580`** partout. Mot de passe Agent et Admin : **`Gozen#2026`**.
 
-## Comptes de démo
-
-| Application | Compte | Remarque |
+| Application | Compte | Rôle |
 |---|---|---|
-| Client | `76 12 34 56` (Aminata) | Tout autre numéro crée un compte séparé |
-| Partner | `76 45 12 08` (Moussa, vérifié) | |
-| Partner | `76 90 14 38` (Hawa, en vérification) | Autre numéro = inscription en 9 étapes |
-| Agent | `AGT-01` ou `awa.traore@gozen.ml` (responsable accueil, ACI 2000) | `Gozen#2026` |
-| Agent | `AGT-02` ou `m.diarra@gozen.ml` (caisse et Zen, ACI 2000) | `Gozen#2026` |
-| Agent | `AGT-03` ou `f.kone@gozen.ml` (dossiers, Hamdallaye) | `Gozen#2026` |
-| Agent | `AGT-04` ou `s.coulibaly@gozen.ml` (opérations, Badalabougou) | `Gozen#2026` |
-| Agent | `AGT-05` ou `r.samake@gozen.ml` (accueil et support, Faladié) | `Gozen#2026` |
-| Agent | `AGT-06` ou `i.traore@gozen.ml` (polyvalent, ACI 2000) | `Gozen#2026` |
-| Admin (interne) | `k.keita@gozen.ml` (super-administration : tout) | `Gozen#2026` |
-| Admin (interne) | `o.sangare@gozen.ml` (opérations et réseau) | `Gozen#2026` |
-| Admin (interne) | `m.dembele@gozen.ml` (finances) | `Gozen#2026` |
-| Admin (interne) | `b.sidibe@gozen.ml` (technique, développeur) | `Gozen#2026` |
+| Client | `76 12 34 56` | Aminata (tout autre numéro crée un compte) |
+| Pilote | `76 45 12 08` | Moussa, vérifié |
+| Pilote | `76 90 14 38` | Hawa, en vérification (autre numéro : inscription en 9 étapes) |
+| Agent | `AGT-01` · `awa.traore@gozen.ml` | Directrice, ACI 2000 |
+| Agent | `AGT-02` · `m.diarra@gozen.ml` | Caisse et Zen, ACI 2000 |
+| Agent | `AGT-03` · `f.kone@gozen.ml` | Dossiers, Hamdallaye |
+| Agent | `AGT-04` · `s.coulibaly@gozen.ml` | Opérations, Badalabougou |
+| Agent | `AGT-05` · `r.samake@gozen.ml` | Directeur, Faladié |
+| Agent | `AGT-06` · `i.traore@gozen.ml` | Polyvalent, ACI 2000 |
+| Admin | `k.keita@gozen.ml` | Super-administration |
+| Admin | `o.sangare@gozen.ml` | Opérations et réseau |
+| Admin | `m.dembele@gozen.ml` | Finances |
+| Admin | `b.sidibe@gozen.ml` | Technique |
 
-- Chaque application a sa propre adresse : `?app=client`, `?app=pilote`, `?app=agent`, `?app=admin`. Sur PC, la racine affiche le choix des applications (l'Admin n'y figure pas).
-- Hiérarchie : Admin (super, opérations, finances, technique) > Agent (directeurs d'agence AGT-01 et AGT-05, agents ; agences séparées) > Pilote et Client. Droits par interrupteur : Admin « Droits et accès », Agent « Droits de mon équipe ». Lois : `js/control-roles.js`.
-- Bouclier (`js/shield.js`, Admin > Contrôle > « Bouclier et simulations ») :
-  - registre d'empreintes des fichiers, à régénérer avec `node tools/build-manifest.mjs` avant chaque commit ;
-  - garde du code et de la page ;
-  - mise en révision automatique d'un agent : 3 accès refusés en 10 min, ou code modifié ;
-  - simulation d'attaques sur 500 à 10 000 comptes ;
-  - boutons d'attaque réelle.
-- Test de charge (`js/control-load.js`, Admin > Contrôle > « Test de charge ») : rejoue des minutes d'activité sur 20 000 à 500 000 clients, avec une pointe d'actions dans la même seconde, sur un état isolé, et vérifie qu'aucune donnée ne se chevauche.
-- Test géant hors interface : `node tools/load-giant.mjs` (serveur local lancé ; 20 M d'utilisateurs, pointe de 10 M d'actions, environ 30 M d'actions ; plusieurs dizaines de minutes). Le rapport s'affiche ensuite dans la même page.
-- Site public : `site.html`, navigateur seulement (une application installée est renvoyée vers l'application), mode clair et sombre. Connexion : redirige vers l'application sur téléphone.
-- Code SMS : `2580` partout.
-- Agent (5 étapes) : identifiant et mot de passe, code SMS ou application, contrôle de l'appareil (un nouvel appareil attend l'approbation du responsable), biométrie (repli PIN 2580), ouverture du poste et de la caisse. Mot de passe oublié : demande à l'admin. Verrouillage après 3 erreurs.
-- Admin (4 étapes) : e-mail et mot de passe, TOTP, clé physique ou biométrie, contrôle de l'appareil et du lieu ; session de 15 min. Un agent est refusé et la tentative est journalisée.
-- Biométrie : caméra frontale pour Face ID, ou empreinte à appui maintenu. Aucune image n'est enregistrée.
-- Paiements : LigdiCash (Orange Money, Moov Money, Wave, carte), argent conservé par GOZEN jusqu'à la fin de la mission. Tout est simulé.
-- Bouton **Réinitialiser** (barre du haut) : efface l'état enregistré.
+<details>
+<summary><b>Parcours de connexion</b></summary>
 
-## Fonctionnalités
+- **Client** : langue, numéro +223, code SMS, profil, autorisations, conditions, code PIN, biométrie.
+- **Pilote** : idem, puis identité, moto, documents, agence et rendez-vous ; aucune mission avant la vérification en agence.
+- **Agent** (5 étapes) : identifiant et mot de passe, code SMS, contrôle de l’appareil, biométrie (repli PIN), ouverture du poste et de la caisse. Verrouillage après 3 erreurs.
+- **Admin** (4 étapes) : e-mail et mot de passe, TOTP, clé physique ou biométrie, contrôle de l’appareil et du lieu ; session de 15 min.
+- Biométrie simulée : caméra pour Face ID ou empreinte à appui maintenu, aucune image enregistrée.
+</details>
 
-- Parcours complets Client, Pilote et Control, reliés par un même état.
-- Missions : commande, acceptation, étapes, fin, annulation, recharge.
-- **Zen** (crédits internes des pilotes) : 1 Zen = 50 FCFA. Réservé à l'acceptation d'une mission, consommé à la fin, rendu en cas d'annulation. Jamais de solde négatif.
-- Carte réelle de Bamako (MapLibre GL : Plan, Satellite, Relief 3D, bouton « Type de carte ») ; repli Leaflet si WebGL manque (`?map=leaflet` pour le forcer) ; positions des motos simulées (« GPS simulé »).
-- Client : pas de Zen ni de portefeuille ; paiement direct LigdiCash protégé (séquestre), « Paiements et reçus », historique filtrable et « Commander à nouveau », notifications et préférences, FAQ et réclamations.
-- Partner : mission en 7 étapes, refus de mission, disponibilité (planning, zones, pauses), retrait et location simulés.
-- Control : postes de travail par agence, accueil physique (ticket, file, transmission, reçu), rapports filtrables et export CSV local.
-- Sécurité simulée : OTP SMS, biométrie, verrouillage de session, droits par poste et par agence, journal d'audit, blocage après 3 échecs.
-- **QR signés** sur les reçus, la preuve de livraison, le badge pilote et les documents d'agence ; l'agent vérifie un QR (outil « Vérifier un QR »), le pilote scanne celui du client à la livraison (simulé).
-- Contrat d'API du futur serveur : `docs/backend/` (241 routes, OpenAPI).
-- Avis de visite en agence : demandé dans l'app Client ou Pilote après le ticket, jamais sur l'écran de l'agent, impossible à effacer.
-- Bouton clair/sombre dans l'en-tête des 4 applications.
-- Flotte Admin : « Vue réseau · 1 M » pour afficher des millions de pilotes en densité (cellules agrégées).
-- GOZEN Control : six profils agents de démonstration sur quatre agences, habilitations configurables par l'administration, suspension/réactivation et journal nominatif.
+## ✦ Outils du projet
 
-## Structure
+| Commande | Rôle |
+|---|---|
+| `node tools/build-manifest.mjs` | Registre d’intégrité lu par le bouclier, **avant chaque commit qui touche `js/`** |
+| `node tools/audit-front.mjs` | Parcourt 110 écrans : 0 bouton mort, 0 erreur attendus (serveur local lancé) |
+| `node tools/build-api.mjs --strict` | Chaque bouton doit avoir sa route dans `docs/backend/api.md` ; régénère l’OpenAPI |
+| `node tools/load-giant.mjs` | Test géant hors interface (jusqu’à 20 M d’utilisateurs) ; rapport visible dans l’Admin |
+| `node tools/captures.js <dossier> all 390 844` | Captures de tous les écrans |
+
+## ✦ Structure
 
 ```
-index.html        Point d'entrée (studio de présentation)
-css/gozen.css     Design system de base (palette, composants)
-css/finish*.css   Finitions de la refonte (commun, Client, Partner, Control)
-docs/design-system.md   Direction artistique
-tools/captures.js Captures de tous les écrans
-js/core.js        État partagé, actions, icônes, carte, graphiques
-js/data.js        Données de démo (fictives) et règles tarifaires
-js/ops.js         « Backend » simulé : opérations atomiques
-js/sec.js         Sécurité simulée : biométrie, verrouillage, droits, TOTP
-js/qr-lib.js      Générateur de QR (qrcode-generator, MIT)
-js/qr.js          QR signés : secureQR, qrToken, qrVerify
-js/api.js         Couche api.call (à brancher sur le vrai serveur)
-js/client.js      GOZEN Client
-js/partner.js     GOZEN Pilote
-js/control.js     GOZEN Control
-js/main.js        Studio : choix de l'application affichée
+index.html            Point d’entrée : lanceur et applications
+site.html             Site public (clair et sombre)
+css/                  Design system (gozen.css) et finitions par application
+js/core.js            État S, actions A, rendus, icônes, graphiques
+js/data.js            Données de démo fictives, tarifs
+js/ops.js             « Serveur » simulé : opérations atomiques
+js/api.js             Couche api.call, à brancher sur le vrai serveur
+js/sec.js · shield.js Sécurité simulée et bouclier
+js/client.js          GOZEN Client
+js/partner.js         GOZEN Pilote
+js/control*.js        GOZEN Agent et GOZEN Admin
+js/map.js · map-gl.js Cartes (MapLibre, repli Leaflet)
+js/visit-review.js    Avis de visite dans l’app
+docs/backend/         Contrat d’API : api.md, openapi.json, couverture
+tools/                Audits, captures, tests de charge
 ```
 
-Voir `CLAUDE.md` pour les conventions de code et `docs/decisions.md` pour les choix techniques.
+## ✦ Vers la version finale
 
-## Statut
+Le design de la maquette est celui qui sera mis en ligne. La suite :
 
-Maquette v1 complète. La suite (backend Django, Orange Money / Moov, cartographie réelle, applications natives) est dans `PROGRESS.md`.
+- [ ] Applications **Flutter** (Client, Pilote, Agent) au même design
+- [ ] Serveur et base de données selon [`docs/backend/api.md`](docs/backend/api.md) et `openapi.json`
+- [ ] Paiements LigdiCash, SMS, notifications et GPS réels
+- [ ] Traductions bambara et anglais
+- [ ] Test de charge sur de vrais serveurs, test Firefox
 
+Reprendre le travail : lire [`REPRISE.md`](REPRISE.md) puis [`CLAUDE.md`](CLAUDE.md). Décisions : [`docs/decisions.md`](docs/decisions.md). Avancement : [`PROGRESS.md`](PROGRESS.md).
 
-## Crédits
+---
 
-GOZEN est la marque et l'application de son propriétaire. Maquette conçue et développée par **Aken** (akendev.com), Bamako.
+<div align="center">
 
-Version iPhone ou Android en mode téléphone : choix sur le lanceur, ou `?os=ios` / `?os=android` dans l'adresse.
+GOZEN est la marque et l’application de son propriétaire.<br>
+Conçu et développé par **Aken** · Bamako
 
-## Règles et outils (repris de SELLTIK, adaptés)
-- À lire d'abord : `CONTEXTE.md`, puis `.claude/skills/gozen-style/SKILL.md`.
-- Audit des boutons : `node tools/audit-front.mjs` (serveur local lancé).
-- Captures : `node tools/captures.js <dossier> all 390 844` et `... k 1440 900`.
-- Pages publiques : `/legal/conditions.html`, `/legal/confidentialite.html`, `/legal/suppression-compte.html`, `/404.html`, écran hors ligne (`sw.js`).
-- Admin : Pilotage > Décor de fête. Agent et Admin sur PC : touche `?` pour les raccourcis.
-- Code PIN de démonstration (repli biométrie) : 2580.
-
-## Parcours de connexion
-- Client : accueil, langue, numéro +223, code SMS (2580), profil, autorisations, conditions, code PIN, biométrie, bienvenue. Compte existant : numéro, code, PIN ou biométrie.
-- Pilote : idem, puis identité, moto, documents, agence et rendez-vous de vérification ; aucune mission avant la vérification en agence.
-- Agent et Admin : identifiant GOZEN, mot de passe, code à usage unique, biométrie, contrôle de l'appareil (voir les comptes ci-dessus).
+</div>
