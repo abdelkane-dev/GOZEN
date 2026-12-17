@@ -91,3 +91,4 @@
   .gz-flow{animation:none}
   .gz-moto-rot,.gz-head{transition:none}
 }
+.gmap .leaflet-bottom{z-index:550} /* les étiquettes Départ/Arrivée passent devant la mention OSM */

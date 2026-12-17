@@ -226,7 +226,7 @@ function globalSearch() {
     const all = [...ps, ...cs, ...ms];
     res = `<div class="cx-sres" role="listbox">${all.map(([t, id, n, s, i]) => `<button class="cx-sri" data-a="k_gopen" data-t="${t}" data-id="${id}">${ic(i, 'sm')}<span class="grow"><b>${esc(n)}</b><span>${esc(s)}</span></span></button>`).join('') || `<div class="cx-sri muted">Aucun résultat pour « ${esc(K().gq)} »</div>`}</div>`;
   }
-  return `<div class="cx-search">${ic('search', 'sm')}<input type="search" data-bind="ui.control.gq" data-live value="${esc(K().gq || '')}" placeholder="Rechercher un pilote, un client, une mission" aria-label="Recherche globale">${res}</div>`;
+  return `<div class="cx-search">${ic('search', 'sm')}<input type="search" data-bind="ui.control.gq" data-live value="${esc(K().gq || '')}" placeholder="Rechercher…" title="Rechercher un pilote, un client, une mission" aria-label="Recherche globale">${res}</div>`;
 }
 function bellItems() {
   const k = K(); const items = [];
@@ -676,7 +676,7 @@ PAGES.d_home = () => {
 };
 
 /* marges de la carte plein écran selon la place prise par les panneaux flottants */
-function fleetPad() { const w = window.innerWidth; return w <= 860 ? [120, 16, 190, 16] : w <= 1240 ? [96, 322, 170, 20] : [96, 360, 170, 24]; }
+function fleetPad() { const w = window.innerWidth; return w <= 860 ? [28, 16, 28, 16] : w <= 1240 ? [96, 322, 170, 20] : [96, 360, 170, 24]; }
 PAGES.d_fleet = () => {
   const k = K(); const f = k.f; const selP = k.fleetSel && byId(S.partners, k.fleetSel); const m = selP && activeOf(selP.id);
   const dk = isDark(); const col = FLEET_COL[dk ? 'dark' : 'light'];

@@ -240,3 +240,16 @@
 .cx-fl-zoom{border-radius:14px;padding:3px;gap:0}
 .cx-fl-zoom button{width:36px;height:36px;border-radius:11px}
 @media (max-width:860px){.cx-fl-zoom{display:none}}
+/* flotte sur téléphone : la carte d'abord (60 % de l'écran), puis filtres, sélection et panneaux en dessous */
+@media (max-width:860px){
+  .cx-main.is-bleed{height:auto;min-height:0;overflow:visible}
+  .cx-main.is-bleed>.cx-page{position:relative;inset:auto}
+  .cx-fleet{position:relative;inset:auto;display:flex;flex-direction:column;gap:12px;padding:0 0 28px;background:transparent}
+  .cx-fleet-map{position:relative;inset:auto;order:1;height:60vh;height:60svh;min-height:340px;max-height:560px;border-radius:0 0 22px 22px;overflow:hidden;box-shadow:0 10px 26px -18px rgba(16,24,40,.45)}
+  .cx-fl-top{position:static;order:2;margin:0 14px;right:auto}
+  .cx-fl-bottom{position:static;order:3;margin:0 14px;right:auto}
+  .cx-fl-right{display:flex;position:static;order:4;width:auto;margin:0 14px;top:auto;bottom:auto}
+  .cx-fl-right .cx-glass.grow{flex:none}
+  .cx-fl-list{max-height:320px}
+  .cx-fl-note{text-shadow:none}
+}

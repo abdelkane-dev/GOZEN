@@ -78,7 +78,7 @@ function createMap(key, o) {
   const tiles = L.tileLayer(TILE_URL[theme], { attribution: lite ? '© OpenStreetMap' : TILE_ATTR, maxZoom: 19 }).addTo(map);
   const e = { key, el, map, tiles, theme, view: '', layers: { static: L.layerGroup().addTo(map), routes: L.layerGroup().addTo(map), marks: L.layerGroup().addTo(map) }, motos: {}, o, seen: ++GMAP.clock };
   map.on('zoomstart', () => el.classList.add('is-zooming'));
-  const far = () => { el.classList.toggle('is-far', map.getZoom() < 13.25); el.classList.toggle('is-city', map.getZoom() < 12.4); };
+  const far = () => { el.classList.toggle('is-far', map.getZoom() < 13.25); el.classList.toggle('is-city', map.getZoom() < 11.9); };
   map.on('zoomend', () => { el.classList.remove('is-zooming'); far(); });
   map.setView(BAMAKO, 12.5, { animate: false });
   // le conteneur change de taille (tiroir, panneaux, rotation) : recalculer sans recharger les tuiles
@@ -89,10 +89,15 @@ function createMap(key, o) {
 
 /* cadrage : n'est refait que si la « signature de vue » change (sinon le zoom de l'utilisateur est gardé).
    o.pad = [haut, droite, bas, gauche] : marges pour les panneaux flottants posés sur la carte. */
-function padOpts(o) {
-  const p = (o.pad || [34, 34, 34, 34]).slice();
-  // étiquettes « Départ / Arrivée » posées à côté des points : on garde la place pour qu'elles ne soient pas coupées
-  if (o.mission && !o.lite && o.labels !== false) { p[0] += 44; p[2] += 44; p[1] += 36; p[3] += 36; }
+function padOpts(o, e) {
+  // petites cartes (fiche mission, vignettes) : marges réduites pour cadrer le trajet sans le rapetisser
+  const h = (e && e.el.clientHeight) || 320, w = (e && e.el.clientWidth) || 400; const small = h < 260 || w < 340;
+  const d = small ? 14 : 34; const p = (o.pad || [d, d, d, d]).slice();
+  // étiquettes « Départ / Arrivée » au-dessus ou au-dessous des points : on garde leur place, si la carte est assez grande
+  const lbl = !!o.mission && !o.lite && o.labels !== false && h >= 185 && w >= 280;
+  if (e) e.labelsOn = lbl;
+  if (lbl) { const v = small ? 38 : 44, s = small ? 26 : 36; p[0] += v; p[2] += v + 20; // +20 : la mention OSM en bas
+    p[1] += s; p[3] += s; }
   return { paddingTopLeft: [p[3], p[0]], paddingBottomRight: [p[1], p[2]] };
 }
 function frame(e, o, force, anim) {
@@ -103,9 +108,9 @@ function frame(e, o, force, anim) {
   let pts = (o.focus || []).map(toLL);
   if (o.mission) { const m = o.mission; pts.push([ZONES[m.from].lat, ZONES[m.from].lng], [ZONES[m.to].lat, ZONES[m.to].lng]); if (m.start) pts.push(toLL(m.start)); }
   if (o.mission && o.mission.id && ACTIVE.includes(o.mission.status)) pts.push(toLL(posOf(S.missions.find(x => x.id === o.mission.id) || o.mission)));
-  if (pts.length === 1) { map.setView(pts[0], o.lite ? 13.5 : 14.25, { animate: !!anim }); return; }
+  if (pts.length === 1) { map.setView(pts[0], o.lite ? 14 : 14.25, { animate: !!anim }); return; }
   if (!pts.length) pts = ZONE_BOUNDS();
-  map.fitBounds(L.latLngBounds(pts), Object.assign({ animate: !!anim, maxZoom: 15.5 }, padOpts(o)));
+  map.fitBounds(L.latLngBounds(pts), Object.assign({ animate: !!anim, maxZoom: 15.5 }, padOpts(o, e)));
 }
 /* suivre un point (pilote sélectionné) : recentre en douceur quand la sélection change */
 function follow(e, o) {
@@ -157,7 +162,7 @@ function drawStatic(e, o) {
   const g = e.layers.static; g.clearLayers();
   if (o.geofence) for (const [k, z] of Object.entries(ZONES)) if (S.settings.served[k] !== false) L.circle([z.lat, z.lng], { radius: 800, color: e.theme === 'dark' ? '#E0566A' : '#941F32', weight: 1.2, opacity: e.theme === 'dark' ? .35 : .28, dashArray: '2 5', fillColor: e.theme === 'dark' ? '#E0566A' : '#941F32', fillOpacity: e.theme === 'dark' ? .06 : .035, interactive: false }).addTo(g);
   if (o.mission) {
-    const P = ZONES[o.mission.from], D = ZONES[o.mission.to]; const lite = !!o.lite || o.labels === false;
+    const P = ZONES[o.mission.from], D = ZONES[o.mission.to]; const lite = !!o.lite || o.labels === false || e.labelsOn === false;
     const fromL = P.lat >= D.lat ? 't' : 'b', toL = fromL === 't' ? 'b' : 't';
     L.marker([P.lat, P.lng], { icon: stopIcon('from', 'Départ', P.name, fromL, true), keyboard: false, zIndexOffset: 300 }).addTo(g);
     L.marker([D.lat, D.lng], { icon: stopIcon('to', 'Arrivée', D.name, toL, true), keyboard: false, zIndexOffset: 320 }).addTo(g);
@@ -167,7 +172,7 @@ function drawStatic(e, o) {
       L.marker([D.lat, D.lng], { icon: stopIcon('to', 'Arrivée', D.name, toL, false, true), keyboard: false, interactive: false, zIndexOffset: 1200 }).addTo(g);
     }
   }
-  if (o.agencies) for (const a of S.agencies) { const z = ZONES[a.zone]; if (z) L.marker([z.lat + .0035, z.lng + .0045], { icon: agencyIcon(a.name), keyboard: false, zIndexOffset: 200 }).addTo(g); }
+  if (o.agencies) for (const a of S.agencies) { const z = ZONES[a.zone]; if (z) L.marker([z.lat + (o.lite ? 0 : .0035), z.lng + (o.lite ? 0 : .0045)], { icon: agencyIcon(a.name), keyboard: false, zIndexOffset: 200 }).addTo(g); }
 }
 /* itinéraires : les tracés sont gardés et mis à jour (setLatLngs) pour ne pas relancer l'animation des pointillés */
 function drawRoutes(e, o) {
