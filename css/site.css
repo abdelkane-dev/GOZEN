@@ -315,3 +315,6 @@ h2{font-size:clamp(32px,6.4vw,52px);font-weight:800}
   .f-bot{padding:10px 12px}
   .price{font-size:24px}
 }
+/* finition : la carte « Course à moto » remplit son espace (trajet en grand, lumière douce) */
+.c-moto{background:radial-gradient(120% 70% at 85% 10%,rgba(255,255,255,.16),transparent 60%),linear-gradient(160deg,#A8253A 0%,#941F32 45%,#741627 100%)}
+@media (min-width:760px){.c-moto .deco{width:76%;max-width:380px;top:22px;right:-6px;color:rgba(255,255,255,.34)}.c-moto .ic{position:relative;z-index:1}}
