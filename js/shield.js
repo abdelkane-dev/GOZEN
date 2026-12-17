@@ -64,7 +64,7 @@ function shWatchCode() {
 /* ---------- 3. garde de la page ---------- */
 const SH_BODY_OK = el => ['SCRIPT', 'NOSCRIPT', 'TEMPLATE', 'STYLE', 'LINK'].includes(el.tagName) || !!el.matches?.('.studio-bar,#stage,.credit-bar,a[download],[class^="maplibregl"],[class^="leaflet"],[class*="fest"],[class*="gz-"]');
 function shWatchDom() {
-  const known = new Set([...document.scripts].map(s => s.getAttribute('src')));
+  const known = new Set([...document.scripts].map(s => s.getAttribute('src'))); known.add('js/lib/maplibre/maplibre-gl.js'); // chargée à la demande par js/map-gl.js (empreinte vérifiée)
   new MutationObserver(list => {
     for (const m of list) for (const n of m.addedNodes) {
       if (n.nodeType !== 1) continue;

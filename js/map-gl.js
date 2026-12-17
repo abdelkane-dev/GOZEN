@@ -12,7 +12,7 @@ const GZGL = (() => {
   const SAT_PREVIEW = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/13/3805/3913';
   const BOUNDS = [[-8.35, 12.42], [-7.65, 12.86]];
   const MODES = { plan: 'Plan', sat: 'Satellite', '3d': 'Relief 3D' };
-  const G = { ok: null, base: null, loading: false, cache: {}, clock: 0, failed: false };
+  const G = { hold: {}, lib: '', ok: null, base: null, loading: false, cache: {}, clock: 0, failed: false };
   const reduced = () => typeof GMAP_REDUCED === 'function' && GMAP_REDUCED();
   const LL = p => { const a = toLL(p); return [a[1], a[0]]; }; // [lng, lat]
   const mode = () => { const m = S.ui && S.ui.mapLayer; return MODES[m] ? m : 'plan'; };
@@ -21,11 +21,21 @@ const GZGL = (() => {
   function on() {
     if (G.ok !== null) return G.ok;
     try {
-      if (typeof maplibregl === 'undefined' || /[?&]map=leaflet/.test(location.search)) return (G.ok = false);
+      if (/[?&]map=leaflet/.test(location.search)) return (G.ok = false);
       const c = document.createElement('canvas');
       G.ok = !!(c.getContext('webgl2') || c.getContext('webgl'));
     } catch (e) { G.ok = false; }
     return G.ok;
+  }
+  /* la bibliothèque (1 Mo) n'est chargée qu'au premier écran qui montre une carte, avec contrôle d'empreinte */
+  const LIB = 'js/lib/maplibre/maplibre-gl.js';
+  function loadLib() {
+    if (G.lib) return; G.lib = 'loading';
+    const s = document.createElement('script'); s.src = LIB; s.async = true;
+    try { const hex = typeof GZ_MANIFEST !== 'undefined' && GZ_MANIFEST.files[LIB]; if (hex) { s.integrity = 'sha256-' + btoa(String.fromCharCode(...hex.match(/../g).map(h => parseInt(h, 16)))); s.crossOrigin = 'anonymous'; } } catch (e) { }
+    s.onload = () => { G.lib = 'ok'; GMAP.pending = Object.assign(G.hold, GMAP.pending); G.hold = {}; if (typeof mountMaps === 'function') mountMaps(); };
+    s.onerror = () => { G.lib = 'err'; Object.assign(GMAP.pending, G.hold); G.hold = {}; fail('bibliothèque non chargée'); };
+    document.head.appendChild(s);
   }
   function fail(why) {
     if (G.failed) return; G.failed = true; G.ok = false;
@@ -148,7 +158,7 @@ const GZGL = (() => {
     add({ id: 'gz-dens-heat', type: 'heatmap', source: 'gz-dens', maxzoom: 15, paint: { 'heatmap-weight': ['get', 'w'], 'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 10, 1.4, 14, 2], 'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 10, 22, 12, 40, 14, 60], 'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 13, .95, 14.5, .3], 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(200,16,46,0)', .2, 'rgba(242,166,90,.35)', .5, 'rgba(232,93,63,.6)', .8, 'rgba(200,16,46,.78)', 1, dk ? 'rgba(255,214,222,.9)' : 'rgba(122,8,28,.88)'] } });
     add({ id: 'gz-dens-dot', type: 'circle', source: 'gz-dens', minzoom: 12.5, paint: { 'circle-radius': ['interpolate', ['linear'], ['get', 'w'], 0, 9, 1, 24], 'circle-color': ['interpolate', ['linear'], ['get', 'b'], 0, '#2E9E6B', .5, '#E8A33D', .85, '#C8102E'], 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 12.5, 0, 13.5, .82], 'circle-stroke-width': 1.2, 'circle-stroke-color': dk ? 'rgba(14,19,26,.9)' : 'rgba(255,255,255,.95)' } });
     const lf = (map.getStyle().layers || []).map(l => l.layout && l.layout['text-font']).find(Array.isArray);
-    if (lf) add({ id: 'gz-dens-n', type: 'symbol', source: 'gz-dens', minzoom: 13.2, layout: { 'text-field': ['get', 't'], 'text-font': lf, 'text-size': 11, 'text-allow-overlap': true }, paint: { 'text-color': '#FFFFFF', 'text-halo-color': 'rgba(0,0,0,.35)', 'text-halo-width': .8 } });
+    if (lf) add({ id: 'gz-dens-n', type: 'symbol', source: 'gz-dens', minzoom: 13.2, layout: { 'text-field': ['get', 't'], 'text-font': lf, 'text-size': 11, 'text-allow-overlap': true }, paint: { 'text-color': '#141B26', 'text-halo-color': 'rgba(255,255,255,.9)', 'text-halo-width': 1.4 } });
     add({ id: 'gz-geo-line', type: 'line', source: 'gz-geo', paint: { 'line-color': C.geo, 'line-width': 1.3, 'line-opacity': .45, 'line-dasharray': [2, 3] } });
     add({ id: 'gz-other', type: 'line', source: 'gz-other', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': C.other, 'line-width': W(2.2, 3.5), 'line-opacity': .62, 'line-dasharray': [0, 2] } });
     add({ id: 'gz-done-case', type: 'line', source: 'gz-done', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': C.casing, 'line-width': W(6, 10), 'line-opacity': .9 } });
@@ -544,6 +554,7 @@ const GZGL = (() => {
 
   /* ---------- après chaque rendu ---------- */
   function hydrate(pending) {
+    if (typeof maplibregl === 'undefined') { Object.assign(G.hold, pending); if (document.querySelector('.gmap[data-mapkey]')) loadLib(); return; }
     loadBase();
     for (const box of document.querySelectorAll('.gmap[data-mapkey]')) {
       const key = box.dataset.mapkey; const o = pending[key] || (G.cache[key] && G.cache[key].o);

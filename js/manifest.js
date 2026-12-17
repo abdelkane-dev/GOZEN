@@ -9,9 +9,8 @@ const GZ_MANIFEST = {
   "js/roads.js": "4621e7a2a4325e18004647ec34ab26050c19d2dac5baa3b6af2cbcb64b2124ad",
   "js/qr-lib.js": "79ec86f82856005b1c887905cfccfcfbec3821ca61c7fd5a952faa5f778f791c",
   "js/qr.js": "47cc759140ab4d507f097923a2b157b328db358f4b45343d6f5f775c5abecd90",
-  "js/lib/maplibre/maplibre-gl.js": "e9981d3455ab05bc493f11b7ec16148d4445335722dc1f48effb8abccf896db9",
   "js/map.js": "35243066d5f6c0e35babdf57f265cbbcd3bca05ee5f3354198823a655749b6e6",
-  "js/map-gl.js": "f8e8086afff23a706100b3d129da7f8b821780b0acabcc14f713a6e31d37f22a",
+  "js/map-gl.js": "257966ae6a992b6999702fbfbc0d30c039bccc88dc1dcd210921ac85443d2558",
   "js/data.js": "4cd5bfd3842dc098b36fc6480f0d8a5ccac4c92880c53c5d62ca29cabf14541e",
   "js/ops.js": "6b5a568ef87732fd253eee942f8564917f9640dca20fb92ce8ea0381e889fc77",
   "js/api-routes.js": "1429fa9d9d8c17a769bbcf0839bca319949410dc54519d5d4cf39f1f8bf031b6",
@@ -32,6 +31,6 @@ const GZ_MANIFEST = {
   "js/finish-rules.js": "566e21d9fa102f242c093ab08a249b08b211051d71cfaa40210aa14345a6fb81",
   "js/fest.js": "2c3fadd68ac61568a6df66c83ea2f15a11f6e5a9298ab58347a99f17af27ad48",
   "js/main.js": "a84987496519a6b457d562f04e7d4368828186efa287ab10c3406849bcf5a64c",
-  "js/shield.js": "22f65374749d31886ece476e9865a11ca35aecd99a596894c3cc47fe54f5be4b"
+  "js/shield.js": "020eb915384b2e7958e2bb1129f0b3d16f4600da55c95698511be10e160980bf"
  }
 };

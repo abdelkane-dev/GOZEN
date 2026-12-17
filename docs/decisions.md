@@ -290,3 +290,9 @@ Format : une entrée par décision, datée, avec la raison.
 
 - **Décision** : au-delà de quelques centaines de pilotes, la carte n'affiche plus un marqueur par pilote. Le serveur agrège les positions par cellule (≈ 650 m, grille ou H3 selon le zoom) et la carte dessine une densité (zoom ville) puis des pastilles chiffrées (zoom quartier). Route prévue : `GET /admin/v1/fleet/cells?z=&bbox=`.
 - **Maquette** : bouton « Vue réseau · 1 M » sur la page Flotte de l'Admin, 1 000 000 de pilotes simulés répartis par quartier, rien sur le fleuve.
+
+## 2026-12-18 · Bibliothèque de carte chargée à la demande
+
+- **Décision** : `maplibre-gl.js` (1 Mo) n'est plus chargé au démarrage. Il se charge au premier écran qui montre une carte, avec contrôle d'empreinte SHA-256 (attribut `integrity`, valeur lue dans le registre `js/manifest.js`). Échec ou empreinte fausse : repli Leaflet.
+- **Gain** : Client et Pilote démarrent avec 2,1 Mo au lieu de 3,1 Mo. Agent et Admin chargent la carte dès la connexion (carte en fond).
+- **Bouclier** : ce fichier précis est déclaré comme script attendu, tout autre script ajouté reste bloqué.

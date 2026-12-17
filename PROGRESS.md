@@ -137,3 +137,4 @@ Reste à faire :
 - Bouton clair/sombre dans l'en-tête de Client, Pilote, Agent et Admin.
 - Flotte Admin : « Vue réseau · 1 M » (densité puis pastilles chiffrées, cellules agrégées côté serveur).
 - Contrôles : audit des 110 écrans sans bouton mort ni erreur ; contrat d'API sans action non couverte.
+- Carte chargée à la demande : Client et Pilote démarrent avec 1 Mo de moins (2,1 Mo).
