@@ -299,7 +299,7 @@ function ctlLogin() {
     <div class="field"><div class="cx-lg-lrow"><label for="k-pw">Mot de passe</label>${sp === 'agent' ? '<button class="cx-link" data-a="k_lView" data-v="forgot">Mot de passe oublié ?</button>' : ''}</div><div class="cx-lg-pw"><input id="k-pw" class="input" type="${l.show ? 'text' : 'password'}" autocomplete="current-password" data-bind="ui.control.login.pass" value="${esc(l.pass || '')}" ${l.err ? 'aria-invalid="true" aria-describedby="k-err"' : ''}><button class="cx-lg-eye" data-a="k_lShow" aria-label="${l.show ? 'Masquer' : 'Afficher'} le mot de passe" aria-pressed="${!!l.show}">${ic('eye', 'sm')}</button></div></div>
     ${n && !l.err ? `<p class="cx-lg-help warn">Encore ${LG_MAX - n} essai${LG_MAX - n > 1 ? 's' : ''} avant le verrouillage.</p>` : ''}
     <button class="btn dark block" data-a="k_login1" data-enter ${locked ? 'disabled' : ''}>Continuer</button>
-    <details class="cx-demo-acc"><summary class="cx-demo-h">${ic('info', 'sm')}Comptes de démonstration · mot de passe <b>Gozen#2026</b></summary>
+    <details class="cx-demo-acc" open><summary class="cx-demo-h">${ic('info', 'sm')}Comptes de démonstration · un clic remplit tout</summary>
       ${sp === 'agent' ? (S.staff || []).map(x => `<button data-a="k_fill" data-e="${x.email}"><span class="avatar sm">${initials(x.name)}</span><span class="grow"><b>${x.id} · ${x.email}</b><span>${esc(x.post)} · ${esc(agencyName(x.agency).replace('Agence ', ''))}${lgKnown(x.email) ? '' : ' · nouvel appareil'}</span></span>${ic('chev', 'sm')}</button>`).join('') : `<button data-a="k_fill" data-e="k.keita@gozen.ml"><span class="avatar sm">KK</span><span class="grow"><b>k.keita@gozen.ml</b><span>Administratrice centrale</span></span>${ic('chev', 'sm')}</button>`}</details>`;
   } else if (step === 2) {
     title = sp === 'admin' ? 'Code TOTP' : 'Code à usage unique'; back = 1;
@@ -1044,6 +1044,7 @@ Object.assign(A, {
     if (l.fails) l.fails[em] = 0;
     Object.assign(l, { err: '', info: '', step: 2, totp: '', otpFails: 0, smsN: 1, devReq: '', devOk: false, keyPh: '', fac: sp === 'admin' ? 'key' : '', ch: sp === 'admin' ? 'app' : (l.ch || 'sms') });
     if (l.ch === 'sms') l.sms = lgSms();
+    l.totp = l.ch === 'sms' ? l.sms : totpNow(); // maquette : le code est déjà rempli, il suffit de valider
     S.sec.log.unshift({ ts: now(), app: 'control', ev: 'Mot de passe vérifié · ' + em }); commit(); lgFocus('k-otp');
   },
   k_lspace: d => { K().lspace = d.v === 'admin' ? 'admin' : 'agent'; const l = K().login; l.err = ''; l.email = ''; l.pass = ''; commit(); },
@@ -1067,7 +1068,7 @@ Object.assign(A, {
   k_login3: () => ctlLoginFinish(),
   k_lView: d => { const l = K().login; l.view = d.v || ''; l.err = ''; commit(); lgFocus(d.v === 'forgot' ? 'k-fem' : d.v === 'sent' ? 'k-lg-title' : 'k-em'); },
   k_lShow: () => { K().login.show = !K().login.show; commit(); },
-  k_lCh: d => { const l = K().login; l.ch = d.v === 'app' ? 'app' : 'sms'; l.totp = ''; l.err = ''; if (l.ch === 'sms' && !l.sms) l.sms = lgSms(); commit(); lgFocus('k-otp'); },
+  k_lCh: d => { const l = K().login; l.ch = d.v === 'app' ? 'app' : 'sms'; l.totp = ''; l.err = ''; if (l.ch === 'sms' && !l.sms) l.sms = lgSms(); l.totp = l.ch === 'sms' ? l.sms : totpNow(); commit(); lgFocus('k-otp'); },
   k_lResend: () => { const l = K().login; if ((l.smsN || 1) >= 3) { l.err = 'Trois SMS déjà envoyés. Utilisez l’application d’authentification ou attendez 10 minutes.'; return commit(); } l.smsN = (l.smsN || 1) + 1; l.sms = lgSms(); l.err = ''; commit(); toast('control', 'Nouveau code envoyé par SMS (simulé)'); },
   k_lForgot: () => {
     const l = K().login; let em = lgEmail(); const byMat = (S.staff || []).find(x => x.id.toLowerCase() === em); if (byMat) em = byMat.email;
