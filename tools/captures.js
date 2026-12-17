@@ -23,6 +23,9 @@ const SC = {
   c16_track: ['client', `${LC} const m=createOrder(Object.assign({},C().draft||{}, {step:8,service:'colis',from:'aci',to:'badalabougou',veh:'std',pay:'orange',size:'m',recName:'Awa',recPhone:'70 11 22 33',note:'',budget:'',promo:''})); acceptMission(m.id,'P-01'); C().active=m.id; C().screen='track';`],
   c17_trackdone: ['client', `${LC} const m=S.missions.find(m=>m.clientId==='C-01'&&m.status==='done'); C().active=m.id; C().screen='track';`],
   c18_orders: ['client', `${LC} C().screen='orders'`],
+  c19b_addrsheet: ['client', `${LC} C().screen='addresses'; A.c_addrNew(); C().ad.z='faladie'`],
+  c19c_addredit: ['client', `${LC} C().screen='addresses'; A.c_addrEdit({id:'AD-3'})`],
+  c10b_search: ['client', `${ORD(3)} C().search='ba'`],
   c19_addresses: ['client', `${LC} C().screen='addresses'`],
   c20_loyalty: ['client', `${LC} C().screen='loyalty'`],
   c21_profile: ['client', `${LC} C().screen='profile'`],
@@ -255,22 +258,24 @@ const SC = {
   k_d_fiche: ['control', `${ADM('d_fiche')} K().fiche={t:'partner',id:'P-01'};`],
   k_d_approvals: ['control', ADM('d_approvals')],
   k_d_agents: ['control', ADM('d_agents')],
+  k_d_period: ['control', `${ADM('d_analytics')} A.k_perOpen({f:'rep'})`],
+  k_d_analytics90: ['control', `${ADM('d_analytics')} K().rep={ag:'all',per:'90'}`],
   k_d_audit: ['control', ADM('d_audit')],
   k_d_guide: ['control', ADM('d_guide')],
   k_dark_home: ['control', `${ADM('d_home')} K().theme='dark';`],
 };
 (async () => {
-  const b = await chromium.launch(); const errs = [];
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const errs = []; // WebGL pour la carte MapLibre;
   for (const [name, [app, setup]] of Object.entries(SC)) {
     if (filt !== 'all' && !filt.split(',').some(f => name.startsWith(f))) continue;
     const ctx = await b.newContext({ viewport: { width: +W, height: +H }, deviceScaleFactor: +W > 800 ? 1 : 2, isMobile: +W < 800, hasTouch: +W < 800, reducedMotion: 'reduce' });
     const p = await ctx.newPage(); p.on('pageerror', e => errs.push(name + ': ' + e.message));
-    p.on('console', m => { if (m.type() === 'error' && !/tile|cartocdn|openstreetmap|fonts|ERR_TUNNEL/.test(m.text())) errs.push(name + ' console: ' + m.text().slice(0, 120)); });
+    p.on('console', m => { if (m.type() === 'error' && !/tile|cartocdn|openstreetmap|openfreemap|arcgisonline|fonts|ERR_TUNNEL/.test(m.text())) errs.push(name + ' console: ' + m.text().slice(0, 120)); });
     await p.goto('http://localhost:8000/?app=' + app + (process.env.OS ? '&os=' + process.env.OS : '')); await p.waitForTimeout(600);
     if (+W >= 800 && app !== 'control') await p.evaluate(`S.ui.view='${app}'; renderStage && renderStage()`);
     if (+W >= 800 && app === 'control') await p.evaluate(`S.ui.view='control'; renderStage && renderStage()`);
-    try { await p.evaluate(`(()=>{${setup}${name.startsWith('cd') ? ';C().theme="dark";' : ''}${process.env.DARK && app === 'control' ? ";K().theme='dark';" : ''}})(); commit();`); } catch (e) { errs.push(name + ' setup: ' + e.message.split('\n')[0]); }
-    await p.waitForTimeout(app === 'control' ? 1000 : 1000);
+    try { await p.evaluate(`(()=>{${setup}${name.startsWith('cd') ? ';C().theme="dark";' : ''}${process.env.DARK ? (app === 'control' ? ";K().theme='dark';" : app === 'client' ? ";C().theme='dark';" : ";PU().theme='dark';") : ''}${process.env.LAYER ? `;S.ui.mapLayer='${process.env.LAYER}';` : ''}${process.env.DARK && app === 'client' ? ";C().theme='dark';" : ''}${process.env.DARK && app === 'partner' ? ";PU().theme='dark';" : ''}})(); commit();`); } catch (e) { errs.push(name + ' setup: ' + e.message.split('\n')[0]); }
+    await p.waitForTimeout(+process.env.WAIT || 1000); // WAIT=4000 : laisser charger les tuiles de carte
     // vrai débordement : la page ou un écran défile horizontalement (les carrousels et cartes rognés ne comptent pas)
     const ov = await p.evaluate(() => { const w = innerWidth; let n = document.scrollingElement.scrollWidth > w + 1 ? 1 : 0;
       document.querySelectorAll('.gz-view, .cx-main, .app-root, .gzapp').forEach(e => { if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'hidden') n++; }); return n; });

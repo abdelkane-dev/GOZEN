@@ -172,8 +172,8 @@ PAGES.d_agents = () => {
 /* ---------- journal d'audit filtrable ---------- */
 const kAuK = { all: ['Tout', null], refus: ['Accès refusés', /Tentative/], argent: ['Argent', /Rembours|Geste|Validation|Paiement|Zen/i], sanctions: ['Sanctions', /suspen|Avertissement|Comportement|bloqu/i], conn: ['Connexions', /Connexion|Déconnexion/] };
 function kAuditRows() {
-  const f = K().au || {}; const kind = kAuK[f.kind || 'all'][1]; const lim = { today: today0(), week: now() - 7 * 86400000, all: 0 }[f.per || 'all']; const q = (f.q || '').toLowerCase();
-  return S.audit.filter(a => a.ts >= lim && (!f.who || a.who === f.who) && (!kind || kind.test(a.action)) && (!q || (a.action + ' ' + a.target + ' ' + a.who).toLowerCase().includes(q)));
+  const f = K().au || {}; const kind = kAuK[f.kind || 'all'][1]; const [lim, hi] = kPerRange(f.per || 'all', f); const q = (f.q || '').toLowerCase();
+  return S.audit.filter(a => a.ts >= lim && a.ts < hi && (!f.who || a.who === f.who) && (!kind || kind.test(a.action)) && (!q || (a.action + ' ' + a.target + ' ' + a.who).toLowerCase().includes(q)));
 }
 /* niveau d'une entrée : critique (accès refusé), sensible (argent, sanction, droits), information */
 function kAuSev(a) { const t = a.action + ' ' + (a.target || ''); if (/Tentative|refus|bloqu|échec/i.test(t)) return ['crit', 'Critique', 'bad']; if (/Rembours|Geste|Validation|Paiement|Paie|Virement|suspen|Sanction|Commission|Tarif|droit|Habilit|Réaffect/i.test(t)) return ['sens', 'Sensible', 'warn']; return ['info', 'Info', 'off']; }
@@ -195,7 +195,7 @@ PAGES.d_audit = () => {
   return head('Journal d’audit', 'Toutes les actions des agents et de l’administration. Lecture seule, non modifiable.', `${demoNote}<button class="btn light sm" data-a="k_auCsv">${ic('upload', 'sm')}Exporter en CSV</button>`) +
     kpis([kc('Entrées aujourd’hui', S.audit.filter(a => a.ts >= today0()).length, { ico: 'list' }), kc('Accès refusés (7 j)', wk.filter(a => kAuSev(a)[0] === 'crit').length, { ico: 'ban', tone: wk.some(a => kAuSev(a)[0] === 'crit') ? 'bad' : '' }), kc('Actions sensibles (7 j)', wk.filter(a => kAuSev(a)[0] === 'sens').length, { ico: 'shield', tone: 'warn' }), kc('Auteurs actifs (7 j)', new Set(wk.map(a => a.who)).size, { ico: 'users' })]) +
     `<div class="cx-toolbar kt-filters"><div class="seg">${Object.entries(kAuK).map(([k, [l]]) => `<button data-a="k_auF" data-k="kind" data-v="${k}" aria-pressed="${(f.kind || 'all') === k}">${l}</button>`).join('')}</div>
-      <select class="input sm" aria-label="Période" data-bind="ui.control.au.per">${[['all', 'Toute la période'], ['today', 'Aujourd’hui'], ['week', '7 derniers jours']].map(([v, l]) => `<option value="${v}" ${f.per === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      ${kPeriodSeg('au', f.per || 'all', [['all', 'Tout'], ['today', 'Aujourd’hui'], ['week', '7 jours']])}
       <select class="input sm" aria-label="Auteur" data-bind="ui.control.au.who"><option value="">Tous les auteurs</option>${who.map(w => `<option ${f.who === w ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select>
       <div class="cx-search inline">${ic('search', 'sm')}<input class="input" type="search" aria-label="Rechercher dans le journal" placeholder="Rechercher une action ou une cible" data-bind="ui.control.au.q" data-live value="${esc(f.q || '')}"></div></div>` +
     `<div class="cx-grid g-21"><div class="cx-col">` + panel('Entrées du journal', rows.length ? `<div class="tbl-wrap"><table class="tbl kt-au"><thead><tr><th>Heure</th><th>Auteur</th><th>Action</th><th>Niveau</th><th>Cible</th></tr></thead><tbody>${kAuDays(rows.slice(0, 150))}</tbody></table></div>` : cxEmpty('search', 'Aucune entrée pour ces filtres', 'Changez la période, l’auteur ou le type d’action.'), { flush: true, right: `<span class="chip off num">${rows.length} entrées</span>` }) + `</div>
@@ -241,3 +241,49 @@ Object.assign(A, {
 /* accès administration : garde supplémentaire sur chaque action réservée */
 ['k_apDo', 'k_agOp', 'k_auF', 'k_auCsv'].forEach(n => { const f = A[n]; A[n] = (d, el, e) => { if (K().role !== 'admin') { denyAccess('Action d’administration : ' + n); commit(); return toast('control', 'Action non disponible pour votre rôle.', 'bad'); } return f(d, el, e); }; });
 /* connexion : le verrouillage après 3 erreurs et la demande de réinitialisation sont gérés dans ctlLogin (control.js) */
+
+/* ---------- filtre de période unifié : contrôle segmenté + feuille « Personnalisé » (Analytics, Audit) ---------- */
+const K_PRESETS = { rep: [['today', 'Aujourd’hui'], ['7', '7 jours'], ['30', '30 jours'], ['mois', 'Ce mois'], ['prev', 'Mois dernier']], au: [['today', 'Aujourd’hui'], ['week', '7 jours'], ['30', '30 jours'], ['mois', 'Ce mois'], ['prev', 'Mois dernier']] };
+const kDayStart = (d = new Date()) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return +x; };
+function kPerRange(per, o = {}) {
+  const t0 = kDayStart(); const d = new Date(); const first = +new Date(d.getFullYear(), d.getMonth(), 1);
+  if (per === 'today') return [t0, Infinity];
+  if (per === '7' || per === 'week') return [Date.now() - 7 * 86400000, Infinity];
+  if (per === '30') return [Date.now() - 30 * 86400000, Infinity];
+  if (per === '90') return [Date.now() - 90 * 86400000, Infinity];
+  if (per === 'mois') return [first, Infinity];
+  if (per === 'prev') return [+new Date(d.getFullYear(), d.getMonth() - 1, 1), first];
+  if (per === 'custom' && o.from && o.to) return [kDayStart(o.from), kDayStart(o.to) + 86400000];
+  return [0, Infinity];
+}
+function perDays(per) {
+  if (per === 'today') return 1; if (per === 'mois') return Math.max(1, new Date().getDate());
+  if (per === 'prev') return new Date(new Date().getFullYear(), new Date().getMonth(), 0).getDate();
+  if (per === 'custom') { const r = K().rep || {}; const [a, b] = kPerRange('custom', r); return Math.max(1, Math.round((b - a) / 86400000)); }
+  return +per || 30;
+}
+const kPerLabel = (per, o = {}) => ({ today: 'Aujourd’hui', 7: '7 derniers jours', week: '7 derniers jours', 30: '30 derniers jours', 90: '3 derniers mois', mois: 'Ce mois', prev: 'Mois dernier', all: 'Toute la période' })[per] || (per === 'custom' && o.from && o.to ? `Du ${new Date(o.from).toLocaleDateString('fr-FR')} au ${new Date(o.to).toLocaleDateString('fr-FR')}` : 'Période personnalisée');
+/* contrôle segmenté : les choix rapides + « Personnalisé » (actif quand la période n'est pas l'un des choix rapides) */
+function kPeriodSeg(f, cur, quick) {
+  const isQ = quick.some(([v]) => v === cur);
+  return `<div class="seg" role="group" aria-label="Période">${quick.map(([v, l]) => `<button data-a="${f === 'rep' ? 'k_repPer' : 'k_auF'}" ${f === 'rep' ? '' : 'data-k="per" '}data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}<button data-a="k_perOpen" data-f="${f}" aria-pressed="${!isQ}" aria-haspopup="dialog">${ic('clock', 'sm')}Personnalisé</button></div>`;
+}
+function kPeriodDrawer(t) {
+  const f = t.f; const st = f === 'rep' ? (K().rep || {}) : (K().au || {}); const cur = st.per; const dr = K().perd || (K().perd = {});
+  return `<div class="cx-dh"><div class="grow"><h2>Période personnalisée</h2><p>Choisissez un raccourci ou des dates précises.</p></div><button class="cx-ib" data-a="k_close" aria-label="Fermer">${ic('x')}</button></div>
+  <div class="cx-perlist" role="group" aria-label="Raccourcis">${K_PRESETS[f].map(([v, l]) => `<button class="cx-perrow" data-a="k_perPick" data-f="${f}" data-v="${v}" aria-pressed="${cur === v}"><span>${l}</span>${cur === v ? ic('check', 'sm') : ''}</button>`).join('')}</div>
+  <div class="cx-perdates"><div class="field"><label for="k-pf">Du</label><input id="k-pf" class="input" type="date" data-bind="ui.control.perd.from" value="${esc(dr.from || '')}"></div><div class="field"><label for="k-pt">Au</label><input id="k-pt" class="input" type="date" data-bind="ui.control.perd.to" value="${esc(dr.to || '')}"></div></div>
+  ${dr.err ? `<div class="err" role="alert">${ic('alert', 'sm')}${esc(dr.err)}</div>` : ''}
+  <div class="cx-actions sticky"><button class="btn primary sm" data-a="k_perApply" data-f="${f}">Appliquer les dates</button><button class="btn light sm" data-a="k_close">Annuler</button></div>`;
+}
+Object.assign(A, {
+  k_repPer: d => { (K().rep || (K().rep = { ag: 'all', per: '30' })).per = d.v; commit(); },
+  k_perOpen: d => { const o = d.f === 'rep' ? K().rep : K().au; K().perd = { from: o?.from || '', to: o?.to || '', err: '' }; K().sheet = { type: 'period', f: d.f }; commit(); },
+  k_perPick: d => { const o = d.f === 'rep' ? (K().rep || (K().rep = { ag: 'all', per: '30' })) : (K().au || (K().au = {})); o.per = d.v; K().sheet = null; commit(); },
+  k_perApply: d => {
+    const p = K().perd || {}; const a = +new Date(p.from), b = +new Date(p.to);
+    if (!p.from || !p.to) { p.err = 'Indiquez la date de début et la date de fin.'; return commit(); }
+    if (a > b) { p.err = 'La date de début doit précéder la date de fin.'; return commit(); }
+    const o = d.f === 'rep' ? (K().rep || (K().rep = { ag: 'all', per: '30' })) : (K().au || (K().au = {})); o.per = 'custom'; o.from = p.from; o.to = p.to; K().sheet = null; commit();
+  },
+});

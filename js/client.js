@@ -345,17 +345,36 @@ function cOrder() {
   const grp = (h, lbl, cls = '') => `<div class="gz-optlist ${cls}" role="radiogroup" aria-label="${lbl}">${h}</div>`;
   const trip = d.from && d.to ? `<div class="gz-trip"><span class="gz-trip-r"><i class="a"></i>${zoneName(d.from)}<em aria-hidden="true">→</em><i class="b"></i>${zoneName(d.to)}</span>${amt(quote(d.service, d.from, d.to, d.veh, d.promo || '').total)}</div>` : '';
   if (st === 1) body = grp(Object.entries(SERVICES).map(([k, s]) => `<button class="gz-svcopt" role="radio" aria-checked="${d.service === k}" data-a="c_set" data-k="service" data-v="${k}"><span class="gz-row-ic">${ic(s.icon)}</span><b>${s.name}</b><span>${s.desc}</span><span class="gz-svc-ck" aria-hidden="true">${d.service === k ? ic('check', 'sm') : ''}</span></button>`).join(''), 'Service', 'grid');
-  if (st === 2) {
-    body = grp(opt(d.from === 'aci', 'c_set', 'data-k="from" data-v="aci"', ico('navi'), 'Ma position actuelle', 'ACI 2000 · précision 15 m'), 'Position actuelle', 'hero') + `<h3 class="gz-h3 s">Autres quartiers</h3>` +
-      grp(Object.entries(ZONES).filter(([k]) => k !== 'aci' && S.settings.served[k]).map(([k, z]) => opt(d.from === k, 'c_set', `data-k="from" data-v="${k}"`, ico('pin'), z.name, z.bank === 'N' ? 'Rive gauche' : 'Rive droite')).join(''), 'Quartier de collecte');
-    ctaDis = !d.from;
-  }
-  if (st === 3) {
-    const q = (C().search || '').toLowerCase();
-    const list = Object.entries(ZONES).filter(([k, z]) => k !== d.from && S.settings.served[k] && z.name.toLowerCase().includes(q));
-    body = `<div class="gz-searchin">${ic('search')}<input id="c-dest" class="input" placeholder="Rechercher un quartier, ex. Faladié" aria-label="Rechercher un quartier" data-bind="ui.client.search" data-live value="${esc(C().search)}"></div>` +
-      (list.length ? grp(list.map(([k, z]) => opt(d.to === k, 'c_set', `data-k="to" data-v="${k}"`, ico('pin'), z.name, km(routeKm(d.from, k)) + ' depuis ' + zoneName(d.from), amt(quote(d.service, d.from, k, d.veh).total))).join(''), 'Destination') : emptyState('search', 'Aucun quartier trouvé', `Aucun quartier desservi ne correspond à « ${esc(C().search)} ». Essayez un autre nom.`));
-    ctaDis = !d.to;
+  if (st === 2 || st === 3) {
+    const qk = st === 2 ? 'searchF' : 'search'; const q = (C()[qk] || '').trim().toLowerCase(); const ref = st === 2 ? 'aci' : d.from; const key = st === 2 ? 'from' : 'to';
+    const served = Object.entries(ZONES).filter(([k]) => S.settings.served[k] && k !== (st === 3 ? d.from : ''));
+    const zsub = k => `${COMMUNES[k] || (ZONES[k].bank === 'N' ? 'Rive gauche' : 'Rive droite')}`;
+    const place = (k, icon, title, sub) => opt(d[key] === k, 'c_set', `data-k="${key}" data-v="${k}"`, ico(icon), title, sub, k === ref ? '' : `<span class="gz-pk-d num">${km(routeKm(ref, k))}</span>`);
+    const saved = addrList().filter(a => served.some(([k]) => k === a.z) && (st === 3 || a.z !== 'aci'));
+    const savedRows = saved.map(a => place(a.z, a.i, esc(a.name), `${zoneName(a.z)}${a.d ? ' · ' + esc(a.d) : ''}`));
+    const used = new Set(saved.map(a => a.z));
+    const recent = [...new Set(S.missions.filter(m => m.clientId === cid()).sort((x, y) => y.createdAt - x.createdAt).map(m => st === 3 ? m.to : m.from))].filter(k => served.some(([z]) => z === k) && !used.has(k) && k !== 'aci').slice(0, 3);
+    recent.forEach(k => used.add(k));
+    const match = ([k, z]) => !q || z.name.toLowerCase().includes(q) || zsub(k).toLowerCase().includes(q);
+    const hdr = t => `<h3 class="gz-h3 s">${t}</h3>`;
+    const pair = `<div class="gz-rpair"><div class="gz-rline" aria-hidden="true"><i class="a"></i><b></b><i class="b"></i></div><div class="gz-rfields">
+      <button class="gz-rf${st === 2 ? ' on' : ''}" data-a="c_pickEdit" data-s="2" aria-label="Modifier le point de collecte"><small>Collecte</small><b>${d.from ? zoneName(d.from) : 'Choisir le point de collecte'}</b></button>
+      <button class="gz-rf${st === 3 ? ' on' : ''}" data-a="c_pickEdit" data-s="3" aria-label="Modifier la destination"${d.from ? '' : ' disabled'}><small>Destination</small><b>${d.to ? zoneName(d.to) : 'Où allez-vous ?'}</b></button></div>
+      <button class="gz-rswap" data-a="c_swap" aria-label="Inverser collecte et destination"${d.from && d.to ? '' : ' disabled'}>${ic('refresh')}</button></div>`;
+    const search = `<div class="gz-searchin gz-big">${ic('search')}<input id="${st === 2 ? 'c-from' : 'c-dest'}" class="input" placeholder="${st === 2 ? 'Rechercher un point de collecte' : 'Rechercher un quartier'}" aria-label="Rechercher un lieu" autocomplete="off" data-bind="ui.client.${qk}" data-live value="${esc(C()[qk] || '')}">${q ? `<button class="gz-clr" data-a="c_clrSearch" data-k="${qk}" aria-label="Effacer la recherche">${ic('x', 'sm')}</button>` : ''}</div>`;
+    let lists = '';
+    if (q) {
+      const res = served.filter(match);
+      lists = res.length ? hdr('Résultats') + grp(res.map(([k, z]) => place(k, 'pin', z.name, zsub(k) + (st === 3 ? ' · ' + fcfa(quote(d.service, d.from, k, d.veh).total) : ''))).join(''), 'Résultats') : emptyState('search', 'Aucun quartier trouvé', `Aucun quartier desservi ne correspond à « ${esc(C()[qk])} ». Essayez un autre nom.`);
+    } else {
+      if (st === 2) lists += hdr('Position actuelle') + grp(opt(d.from === 'aci', 'c_set', 'data-k="from" data-v="aci"', ico('navi'), 'Position actuelle (simulée)', 'ACI 2000 · précision 15 m', `<span class="gz-pk-d on">${ic('check', 'sm')}</span>`), 'Position actuelle', 'hero');
+      if (savedRows.length) lists += hdr('Adresses enregistrées') + grp(savedRows.join(''), 'Adresses enregistrées');
+      if (recent.length) lists += hdr('Lieux récents') + grp(recent.map(k => place(k, 'clock', zoneName(k), zsub(k))).join(''), 'Lieux récents');
+      const rest = served.filter(([k]) => !used.has(k) && !(st === 2 && k === 'aci'));
+      lists += hdr(st === 2 ? 'Autres quartiers' : 'Tous les quartiers') + grp(rest.map(([k, z]) => place(k, 'pin', z.name, zsub(k) + (st === 3 ? ' · ' + fcfa(quote(d.service, d.from, k, d.veh).total) : ''))).join(''), 'Quartiers');
+    }
+    body = `<div class="gz-pk">${pair}${search}${lists}</div>`;
+    ctaDis = !d[key];
   }
   if (st === 4) {
     body = trip;
@@ -486,16 +505,30 @@ function cOrders() {
   ${groups.map(([l, ms]) => `<h3 class="gz-h3 gz-cap">${l}</h3><div class="gz-orders">${ms.map(orderCard).join('')}</div>`).join('')}<div class="gz-orders ${past.length ? 'is-none' : ''}">${past.length ? '' : (f === 'all' ? emptyState('box', 'Aucune commande', 'Votre première commande apparaîtra ici avec son suivi et son reçu.', `<button class="btn gz-btn red sm" data-a="c_new">Commander</button>`) : emptyState('search', 'Rien dans « ' + O_FILTERS.find(x => x[0] === f)[1] + ' »', 'Aucune commande de ce type pour l’instant. Essayez un autre filtre.', `<button class="btn gz-btn outline sm" data-a="c_ofilter" data-v="all">Voir toutes les commandes</button>`))}</div>`}
   ${simNote()}<div class="gz-end"></div></div></main>`;
 }
-const ADDRS = [['home', 'Maison', 'aci', 'Rue 314, porte 22'], ['building', 'Bureau', 'centre', 'Immeuble Kanaga, 3e étage'], ['heart', 'Chez maman', 'badalabougou', 'Près de la mosquée']];
+const ADDR_DEF = [{ id: 'AD-1', kind: 'home', i: 'home', name: 'Maison', z: 'aci', d: 'Rue 314, porte 22' }, { id: 'AD-2', kind: 'work', i: 'building', name: 'Bureau', z: 'centre', d: 'Immeuble Kanaga, 3e étage' }, { id: 'AD-3', kind: 'other', i: 'heart', name: 'Chez maman', z: 'badalabougou', d: 'Près de la mosquée' }];
+const COMMUNES = { lafiabougou: 'Commune IV', hamdallaye: 'Commune IV', aci: 'Commune IV', centre: 'Commune III', badalabougou: 'Commune V', kalaban: 'Commune V', sogoniko: 'Commune VI', faladie: 'Commune VI', magnambougou: 'Commune VI' };
+const addrList = () => profOf().addrs || ADDR_DEF;
 function cAddresses() {
+  const ADDRS = addrList();
   const pin = (x, y, l, on) => `<g transform="translate(${x} ${y})"><circle r="${on ? 15 : 11}" class="${on ? 'pa' : 'pb'}"/><circle r="${on ? 5 : 4}" fill="#fff"/><text y="${on ? 32 : 27}" text-anchor="middle">${l}</text></g>`;
   return statusBar() + `<main class="gz-view gz-tabview" data-key="c-addr"><header class="gz-top plain"><h1 class="gz-title">Adresses</h1></header><div class="pad">
   <section class="gz-amap" aria-label="Vos ${ADDRS.length} adresses sur la carte de Bamako (illustration)"><svg viewBox="0 0 350 150" aria-hidden="true"><path class="rv" d="M-10 112C60 96 110 120 180 104S300 70 360 84v80H-10z"/><g class="st"><path d="M0 40h350M0 78h350M70 0v150M160 0v150M250 0v150M20 150L140 0M210 150L330 0"/></g><path class="rt" d="M78 56C120 66 140 52 170 60S230 96 262 92"/>${pin(78, 52, 'Maison', true)}${pin(170, 58, 'Bureau', false)}${pin(262, 88, 'Maman', false)}</svg>
-  <div class="gz-amap-c"><b class="num">${ADDRS.length}</b><span>adresses enregistrées</span></div></section>
+  <div class="gz-amap-c"><b class="num">${ADDRS.length}</b><span>adresse${ADDRS.length > 1 ? 's' : ''} enregistrée${ADDRS.length > 1 ? 's' : ''}</span></div></section>
   <p class="gz-sub">Touchez une adresse pour y faire livrer un colis.</p>
-  <div class="gz-list">${ADDRS.map(([i, l, z, d]) => `<button class="gz-row" data-a="c_fav" data-z="${z}"><span class="gz-row-ic">${ic(i)}</span><span class="grow"><b>${l}</b><span>${zoneName(z)} · ${d}</span></span>${ic('chev', 'sm')}</button>`).join('')}
-  <button class="gz-row gz-row-add" data-a="c_toast" data-m="Ajout d’adresse : choisissez le point sur la carte (maquette)"><span class="gz-row-ic">${ic('plus')}</span><span class="grow"><b>Ajouter une adresse</b><span>Choisir le point sur la carte</span></span></button></div>
+  <div class="gz-list gz-addrs">${ADDRS.map(a => `<div class="gz-arow"><button class="gz-row" data-a="c_fav" data-z="${a.z}"><span class="gz-row-ic">${ic(a.i)}</span><span class="grow"><b>${esc(a.name)}</b><span>${zoneName(a.z)} · ${COMMUNES[a.z] || ''}${a.d ? ' · ' + esc(a.d) : ''}</span></span></button><button class="gz-icbtn gz-aedit" data-a="c_addrEdit" data-id="${a.id}" aria-label="Modifier ${esc(a.name)}">${ic('pen', 'sm')}</button></div>`).join('')}
+  <button class="gz-row gz-row-add" data-a="c_addrNew"><span class="gz-row-ic">${ic('plus')}</span><span class="grow"><b>Ajouter une adresse</b><span>Maison, bureau ou un autre lieu</span></span></button></div>
   ${simNote()}<div class="gz-end"></div></div></main>`;
+}
+function cAddrSheet() {
+  const f = C().ad || {}; const kinds = [['home', 'home', 'Maison'], ['work', 'building', 'Bureau'], ['other', 'pin', 'Autre']];
+  return `${sheetHead(f.id ? 'pen' : 'pin', f.id ? 'Modifier l’adresse' : 'Nouvelle adresse')}<div class="gz-aform">
+  <div class="field"><label id="ad-kl">Type d’adresse</label><div class="gz-kchips" role="radiogroup" aria-labelledby="ad-kl">${kinds.map(([k, i, l]) => `<button role="radio" aria-checked="${f.kind === k}" data-a="c_adSet" data-k="kind" data-v="${k}">${ic(i, 'sm')}<span>${l}</span></button>`).join('')}</div></div>
+  ${f.kind === 'other' ? cpfield('ad-n', 'Nom du lieu', 'ui.client.ad.name', f.name, 'placeholder="Ex. Chez maman, Salle de sport" maxlength="30" autocomplete="off"') : ''}
+  <div class="field"><label id="ad-zl">Quartier</label><div class="gz-zchips" role="radiogroup" aria-labelledby="ad-zl">${Object.entries(ZONES).filter(([k]) => S.settings.served[k]).map(([k, z]) => `<button role="radio" aria-checked="${f.z === k}" data-a="c_adSet" data-k="z" data-v="${k}">${z.name}</button>`).join('')}</div></div>
+  ${cpfield('ad-d', 'Précisions pour le pilote', 'ui.client.ad.d', f.d, 'placeholder="Rue, porte, repère connu" maxlength="60" autocomplete="off"')}
+  <div class="gz-note">${ic('pin', 'sm')}<span>Position précise : le pilote voit le point exact sur la carte au moment de la course (simulé).</span></div></div>${fieldErr(f.err)}
+  <button class="btn gz-btn red block" data-a="c_adSave">${f.id ? 'Enregistrer les changements' : 'Enregistrer l’adresse'}</button>
+  ${f.id ? `<button class="btn gz-btn outline block" style="margin-top:10px" data-a="c_adDel">Supprimer cette adresse</button>` : `<button class="btn gz-btn outline block" style="margin-top:10px" data-a="c_closeSheet">Annuler</button>`}${simNote()}`;
 }
 function cLoyalty() {
   const me = client(); const t = tierOf(me.points), nt = nextTier(me.points);
@@ -583,6 +616,7 @@ function cSheet(t) {
   const ps = cProfSheet(t); if (ps) return ps;
   if (t.type === 'bio') return sheetWrap(bioSheetHTML('client', t.purpose, cTheme() === 'dark'), '');
   if (t.type === 'osperm') return cOsPerm(t.id);
+  if (t.type === 'addr') return sheetWrap(cAddrSheet(), 'c_closeSheet');
   if (t.type === 'topup') t = { type: 'payments' };
   if (t.type === 'move') t = { type: 'receipts' };
   if (t.type === 'social') {
@@ -887,6 +921,23 @@ function cProfSheet(t) {
   return h ? sheetWrap(h, 'c_closeSheet') : '';
 }
 Object.assign(A, {
+  c_pickEdit: d => { const dr = C().draft; if (+d.s === 3 && !dr.from) return; dr.step = +d.s; commit(); },
+  c_swap: () => { const dr = C().draft; if (!dr.from || !dr.to) return; [dr.from, dr.to] = [dr.to, dr.from]; commit(); },
+  c_clrSearch: d => { C()[d.k] = ''; commit(); },
+  c_addrNew: () => { C().ad = { id: '', kind: 'home', name: 'Maison', z: '', d: '', err: '' }; A.c_sheet({ t: 'addr' }); },
+  c_addrEdit: d => { const a = addrList().find(x => x.id === d.id); if (!a) return; C().ad = { ...a, err: '' }; A.c_sheet({ t: 'addr' }); },
+  c_adSet: d => { const f = C().ad; f[d.k] = d.v; if (d.k === 'kind') { f.name = d.v === 'home' ? 'Maison' : d.v === 'work' ? 'Bureau' : (f.name === 'Maison' || f.name === 'Bureau' ? '' : f.name); } f.err = ''; commit(); },
+  c_adSave: () => {
+    const f = C().ad; const name = (f.name || '').trim();
+    if (!f.z) { f.err = 'Choisissez le quartier de cette adresse.'; return commit(); }
+    if (f.kind === 'other' && !name) { f.err = 'Donnez un nom à ce lieu, par exemple « Chez maman ».'; return commit(); }
+    const p = profOf(); const list = (p.addrs || ADDR_DEF).map(x => ({ ...x }));
+    const rec = { id: f.id || 'AD-' + Date.now().toString(36), kind: f.kind, i: f.kind === 'home' ? 'home' : f.kind === 'work' ? 'building' : (f.i && f.i !== 'home' && f.i !== 'building' ? f.i : 'pin'), name: f.kind === 'other' ? name : f.kind === 'home' ? 'Maison' : 'Bureau', z: f.z, d: (f.d || '').trim() };
+    const i = list.findIndex(x => x.id === rec.id); if (i >= 0) list[i] = rec; else list.push(rec);
+    p.addrs = list.filter(x => x.id === rec.id || rec.kind === 'other' || x.kind !== rec.kind);
+    C().ad = null; C().sheet = null; commit(); toast('client', 'Adresse enregistrée');
+  },
+  c_adDel: () => { const p = profOf(); p.addrs = (p.addrs || ADDR_DEF).filter(x => x.id !== C().ad.id); C().ad = null; C().sheet = null; commit(); toast('client', 'Adresse supprimée', 'info'); },
   c_pOpen: () => { const p = profOf(); C().pf = { first: p.first, last: p.last, phone: client().phone.replace('+223', '').trim(), email: p.email, dob: p.dob, gender: p.gender, lang: p.lang, err: '' }; A.c_sheet({ t: 'pinfo' }); },
   c_pfset: d => { C().pf[d.k] = d.v; commit(); },
   c_pSave: () => { const r = profileSave(C().pf); if (r.err) { C().pf.err = r.err; return commit(); } C().sheet = null; commit(); toast('client', 'Informations enregistrées'); },

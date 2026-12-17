@@ -1,4 +1,6 @@
-/* GOZEN maquette — carte réelle de Bamako (Leaflet vendorisé + tuiles CARTO / OpenStreetMap).
+/* GOZEN maquette — carte réelle de Bamako. Moteur principal : MapLibre GL (js/map-gl.js).
+   Ce fichier garde l'API commune (mapHTML, mapAction, mountMaps, updateMapMarkers) et le REPLI Leaflet
+   (vendor/leaflet + tuiles OpenStreetMap), utilisé si WebGL ou MapLibre est indisponible.
    Le rendu des applications remplace innerHTML à chaque commit : chaque carte vit donc dans un
    élément DOM persistant (un par clé), déplacé dans le nouveau conteneur après chaque rendu.
    Résultat : pas de rechargement des tuiles, pas de clignotement, le zoom de l'utilisateur est gardé.
@@ -125,6 +127,7 @@ function follow(e, o) {
 }
 /* actions de carte depuis l'interface (boutons de zoom maison) */
 function mapAction(key, act) {
+  if (typeof GZGL !== 'undefined' && GZGL.has(key)) return GZGL.action(key, act); // carte vectorielle (js/map-gl.js)
   const e = GMAP.cache[key]; if (!e) return;
   const anim = !GMAP_REDUCED();
   if (act === 'in') e.map.zoomIn(.75, { animate: anim });
@@ -261,6 +264,7 @@ function startAnim() {
 /* ---------- après chaque rendu : rattacher les cartes persistantes ---------- */
 function hydrateMaps() {
   const pending = GMAP.pending; GMAP.pending = {}; GMAP.used = {};
+  if (typeof GZGL !== 'undefined' && GZGL.on()) return GZGL.hydrate(pending); // MapLibre d'abord, Leaflet en repli
   if (typeof L === 'undefined') return;
   for (const box of document.querySelectorAll('.gmap[data-mapkey]')) {
     const key = box.dataset.mapkey; const o = pending[key] || (GMAP.cache[key] && GMAP.cache[key].o);
@@ -285,6 +289,7 @@ function hydrateMaps() {
 
 /* appelé par liveUpdate (js/ops.js) à chaque tick : déplace les motos et l'itinéraire, sans re-rendu */
 function updateMapMarkers() {
+  if (typeof GZGL !== 'undefined' && GZGL.on()) return GZGL.update();
   if (typeof L === 'undefined') return;
   for (const k in GMAP.cache) {
     const e = GMAP.cache[k]; if (!e.el.isConnected) continue;

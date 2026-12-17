@@ -136,9 +136,19 @@ function renderApps() {
     try { morphInto(el, R[app]()); } catch (e) { console.error(e); el.innerHTML = `<div class="empty">Erreur d’affichage : ${esc(e.message)}</div>`; }
   }
   if (typeof hookPartnerCanvas === 'function' && document.getElementById('sigpad')) hookPartnerCanvas();
+  ctlScrollTop();
   afterPaint();
   if (typeof window.afterRender === 'function') try { window.afterRender(); } catch (e) { console.error(e); }
   if (typeof mountMaps === 'function') try { mountMaps(); } catch (e) { console.error(e); }
+}
+
+/* Agent et Admin : chaque nouvelle page s'ouvre en haut (sinon une page courte, ouverte après une page longue défilée, paraît vide) */
+let CTL_PAGE = null;
+function ctlScrollTop() {
+  const k = S.ui.control; const key = k.page + '|' + (k.fiche ? k.fiche.t + k.fiche.id : '') + '|' + !!k.authed;
+  if (key === CTL_PAGE) return; CTL_PAGE = key;
+  const mn = document.getElementById('cx-main'); if (mn) mn.scrollTop = 0;
+  if (document.querySelector('.fs-control')) window.scrollTo(0, 0);
 }
 
 /* ---------- vie de l'interface : compteurs, carrousels ---------- */

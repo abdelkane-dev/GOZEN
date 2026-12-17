@@ -696,3 +696,61 @@
 .gzapp.gz-client .gz-done-map{height:150px;border-radius:0;box-shadow:none}
 .gzapp.gz-client .gz-done-trip .gz-tk-route{padding:14px 16px}
 .gzapp.gz-client .gz-done-trip .gz-tk-route::before{left:26px;top:30px}
+
+/* ---------- Filtres des commandes : variables du contrôle segmenté (voir finish-rules.css) ---------- */
+.gzapp.gz-client .gz-filters:not(#_){--sg-track:rgba(32,42,57,.07);--sg-thumb:var(--gz-paper);--sg-tx:#4A5260;--sg-on:#941F32;--sg-r:16px;margin:4px 20px 8px;padding:3px;display:grid}
+.gzapp.gz-client[data-theme=dark] .gz-filters:not(#_){--sg-track:rgba(255,255,255,.07);--sg-thumb:#2D394C;--sg-tx:#C9D0DB;--sg-on:#F5CFD5}
+
+/* ---------- Sélecteur d'adresse : paire collecte / destination, recherche large, lignes aérées ---------- */
+.gzapp.gz-client .gz-pk{padding-bottom:8px}
+.gzapp.gz-client .gz-rpair{position:relative;display:flex;align-items:stretch;gap:6px;margin:0 0 14px;padding:8px 6px 8px 14px;border-radius:22px;background:var(--gz-paper);border:1px solid var(--gz-line);box-shadow:var(--gz-sh1)}
+.gzapp.gz-client .gz-rline{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:14px;flex:none;padding:14px 0}
+.gzapp.gz-client .gz-rline i{width:10px;height:10px;border-radius:50%;background:#941F32;box-shadow:0 0 0 3px rgba(148,31,50,.14)}
+.gzapp.gz-client .gz-rline i.b{border-radius:3px;background:var(--gz-ink);box-shadow:0 0 0 3px rgba(32,42,57,.12)}
+.gzapp.gz-client .gz-rline b{flex:1;width:0;border-left:2px dotted var(--gz-line);min-height:16px}
+.gzapp.gz-client .gz-rfields{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.gzapp.gz-client .gz-rf{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:56px;padding:6px 12px;border-radius:14px;border:1.5px solid transparent;background:transparent;text-align:left;width:100%;min-width:0}
+.gzapp.gz-client .gz-rf small{font-size:11.5px;font-weight:600;letter-spacing:.02em;color:var(--gz-muted)}
+.gzapp.gz-client .gz-rf b{font-size:16px;font-weight:700;color:var(--gz-ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gzapp.gz-client .gz-rf.on{background:var(--gz-bg);border-color:#941F32}
+.gzapp.gz-client .gz-rf:disabled{opacity:.55}
+.gzapp.gz-client .gz-rswap{align-self:center;flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--gz-bg);color:#941F32;border:1px solid var(--gz-line);transition:transform .25s}
+.gzapp.gz-client .gz-rswap:active{transform:rotate(180deg)}
+.gzapp.gz-client .gz-rswap:disabled{opacity:.4}
+.gzapp.gz-client .gz-searchin.gz-big{margin:0 0 6px}
+.gzapp.gz-client .gz-searchin.gz-big .input{min-height:56px;border-radius:18px;font-size:16px;padding:0 52px 0 48px;background:var(--gz-paper);border:1.5px solid var(--gz-line)}
+.gzapp.gz-client .gz-searchin.gz-big .input:focus{border-color:#941F32;box-shadow:0 0 0 4px rgba(148,31,50,.12);outline:0}
+.gzapp.gz-client .gz-searchin.gz-big svg{left:16px}
+.gzapp.gz-client .gz-searchin .gz-clr{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--gz-muted)}
+.gzapp.gz-client .gz-pk .gz-h3.s{margin:20px 4px 8px}
+.gzapp.gz-client .gz-pk .gz-optlist>.gz-opt{min-height:72px;padding:14px 16px 14px 14px;gap:14px}
+.gzapp.gz-client .gz-pk .gz-optlist>.gz-opt>.gz-row-ic{width:44px;height:44px;border-radius:14px}
+.gzapp.gz-client .gz-pk .gz-opt .grow b{font-size:16px}
+.gzapp.gz-client .gz-pk .gz-opt .grow span{display:block;font-size:13.5px;color:var(--gz-muted);margin-top:2px}
+.gzapp.gz-client .gz-pk .gz-opt .radio{display:none}
+.gzapp.gz-client .gz-pk .gz-pk-d{flex:none;font-size:13.5px;font-weight:700;color:var(--gz-muted);white-space:nowrap}
+.gzapp.gz-client .gz-pk .gz-opt[aria-checked=true] .gz-pk-d{color:#941F32}
+.gzapp.gz-client .gz-pk .gz-pk-d.on{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#941F32;color:#fff}
+.gzapp.gz-client .gz-pk .gz-optlist>.gz-opt+.gz-opt::before{left:72px}
+/* Adresses enregistrées : ligne + bouton Modifier */
+.gzapp.gz-client .gz-arow{position:relative;display:flex;align-items:center}
+.gzapp.gz-client .gz-arow .gz-row{flex:1;min-width:0;min-height:72px;padding-right:56px}
+.gzapp.gz-client .gz-arow .gz-row .grow span{display:block;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gzapp.gz-client .gz-aedit{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;background:transparent;color:var(--gz-muted)}
+.gzapp.gz-client .gz-addrs .gz-row-add{min-height:72px}
+/* Feuille Ajouter / Modifier une adresse */
+.gzapp.gz-client .gz-aform{display:flex;flex-direction:column;gap:20px;margin:6px 0 18px}
+.gzapp.gz-client .gz-aform .field label{display:block;margin:0 0 8px;font-size:13.5px;font-weight:700;color:var(--gz-ink)}
+.gzapp.gz-client .gz-aform .input{min-height:52px;border-radius:16px;font-size:16px}
+.gzapp.gz-client .gz-kchips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.gzapp.gz-client .gz-kchips button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:72px;border-radius:18px;border:1.5px solid var(--gz-line);background:var(--gz-paper);color:var(--gz-ink);font-size:14px;font-weight:700;padding:8px;transition:background-color .2s,border-color .2s}
+.gzapp.gz-client .gz-kchips button[aria-checked=true]{background:var(--gz-tint,#F6ECEE);border-color:#941F32;color:#941F32}
+.gzapp.gz-client .gz-zchips{display:flex;flex-wrap:wrap;gap:8px}
+.gzapp.gz-client .gz-zchips button{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--gz-line);background:var(--gz-paper);color:var(--gz-ink);font-size:14px;font-weight:600}
+.gzapp.gz-client .gz-zchips button[aria-checked=true]{background:#941F32;border-color:#941F32;color:#fff}
+.gzapp.gz-client .gz-sheet:has(.gz-aform){max-height:92%;overflow-y:auto}
+.gzapp.gz-client[data-theme=dark] .gz-kchips button[aria-checked=true]{background:#3A2330;color:#FF9EAA;border-color:#FF9EAA}
+@media (prefers-reduced-motion:reduce){.gzapp.gz-client .gz-rswap{transition:none}}
+.gzapp.gz-client .gz-pk .gz-pk-d.on svg{width:16px;height:16px;color:#fff;stroke:#fff}
+.gzapp.gz-client[data-theme=dark] .gz-pk .gz-opt[aria-checked=true] .gz-pk-d{color:#FF9EAA}
+.gzapp.gz-client[data-theme=dark] .gz-rf.on{border-color:#FF9EAA}

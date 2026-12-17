@@ -92,3 +92,173 @@
   .gz-moto-rot,.gz-head{transition:none}
 }
 .gmap .leaflet-bottom{z-index:550} /* les étiquettes Départ/Arrivée passent devant la mention OSM */
+
+/* =====================================================================
+   Carte vectorielle MapLibre (js/map-gl.js) : Plan, Satellite, Relief 3D
+   ===================================================================== */
+.gmap{background:#F4F1EA}
+.gmap.gmap-dark{background:#111A2B}
+.gl-map{background:#F4F1EA;overflow:hidden}
+.gl-map.is-dark{background:#111A2B}
+.gl-map .maplibregl-canvas{outline:none}
+.gl-map .maplibregl-canvas-container.maplibregl-interactive{cursor:grab}
+.gl-map .maplibregl-canvas-container.maplibregl-interactive:active{cursor:grabbing}
+
+/* crédits : pastille discrète, toujours présente (obligation légale) */
+.gl-map .maplibregl-ctrl-bottom-right{z-index:3}
+.gl-map .maplibregl-ctrl-attrib{margin:0 6px 6px 0!important;font:500 9.5px/16px var(--f-body,'Instrument Sans',system-ui,sans-serif);border-radius:999px;background:var(--mk-glass);color:var(--mk-muted);padding:0 8px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.gl-map .maplibregl-ctrl-attrib a{color:var(--mk-muted)}
+.gl-map .maplibregl-ctrl-attrib.maplibregl-compact{min-height:22px;padding:0 24px 0 6px;border-radius:12px}
+.gl-map .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show){padding:0;width:22px;height:22px}
+.gl-map .maplibregl-ctrl-attrib-button{width:22px;height:22px;background-size:16px;border-radius:50%}
+.gl-map.is-dark .maplibregl-ctrl-attrib-button{filter:invert(1)}
+.gl-map[data-mode="sat"] .maplibregl-ctrl-attrib{background:rgba(12,16,24,.62);color:#E5E9F0}
+.gl-map[data-mode="sat"] .maplibregl-ctrl-attrib a{color:#E5E9F0}
+.gl-map .maplibregl-ctrl-logo{display:none}
+
+/* commandes flottantes, façon appli de cartes : verre, ombre douce, cibles 40 px (44 px au doigt) */
+.gl-ctl{position:absolute;top:var(--gl-top,12px);right:12px;z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.gl-b,.gl-zoom{background:var(--mk-paper);box-shadow:0 1px 2px rgba(16,22,34,.12),0 6px 18px -6px rgba(16,22,34,.32),inset 0 0 0 1px var(--mk-line)}
+.gl-b{width:40px;height:40px;display:grid;place-items:center;border:0;padding:0;margin:0;border-radius:12px;color:var(--mk-ink);cursor:pointer;font:inherit;transition:transform .15s ease,background-color .15s ease}
+.gl-b svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gl-b:hover{background:color-mix(in srgb,var(--mk-paper) 92%,var(--mk-brand))}
+.gl-b:active{transform:scale(.94)}
+.gl-b:focus-visible,.gl-opt:focus-visible,.gl-cluster:focus-visible{outline:2px solid var(--mk-brand);outline-offset:2px}
+.gl-zoom{display:flex;flex-direction:column;border-radius:12px;overflow:hidden}
+.gl-zoom .gl-b{box-shadow:none;border-radius:0;background:transparent}
+.gl-zoom .gl-b+.gl-b{box-shadow:inset 0 1px 0 var(--mk-line)}
+.gl-fit{color:var(--mk-brand)}
+.gl-nav{color:var(--mk-brand)}
+.gl-nav[aria-pressed="true"]{background:var(--mk-brand);color:#fff}
+.gl-compass{display:none}
+.gl-map.is-rotated .gl-compass{display:grid}
+.gl-needle{display:block;width:22px;height:22px}
+.gl-needle svg{width:22px;height:22px}
+.gl-map.is-small .gl-zoom,.gl-map.is-small .gl-fit{display:none}
+.gl-map.is-small .gl-ctl{top:8px;right:8px;gap:8px}
+.gl-map.is-small .gl-b{width:36px;height:36px;border-radius:11px}
+@media (pointer:coarse){.gl-b,.gl-map.is-small .gl-b{width:44px;height:44px}}
+
+/* sélecteur de type de carte */
+.gl-menu{position:absolute;top:var(--gl-top,12px);right:62px;z-index:5;padding:12px 12px 10px;border-radius:16px;background:var(--mk-paper);color:var(--mk-ink);box-shadow:0 2px 6px rgba(16,22,34,.12),0 18px 40px -12px rgba(16,22,34,.42),inset 0 0 0 1px var(--mk-line);transform-origin:top right;animation:glMenu .18s cubic-bezier(.2,.7,.3,1)}
+.gl-menu[hidden]{display:none}
+@keyframes glMenu{from{opacity:0;transform:scale(.94) translateY(-4px)}}
+.gl-menu-t{margin:0 2px 8px;font:700 11px/1.2 var(--f-body,'Instrument Sans',system-ui,sans-serif);letter-spacing:.06em;text-transform:uppercase;color:var(--mk-muted)}
+.gl-menu-g{display:flex;gap:8px}
+.gl-opt{display:flex;flex-direction:column;align-items:center;gap:6px;width:72px;min-height:44px;padding:0;border:0;background:none;color:var(--mk-ink);font:600 12px/1.2 var(--f-body,'Instrument Sans',system-ui,sans-serif);cursor:pointer}
+.gl-th{position:relative;display:block;width:64px;height:64px;border-radius:12px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--mk-line);transition:box-shadow .15s}
+.gl-opt[aria-checked="true"] .gl-th{box-shadow:0 0 0 2px var(--mk-paper),0 0 0 4px var(--mk-brand)}
+.gl-opt[aria-checked="true"] .gl-opt-n{color:var(--mk-brand)}
+.gl-th img{width:100%;height:100%;object-fit:cover;display:block}
+.gl-opt-plan .gl-th,.gl-opt-3d .gl-th{background:#F2EEE6}
+.gl-opt-plan .gl-th i:nth-child(1){position:absolute;left:-10%;right:-10%;top:58%;height:22%;background:#9FD3F2;transform:rotate(-12deg)}
+.gl-opt-plan .gl-th i:nth-child(2){position:absolute;left:30%;top:-10%;bottom:-10%;width:6px;background:#FCD889;box-shadow:0 0 0 1px #E5B35E;transform:rotate(18deg)}
+.gl-opt-plan .gl-th i:nth-child(3){position:absolute;left:8px;top:8px;width:18px;height:14px;border-radius:3px;background:#CDEBC6}
+.gl-opt-3d .gl-th{background:linear-gradient(180deg,#DCE7F2 0 28%,#F2EEE6 28%)}
+.gl-opt-3d .gl-th i{position:absolute;bottom:10px;width:14px;background:#D9D1C4;box-shadow:inset -5px 0 0 #C7BDAE,inset 0 4px 0 #EDE8E0}
+.gl-opt-3d .gl-th i:nth-child(1){left:9px;height:26px}
+.gl-opt-3d .gl-th i:nth-child(2){left:25px;height:38px}
+.gl-opt-3d .gl-th i:nth-child(3){left:41px;height:20px}
+.gl-map.is-dark .gl-opt-plan .gl-th,.gl-map.is-dark .gl-opt-3d .gl-th{filter:brightness(.72) saturate(.8)}
+
+/* véhicules : vus de dessus, pastille blanche cerclée de la couleur d'état, chevron de cap */
+.gl-mk{width:48px;height:48px}
+.gl-veh{position:relative;width:48px;height:48px;display:grid;place-items:center;color:var(--c);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .2s ease,transform .2s ease}
+.gl-rot,.gl-ico{transition:transform .45s cubic-bezier(.3,.6,.3,1);will-change:transform}
+.gl-rot{position:absolute;inset:0;pointer-events:none}
+.gl-chev{position:absolute;left:50%;top:3px;width:0;height:0;margin-left:-6px;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:8px solid var(--c);filter:drop-shadow(0 1px 1px rgba(255,255,255,.9))}
+.gl-cone{display:none}
+.gl-disc{position:relative;z-index:2;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--mk-paper);box-shadow:inset 0 0 0 2.5px var(--c),0 2px 6px rgba(16,22,34,.28),0 10px 18px -10px rgba(16,22,34,.5)}
+.gl-ico{display:block;width:22px;height:22px}
+.gl-ico svg{display:block;width:100%;height:100%}
+.gl-ico .b{fill:var(--c)}
+.gl-ico .h{fill:var(--mk-paper)}
+.gl-veh:hover .gl-disc{transform:scale(1.08)}
+.gl-disc{transition:transform .18s ease}
+.gl-pulse{position:absolute;inset:8px;border-radius:50%;background:var(--c);opacity:0;pointer-events:none}
+.gl-veh.is-busy .gl-pulse,.gl-veh.is-sel .gl-pulse{animation:glPulse 2.2s cubic-bezier(.2,.6,.3,1) infinite}
+@keyframes glPulse{0%{transform:scale(.75);opacity:.38}100%{transform:scale(2.1);opacity:0}}
+.gl-veh.is-sel .gl-disc{width:36px;height:36px}
+.gl-veh[data-a]:focus-visible .gl-disc{outline:3px solid var(--mk-ink);outline-offset:3px}
+/* moto de la course suivie : pastille pleine aux couleurs de la marque, faisceau de cap */
+.gl-veh.is-hero .gl-disc{width:40px;height:40px;background:var(--c);box-shadow:0 0 0 3px var(--mk-paper),0 4px 12px rgba(16,22,34,.3),0 14px 26px -10px rgba(148,31,50,.65)}
+.gl-veh.is-hero .gl-ico{width:26px;height:26px}
+.gl-veh.is-hero .gl-ico .b{fill:#fff}
+.gl-veh.is-hero .gl-ico .h{fill:var(--c)}
+.gl-veh.is-hero .gl-chev{top:-3px;border-bottom-color:var(--c)}
+.gl-veh.is-hero .gl-cone{display:block;position:absolute;left:50%;top:-30px;width:56px;height:48px;margin-left:-28px;background:radial-gradient(60% 100% at 50% 100%,var(--c) 0%,transparent 75%);opacity:.3;clip-path:polygon(50% 100%,6% 0,94% 0)}
+.gl-veh.is-hero .gl-pulse{inset:2px;animation:glPulse 2s cubic-bezier(.2,.6,.3,1) infinite}
+.gl-veh.is-grouped{opacity:0;transform:scale(.4);pointer-events:none}
+.gl-map.is-far .gl-veh:not(.is-hero):not(.is-sel){transform:scale(.84)}
+.gl-map.is-far .gl-veh.is-grouped{transform:scale(.4)}
+.gl-map.is-lite .gl-veh{transform:scale(.8)}
+.gl-map.is-lite .gl-veh .gl-cone,.gl-map.is-lite .gl-pulse{display:none}
+
+/* regroupement en vue large : anneau qui montre la part de pilotes en mission */
+.gl-cluster{width:44px;height:44px;border:0;padding:3px;border-radius:50%;cursor:pointer;background:conic-gradient(#23875C 0 calc(var(--p)*1%),#B7791F 0);box-shadow:0 0 0 3px rgba(255,255,255,.85),0 4px 14px -4px rgba(16,22,34,.5);transition:transform .15s}
+.gl-cluster span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--mk-paper);color:var(--mk-ink);font:700 14px/1 var(--f-head,'Bricolage Grotesque',system-ui,sans-serif)}
+.gl-cluster:hover{transform:scale(1.07)}
+.gl-map.is-dark .gl-cluster{background:conic-gradient(#3DBE8B 0 calc(var(--p)*1%),#E2A93B 0);box-shadow:0 0 0 3px rgba(17,26,43,.9),0 4px 14px -4px rgba(0,0,0,.6)}
+
+/* départ (anneau) et arrivée (goutte), avec étiquette */
+.gl-pin{position:relative;display:grid;place-items:center;pointer-events:none}
+.gl-pin-from{width:22px;height:22px}
+.gl-o{display:block;width:18px;height:18px;border-radius:50%;background:#fff;box-sizing:border-box;border:5px solid var(--mk-ink);box-shadow:0 2px 6px rgba(16,22,34,.35)}
+.gl-map.is-dark .gl-o{background:#111A2B;border-color:#EEF2F8}
+.gl-pin-to{width:30px;height:40px}
+.gl-drop{width:30px;height:40px;overflow:visible;filter:drop-shadow(0 3px 4px rgba(16,22,34,.35))}
+.gl-drop path{fill:var(--mk-brand);stroke:rgba(0,0,0,.18);stroke-width:1}
+.gl-drop circle{fill:#fff}
+.gl-pin.is-lite.gl-pin-to{width:22px;height:30px}
+.gl-pin.is-lite .gl-drop{width:22px;height:30px}
+.gl-pin.is-lite .gl-o{width:14px;height:14px;border-width:4px}
+.gl-tag{position:absolute;left:50%;display:flex;flex-direction:column;align-items:center;padding:5px 11px 6px;border-radius:12px;white-space:nowrap;background:var(--mk-paper);color:var(--mk-ink);box-shadow:0 1px 2px rgba(16,22,34,.1),0 8px 20px -8px rgba(16,22,34,.38),inset 0 0 0 1px var(--mk-line);transform:translateX(-50%)}
+.gl-pin.side-t .gl-tag{bottom:calc(100% + 8px)}
+.gl-pin.side-b .gl-tag{top:calc(100% + 8px)}
+.gl-pin-to.side-t .gl-tag{bottom:calc(100% + 4px)}
+.gl-tag small{font:700 9.5px/1.3 var(--f-body,'Instrument Sans',system-ui,sans-serif);letter-spacing:.06em;text-transform:uppercase;color:var(--mk-muted)}
+.gl-tag b{font:700 12.5px/1.25 var(--f-head,'Bricolage Grotesque',system-ui,sans-serif);letter-spacing:-.005em}
+.gl-pin-to .gl-tag small{color:var(--mk-brand)}
+.gl-map.is-far .gl-tag{display:none}
+
+.gl-agency{width:28px;height:28px;border-radius:9px;background:#16202F;color:#fff;display:grid;place-items:center;box-shadow:0 0 0 2px #fff,0 3px 8px rgba(16,22,34,.3)}
+.gl-agency svg{width:16px;height:16px}
+.gl-map.is-dark .gl-agency{background:#2A3A5C;color:#EEF2F8;box-shadow:0 0 0 2px #111A2B,0 3px 10px rgba(0,0,0,.5)}
+
+/* fiche au survol ou au toucher d'un pilote */
+.gl-pop{z-index:7}
+.gl-pop .maplibregl-popup-content{padding:12px 14px 10px;border-radius:16px;background:#fff;color:#16202F;box-shadow:0 2px 6px rgba(16,22,34,.12),0 18px 40px -12px rgba(16,22,34,.45);font:500 13px/1.35 var(--f-body,'Instrument Sans',system-ui,sans-serif)}
+.gl-pop.is-dark .maplibregl-popup-content{background:#16213A;color:#EEF2F8}
+.gl-pop.maplibregl-popup-anchor-bottom .maplibregl-popup-tip{border-top-color:#fff}
+.gl-pop.maplibregl-popup-anchor-top .maplibregl-popup-tip{border-bottom-color:#fff}
+.gl-pop.is-dark.maplibregl-popup-anchor-bottom .maplibregl-popup-tip{border-top-color:#16213A}
+.gl-pop.is-dark.maplibregl-popup-anchor-top .maplibregl-popup-tip{border-bottom-color:#16213A}
+.gl-card{min-width:210px}
+.gl-card-h{display:flex;align-items:center;gap:10px}
+.gl-av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#941F32;color:#fff;font:700 12.5px/1 var(--f-head,'Bricolage Grotesque',system-ui,sans-serif);flex:none}
+.gl-card-t{display:flex;flex-direction:column;min-width:0;flex:1}
+.gl-card-t b{font:700 14px/1.25 var(--f-head,'Bricolage Grotesque',system-ui,sans-serif)}
+.gl-card-t small{font-size:11.5px;color:#5A6372;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gl-pop.is-dark .gl-card-t small,.gl-pop.is-dark .gl-card-f,.gl-pop.is-dark .gl-card-r small{color:#A9B4C7}
+.gl-rate{font:700 12px/1 var(--f-body,'Instrument Sans',system-ui,sans-serif);color:#8A5A00;background:#FFF3D6;padding:4px 7px;border-radius:999px}
+.gl-card-s{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+.gl-st{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:12px}
+.gl-st i{width:8px;height:8px;border-radius:50%;background:#7C8798}
+.gl-st.is-on{color:#1D7A52}.gl-st.is-on i{background:#23875C}
+.gl-st.is-free{color:#8A5A00}.gl-st.is-free i{background:#B7791F}
+.gl-pop.is-dark .gl-st.is-on{color:#5BD3A1}.gl-pop.is-dark .gl-st.is-free{color:#F0C060}
+.gl-eta{font:700 13px/1 var(--f-head,'Bricolage Grotesque',system-ui,sans-serif);color:#941F32;background:rgba(148,31,50,.08);padding:5px 8px;border-radius:8px}
+.gl-pop.is-dark .gl-eta{color:#F27384;background:rgba(240,86,108,.14)}
+.gl-card-r{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(22,32,47,.05)}
+.gl-pop.is-dark .gl-card-r{background:rgba(255,255,255,.06)}
+.gl-card-r span{display:flex;flex-direction:column}
+.gl-card-r small{font-size:11px;color:#5A6372}
+.gl-card-r b{font-weight:700;font-size:13px}
+.gl-card-f{margin:8px 0 0;font-size:10.5px;color:#5A6372}
+
+.gl-map.is-rotating .gl-rot,.gl-map.is-rotating .gl-ico{transition:none}
+@media (prefers-reduced-motion: reduce){
+  .gl-veh .gl-pulse{animation:none!important;opacity:.16;transform:scale(1.3)}
+  .gl-veh:not(.is-busy):not(.is-sel):not(.is-hero) .gl-pulse{opacity:0}
+  .gl-rot,.gl-ico,.gl-veh,.gl-disc,.gl-menu{transition:none;animation:none}
+}

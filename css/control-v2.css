@@ -253,3 +253,26 @@
   .cx-fl-list{max-height:320px}
   .cx-fl-note{text-shadow:none}
 }
+
+/* ---------- Filtres de période : variables du contrôle segmenté (voir finish-rules.css) ---------- */
+.cx .seg:not(#_){--sg-track:var(--sunk);--sg-thumb:var(--panel);--sg-tx:var(--tx-2);--sg-on:var(--tx);--sg-r:10px;margin:0}
+.cx-head-r .seg:not(#_),.cx-toolbar .seg:not(#_){min-width:0}
+.cx-head-r .seg:not(#_){max-width:min(100%,460px)}
+
+/* ---------- Feuille « Période personnalisée » ---------- */
+.cx-perlist{display:flex;flex-direction:column;gap:8px;margin:6px 0 18px}
+.cx-perrow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:0 16px;border-radius:12px;background:var(--sunk);color:var(--tx);font-size:14px;font-weight:600;text-align:left;border:1.5px solid transparent}
+.cx-perrow[aria-pressed=true]{background:var(--panel);border-color:var(--ac,#941F32);color:var(--ac,#941F32)}
+.cx-perrow:hover{background:var(--hover,rgba(0,0,0,.05))}
+.cx-perdates{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.cx-perdates .input{min-height:44px}
+@media (pointer:coarse),(max-width:860px){.cx-perrow{min-height:52px;font-size:15px}}
+/* Téléphone (application ouverte en plein écran) : un seul conteneur de défilement, la zone principale.
+   Avant : la page avait une hauteur fixe (100dvh) mais la zone principale ne défilait pas (overflow visible), le bas du tableau de bord était inatteignable. */
+body.mode-phone .fs-control{height:100dvh;overflow:hidden}
+body.mode-phone .fs-control .cx{height:100dvh;min-height:0;overflow:hidden}
+@media (max-width:860px){
+  body.mode-phone .fs-control .cx-main,body.mode-phone .fs-control .cx-main.is-bleed{height:auto;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+  body.mode-phone .fs-control .cx-side{padding-bottom:calc(12px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+}
+@media (min-width:861px) and (pointer:fine){.cx .seg:not(#_){--sg-h:28px;--sg-fs:12.5px;--sg-r:10px}.cx .seg:not(#_)>button{padding:0 14px}}

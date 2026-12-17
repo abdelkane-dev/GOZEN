@@ -642,3 +642,10 @@
 .gzapp.gz-partner .pv-xpill i{width:8px;height:8px;flex:none;border-radius:50%;background:#18865B;box-shadow:0 0 0 3px rgba(24,134,91,.18)}
 .gzapp.gz-partner .gz-exec.big .pv-xpill{display:none}
 .gzapp.gz-partner .gz-mapcard{border-radius:18px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--pa-line)}
+
+/* ---------- Filtres de période Pilote : variables du contrôle segmenté (voir finish-rules.css) ---------- */
+.gz-partner .gz-seg:not(#_){--sg-track:#141B26;--sg-thumb:var(--pg,#E2C58B);--sg-tx:#C3CBD8;--sg-on:#1B2432;--sg-r:14px;margin:0 0 14px}
+.gz-partner .gz-seg.light:not(#_){--sg-track:rgba(255,255,255,.1);--sg-thumb:#fff;--sg-tx:rgba(255,255,255,.88);--sg-on:#1B2432;margin:0 0 14px}
+.gz-partner[data-theme=light] .gz-seg:not(#_){--sg-track:#EEE9E1;--sg-thumb:#941F32;--sg-tx:#5A6472;--sg-on:#fff}
+.gz-partner[data-theme=light] .gz-seg.light:not(#_){--sg-track:rgba(255,255,255,.16);--sg-thumb:#fff;--sg-tx:rgba(255,255,255,.9);--sg-on:#941F32}
+.gz-partner .gz-seg[aria-label="Formule de location"]:not(#_){margin:12px 0}
