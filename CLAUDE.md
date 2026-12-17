@@ -40,6 +40,10 @@ Maquette front-end interactive de GOZEN (mobilité et livraison à Bamako). Troi
 - **Commits** : petits, messages clairs, branche dédiée pour les gros changements.
 - **Mobile d'abord** : contenu visible sans JS, animations en `transform` / `opacity`, respect de `prefers-reduced-motion`.
 
+## Reprise
+
+- Nouvelle session : lire d'abord `REPRISE.md` (état du projet, règles, commandes, ce qui reste).
+
 ## Fichiers de mémoire
 
 - `PROGRESS.md` : avancement et reste à faire.
