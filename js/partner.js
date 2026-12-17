@@ -158,7 +158,7 @@ function pLogin() {
   ${a.social ? '' : `<div class="gz-auth2-or"><span>ou</span></div><div class="pv-socials">${soc}</div>`}
   <p class="pv-legal">${ic('shield', 'sm')}<span>Avec Google ou Apple aussi, votre numéro est vérifié par SMS. Les SMS de GOZEN sont gratuits.</span></p>
   ${nw ? '' : `<button class="btn gz-btn ghost block pv-new" data-a="p_auStart" data-v="new">Pas encore Pilote ? Créer mon dossier</button>`}
-  <details class="gz-auth2-demo"><summary>${ic('info', 'sm')}Comptes de démonstration</summary><p><b class="num">76 45 12 08</b> : Moussa, compte vérifié. <b class="num">76 90 14 38</b> : Hawa, dossier en attente. Un autre numéro mobile ouvre l’inscription. Code SMS et code PIN : <b class="num">2580</b>.</p></details>
+  <div class="gz-auth2-demo gz-demo1" role="group" aria-label="Comptes de démonstration"><p class="gz-demo1-h">${ic('info', 'sm')}Démo · un clic et vous êtes connecté</p><button class="gz-demo1-b" data-a="p_demoLogin" data-p="76451208"><span class="avatar sm">MD</span><span><b>Moussa Diarra</b><small>76 45 12 08 · compte vérifié</small></span>${ic('chev', 'sm')}</button><button class="gz-demo1-b" data-a="p_demoLogin" data-p="76901438"><span class="avatar sm">HT</span><span><b>Hawa Touré</b><small>76 90 14 38 · dossier en attente</small></span>${ic('chev', 'sm')}</button><p class="gz-demo1-n">Ou saisissez un autre numéro : le code SMS <b class="num">2580</b> est rempli pour vous.</p></div>
   ${simNote()}<div class="gz-end s"></div></section></main>`;
 }
 function pOtp() {
@@ -707,11 +707,15 @@ Object.assign(A, {
   p_slide: (d, el) => { const car = el.closest('.pv-wel-car')?.querySelector('.gz-carousel'); if (car) car.scrollTo({ left: +d.i * car.clientWidth, behavior: REDUCED() ? 'auto' : 'smooth' }); },
   p_social: d => { pa().social = { p: d.v, email: d.v === 'Apple' ? 'pilote.demo@icloud.com' : 'pilote.demo@gmail.com' }; commit(); toast('partner', `Compte ${d.v} relié (simulé). Vérifiez maintenant votre numéro.`, 'info'); },
   p_socialOff: () => { pa().social = null; commit(); },
+  p_demoLogin: d => { /* maquette : numéro, code SMS et PIN remplis d'un coup */
+    PU().screen = 'login'; Object.assign(pa(), { phone: d.p, intent: 'login', err: '' }); A.p_sendOtp(); A.p_verifyOtp();
+    if (PU().screen === 'unlock') for (const k of '2580') A.p_key({ v: k }, null);
+  },
   p_sendOtp: () => {
     const a = pa(); const v = phone8(a.phone); const op = paOp(v);
     if (v.length !== 8) { a.err = 'Le numéro doit contenir 8 chiffres, par exemple 76 45 12 08.'; return commit(); }
     if (op && op.bad) { a.err = op.bad; return commit(); }
-    Object.assign(a, { phone: paFmt(v), err: '', tries: 0, otp: '', sentAt: Date.now(), gen: (a.gen || 0) + 1 }); PU().screen = 'otp'; commit(); toast('partner', 'SMS simulé envoyé : code 2580', 'info');
+    Object.assign(a, { phone: paFmt(v), err: '', tries: 0, otp: '2580', sentAt: Date.now(), gen: (a.gen || 0) + 1 }); PU().screen = 'otp'; commit(); toast('partner', 'SMS simulé envoyé : code 2580', 'info');
   },
   p_resend: () => { const a = pa(); if (paLeft((a.sentAt || 0) + PA_WAIT * 1000)) return; Object.assign(a, { sentAt: Date.now(), otp: '', err: '', gen: (a.gen || 0) + 1 }); commit(); toast('partner', 'Nouveau code envoyé (simulé) : 2580', 'info'); },
   p_verifyOtp: () => {

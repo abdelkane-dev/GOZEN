@@ -74,7 +74,7 @@ Première partie : chaque écran et les routes qu'il lit à l'ouverture. Seconde
 
 <!-- actions:debut -->
 
-_Bloc généré par `node tools/build-api.mjs` : 358 actions, 0 non couverte(s)._
+_Bloc généré par `node tools/build-api.mjs` : 360 actions, 0 non couverte(s)._
 
 ### client.js · Client
 
@@ -109,6 +109,7 @@ _Bloc généré par `node tools/build-api.mjs` : 358 actions, 0 non couverte(s).
 | `c_dataDl` | `POST /v1/me/data-export` |
 | `c_delCancel` | `POST /v1/me/deletion/cancel` |
 | `c_delDo` | `DELETE /v1/me` |
+| `c_demoLogin` | locale, sans serveur (thème, apparence, sons) |
 | `c_devAll` | `POST /v1/me/devices/sign-out-others` |
 | `c_devOut` | `DELETE /v1/me/devices/{id}` |
 | `c_dl` | `GET /v1/missions/{id}/receipt` |
@@ -459,6 +460,7 @@ _Bloc généré par `node tools/build-api.mjs` : 358 actions, 0 non couverte(s).
 | `p_debtMethod` | `POST /v1/pilot/debts/repayments` 🔁<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `p_debtPay` | `POST /v1/pilot/debts/repayments` 🔁 |
 | `p_decline` | `POST /v1/pilot/missions/{id}/decline` |
+| `p_demoLogin` | locale, sans serveur (thème, apparence, sons) |
 | `p_detail` | `GET /v1/pilot/missions/{id}` |
 | `p_devOut` | `DELETE /v1/me/devices/{id}` |
 | `p_docOpen` | `POST /v1/pilot/documents/{type}`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |

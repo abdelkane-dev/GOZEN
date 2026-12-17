@@ -238,3 +238,11 @@
 .cx-rc-qr{margin:14px 0 8px}
 @media print{.qr-frame{box-shadow:none}}
 .qr-meta span{white-space:nowrap}
+/* démo : connexion en un clic (Client, Pilote) */
+.gz-demo1{display:grid;gap:8px;padding:12px;border-radius:16px;background:rgba(150,26,46,.06);border:1px solid rgba(150,26,46,.14)}
+.gz-demo1-h{display:flex;align-items:center;gap:6px;margin:0;font-weight:600;font-size:13px}
+.gz-demo1-b{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 12px;border-radius:12px;border:1px solid rgba(0,0,0,.08);background:#fff;color:inherit;text-align:left;cursor:pointer}
+.gz-demo1-b>span:nth-child(2){flex:1;display:grid}.gz-demo1-b small{opacity:.7}
+.gz-demo1-b:active{transform:scale(.98)}
+.gz-demo1-n{margin:0;font-size:12px;opacity:.75}
+[data-theme="dark"] .gz-demo1-b,.theme-dark .gz-demo1-b{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12)}

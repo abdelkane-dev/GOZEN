@@ -234,8 +234,7 @@ MQ_PHONE.addEventListener?.('change', () => renderStage());
 
 S = load() || seed();
 // sécurité : à chaque ouverture, les sessions reprennent verrouillées
-if (S.ui.client.authed) S.ui.client.locked = true;
-if (S.ui.partner.authed) S.ui.partner.locked = true;
+/* plus de verrouillage automatique au rechargement : on verrouille seulement à la demande */
 /* Agent / Admin : une fois connecté, on reste connecté (déconnexion ou verrouillage seulement à la demande) */
 S.ui.control.locked = false;
 for (const k of ['client', 'partner', 'control']) { if (S.ui[k].sheet?.type === 'bio' || S.ui[k].sheet?.type === 'paying') S.ui[k].sheet = null; S.ui[k].bioScan = false; }

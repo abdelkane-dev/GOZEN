@@ -472,3 +472,5 @@ body.mode-phone .fs-control .cx{height:100dvh;min-height:0;overflow:hidden}
 }
 @media (max-width:600px){.cx .cx-top [data-a=k_fs]{display:none}}
 .cx .input::placeholder{color:var(--tx-3);opacity:.75}
+/* connexion Agent/Admin : la page de connexion défile au doigt (téléphone, appli installée) */
+.cx.cx-auth{overflow-y:auto!important;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-y;height:100dvh;max-height:100dvh}

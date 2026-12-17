@@ -199,7 +199,7 @@ function cLogin() {
     <button class="btn gz-btn red block" data-a="c_sendOtp">Recevoir le code par SMS</button>
     ${a.social ? '' : `<div class="gz-auth2-or"><span>ou</span></div><div class="gz-auth2-alt">${socialBtns()}</div>`}
     <p class="gz-auth2-legal">Votre numéro reste masqué pour les pilotes. Les SMS de GOZEN sont gratuits.</p>
-    <details class="gz-auth2-demo"><summary>${ic('info', 'sm')}Comptes de démonstration</summary><p><b class="num">76 12 34 56</b> ouvre le compte d’Aminata (code PIN <b class="num">2580</b>). Tout autre numéro mobile crée un nouveau compte, séparé. Code SMS : <b class="num">2580</b>.</p></details>
+    <div class="gz-auth2-demo gz-demo1" role="group" aria-label="Comptes de démonstration"><p class="gz-demo1-h">${ic('info', 'sm')}Démo · un clic et vous êtes connecté</p><button class="gz-demo1-b" data-a="c_demoLogin" data-p="76123456"><span class="avatar sm">AC</span><span><b>Aminata Coulibaly</b><small>76 12 34 56 · compte client</small></span>${ic('chev', 'sm')}</button><p class="gz-demo1-n">Ou saisissez un autre numéro : le code SMS <b class="num">2580</b> est rempli pour vous.</p></div>
     <p class="simnote">Maquette · données simulées</p>
   </section></main>`;
 }
@@ -763,13 +763,18 @@ Object.assign(A, {
   c_auNext: d => { au().err = ''; C().screen = d.s; commit(); },
   c_auSet: d => { au()[d.k] = d.v; commit(); },
   c_obGo: (d, el) => { const car = el.closest('.gz-onb-car')?.querySelector('.gz-carousel'); if (car) car.scrollTo({ left: +d.i * car.clientWidth, behavior: REDUCED() ? 'auto' : 'smooth' }); },
+  c_demoLogin: d => { /* maquette : numéro, code SMS et PIN remplis d'un coup */
+    C().screen = 'login'; Object.assign(au(), { phone: d.p, intent: 'login', err: '' }); A.c_sendOtp(); A.c_verifyOtp();
+    if (C().screen === 'unlock') for (const k of '2580') A.c_key({ v: k }, null);
+  },
   c_sendOtp: () => {
     const a = au(); const v = phone8(a.phone); const op = maliOp(v);
     if (!v.length) { a.err = 'Saisissez votre numéro de mobile, par exemple 76 12 34 56.'; return commit(); }
     if (v.length !== 8) { a.err = `Il manque ${8 - v.length} chiffre${8 - v.length > 1 ? 's' : ''} : un numéro malien compte 8 chiffres.`; return commit(); }
     if (op.bad) { a.err = op.bad; return commit(); }
     Object.assign(a, { phone: fmtPhone(v), err: '', otp: '', sentAt: Date.now(), via: 'sms', tries: 0, sends: 1 });
-    C().screen = 'otp'; commit(); toast('client', 'SMS simulé envoyé : code 2580', 'info');
+    a.otp = '2580'; // maquette : le code est déjà rempli
+    C().screen = 'otp'; commit(); toast('client', 'SMS simulé envoyé : code 2580 (déjà rempli)', 'info');
   },
   c_resend: d => {
     const a = au(); if (secLeft((a.sentAt || 0) + OTP_WAIT * 1000)) return;
