@@ -230,12 +230,13 @@ Format : une entrée par décision, datée, avec la raison.
 - Sur PC, la vue « Client + Pilote » et les onglets du haut sont supprimés. Chaque application a sa propre adresse ; la racine montre le choix des applications. Raison : le porteur veut une séparation conceptuelle, pas seulement visuelle.
 - Hiérarchie stricte (js/control-roles.js) :
   - Admin : 4 niveaux. Super-administration (tout), Opérations, Finances, Technique (aucun accès à l'argent).
-  - Agent : 3 grades. Direction de l'agence mère (supervise les filiales en lecture), Chef d'agence, Agent.
+  - Agent : 3 grades. Directeur d'agence, Chef d'équipe, Agent. Les 4 agences sont totalement séparées : aucune ne voit les autres ; seul l'admin voit tout (le siège de l'administration est à ACI 2000).
   - Pilote et Client : leurs actions seulement.
 - Interrupteurs de droits :
   - L'admin gère selon son niveau. Super : tous, dont les autres admins non super. Opérations : agents, pilotes, clients. Finances : pilotes, clients. Technique : agents.
-  - Un directeur ou un chef gère les agents de grade inférieur dans son périmètre, et seulement les droits qu'il possède.
+  - Un directeur ou un chef gère seulement les agents de grade inférieur de sa propre agence, et seulement les droits qu'il possède.
   - Personne ne modifie ses propres droits.
   - La loi est vérifiée dans `setRight` (ops.js), pas seulement dans l'interface. Chaque changement est inscrit au journal d'audit.
 - Un agent n'ouvre jamais l'administration, même avec tous ses interrupteurs actifs.
 - Les interrupteurs Pilote et Client coupent vraiment l'action : missions, achat de Zen, retraits, location, commandes, codes promo.
+- Le choix iPhone / Android est supprimé partout : l'habillage suit automatiquement le téléphone utilisé (`?os=` reste possible pour les tests).

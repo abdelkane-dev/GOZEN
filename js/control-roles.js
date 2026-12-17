@@ -1,6 +1,6 @@
 'use strict';
 /* GOZEN Control — hiérarchie stricte des droits (les « lois » de la plateforme).
-   Admin > Agent > (Pilote, Client). Niveaux parmi les admins et parmi les agents ; agence mère et filiales.
+   Admin > Agent > (Pilote, Client). Niveaux parmi les admins et parmi les agents. Agences totalement séparées : seul l'admin les voit toutes.
    Le contrôle passe toujours par canAccess / inScope (js/sec.js) : ce fichier les resserre, il ne les élargit jamais. */
 
 /* ---------- administrateurs : plusieurs personnes, un niveau chacune ---------- */
@@ -20,17 +20,17 @@ ADMIN_TEAM.forEach(([e, n, lv]) => { const acc = ACCOUNTS[e] || (ACCOUNTS[e] = {
 const admLevel = em => ACCOUNTS[em]?.role === 'admin' ? (ACCOUNTS[em].level || 'super') : null;
 const admCan = (em, p) => { const L = ADM_LEVELS[admLevel(em)]; return !!L && (L.pages[0] === '*' || L.pages.includes(p)); };
 
-/* ---------- agences : une agence mère, des filiales ---------- */
+/* ---------- agences : séparées ; ACI 2000 abrite aussi le siège de l'administration ---------- */
 const AG_PARENT = { 'AG-ACI': null, 'AG-BAD': 'AG-ACI', 'AG-FAL': 'AG-ACI', 'AG-HAM': 'AG-ACI' };
 const agParent = id => AG_PARENT[id] === undefined ? 'AG-ACI' : AG_PARENT[id];
 const agIsMother = id => agParent(id) === null;
 /* ---------- agents : trois grades, en plus du poste (profil) ---------- */
 const AGT_GRADES = {
-  dir: { n: 'Direction de l’agence mère', d: 'Supervise les filiales (lecture), en plus de son agence.' },
-  chef: { n: 'Chef d’agence', d: 'Responsable d’une filiale : son agence seulement.' },
+  dir: { n: 'Directeur d’agence', d: 'Dirige son agence et gère les droits de son équipe. Ne voit rien des autres agences.' },
+  chef: { n: 'Chef d’équipe', d: 'Encadre les agents de son agence et gère leurs droits, sous le directeur.' },
   agent: { n: 'Agent', d: 'Son poste, dans son agence seulement.' },
 };
-const AGT_GRADE_OF = { 'awa.traore@gozen.ml': 'dir', 'r.samake@gozen.ml': 'chef' };
+const AGT_GRADE_OF = { 'awa.traore@gozen.ml': 'dir', 'r.samake@gozen.ml': 'dir' };
 const agtGrade = em => AGT_GRADE_OF[em] || 'agent';
 
 /* ---------- les lois, appliquées ---------- */
@@ -40,12 +40,11 @@ const agtGrade = em => AGT_GRADE_OF[em] || 'agent';
     const k = K();
     if (k.role === 'admin') return p.startsWith('d_') ? admCan(k.email, p) : ['super', 'ops'].includes(admLevel(k.email));
     if (p === 'a_rights') return can1('a_home');
-    if (p === 'a_network') return can1('a_home') && agtGrade(k.email) === 'dir' && agIsMother(k.agency);
+    if (p === 'a_network') return false; /* agences séparées : aucune agence ne voit les autres */
     return can1(p);
   };
   const ctl = ADMIN_GROUPS.find(g => g[0] === 'Contrôle'); if (ctl && !ctl[1].some(x => x[0] === 'd_roles')) { ctl[1].unshift(['d_roles', 'shield', 'Rôles et lois d’accès']); ADMIN_NAV.push(['d_roles', 'shield', 'Rôles et lois d’accès']); }
   const sc = AGENT_GROUPS.find(g => g[0] === 'Service client'); if (sc && !sc[1].some(x => x[0] === 'a_rights')) { sc[1].push(['a_rights', 'shield', 'Mes droits']); AGENT_NAV.push(['a_rights', 'shield', 'Mes droits']); }
-  const gu = AGENT_GROUPS.find(g => g[0] === 'Guichet'); if (gu && !gu[1].some(x => x[0] === 'a_network')) { gu[1].push(['a_network', 'building', 'Filiales']); AGENT_NAV.push(['a_network', 'building', 'Filiales']); }
 })();
 
 /* ---------- rendu ---------- */
@@ -53,7 +52,7 @@ const rlName = p => (ADMIN_NAV.concat(AGENT_NAV).find(x => x[0] === p) || [p, ''
 const rlChips = (list, tone) => `<div class="rl-chips">${list.map(p => `<span class="chip ${tone}">${esc(rlName(p))}</span>`).join('')}</div>`;
 const RL_LAWS = [
   ['lock', 'Un agent n’ouvre jamais l’administration', 'GOZEN Admin est une application interne séparée, installée sur des appareils enrôlés.'],
-  ['building', 'Chaque agent reste dans son agence', 'Pilotes, caisses, dossiers et positions des autres agences lui sont refusés. Toute tentative est journalisée.'],
+  ['building', 'Les agences sont séparées', 'Chaque agence ne voit et ne gère que ses propres travaux. Seul l’administrateur voit toutes les agences. Toute tentative est journalisée.'],
   ['users', 'Clients et pilotes ne gèrent rien', 'Ils font seulement leurs propres actions : commander, payer, accepter une mission, recharger leurs Zen.'],
   ['shield', 'Chaque administrateur a un niveau', 'Finances, opérations ou technique : un niveau n’ouvre que ses pages. Seule la super-administration ouvre tout.'],
   ['check', 'Action sensible = motif + journal', 'Motif obligatoire, journal d’audit, et double signature au-delà du seuil.'],
@@ -61,11 +60,12 @@ const RL_LAWS = [
 const rlLaws = () => `<ol class="rl-laws">${RL_LAWS.map(([i, t, d], n) => `<li><span class="rl-no num">${n + 1}</span><span class="cx-li-ic">${ic(i, 'sm')}</span><span class="grow"><b>${t}</b><span>${d}</span></span></li>`).join('')}</ol>`;
 const rlPyramid = () => `<div class="rl-pyr">
   <div class="rl-tier t-adm"><span class="rl-ic">${ic('shield')}</span><b>GOZEN Admin</b><span>Gère toutes les applications. Niveaux : super-administration, opérations, finances, technique.</span></div>
-  <div class="rl-tier t-agt"><span class="rl-ic">${ic('desk')}</span><b>GOZEN Agent</b><span>Gère les clients et les pilotes de son agence. Grades : direction de l’agence mère, chef d’agence, agent.</span></div>
+  <div class="rl-tier t-agt"><span class="rl-ic">${ic('desk')}</span><b>GOZEN Agent</b><span>Gère les clients et les pilotes de son agence. Grades : directeur d’agence, chef d’équipe, agent.</span></div>
   <div class="rl-tier2"><div class="rl-tier t-usr"><span class="rl-ic">${ic('moto')}</span><b>GOZEN Pilote</b><span>Ses missions, ses Zen, sa moto. Ne gère personne.</span></div><div class="rl-tier t-usr"><span class="rl-ic">${ic('user')}</span><b>GOZEN Client</b><span>Ses courses, ses livraisons, ses paiements. Ne gère personne.</span></div></div></div>`;
-const rlTree = () => { const mom = S.agencies.filter(a => agIsMother(a.id)); const staff = S.staff || [];
-  const node = a => { const ag = staff.filter(x => x.agency === a.id); const lead = ag.find(x => agtGrade(x.email) !== 'agent'); return `<div class="rl-node"><span class="cx-li-ic">${ic('building', 'sm')}</span><span class="grow"><b>${esc(a.name)}</b><span>${agIsMother(a.id) ? 'Agence mère' : 'Filiale'} · ${lead ? esc(lead.name) + ' · ' + AGT_GRADES[agtGrade(lead.email)].n : 'Responsable : ' + esc(a.manager || '—')} · ${ag.length} agent${ag.length > 1 ? 's' : ''} en démo</span></span></div>`; };
-  return `<div class="rl-tree">${mom.map(m => node(m) + `<div class="rl-kids">${S.agencies.filter(a => agParent(a.id) === m.id).map(node).join('')}</div>`).join('')}</div>`; };
+const rlTree = () => { const staff = S.staff || []; const adm = K().role === 'admin';
+  const list = S.agencies.filter(a => adm || a.id === K().agency);
+  return `<div class="rl-tree">${list.map(a => { const ag = staff.filter(x => x.agency === a.id); const lead = ag.find(x => agtGrade(x.email) === 'dir');
+    return `<div class="rl-node"><span class="cx-li-ic">${ic('building', 'sm')}</span><span class="grow"><b>${esc(a.name)}</b><span>${agIsMother(a.id) ? 'Siège de l’administration · ' : ''}${lead ? esc(lead.name) + ' · Directeur d’agence' : 'Responsable : ' + esc(a.manager || '—')} · ${ag.length} agent${ag.length > 1 ? 's' : ''} en démo</span></span></div>`; }).join('')}</div>${adm ? '<p class="tiny">Chaque agence est un espace fermé : seule l’administration voit l’ensemble.</p>' : ''}`; };
 
 PAGES.d_roles = () => {
   const me = K().email; const lv = admLevel(me); const all = ADMIN_NAV.map(x => x[0]);
@@ -73,7 +73,7 @@ PAGES.d_roles = () => {
     `<div class="cx-grid g-21"><div class="cx-col">${panel('Qui gère quoi', rlPyramid())}
     ${panel('Niveaux des administrateurs', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Niveau</th><th>Personnes</th><th>Pages ouvertes</th></tr></thead><tbody>${Object.entries(ADM_LEVELS).map(([k, L]) => `<tr${k === lv ? ' class="rl-me"' : ''}><td><b>${L.n}</b><br><span class="tiny">${L.d}</span></td><td>${ADMIN_TEAM.filter(x => x[2] === k).map(x => esc(x[1])).join('<br>')}</td><td>${L.pages[0] === '*' ? '<span class="chip ok">Toutes</span>' : `<span class="num">${L.pages.length}</span> sur ${all.length}`}</td></tr>`).join('')}</tbody></table></div>`)}
     ${panel('Grades des agents', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Grade</th><th>Périmètre</th><th>Agents</th></tr></thead><tbody>${Object.entries(AGT_GRADES).map(([k, G]) => `<tr><td><b>${G.n}</b></td><td>${G.d}</td><td>${(S.staff || []).filter(x => agtGrade(x.email) === k).map(x => esc(x.name)).join(', ') || '—'}</td></tr>`).join('')}</tbody></table></div><p class="tiny">Le poste (caisse, dossiers, accueil, terrain) limite encore les pages de chaque agent.</p>`)}</div>
-    <div class="cx-col">${panel('Les lois de la plateforme', rlLaws())}${panel('Réseau d’agences', rlTree())}
+    <div class="cx-col">${panel('Les lois de la plateforme', rlLaws())}${panel('Agences (vue administration)', rlTree())}
     ${lv !== 'super' ? panel('Ce que votre niveau n’ouvre pas', rlChips(all.filter(p => !admCan(me, p)), 'off')) : ''}</div></div>`;
 };
 PAGES.a_rights = () => {
@@ -82,22 +82,14 @@ PAGES.a_rights = () => {
   return head('Mes droits', `${esc(st.name || '')} · ${AGT_GRADES[g].n} · ${esc(st.post || '')} · ${esc(agencyName(k.agency))}`) +
     `<div class="cx-grid g-21"><div class="cx-col">${panel('Ce que je peux ouvrir', rlChips(pages.filter(p => canAccess(p)), 'ok'))}
     ${panel('Ce qui m’est fermé', rlChips(pages.filter(p => !canAccess(p)), 'off') + `<p class="tiny">Toute l’administration GOZEN m’est fermée. Pour un besoin hors de mes droits, je transmets à mon responsable.</p>`)}
-    ${panel('Qui gère quoi', rlPyramid())}</div><div class="cx-col">${panel('Les lois de la plateforme', rlLaws())}${panel('Mon agence dans le réseau', rlTree())}</div></div>`;
-};
-PAGES.a_network = () => {
-  const k = K(); const kids = S.agencies.filter(a => agParent(a.id) === k.agency);
-  const row = a => { const pend = S.partners.filter(p => p.agency === a.id && p.status === 'pending').length; const tk = (S.tickets || []).filter(t => t.status !== 'closed' && t.agency === a.id).length; const ds = (S.disputes || []).filter(d => ['open', 'review'].includes(d.status) && d.agency === a.id).length;
-    return `<tr><td><b>${esc(a.name)}</b><br><span class="tiny">${esc(a.manager || '—')} · ${esc(a.hours || '')}</span></td><td class="r num">${fcfa(a.sales || 0)}</td><td class="r num">${a.activations || 0}</td><td class="r num">${pend}</td><td class="r num">${tk + ds}</td></tr>`; };
-  return head('Filiales', 'Supervision en lecture seule : chaque filiale traite ses propres clients et pilotes') +
-    kpis([kc('Filiales', kids.length, { ico: 'building' }), kc('Ventes de Zen (mois)', fcfa(kids.reduce((s, a) => s + (a.sales || 0), 0)), { ico: 'wallet' }), kc('Activations', kids.reduce((s, a) => s + (a.activations || 0), 0), { ico: 'idcard' })]) +
-    panel('Tableau des filiales', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Filiale</th><th class="r">Ventes</th><th class="r">Activations</th><th class="r">Dossiers à vérifier</th><th class="r">Litiges et réclamations</th></tr></thead><tbody>${kids.map(row).join('')}</tbody></table></div><p class="tiny">Vous ne pouvez pas agir à la place d’une filiale : ses clients, pilotes et caisse restent dans son périmètre.</p>`);
+    ${panel('Qui gère quoi', rlPyramid())}</div><div class="cx-col">${panel('Les lois de la plateforme', rlLaws())}${panel('Mon agence', rlTree())}</div></div>`;
 };
 
 /* ======================= Droits individuels : un interrupteur par droit ======================= */
 /* Qui peut gérer quels droits (la hiérarchie) :
    - Super-administration : tout le monde (agents, pilotes, clients, autres administrateurs non super).
    - Opérations : agents, pilotes, clients. Finances : pilotes et clients. Technique : agents.
-   - Direction de l'agence mère : les agents de son agence et des filiales. Chef d'agence : les agents de son agence.
+   - Directeur d'agence et chef d'équipe : seulement les agents de leur propre agence.
    - Un agent n'accorde jamais un droit qu'il n'a pas lui-même, ni à lui-même, ni à un grade égal ou supérieur. */
 const RL_USER_PERMS = {
   partner: [['missions', 'Recevoir et accepter des missions'], ['zen', 'Acheter des Zen'], ['payout', 'Retirer ses gains'], ['rental', 'Louer une moto GOZEN']],
@@ -132,8 +124,7 @@ function rlCanGrant(type, id, perm) {
   const g = agtGrade(k.email); if (g === 'agent') return false;
   const t = (S.staff || []).find(x => x.email === id); if (!t) return false;
   if (GRADE_RANK[agtGrade(id)] >= GRADE_RANK[g]) return false;
-  const inMine = t.agency === k.agency || (g === 'dir' && agIsMother(k.agency) && agParent(t.agency) === k.agency);
-  if (!inMine) return false;
+  if (t.agency !== k.agency) return false; /* seulement les membres de son agence */
   return !perm || canAccess(perm);
 }
 const rlTypesFor = () => Object.keys(RL_TYPES).filter(t => K().role === 'admin' ? (RL_ADM_MANAGES[admLevel(K().email)] || []).includes(t) : t === 'agent');
@@ -188,7 +179,7 @@ function rlManagerHTML(title, sub) {
     <div class="cx-grid g-12 rl-grid"><div class="cx-col">${panel(RL_TYPES[t], left, { flush: false })}</div><div class="cx-col">${panel('Droits', right)}</div></div>`;
 }
 PAGES.d_rights = () => rlManagerHTML('Droits et accès', `Vous : ${esc(ACCOUNTS[K().email]?.name || '')} · ${ADM_LEVELS[admLevel(K().email)]?.n || ''} · un interrupteur par droit`);
-PAGES.a_team = () => rlManagerHTML('Droits de mon équipe', `${AGT_GRADES[agtGrade(K().email)].n} · ${esc(agencyName(K().agency))}${agtGrade(K().email) === 'dir' ? ' et filiales' : ''}`);
+PAGES.a_team = () => rlManagerHTML('Droits de mon équipe', `${AGT_GRADES[agtGrade(K().email)].n} · ${esc(agencyName(K().agency))}`);
 Object.assign(A, {
   rl_type: d => { K().rl = Object.assign(RLU(), { t: d.v, id: null, q: '' }); commit(); },
   rl_sel: d => { K().rl = Object.assign(RLU(), { id: d.id }); commit(); },

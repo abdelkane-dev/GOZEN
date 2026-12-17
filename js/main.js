@@ -53,20 +53,18 @@ function renderStage() {
   const stage = $('#stage'); const phone = isPhone();
   document.body.classList.toggle('mode-phone', phone);
   document.body.classList.toggle('mode-desk', !phone);
-  if (!S.ui.os) S.ui.os = /Android/i.test(navigator.userAgent) ? 'android' : 'ios';
+  /* habillage automatique : celui du téléphone utilisé (Android ou iPhone), sans choix à faire */
+  { const qo = new URLSearchParams(location.search).get('os'); S.ui.os = qo === 'android' || qo === 'ios' ? qo : /Android/i.test(navigator.userAgent) ? 'android' : 'ios'; }
   if (phone) return renderPhone(stage);
   const v = urlApp(); const os = S.ui.os; S.ui.view = v || '';
   $('#studio-brand').innerHTML = `<img src="assets/logo-white.svg" alt="GOZEN" width="132" height="29"><span class="studio-sep"></span><small>Maquette interactive</small>`;
   $('#studio-tabs').innerHTML = !v ? '' : (v === 'admin' ? `<span class="studio-cur studio-internal">${ic('lock', 'sm')}GOZEN Admin · application interne</span>` : `<button data-a="fsHome">${ic('grid', 'sm')}Applications</button><span class="studio-cur">${APPS[v][0]}</span>`);
-  let osw = $('#os-switch');
-  if (!osw) { osw = document.createElement('div'); osw.id = 'os-switch'; osw.className = 'os-switch'; osw.setAttribute('role', 'group'); osw.setAttribute('aria-label', 'Habillage du téléphone'); const tools = $('.studio-tools'); tools.insertBefore(osw, tools.querySelector('[data-a="resetDemo"]')); }
+  $('#os-switch')?.remove();
   const ctl = v === 'control' || v === 'admin'; if (ctl) setPortal(v === 'admin' ? 'admin' : 'agent');
-  osw.hidden = ctl;
-  osw.innerHTML = [['ios', 'iPhone'], ['android', 'Android']].map(([k, l]) => `<button data-a="os" data-v="${k}" aria-pressed="${os === k}">${l}</button>`).join('');
   stage.className = 'stage' + (ctl ? ' control-mode' : '') + (v ? '' : ' desk-launch');
   const device = (app, label) => `<div class="device" data-app="${app}"><div class="device-label">${label}</div><div class="phone os-${os}"><div class="screen"><div class="app-root" id="root-${app}"></div><div class="toast-wrap" data-toasts="${app}" aria-live="polite"></div></div></div></div>`;
   const steps = list => `<ol class="g-steps">${list.map(([t, d]) => `<li class="g-step"><span class="g-no"></span><div><b>${t}</b><span>${d}</span></div></li>`).join('')}</ol>`;
-  if (!v) { osw.hidden = true; stage.innerHTML = launchHTML(os); return; }
+  if (!v) { stage.innerHTML = launchHTML(os); return; }
   else if (ctl) stage.innerHTML = `<div id="root-control"></div><div class="toast-wrap" data-toasts="control" aria-live="polite"></div>`;
   else { const g = GUIDES[v]; stage.innerHTML = `<aside class="guide"><h1>${g[0]}</h1><p>${g[1]}</p>${steps(g[2])}${storeCTA(v)}<div class="note">Données de démonstration. Paiements, SMS, biométrie et GPS simulés.</div></aside>` + device(v, g[0]); }
   renderApps();
@@ -79,8 +77,6 @@ function akenCredit(dark) {
 
 function renderPhone(stage) {
   FS_APP = urlApp();
-  const qo = new URLSearchParams(location.search).get('os');
-  if (qo === 'ios' || qo === 'android') S.ui.os = qo;
   const os = S.ui.os;
   stage.className = 'stage fs-stage';
   if (!FS_APP) {
@@ -98,7 +94,6 @@ function launchHTML(os) {
   return `<div class="launch">
       <div class="launch-top"><img class="launch-logo" src="assets/logo.svg" alt="GOZEN" width="190" height="42"><p>Commandez. Déplacez-vous. Livrez.</p></div>
       <div class="launch-list">${Object.entries(APPS).map(([k, [n, d]]) => `<a class="launch-app" href="?app=${k === 'control' ? 'agent' : k}" data-a="fsOpen" data-v="${k}"><span class="launch-ic ${k}"><img src="assets/logo-mark${k === 'partner' ? '' : '-white'}.svg" alt="" width="34" height="26"></span><span class="grow"><b>${n}</b><span>${d}</span></span>${ic('chev')}</a>`).join('')}</div>
-      <div class="launch-os" role="group" aria-label="Version de l’application"><span>Version</span>${[['ios', 'iPhone'], ['android', 'Android']].map(([k, l]) => `<button data-a="os" data-v="${k}" aria-pressed="${os === k}">${l}</button>`).join('')}</div>
       <div class="launch-foot"><span class="demo-flag">Maquette · données simulées</span><button class="launch-reset" data-a="resetDemo">Réinitialiser la démo</button></div>${akenCredit()}</div>`;
 }
 /* ---------- rendu : morph DOM ---------- */

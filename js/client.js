@@ -676,7 +676,7 @@ function cOsPerm(k) {
     : (ios ? [['no', 'Refuser'], ['ok', 'Autoriser']] : [['ok', 'Autoriser'], ['no', 'Ne pas autoriser']]);
   return `<div class="gz-os-back" data-exit><div class="gz-os ${ios ? 'ios' : 'android'} ${loc ? '' : 'two'}" role="alertdialog" aria-modal="true" aria-labelledby="os-t" aria-describedby="os-d" data-a="noop">
   ${ios ? '' : `<span class="gz-os-ic">${ic(loc ? 'pin' : 'bell')}</span>`}<h2 id="os-t">${title}</h2><p id="os-d">${body}</p>
-  <div class="gz-os-b">${opts.map(([v, l]) => `<button data-a="c_perm" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div></div><p class="gz-os-note">Fenêtre du téléphone simulée · ${ios ? 'iPhone' : 'Android'}</p></div>`;
+  <div class="gz-os-b">${opts.map(([v, l]) => `<button data-a="c_perm" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div></div></div>`;
 }
 
 /* ---------- actions ---------- */
