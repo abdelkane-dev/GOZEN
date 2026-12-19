@@ -309,3 +309,7 @@ Format : une entrée par décision, datée, avec la raison.
 - Site public : données structurées (Organisation, Service, questions fréquentes), adresses propres sans « .html » dans le sitemap, liens légaux en pied de page, `llms.txt` réécrit pour les assistants IA. Raison : visibilité Google et IA.
 - Manifeste : orientation libre (téléphone, tablette, PC), « GOZEN Agent » au lieu de « Control ».
 - `store/checklist.md` : liste complète de mise en production (Android 16 / API 36, Xcode 26, fiches, domaine, Search Console, Google Business Profile).
+
+## 19/12/2026 — Téléphone et robustesse
+- Accueil : la page défile au doigt sur téléphone (le cadre plein écran bloquait le défilement). Poignée « Revenir au choix des applications » retirée sur téléphone.
+- Fin de la page « Un souci d'affichage » : une session enregistrée qui pointe vers un compte disparu renvoie à la connexion ; en dernier recours, l'espace se déconnecte puis, si besoin, les données de démo sont reconstruites, sans écran d'erreur. 27 états cassés testés sur iPhone, Android et PC.
