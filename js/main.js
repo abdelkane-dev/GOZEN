@@ -166,7 +166,13 @@ function renderApps() {
       console.error(e);
       // reprise douce : on ferme la fiche ouverte et on revient à l'accueil de l'espace, puis on réessaie une fois
       try { const u = S.ui[app] || {}; u.sheet = null; if (app === 'control') { u.page = u.role === 'admin' ? 'd_home' : 'a_home'; u.f = {}; } else if (u.view) u.view = 'home'; morphInto(el, R[app]()); }
-      catch (e2) { console.error(e2); el.innerHTML = `<div class="empty">Un souci d’affichage est survenu.<br><button class="btn brand" data-a="resetDemo" style="margin-top:14px">Recharger les données de démo</button></div>`; }
+      catch (e2) {
+        console.error(e2);
+        // réparation automatique, jamais de page d'erreur : 1) déconnexion de cet espace, données gardées ; 2) données de démo reconstruites
+        const signOut = () => { const u = S.ui[app] || (S.ui[app] = {}); u.sheet = null; u.authed = false; u.locked = false; u.screen = app === 'control' ? u.screen : 'login'; if (app === 'control') u.page = 'a_home'; };
+        try { signOut(); morphInto(el, R[app]()); save(); }
+        catch (e3) { console.error(e3); try { const keep = { os: S.ui.os, view: S.ui.view }; S = seed(); Object.assign(S.ui, keep); save(); morphInto(el, R[app]()); } catch (e4) { console.error(e4); el.innerHTML = ''; } }
+      }
     }
   }
   if (typeof hookPartnerCanvas === 'function' && document.getElementById('sigpad')) hookPartnerCanvas();

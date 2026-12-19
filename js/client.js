@@ -97,6 +97,7 @@ const C_DEPTH = { welcome: 0, lang: 1, login: 2, otp: 3, signup: 4, perms: 5, te
 R.client = function () {
   const u = C(); let scr = u.screen; if (!u.theme) u.theme = 'light'; const th = cTheme();
   if (splashOn('client')) return `<div class="gzapp gz-client" data-theme="${th}">${splashHTML('client')}</div>`;
+  if (u.authed && !client()) { u.authed = false; u.locked = false; u.sheet = null; scr = u.screen = 'login'; } /* session sans compte (anciennes données) : retour propre à la connexion */
   if (!u.authed && !AUTH_SCR.includes(scr)) scr = u.screen = 'welcome';
   if (u.authed && u.locked) return `<div class="gzapp gz-client" data-theme="${th}" data-nav="fade">${cUnlock()}${u.sheet ? cSheet(u.sheet) : ''}</div>`;
   const key = scr === 'order' ? 'order-' + (u.draft?.step || 1) : scr;

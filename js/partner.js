@@ -14,6 +14,7 @@ R.partner = function () {
   const u = PU();
   const wrap = (h, dir = 'fade') => `<div class="gzapp gz-partner" data-theme="${pTheme()}" data-nav="${dir}">${h}</div>`;
   if (splashOn('partner')) return wrap(splashHTML('partner'));
+  if (u.authed && !me()) { u.authed = false; u.locked = false; u.sheet = null; u.screen = 'login'; } /* session sans compte : retour propre à la connexion */
   if (!u.authed) {
     if (PA_BOOT && u.screen === 'login' && !u.auth?.intent) u.screen = 'welcome'; PA_BOOT = false;
     let scr = paCur(); if (!PA_SCR.includes(scr)) scr = u.screen = 'welcome';

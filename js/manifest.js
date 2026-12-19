@@ -16,8 +16,8 @@ const GZ_MANIFEST = {
   "js/api-routes.js": "f78c4a9e129d0fb2417d939e03191a837aab7c699c6bb6992b3c7257264270e7",
   "js/api.js": "db3e1394e4703b59a92242eec80f1131d6c9bf89891ba357d817570e07b53390",
   "js/sec.js": "4d062157f3c907d36d3129be6e06c2001c582c27586bed20942a864a1f08854d",
-  "js/client.js": "36000a06dcbb08a9187986b336a91ca7dee4ae65df5bf625ebf02ece85366a7e",
-  "js/partner.js": "b454d9b892ae858a09b4c1cd0a97d4f96aa35947cd69f5c53529f07040c14733",
+  "js/client.js": "bbd92ef295d50c83c0341a393de576a4b03e93c3252a757aaf85c8fd5ff343a5",
+  "js/partner.js": "807b64eb20f467edcfc0e0abb15966ebe07413601eb5dfdf469f6b115a7ad6eb",
   "js/visit-review.js": "43ab481bc2d1ea3f6db78dbdc928a8007004004830f4f3da2e4bb25f6915e13c",
   "js/control.js": "6648eedfe3eafff8cee94240f66d6b17f0c7f19b8572a857debf8e3e9152857a",
   "js/control-tools.js": "f06cb63956369b11d601d4ff04c2cdc6ec5be5917aa3aab93942f6bc353e5b2c",
@@ -30,7 +30,7 @@ const GZ_MANIFEST = {
   "js/control-load.js": "1675a71028ff9d77a32bdc929ca2d63e1cac8190acba1cb5a8927a14dc223052",
   "js/finish-rules.js": "566e21d9fa102f242c093ab08a249b08b211051d71cfaa40210aa14345a6fb81",
   "js/fest.js": "2c3fadd68ac61568a6df66c83ea2f15a11f6e5a9298ab58347a99f17af27ad48",
-  "js/main.js": "46a087f2e7182a96f054991487eae9842790b4b17ae0092c6cf4921325ca0e36",
+  "js/main.js": "2a27d11069103a69bb3163d6f307a785fe5bf052834de20cecfabe8308771924",
   "js/shield.js": "020eb915384b2e7958e2bb1129f0b3d16f4600da55c95698511be10e160980bf"
  }
 };
