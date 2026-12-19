@@ -99,7 +99,9 @@ const children = [
   B("**GOZEN Agent** : guichet d'agence, vente de Zen, caisse, dossiers des pilotes, gestion des litiges, carte ;"),
   B("**GOZEN Admin** : gestion des utilisateurs et des agences, finances, tarifs, sécurité et journal d'audit ;"),
   B("Le **paiement** par l'intermédiaire de LigdiCash (Orange Money, Moov Money, Wave, carte), avec **séquestre** des fonds jusqu'à la fin de la mission, puis versement au pilote ou remboursement du client ;"),
-  B("Les **notifications** et les **SMS**, le serveur, la base de données et l'API (contrat d'API déjà écrit)."),
+  B("Les **notifications** et les **SMS**, le serveur, la base de données et l'API (contrat d'API déjà écrit) ;"),
+  B("Un **affichage adaptatif** : chaque application s'adapte automatiquement à la taille de l'écran (téléphone, tablette, ordinateur en version web) et reprend le style propre au système utilisé (style Android sur Android, style iPhone sur iPhone : menus, boutons, gestes) ;"),
+  B("La **conformité aux règles de Google Play et de l'App Store** : fiches des stores (textes, mots-clés, captures, icônes), politique de confidentialité, suppression de compte depuis l'application, déclaration des données collectées et des autorisations demandées."),
   P("Le Prestataire remet des versions de test intermédiaires afin que le Client suive l'avancement."),
   H2("4.3. Phase 2 — Tests et recette"),
   P("Le Prestataire teste l'Application, puis la met à disposition du Client pour la recette selon l'article 12. Les tests peuvent associer un petit groupe de clients, de pilotes et d'agents désignés par le Client."),
@@ -151,7 +153,7 @@ const children = [
   P("Les prix sont forfaitaires pour le périmètre défini au Cahier des charges. Ils s'entendent hors taxes éventuellement applicables et hors frais exclus à l'article 5."),
 
   A(10, "Modalités de paiement"),
-  P("Le prix est payable selon l'échéancier fixé au devis. Sauf stipulation contraire du devis, les paiements sont échelonnés par étapes (acompte à la signature, paiements intermédiaires à la remise de versions de test vérifiables, solde à la mise en ligne), de sorte que le Client ne paie que pour un travail réalisé et contrôlable."),
+  P("Le prix est payable selon l'échéancier fixé au devis. Sauf stipulation contraire du devis, les paiements sont échelonnés en **trois (3) fois** : acompte à la signature, paiement intermédiaire à la remise de la version de test vérifiable, solde à la mise en ligne, de sorte que le Client ne paie que pour un travail réalisé et contrôlable."),
   P("Les paiements sont effectués par Orange Money, Wave, virement bancaire ou espèces contre reçu, aux coordonnées communiquées par écrit par le Prestataire. Chaque paiement donne lieu à la remise d'un reçu."),
   P("Les sommes sont payables dans un délai de **sept (7) jours** suivant l'événement déclencheur. En cas de retard de paiement de plus de quinze (15) jours après une relance écrite restée sans effet, le Prestataire peut suspendre l'exécution des prestations jusqu'au paiement, les délais étant prolongés d'autant, et réclamer des intérêts de retard au taux de l'intérêt légal en vigueur au Mali."),
 
@@ -165,11 +167,11 @@ const children = [
   P("La recette est prononcée par la signature du procès-verbal (Annexe 3). À défaut de signalement écrit d'Anomalie bloquante dans le délai ci-dessus, ou en cas d'utilisation de l'Application en production par le Client, la recette est réputée prononcée."),
 
   A(13, "Garantie"),
-  P("Le Prestataire garantit la correction gratuite des Anomalies signalées par écrit pendant une durée de **quatre-vingt-dix (90) jours** à compter de la recette."),
+  P("Le Prestataire garantit la correction gratuite des Anomalies signalées par écrit pendant une durée de **trente (30) jours** à compter de la recette."),
   P("La garantie ne couvre pas : les demandes d'évolution ; les dysfonctionnements résultant d'une modification de l'Application par le Client ou un tiers ; les pannes ou changements des services tiers (hébergeurs, LigdiCash, opérateurs de paiement mobile, Google, Apple) ; une mauvaise utilisation ; un appareil non compatible avec les versions de systèmes définies au Cahier des charges."),
 
   A(14, "Maintenance et hébergement"),
-  P("À l'issue de la garantie, le Client peut confier au Prestataire la maintenance de l'Application (corrections, mises à jour de sécurité, compatibilité avec les nouvelles versions d'Android et d'iOS, supervision du serveur), dans le cadre d'un contrat de maintenance distinct fixant le prix mensuel et le niveau de service."),
+  P("Le Prestataire assure gratuitement la maintenance de l'Application pendant **trente (30) jours** à compter de la mise en ligne (surveillance du serveur, mises à jour de sécurité, assistance). À l'issue de cette période, le Client peut confier au Prestataire la maintenance de l'Application (corrections, mises à jour de sécurité, compatibilité avec les nouvelles versions d'Android et d'iOS, supervision du serveur), dans le cadre d'un contrat de maintenance distinct fixant le prix mensuel et le niveau de service."),
   P("Les comptes d'hébergement, de paiement (LigdiCash) et de publication sont ouverts au nom du Client, qui en reste propriétaire. Le Prestataire peut en assurer la gestion technique sur autorisation du Client."),
 
   A(15, "Propriété intellectuelle"),
