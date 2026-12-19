@@ -89,3 +89,8 @@ body:has(.stage .lx) .studio-bar{display:none}
 }
 @media (prefers-reduced-motion:reduce){.lx-card,.lx-btn,.lx-shot img{transition:none}}
 body:has(.stage .lx) .credit-bar{display:none}
+
+/* Accueil : la page défile normalement (le cadre plein écran ne bloque plus le défilement) */
+.stage.fs-stage:has(> .lx){display:block;height:100dvh;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-y}
+/* Téléphone : pas de poignée « Revenir au choix des applications » sur le bord de l'écran */
+@media (max-width:760px),(pointer:coarse){.fs-home{display:none!important}}
