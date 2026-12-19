@@ -74,7 +74,7 @@ Première partie : chaque écran et les routes qu'il lit à l'ouverture. Seconde
 
 <!-- actions:debut -->
 
-_Bloc généré par `node tools/build-api.mjs` : 375 actions, 0 non couverte(s)._
+_Bloc généré par `node tools/build-api.mjs` : 378 actions, 0 non couverte(s)._
 
 ### client.js · Client
 
@@ -474,6 +474,8 @@ _Bloc généré par `node tools/build-api.mjs` : 375 actions, 0 non couverte(s).
 | `p_debtMethod` | `POST /v1/pilot/debts/repayments` 🔁<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `p_debtPay` | `POST /v1/pilot/debts/repayments` 🔁 |
 | `p_decline` | `POST /v1/pilot/missions/{id}/decline` |
+| `p_delCancel` | `POST /v1/me/deletion/cancel` |
+| `p_delDo` | `DELETE /v1/me` |
 | `p_demoLogin` | locale, sans serveur (thème, apparence, sons) |
 | `p_detail` | `GET /v1/pilot/missions/{id}` |
 | `p_devOut` | `DELETE /v1/me/devices/{id}` |
@@ -489,6 +491,7 @@ _Bloc généré par `node tools/build-api.mjs` : 375 actions, 0 non couverte(s).
 | `p_incident` | `POST /v1/pilot/missions/{id}/incidents` |
 | `p_inspect` | `POST /v1/pilot/vehicles/{id}/inspections` |
 | `p_key` | `POST /v1/auth/otp/verify`<br>`POST /v1/auth/pin/verify` |
+| `p_locOk` | `POST /v1/pilot/location-consent` |
 | `p_logout` | `POST /v1/auth/logout` |
 | `p_online` | `PATCH /v1/pilot/status` |
 | `p_pack` | `GET /v1/zen/packs`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |

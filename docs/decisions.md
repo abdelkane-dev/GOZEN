@@ -303,3 +303,9 @@ Format : une entrée par décision, datée, avec la raison.
 - La pointe : 9,2 millions d'actions dans la même seconde simulée. Le calcul a pris 250 s sur un seul cœur, 117 min pour tout le test.
 - Palier intermédiaire : 2 millions d'utilisateurs, 3,6 millions d'actions en 93 s, 0 anomalie.
 - 1,4 million de commandes annulées faute de pilote libre pendant la pointe, toutes remboursées : la flotte simulée est volontairement trop petite pour cette pointe.
+
+## 19/12/2026 — Préparation stores et référencement
+- Pilote : suppression du compte dans l'appli (Profil, Confidentialité) et écran d'information avant le partage de position en arrière-plan. Raison : exigences Apple (5.1.1 v) et Google Play (position en arrière-plan).
+- Site public : données structurées (Organisation, Service, questions fréquentes), adresses propres sans « .html » dans le sitemap, liens légaux en pied de page, `llms.txt` réécrit pour les assistants IA. Raison : visibilité Google et IA.
+- Manifeste : orientation libre (téléphone, tablette, PC), « GOZEN Agent » au lieu de « Control ».
+- `store/checklist.md` : liste complète de mise en production (Android 16 / API 36, Xcode 26, fiches, domaine, Search Console, Google Business Profile).

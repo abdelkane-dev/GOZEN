@@ -25,7 +25,7 @@
 .gzapp.gz-client[data-theme=dark] .gz-row-ic.bad{background:#3A1F27;color:#FF9AA4}
 .gzapp.gz-client[data-theme=dark] .gz-vbadge.off{background:#212B3B;color:#C9D0DB}
 .gzapp.gz-client[data-theme=dark] :is(.gz-note,.gz-quote,.gz-chat .msg.me){background:#2E1D27;color:#F5CFD5}
-.gzapp.gz-client[data-theme=dark] .gz-pwarn,.gzapp.gz-client[data-theme=dark] .gz-alert{background:#33291A;color:#F2D9A0;border-color:#5A4720}
+.gzapp.gz-client[data-theme=dark] .gz-pwarn,.gzapp.gz-partner[data-theme=dark] .gz-pwarn,.gzapp.gz-client[data-theme=dark] .gz-alert{background:#33291A;color:#F2D9A0;border-color:#5A4720}
 .gzapp.gz-client[data-theme=dark] .err{background:#3A1F27;color:#FFB1B9}
 .gzapp.gz-client[data-theme=dark] :is(.gz-live,.gz-row.unread){background:#241A24;border-color:#5A2A39}
 .gzapp.gz-client[data-theme=dark] .gz-tabs{background:#10151E}

@@ -104,8 +104,8 @@ Après chaque modification de ce fichier : `node tools/build-api.mjs` (régénè
 | POST | `/v1/me/devices/sign-out-others` | user | `X-Step-Up` | `{ signed_out: 3 }` | — | `c_devAll` |
 | GET | `/v1/me/security-log` | user | pagination | `{ items:[{ ts, event, device, city }] }` | — | — |
 | POST | `/v1/me/data-export` | user | — | `202 { request_id }` (lien par SMS sous 7 jours) | 429 une demande par jour | `p_dataReq`, `c_dataDl` |
-| DELETE | `/v1/me` | user | `{ confirm_word: "SUPPRIMER" }` + `X-Step-Up` | `202 { due_at }` (30 jours pour changer d'avis) | 409 mission en cours, séquestre, retrait ou dette ouverts | `c_delDo` |
-| POST | `/v1/me/deletion/cancel` | user | — | 204 | 409 rien à annuler | `c_delCancel` |
+| DELETE | `/v1/me` | user | `{ confirm_word: "SUPPRIMER" }` + `X-Step-Up` | `202 { due_at }` (30 jours pour changer d'avis) | 409 mission en cours, séquestre, retrait ou dette ouverts | `c_delDo`, `p_delDo` |
+| POST | `/v1/me/deletion/cancel` | user | — | 204 | 409 rien à annuler | `c_delCancel`, `p_delCancel` |
 | PUT | `/v1/me/business` | client | `{ on, company, nif, address, billing_email }` | `{ business }` (factures au nom de l'entreprise) | 400 NIF invalide | `c_bizSave` |
 | GET | `/v1/me/stats` | client | `?period=12m` | `{ missions, spent, saved, by_service }` | — | — |
 | GET | `/v1/me/referral` | client | — | `{ code, invited, rewards }` | — | `c_copyRef`, `c_share2` |
@@ -144,7 +144,8 @@ Après chaque modification de ce fichier : `node tools/build-api.mjs` (régénè
 
 | Méthode | Chemin | Rôle | Corps | Réponse | Erreurs | Actions |
 |---|---|---|---|---|---|---|
-| PATCH | `/v1/pilot/status` | pilote | `{ online: true ou false }` | `{ online, paused_until }` | 403 `PILOT_NOT_ACTIVE` | `p_online` |
+| PATCH | `/v1/pilot/status` | pilote | `{ online: true ou false }` | `{ online, paused_until }` | 403 `PILOT_NOT_ACTIVE`, 428 `LOCATION_CONSENT_REQUIRED` | `p_online` |
+| POST | `/v1/pilot/location-consent` | pilote | `{ background: true, version }` | `{ consented_at }` (preuve du consentement, exigée par Google Play) | — | `p_locOk` |
 | POST | `/v1/pilot/pause` | pilote | `{ minutes: 0, 15, 30 ou 60 }` | `{ paused_until }` | — | `p_pause` |
 | PUT | `/v1/pilot/availability` | pilote | `{ days:[{ day, on, from, to }], zones:[...] }` | `{ availability }` | 422 une zone au moins | `p_day`, `p_zone` |
 | GET | `/v1/pilot/offers` | pilote | `?type=&urgent=&zone=&sort=dist` | `{ items:[{ id, service, from, to, km, price, net_estimate, zen_cost, urgent, expires_in }] }` (adresse exacte cachée avant acceptation) | 403 `PILOT_NOT_ACTIVE` | `p_filter`, `p_resetFilters` |

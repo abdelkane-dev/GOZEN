@@ -1,5 +1,5 @@
 /* GOZEN : registre des routes de l'API (FICHIER GÉNÉRÉ, ne pas modifier à la main).
-   Source : docs/backend/api.md · Générateur : node tools/build-api.mjs · 241 routes.
+   Source : docs/backend/api.md · Générateur : node tools/build-api.mjs · 242 routes.
    Entrée : [méthode, chemin, rôle, drapeaux (1 = Idempotency-Key obligatoire, 2 = double validation), actions data-a servies]. */
 'use strict';
 const API_ROUTES = Object.freeze([["GET","/v1/config","public",0,"festHide"],
@@ -35,8 +35,8 @@ const API_ROUTES = Object.freeze([["GET","/v1/config","public",0,"festHide"],
 ["POST","/v1/me/devices/sign-out-others","user",0,"c_devAll"],
 ["GET","/v1/me/security-log","user",0,""],
 ["POST","/v1/me/data-export","user",0,"p_dataReq c_dataDl"],
-["DELETE","/v1/me","user",0,"c_delDo"],
-["POST","/v1/me/deletion/cancel","user",0,"c_delCancel"],
+["DELETE","/v1/me","user",0,"c_delDo p_delDo"],
+["POST","/v1/me/deletion/cancel","user",0,"c_delCancel p_delCancel"],
 ["PUT","/v1/me/business","client",0,"c_bizSave"],
 ["GET","/v1/me/stats","client",0,""],
 ["GET","/v1/me/referral","client",0,"c_copyRef c_share2"],
@@ -61,6 +61,7 @@ const API_ROUTES = Object.freeze([["GET","/v1/config","public",0,"festHide"],
 ["POST","/webhooks/ligdicash/payin","system",0,""],
 ["POST","/webhooks/ligdicash/payout","system",0,""],
 ["PATCH","/v1/pilot/status","pilote",0,"p_online"],
+["POST","/v1/pilot/location-consent","pilote",0,"p_locOk"],
 ["POST","/v1/pilot/pause","pilote",0,"p_pause"],
 ["PUT","/v1/pilot/availability","pilote",0,"p_day p_zone"],
 ["GET","/v1/pilot/offers","pilote",0,"p_filter p_resetFilters"],

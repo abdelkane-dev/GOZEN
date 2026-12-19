@@ -548,6 +548,15 @@ function accountDeleteRequest(word) {
   profOf().delAt = now() + 30 * 86400000; return { ok: true, bal };
 }
 function accountDeleteCancel() { profOf().delAt = 0; return true; }
+/* Pilote : suppression du compte depuis l'application (exigée par Apple et Google), délai de 30 jours annulable */
+function partnerDeleteRequest(p, word) {
+  if (String(word || '').trim().toUpperCase() !== 'SUPPRIMER') return { err: 'Tapez le mot SUPPRIMER pour confirmer.' };
+  if (S.missions.some(m => m.partnerId === p.id && ACTIVE.includes(m.status))) return { err: 'Une mission est en cours : terminez-la avant de supprimer votre compte.' };
+  pProfOf(p).delAt = now() + 30 * 86400000; p.online = false; return { ok: true };
+}
+function partnerDeleteCancel(p) { pProfOf(p).delAt = 0; return true; }
+/* Pilote : consentement explicite au partage de position en arrière-plan (exigé par Google Play) */
+function partnerLocConsent(p) { pProfOf(p).locOk = now(); p.consent = true; return true; }
 function bizSave(d) {
   const p = profOf(); if (!d.on) { p.biz = { on: false, name: '', nif: '' }; return { ok: true }; }
   const name = String(d.name || '').trim(); if (name.length < 2) return { err: 'Indiquez le nom de l’entreprise.' };

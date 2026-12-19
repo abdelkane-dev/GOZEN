@@ -42,7 +42,7 @@ Dernière mise à jour : 2026-12-17
 - [ ] Intégration LigdiCash réelle (Orange Money, Moov Money, Wave, carte ; séquestre ; vrais taux).
 - [ ] Envoi réel des SMS (OTP) et vérification biométrique (WebAuthn).
 - [ ] Cartographie et GPS réels (suivi des motos en temps réel).
-- [ ] Applications stores : Client, Pilote, Agent (fiches prêtes dans `store/`). Admin en installation interne.
+- [ ] Applications stores : Client, Pilote, Agent (fiches et checklist complète dans `store/`, exigences déjà dans la maquette). Admin en installation interne.
 - [ ] Contrat d'API unique `docs/backend/api.md` avant le back-end (gros chantier).
 - [ ] Tests automatisés (logique Zen, règles tarifaires, droits d'accès).
 

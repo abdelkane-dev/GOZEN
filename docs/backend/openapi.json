@@ -782,7 +782,8 @@
         "x-idempotent": false,
         "x-dual-approval": false,
         "x-actions": [
-          "c_delDo"
+          "c_delDo",
+          "p_delDo"
         ],
         "responses": {
           "202": {
@@ -1419,7 +1420,8 @@
         "x-idempotent": false,
         "x-dual-approval": false,
         "x-actions": [
-          "c_delCancel"
+          "c_delCancel",
+          "p_delCancel"
         ],
         "responses": {
           "204": {
@@ -2407,7 +2409,7 @@
           "Pilote : disponibilité et missions"
         ],
         "summary": "PATCH /v1/pilot/status",
-        "description": "Rôle : pilote\n\nEntrée : { online: true ou false }\n\nSortie : { online, paused_until }\n\nErreurs : 403 PILOT_NOT_ACTIVE",
+        "description": "Rôle : pilote\n\nEntrée : { online: true ou false }\n\nSortie : { online, paused_until }\n\nErreurs : 403 PILOT_NOT_ACTIVE, 428 LOCATION_CONSENT_REQUIRED",
         "operationId": "patch_v1_pilot_status",
         "x-role": "pilote",
         "x-idempotent": false,
@@ -2433,6 +2435,48 @@
         "requestBody": {
           "required": true,
           "description": "{ online: true ou false }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pilot/location-consent": {
+      "post": {
+        "tags": [
+          "Pilote : disponibilité et missions"
+        ],
+        "summary": "POST /v1/pilot/location-consent",
+        "description": "Rôle : pilote\n\nEntrée : { background: true, version }\n\nSortie : { consented_at } (preuve du consentement, exigée par Google Play)",
+        "operationId": "post_v1_pilot_location_consent",
+        "x-role": "pilote",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "p_locOk"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ consented_at } (preuve du consentement, exigée par Google Play)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "{ background: true, version }",
           "content": {
             "application/json": {
               "schema": {

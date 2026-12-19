@@ -2,18 +2,27 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://gozen-maquette.vercel.app/</loc>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-19</lastmod>
+    <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://gozen-maquette.vercel.app/legal/conditions.html</loc>
-    <lastmod>2026-12-16</lastmod>
+    <loc>https://gozen-maquette.vercel.app/site</loc>
+    <lastmod>2026-12-19</lastmod>
+    <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://gozen-maquette.vercel.app/legal/confidentialite.html</loc>
-    <lastmod>2026-12-16</lastmod>
+    <loc>https://gozen-maquette.vercel.app/legal/conditions</loc>
+    <lastmod>2026-12-19</lastmod>
+    <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://gozen-maquette.vercel.app/legal/suppression-compte.html</loc>
-    <lastmod>2026-12-16</lastmod>
+    <loc>https://gozen-maquette.vercel.app/legal/confidentialite</loc>
+    <lastmod>2026-12-19</lastmod>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://gozen-maquette.vercel.app/legal/suppression-compte</loc>
+    <lastmod>2026-12-19</lastmod>
+    <priority>0.3</priority>
   </url>
 </urlset>

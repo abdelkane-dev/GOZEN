@@ -2,10 +2,10 @@
 
 Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. Ne pas modifier à la main.
 
-- Routes du contrat : **241** (30 idempotentes 🔁, 9 en double validation 🔐).
-- Routes par public : 106 Client et Pilote, 62 Agent, 73 Admin.
-- Actions `data-a` trouvées dans la maquette : **375**.
-- Servies par au moins une route : **260** · locales, sans serveur seulement : **115** · **non couvertes : 0**.
+- Routes du contrat : **242** (30 idempotentes 🔁, 9 en double validation 🔐).
+- Routes par public : 107 Client et Pilote, 62 Agent, 73 Admin.
+- Actions `data-a` trouvées dans la maquette : **378**.
+- Servies par au moins une route : **263** · locales, sans serveur seulement : **115** · **non couvertes : 0**.
 
 ## client.js
 
@@ -405,6 +405,8 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `p_debtMethod` | `POST /v1/pilot/debts/repayments` 🔁<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `p_debtPay` | `POST /v1/pilot/debts/repayments` 🔁 |
 | `p_decline` | `POST /v1/pilot/missions/{id}/decline` |
+| `p_delCancel` | `POST /v1/me/deletion/cancel` |
+| `p_delDo` | `DELETE /v1/me` |
 | `p_demoLogin` | locale, sans serveur (thème, apparence, sons) |
 | `p_detail` | `GET /v1/pilot/missions/{id}` |
 | `p_devOut` | `DELETE /v1/me/devices/{id}` |
@@ -420,6 +422,7 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `p_incident` | `POST /v1/pilot/missions/{id}/incidents` |
 | `p_inspect` | `POST /v1/pilot/vehicles/{id}/inspections` |
 | `p_key` | `POST /v1/auth/otp/verify`<br>`POST /v1/auth/pin/verify` |
+| `p_locOk` | `POST /v1/pilot/location-consent` |
 | `p_logout` | `POST /v1/auth/logout` |
 | `p_online` | `PATCH /v1/pilot/status` |
 | `p_pack` | `GET /v1/zen/packs`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |

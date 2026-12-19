@@ -284,8 +284,8 @@
 .gzapp.gz-client .gz-pstats span{font-size:12px;color:var(--gz-muted);line-height:1.25}
 .gzapp.gz-client .gz-ptier{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .gzapp.gz-client .gz-ptier .gz-link{min-height:44px}
-.gzapp.gz-client .gz-pwarn{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:14px;background:#FBF1DC;color:#6B4A0B;font-size:13.5px;line-height:1.45}
-.gzapp.gz-client .gz-pwarn .i{flex:none;margin-top:2px}
+.gzapp.gz-client .gz-pwarn,.gzapp.gz-partner .gz-pwarn{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:14px;background:#FBF1DC;color:#6B4A0B;font-size:13.5px;line-height:1.45}
+.gzapp.gz-client .gz-pwarn .i,.gzapp.gz-partner .gz-pwarn .i{flex:none;margin-top:2px}
 .gzapp.gz-client .gz-pwarn .gz-link{min-height:44px;font-weight:700;color:#6B4A0B;text-decoration:underline}
 .gzapp.gz-client .gz-pback{min-height:44px;gap:4px;margin:-6px 0 0 -6px;padding:0 8px;font-weight:600}
 .gzapp.gz-client .gz-pform{display:flex;flex-direction:column;gap:14px;margin:14px 0}
@@ -311,3 +311,4 @@
 .gzapp.gz-client .gz-pform .field{margin:0}
 .gzapp.gz-client .gz-pform{gap:10px}
 .gzapp.gz-client .gz-pform .input{height:46px}
+.gzapp.gz-partner a.gz-row{text-decoration:none;color:inherit}
