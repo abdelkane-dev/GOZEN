@@ -4,8 +4,8 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 
 - Routes du contrat : **241** (30 idempotentes 🔁, 9 en double validation 🔐).
 - Routes par public : 106 Client et Pilote, 62 Agent, 73 Admin.
-- Actions `data-a` trouvées dans la maquette : **374**.
-- Servies par au moins une route : **260** · locales, sans serveur seulement : **114** · **non couvertes : 0**.
+- Actions `data-a` trouvées dans la maquette : **375**.
+- Servies par au moins une route : **260** · locales, sans serveur seulement : **115** · **non couvertes : 0**.
 
 ## client.js
 
@@ -370,6 +370,7 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 |---|---|
 | `fsHome` | locale, sans serveur (studio de présentation) |
 | `fsOpen` | locale, sans serveur (studio de présentation) |
+| `launchTheme` | locale, sans serveur (studio de présentation) |
 | `os` | locale, sans serveur (studio de présentation) |
 | `resetDemo` | locale, sans serveur (studio de présentation) |
 | `storeLink` | locale, sans serveur (studio de présentation) |

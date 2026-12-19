@@ -1,0 +1,91 @@
+/* GOZEN · accueil des applications, version 3 : clair par défaut, sombre au choix, aperçus réels */
+body:has(.stage .lx) .studio-bar{display:none}
+.stage.desk-launch,.stage.fs-stage:has(.lx){padding:0;display:block;background:none;min-height:100dvh}
+.lx{--bg:#F7F5F1;--ink:#1B2230;--mute:#5B6473;--card:#fff;--line:rgba(27,34,48,.08);--red:#941F32;--red2:#C8243C;--soft:#F1ECE4;--shadow:0 1px 2px rgba(27,34,48,.05),0 18px 40px -24px rgba(27,34,48,.28);
+  min-height:100dvh;color:var(--ink);background:radial-gradient(900px 520px at 100% -8%,rgba(200,36,60,.10),transparent 60%),radial-gradient(700px 500px at -10% 110%,rgba(198,165,107,.16),transparent 60%),var(--bg);
+  font-family:"Instrument Sans",system-ui,sans-serif;padding:0 clamp(18px,4vw,56px) env(safe-area-inset-bottom)}
+.lx[data-theme=dark]{--bg:#0E131A;--ink:#F4F1EC;--mute:#A9B3C1;--card:#161E29;--line:rgba(255,255,255,.08);--soft:#1C2532;--shadow:0 1px 0 rgba(255,255,255,.04) inset,0 24px 50px -28px rgba(0,0,0,.9);
+  background:radial-gradient(900px 520px at 100% -8%,rgba(200,36,60,.28),transparent 60%),radial-gradient(700px 500px at -10% 110%,rgba(198,165,107,.10),transparent 60%),var(--bg)}
+.lx a{color:inherit;text-decoration:none}
+.lx-nav{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:16px;padding:max(18px,env(safe-area-inset-top)) 0 10px}
+.lx-logo{height:28px;width:auto}
+.lx-flag{font-size:12px}
+.lx-links{margin-left:auto;display:flex;align-items:center;gap:6px}
+.lx-links a,.lx-icon,.lx-ghost{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:12px;font:600 14px/1 inherit;color:var(--ink);background:transparent;border:0;cursor:pointer}
+.lx-links a:hover,.lx-icon:hover,.lx-ghost:hover{background:var(--soft)}
+.lx-ghost{border:1px solid var(--line)}
+.lx-hero{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(24px,5vw,72px);align-items:center;padding:clamp(28px,6vh,72px) 0 clamp(36px,6vh,64px)}
+.lx-copy h1{font:800 clamp(36px,5vw,68px)/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.045em;margin:0 0 20px}
+.lx-copy h1 .nw{white-space:nowrap}
+.lx-copy>p{font-size:clamp(16px,1.4vw,19px);line-height:1.55;color:var(--mute);max-width:520px;margin:0 0 28px}
+.lx-cta{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:28px}
+.lx-btn{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 20px;border-radius:14px;font:700 15px/1 inherit;color:#fff!important;background:linear-gradient(180deg,var(--red2),var(--red));box-shadow:0 10px 24px -12px rgba(148,31,50,.7);transition:transform .15s,box-shadow .15s}
+.lx-btn:hover{transform:translateY(-1px);box-shadow:0 14px 28px -12px rgba(148,31,50,.8)}
+.lx-btn.ghost{color:var(--ink)!important;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+.lx-btn svg{width:16px;height:16px}
+.lx-trust{list-style:none;display:flex;flex-wrap:wrap;gap:8px 20px;padding:0;margin:0;color:var(--mute);font-size:14px}
+.lx-trust li{display:flex;align-items:center;gap:8px}
+.lx-trust svg{color:var(--red2);width:16px;height:16px}
+.lx-visual{position:relative;height:clamp(360px,46vw,520px)}
+.lx-photo{position:absolute;inset:0 8% 0 14%;border-radius:32px;overflow:hidden;background:linear-gradient(160deg,#C8243C,#6E1225);box-shadow:0 40px 80px -40px rgba(110,18,37,.8)}
+.lx-photo::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 50% at 70% 0%,rgba(255,255,255,.18),transparent 70%)}
+.lx-photo img{position:absolute;top:6%;bottom:6%;left:50%;transform:translateX(-50%);height:88%;width:auto;aspect-ratio:206/452;object-fit:cover;border-radius:22px;border:4px solid rgba(255,255,255,.9);box-shadow:0 30px 60px -24px rgba(0,0,0,.55)}
+.lx-float{position:absolute;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:16px;background:var(--card);color:var(--ink);box-shadow:0 20px 40px -18px rgba(27,34,48,.45);border:1px solid var(--line)}
+.lx-float b{display:block;font-size:14px}
+.lx-float span{display:block;font-size:12px;color:var(--mute)}
+.lx-float.f1{left:0;top:12%}
+.lx-float.f2{right:0;top:46%}
+.lx-float.f2 svg{width:28px;height:28px;padding:6px;border-radius:10px;background:#E7F6EE;color:#14804A}
+.lx-float.f3{left:6%;bottom:8%;flex-direction:column;align-items:flex-start;gap:2px}
+.lx-float.f3 b{font:800 20px/1 "Bricolage Grotesque",sans-serif;color:var(--red2)}
+.lx-dot{width:10px;height:10px;border-radius:50%;background:#1BA35B;box-shadow:0 0 0 4px rgba(27,163,91,.18)}
+.lx-apps{max-width:1200px;margin:0 auto;padding:8px 0 40px}
+.lx-apps h2{font:800 clamp(26px,2.6vw,36px)/1.1 "Bricolage Grotesque",sans-serif;letter-spacing:-.03em;margin:0 0 6px}
+.lx-lead{color:var(--mute);margin:0 0 22px}
+.lx-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.lx-card{display:flex;flex-direction:column;border-radius:24px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden;transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
+.lx-card:hover{transform:translateY(-4px);box-shadow:0 30px 60px -30px rgba(27,34,48,.45)}
+.lx-card:focus-visible{outline:2px solid var(--red2);outline-offset:3px}
+.lx-shot{position:relative;height:250px;overflow:hidden;background:linear-gradient(160deg,#C8243C,#6E1225)}
+.lx-card.partner .lx-shot{background:linear-gradient(160deg,#9E1B30,#4A0E1A)}
+.lx-card.control .lx-shot{background:linear-gradient(160deg,#1B2433,#0E131A)}
+.lx-shot img{position:absolute;left:50%;top:22px;width:56%;transform:translateX(-50%);border-radius:22px;box-shadow:0 24px 50px -20px rgba(0,0,0,.6);border:5px solid #111}
+.lx-card.control .lx-shot img{width:88%;border-radius:12px;border-width:4px;top:28px}
+.lx-card:hover .lx-shot img{transform:translateX(-50%) translateY(-6px)}
+.lx-shot img{transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.lx-body{padding:20px 22px 22px;display:flex;flex-direction:column;gap:12px;flex:1}
+.lx-head{display:flex;align-items:center;gap:12px}
+.lx-head .launch-ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center}
+.lx-head b{display:block;font:700 18px/1.2 "Bricolage Grotesque",sans-serif}
+.lx-head span{font-size:13px;color:var(--mute)}
+.lx-body p{margin:0;color:var(--mute);font-size:14px;line-height:1.5}
+.lx-body ul{list-style:none;padding:0;margin:0;display:grid;gap:7px;font-size:14px}
+.lx-body li{display:flex;gap:8px;align-items:flex-start}
+.lx-body li svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--red2)}
+.lx-open{margin-top:auto;display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--red2)}
+.lx-foot{max-width:1200px;margin:0 auto;padding:10px 0 28px}
+.lx[data-theme=dark] .lx-float.f2 svg{background:rgba(27,163,91,.16);color:#5BD08F}
+@media (max-width:980px){.lx-grid{grid-template-columns:1fr 1fr}.lx-card.control{grid-column:1/-1}}
+@media (max-width:760px){
+  .lx-hero{grid-template-columns:1fr;padding-top:8px;gap:20px}
+  .lx-visual{order:-1;height:300px}
+  .lx-photo{inset:0 0 0 0;border-radius:26px}
+  .lx-float.f1{left:10px;top:12px}.lx-float.f2{right:10px;top:auto;bottom:64px}.lx-float.f3{left:10px;bottom:10px}
+  .lx-copy h1{font-size:38px}
+  .lx-visual{height:260px}
+  .lx-float{padding:9px 12px}.lx-float b{font-size:13px}.lx-float.f1 span{display:none}
+  .lx-flag,.lx-links a,.lx-icon span{display:none}
+  .lx-grid{grid-template-columns:1fr}
+  .lx-card{flex-direction:row}
+  .lx-shot{width:38%;height:auto;min-height:210px;flex:none}
+  .lx-shot img{width:78%;top:16px;border-width:3px;border-radius:14px}
+  .lx-card.control .lx-shot img{width:150%;left:8px;transform:none;top:20px}
+  .lx-card.control:hover .lx-shot img{transform:translateY(-6px)}
+  .lx-body{padding:16px}.lx-body ul{display:none}.lx-head b{font-size:16px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .lx-copy,.lx-visual,.lx-card{animation:lv-in .6s cubic-bezier(.2,.8,.2,1) both}
+  .lx-visual{animation-delay:.08s}.lx-card:nth-child(1){animation-delay:.14s}.lx-card:nth-child(2){animation-delay:.2s}.lx-card:nth-child(3){animation-delay:.26s}
+}
+@media (prefers-reduced-motion:reduce){.lx-card,.lx-btn,.lx-shot img{transition:none}}
+body:has(.stage .lx) .credit-bar{display:none}

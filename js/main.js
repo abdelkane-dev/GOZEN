@@ -92,11 +92,39 @@ function renderPhone(stage) {
   renderApps();
 }
 
+const LAUNCH_INFO = {
+  client: ['Pour les clients', 'assets/launch/client.jpg', ['Course à moto, colis, documents, achats', 'Prix connu avant de commander', 'Suivi du pilote en direct, code de réception']],
+  partner: ['Pour les pilotes', 'assets/launch/pilote.jpg', ['Missions autour de vous, au choix', 'Portefeuille Zen et revenus du jour', 'Inscription validée en agence']],
+  control: ['Pour les agences', 'assets/launch/agent.jpg', ['Guichet : clients et pilotes', 'Vente de Zen, caisse du jour', 'Dossiers, litiges, carte en direct']],
+};
 function launchHTML(os) {
-  return `<div class="launch">
-      <div class="launch-top"><img class="launch-logo" src="assets/logo-white.svg" alt="GOZEN" width="190" height="42"><p>Commandez. <span class="nw">Déplacez-vous.</span> Livrez.</p><span class="launch-sub">Choisissez votre application</span></div>
-      <div class="launch-list">${Object.entries(APPS).map(([k, [n, d]]) => `<a class="launch-app" href="?app=${appSlug(k)}" data-a="fsOpen" data-v="${k}"><span class="launch-ic ${k}"><img src="assets/logo-mark-white.svg" alt="" width="34" height="26"></span><span class="grow"><b>${n}</b><span>${d}</span></span>${ic('chev')}</a>`).join('')}</div>
-      <div class="launch-foot"><span class="demo-flag">Maquette · données simulées</span><a class="launch-reset" href="site.html">Site public</a><button class="launch-reset" data-a="resetDemo">Réinitialiser la démo</button></div>${akenCredit(true)}</div>`;
+  const th = S.ui.launchTheme === 'dark' ? 'dark' : 'light';
+  const open = (k, label, cls) => `<a class="${cls}" href="?app=${appSlug(k)}" data-a="fsOpen" data-v="${k}">${label}</a>`;
+  return `<div class="lx" data-theme="${th}">
+    <header class="lx-nav"><img class="lx-logo" src="assets/${th === 'dark' ? 'logo-white' : 'logo'}.svg" alt="GOZEN" width="132" height="30">
+      <span class="demo-flag lx-flag">Maquette · données simulées</span>
+      <nav class="lx-links"><a href="site.html">Site public</a><button class="lx-icon" data-a="launchTheme" aria-label="${th === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'}" aria-pressed="${th === 'dark'}">${ic(th === 'dark' ? 'spark' : 'eye', 'sm')}<span>${th === 'dark' ? 'Clair' : 'Sombre'}</span></button><button class="lx-ghost" data-a="resetDemo">Réinitialiser</button></nav></header>
+    <section class="lx-hero">
+      <div class="lx-copy">
+        <h1>Commandez.<br><span class="nw">Déplacez-vous.</span><br>Livrez.</h1>
+        <p>Courses à moto, livraisons et achats partout à Bamako. Une seule plateforme, trois applications reliées en temps réel.</p>
+        <div class="lx-cta">${open('client', `Ouvrir GOZEN Client${ic('chev', 'sm')}`, 'lx-btn')}<a class="lx-btn ghost" href="#lx-apps">Voir les 3 applications</a></div>
+        <ul class="lx-trust"><li>${ic('shield', 'sm')}Paiement protégé jusqu’à la livraison</li><li>${ic('map', 'sm')}Suivi du pilote en direct</li><li>${ic('building', 'sm')}Agences GOZEN à Bamako</li></ul>
+      </div>
+      <div class="lx-visual" aria-hidden="true">
+        <div class="lx-photo"><img src="assets/rider-crop.jpg" alt="" width="206" height="452" decoding="async"></div>
+        <div class="lx-float f1"><span class="lx-dot"></span><div><b>Moussa arrive dans 8 min</b><span>Moto-taxi · ACI 2000 vers Badalabougou</span></div></div>
+        <div class="lx-float f2">${ic('check', 'sm')}<div><b>Colis livré</b><span>Code de réception vérifié</span></div></div>
+        <div class="lx-float f3"><b>2 500 FCFA</b><span>Prix fixé avant la course</span></div>
+      </div>
+    </section>
+    <section class="lx-apps" id="lx-apps"><h2>Choisissez votre application</h2><p class="lx-lead">Chaque application a son propre compte et ses propres droits.</p>
+      <div class="lx-grid">${Object.entries(APPS).map(([k, [n, d]]) => { const [who, img, pts] = LAUNCH_INFO[k]; return `<a class="lx-card ${k}" href="?app=${appSlug(k)}" data-a="fsOpen" data-v="${k}">
+        <div class="lx-shot"><img src="${img}" alt="Aperçu de ${n}" loading="lazy" decoding="async"></div>
+        <div class="lx-body"><div class="lx-head"><span class="launch-ic ${k}"><img src="assets/logo-mark-white.svg" alt="" width="30" height="23"></span><div><b>${n}</b><span>${who}</span></div></div>
+        <p>${d}</p><ul>${pts.map(t => `<li>${ic('check', 'sm')}${t}</li>`).join('')}</ul><span class="lx-open">Ouvrir ${ic('chev', 'sm')}</span></div></a>`; }).join('')}</div>
+    </section>
+    <footer class="lx-foot">${akenCredit(th === 'dark')}</footer></div>`;
 }
 /* ---------- rendu : morph DOM ---------- */
 const LEAVING = [];
@@ -222,6 +250,7 @@ Object.assign(A, {
   os: d => { S.ui.os = d.v === 'android' ? 'android' : 'ios'; save(); renderStage(); },
   view: d => { history.pushState({ app: d.v }, '', '?app=' + appSlug(d.v)); renderStage(); window.scrollTo(0, 0); },
   fsOpen: d => { history.pushState({ app: d.v }, '', '?app=' + appSlug(d.v)); startSplash(d.v); renderStage(); },
+  launchTheme: () => { S.ui.launchTheme = S.ui.launchTheme === 'dark' ? 'light' : 'dark'; save(); renderStage(); },
   fsHome: () => { history.pushState({}, '', location.pathname); renderStage(); },
   resetDemo: () => {
     if (!confirm('Réinitialiser toutes les données de la démonstration ?')) return;

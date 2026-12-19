@@ -402,7 +402,7 @@ Après chaque modification de ce fichier : `node tools/build-api.mjs` (régénè
 
 Actions de la maquette qui ne parlent jamais au serveur : navigation, onglets, filtres déjà chargés, thème, saisie d'un formulaire avant son envoi, outils du studio de présentation. Dans le vrai produit, elles restent dans l'application.
 
-- **Studio de présentation** (maquette seulement) : `view`, `os`, `fsOpen`, `fsHome`, `resetDemo`, `storeLink`, `noop`.
+- **Studio de présentation** (maquette seulement) : `view`, `os`, `fsOpen`, `fsHome`, `launchTheme`, `resetDemo`, `storeLink`, `noop`.
 - **Thème, apparence, sons** (stockés sur l'appareil) : `c_theme`, `p_theme`, `k_theme`, `k_fs`, `sh_n`, `ld_size` (taille de la simulation), `rl_type`, `rl_sel` (choix d’un onglet ou d’une personne dans l’écran des droits), `c_vrStar`, `p_vrStar` (choix des étoiles avant envoi), `c_demoLogin`, `p_demoLogin` (maquette : connexion de démo en un clic), `themeSet`, `fxSet`, `k_keys`, `festHide`.
 - **Navigation et feuilles** : `c_go`, `c_sheet`, `c_pOpen`, `c_pinOpen`, `c_closeSheet`, `c_toast`, `c_trk`, `c_wallet`, `p_go`, `p_sheet`, `p_closeSheet`, `p_payNow`, `k_page`, `k_space`, `k_lspace`, `k_nav`, `k_bell`, `k_close`, `k_toast`, `k_print`, `k_open`, `k_gGo`, `k_gTab`, `k_tOpen`, `k_tBack`, `k_vOpen`, `k_obNew`, `k_postOpen`, `k_receipt`, `k_qrOpen`, `k_mxFs`, `k_mxBack`, `k_mxFit`, `k_mxFollow`.
 - **Onglets et filtres d'une liste déjà chargée** : `c_ntab`, `c_ofilter`, `c_suptab`, `c_faq`, `p_filter`, `p_resetFilters`, `p_earnTab`, `p_hist`, `k_f`, `k_utab`, `k_tkf`, `k_agTab`, `k_deskTab`, `k_dst`, `k_auF`, `k_msel`, `k_fleetSel`, `k_zoom`, `k_mxChip`.

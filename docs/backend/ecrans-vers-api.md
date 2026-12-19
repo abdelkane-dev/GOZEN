@@ -74,7 +74,7 @@ Première partie : chaque écran et les routes qu'il lit à l'ouverture. Seconde
 
 <!-- actions:debut -->
 
-_Bloc généré par `node tools/build-api.mjs` : 374 actions, 0 non couverte(s)._
+_Bloc généré par `node tools/build-api.mjs` : 375 actions, 0 non couverte(s)._
 
 ### client.js · Client
 
@@ -439,6 +439,7 @@ _Bloc généré par `node tools/build-api.mjs` : 374 actions, 0 non couverte(s).
 |---|---|
 | `fsHome` | locale, sans serveur (studio de présentation) |
 | `fsOpen` | locale, sans serveur (studio de présentation) |
+| `launchTheme` | locale, sans serveur (studio de présentation) |
 | `os` | locale, sans serveur (studio de présentation) |
 | `resetDemo` | locale, sans serveur (studio de présentation) |
 | `storeLink` | locale, sans serveur (studio de présentation) |
