@@ -4,8 +4,8 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 
 - Routes du contrat : **243** (30 idempotentes 🔁, 9 en double validation 🔐).
 - Routes par public : 108 Client et Pilote, 62 Agent, 73 Admin.
-- Actions `data-a` trouvées dans la maquette : **390**.
-- Servies par au moins une route : **267** · locales, sans serveur seulement : **123** · **non couvertes : 0**.
+- Actions `data-a` trouvées dans la maquette : **394**.
+- Servies par au moins une route : **267** · locales, sans serveur seulement : **127** · **non couvertes : 0**.
 
 ## client-v3.js
 
@@ -14,16 +14,23 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `c_back` | locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `c_cancel` | `POST /v1/missions/{id}/cancel` 🔁 |
 | `c_closeSheet` | locale, sans serveur (navigation et feuilles) |
+| `c_clrSearch` | locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `c_confirm` | `POST /v1/missions` 🔁 |
+| `c_delCancel` | `POST /v1/me/deletion/cancel` |
 | `c_go` | `GET /v1/me`<br>locale, sans serveur (navigation et feuilles) |
 | `c_land` | locale, sans serveur (thème, apparence, sons) |
+| `c_logout` | `POST /v1/auth/logout` |
 | `c_mic` | locale, sans serveur (thème, apparence, sons) |
 | `c_next` | `POST /v1/quotes`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_payPick` | locale, sans serveur (thème, apparence, sons) |
+| `c_pick` | locale, sans serveur (thème, apparence, sons) |
+| `c_pickEdit` | locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `c_promo` | `POST /v1/promos/check` |
+| `c_psub` | locale, sans serveur (thème, apparence, sons) |
 | `c_quickRide` | `POST /v1/quotes`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `c_ride` | locale, sans serveur (thème, apparence, sons) |
 | `c_say` | locale, sans serveur (thème, apparence, sons) |
-| `c_set` | `GET /v1/zones`<br>`POST /v1/quotes`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_sheet` | locale, sans serveur (navigation et feuilles) |
 | `c_sos` | `POST /v1/missions/{id}/sos` |
 | `c_sosCall` | `POST /v1/missions/{id}/sos` |
 | `c_sosShare` | `POST /v1/missions/{id}/sos` |
@@ -407,6 +414,8 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 |---|---|
 | `p_go` | locale, sans serveur (navigation et feuilles) |
 | `p_goSwitch` | locale, sans serveur (thème, apparence, sons) |
+| `p_logout` | `POST /v1/auth/logout` |
+| `p_psub` | locale, sans serveur (thème, apparence, sons) |
 | `p_quickAccept` | `POST /v1/pilot/missions/{id}/accept` 🔁 |
 | `p_say` | locale, sans serveur (thème, apparence, sons) |
 | `p_sheet` | locale, sans serveur (navigation et feuilles) |

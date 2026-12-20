@@ -339,3 +339,11 @@ Format : une entrée par décision, datée, avec la raison.
   - Pilote : gain du jour en pastille en haut, alerte en petite pastille, bouton rond GO (deux touches pour confirmer). Nouvelle course : montant, départ et arrivée, Refuser / Accepter.
 - Jetons communs `--k-*` (sombre par défaut, clair disponible), une seule famille de texte (Instrument Sans), Bricolage pour les prix. Vert réservé à « on y va » ; plus de bandeau rouge en en-tête ; messages courts en petite bulle.
 - La logique (espèces, voix, SOS, étapes) est inchangée : seul l'affichage change (`js/client-v3.js`, `js/partner-v3.js`, `css/client-v3.css`, `css/partner-v3.css`).
+
+## 20/12/2026 — Clair par défaut, profils courts, commande en 2 écrans
+- **Mode clair par défaut** sur Client et Pilote (remplace « sombre par défaut ») ; le sombre reste au choix dans Paramètres. Raison : demande du client, lisibilité en plein soleil.
+- **Profils** Client et Pilote : une liste courte (5 lignes max) + une page « Paramètres » qui range le reste (thème, voix, compte, sécurité, badge). Raison : trop d'options répétées.
+- **Commande Client** : « Où allez-vous ? » → choix de la course avec paiement et bouton « Commander » sur le même écran (plus d'étape paiement ni récapitulatif). Raison : aussi simple que Heetch / MOUV.
+- **Écrans secondaires** (commandes, paiements, fidélité, revenus, Zen, missions) : cartes blanches sobres à la place des gros blocs rouges ou foncés.
+- **Décor de fête** retiré des téléphones (il passait sur les titres) ; il reste sur l'espace Agence/Admin.
+- Un seul message (toast) visible à la fois.

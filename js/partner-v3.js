@@ -11,10 +11,10 @@ const P_SAID = {};
 function pAnnounce(key, text) { if (P_SAID[key]) return; P_SAID[key] = 1; if (pVoiceOn()) setTimeout(() => gzSay(text), 250); }
 const frKm = v => String(Math.round(v * 10) / 10).replace('.', ',');
 
-/* ---------- mode sombre par défaut (une fois, même pour les anciennes données) ---------- */
+/* ---------- mode clair par défaut (une fois, même pour les anciennes données) ; le sombre reste au choix dans Paramètres ---------- */
 const RpartnerV2 = R.partner;
 R.partner = function () {
-  const u = PU(); if (u.v3 !== 1) { u.v3 = 1; u.theme = 'dark'; if (u.voice === undefined) u.voice = true; }
+  const u = PU(); if (u.v4 !== 1) { u.v4 = 1; u.theme = 'light'; if (u.voice === undefined) u.voice = true; }
   return RpartnerV2();
 };
 
@@ -56,7 +56,7 @@ pHome = function () {
       </div>
       <p class="v4-inc-pay">${m.cash ? '<b>Espèces</b> à encaisser' : '<b>Déjà payé</b>, versé à la fin'} · <span class="num">${m.zenCost}</span> Zen</p>
       <div class="v4-inc-acts"><button class="v4-no" data-a="p_sheet" data-t="decline" data-id="${m.id}">Refuser</button><button class="v4-yes" data-a="p_quickAccept" data-id="${m.id}">Accepter</button></div>
-      ${open.length > 1 ? `<button class="v4-link" data-a="p_go" data-s="missions">Voir les ${open.length - 1} autres courses</button>` : ''}${simNote()}
+      ${open.length > 1 ? `<button class="v4-link" data-a="p_go" data-s="missions">${open.length > 2 ? `Voir les ${open.length - 1} autres courses` : `Voir l’autre course`}</button>` : ''}${simNote()}
     </section>`;
   } else {
     const label = armed ? 'Encore' : p.online ? 'Stop' : 'GO';
@@ -116,10 +116,39 @@ pEarnings = function () {
   return pEarningsV2().replace('<h1 class="gz-title light">Revenus</h1>', '<h1 class="gz-title light">Argent</h1>').replace('<section class="pv-split">', `${box}<section class="pv-split">`);
 };
 
-/* ---------- Moi : lecture à voix haute ---------- */
+/* ---------- Moi : liste courte, le reste dans Paramètres (comme le Client) ---------- */
 const pProfileV2 = pProfile;
+const pVoiceRow = () => `<button class="v4-row" role="switch" aria-checked="${pVoiceOn()}" data-a="p_voice"><span class="v4-row-ic" aria-hidden="true">${ic('speaker', 'sm')}</span><span class="grow"><b>Lecture à voix haute</b><small>Nouvelles courses et étapes lues</small></span><span class="toggle" aria-hidden="true" aria-checked="${pVoiceOn()}"></span></button>`;
+const pRowV4 = (i, l, sub, s) => v4row(i, l, sub, 'p_go', `data-s="${s}"`);
 pProfile = function () {
-  return pProfileV2().replace(/(<h1 class="gz-title[^"]*">)Profil(<\/h1>)/, '$1Moi$2').replace('<h3 class="gz-h3">Apparence</h3><div class="gz-list">', `<h3 class="gz-h3">Apparence</h3><div class="gz-list"><button class="gz-row" role="switch" aria-checked="${pVoiceOn()}" data-a="p_voice"><span class="gz-row-ic">${ic('speaker')}</span><span class="grow"><b>Lecture à voix haute</b><span>Nouvelles courses et étapes lues automatiquement</span></span><span class="toggle" aria-hidden="true" aria-checked="${pVoiceOn()}"></span></button>`);
+  const p = me(); if (p.status !== 'active' && p.status !== 'suspended') return pProfileV2();
+  const f = pProfOf(p); const ag = byId(S.agencies, p.agency);
+  const nDoc = Object.keys(PDOCS).filter(k => ['expired', 'renew'].includes(pDocState(f.docs[k]))).length;
+  const grp = (title, rows) => `<h2 class="v4-gh">${title}</h2><div class="v4-group">${rows.join('')}</div>`;
+  if (PU().psub === 'settings') {
+    return statusBar() + `<main class="gz-view v4-prof" data-key="p-settings"><header class="v4-bar"><button class="v4-ib" data-a="p_psub" data-v="" aria-label="Retour">${ic('back')}</button><h1>Paramètres</h1><span class="v4-step"></span></header><div class="pad">
+    ${grp('Affichage', [themeSeg('partner'), pVoiceRow(), fxRows('partner')])}
+    ${grp('Compte', [pRowV4('user', 'Informations personnelles', 'Téléphone, adresse, urgence', 'pinfo'), pRowV4('clock', 'Disponibilité et zones', 'Pause, planning, quartiers', 'availability'), pRowV4('trophy', 'Formation', '', 'ptrain')])}
+    ${grp('Sécurité', [pRowV4('shield', 'Sécurité', 'Code PIN, biométrie, appareils', 'psec'), pRowV4('eye', 'Confidentialité', 'Position, données', 'ppriv'), v4row('lock', 'Verrouiller l’application', '', 'lockApp', 'data-app="partner"')])}
+    <h2 class="v4-gh">Badge Pilote</h2><section class="v4-group v4-badge">${secureQR('P', p.id, 0, p.joined, { px: 96, title: 'Badge Pilote · ' + p.id, note: 'Montrez ce QR à l’agence pour vous identifier' })}</section>
+    ${simNote()}<div class="gz-end"></div></div></main>`;
+  }
+  const st = p.status === 'active' ? '<small class="ok">' + ic('check', 'sm') + 'Pilote actif</small>' : '<small class="bad">' + ic('alert', 'sm') + 'Compte suspendu</small>';
+  const veh = f.vehicles && f.vehicles[0] ? esc(f.vehicles[0].brand + ' ' + f.vehicles[0].model) : '';
+  return statusBar() + `<main class="gz-view v4-prof" data-key="p-prof"><div class="pad">
+  <section class="v4-me"><span class="v4-me-av"><span class="gz-avatar lg" aria-hidden="true">${initials(p.name)}</span></span>
+    <div class="grow"><h1>${esc(p.name)}</h1><span class="num">${p.id} · ${esc(ag ? ag.name : '')}</span>${st}</div>
+    <span class="v4-rate num" aria-label="Note ${p.rating}">${ic('star', 'sm')}${String(p.rating).replace('.', ',')}</span></section>
+  <div class="v4-group">
+    ${pRowV4('idcard', 'Documents', nDoc ? `<span class="v4-warn">${nDoc} à mettre à jour</span>` : 'Tous à jour', 'dossier')}
+    ${pRowV4('moto', 'Mon véhicule', veh, 'vehicles')}
+    ${pRowV4('wallet', 'Compte de retrait', esc(f.pay.method), 'ppay')}
+    ${pRowV4('star', 'Performance', 'Avis, objectifs, badges', 'pperf')}
+    ${pRowV4('help', 'Aide et signalement', 'Agence, accident, paiement', 'phelp')}
+  </div>
+  <div class="v4-group">${v4row('gear', 'Paramètres', 'Thème, compte, sécurité, badge', 'p_psub', 'data-v="settings"')}</div>
+  <button class="v4-out" data-a="p_logout">Se déconnecter</button>
+  ${simNote()}${akenCredit()}<div class="gz-end"></div></div></main>`;
 };
 
 /* ---------- fiche de course : cas des espèces ---------- */
@@ -134,6 +163,7 @@ pSheet = function (t) {
 };
 
 /* ---------- actions ---------- */
+const pGoV2 = A.p_go;
 Object.assign(A, {
   /* deux touches pour changer : évite de passer hors ligne par erreur */
   p_goSwitch: () => {
@@ -142,5 +172,7 @@ Object.assign(A, {
     u.arm = Date.now() + 4000; commit(); setTimeout(() => { if (u.arm && u.arm <= Date.now()) { u.arm = 0; commit(); } }, 4100);
   },
   p_say: d => gzSay(d.v),
+  p_go: d => { PU().psub = ''; pGoV2(d); },
+  p_psub: d => { PU().psub = d.v || ''; commit(); const v = document.querySelector('.gzapp.gz-partner .gz-view'); if (v) v.scrollTop = 0; },
   p_voice: () => { PU().voice = !pVoiceOn(); commit(); toast('partner', PU().voice ? 'Lecture à voix haute activée' : 'Lecture à voix haute désactivée'); if (PU().voice) gzSay('Lecture à voix haute activée.'); },
 });

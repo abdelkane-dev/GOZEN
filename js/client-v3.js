@@ -56,10 +56,10 @@ const vehPhoto = (svc, v) => VEHICLES[v]?.photo || (svc === 'moto' || v === 'std
 const vehIcon = v => v === 'tri' ? 'box' : ['eco', 'premium', 'vip'].includes(v) ? 'car' : 'moto';
 const capOf = (svc, v) => VEHICLES[v]?.seats ? `${VEHICLES[v].seats} places` : SERVICES[svc]?.person ? '1 passager' : v === 'tri' ? 'Gros objets' : v === 'cargo' ? 'Coffre fermé' : 'Jusqu’à 20 kg';
 
-/* ---------- mode sombre par défaut (une fois, même pour les anciennes données) ---------- */
+/* ---------- mode clair par défaut (une fois, même pour les anciennes données) ; le sombre reste au choix dans Paramètres ---------- */
 const RclientV2 = R.client;
 R.client = function () {
-  const u = C(); if (u.v3 !== 1) { u.v3 = 1; u.theme = 'dark'; if (u.voice === undefined) u.voice = true; }
+  const u = C(); if (u.v4 !== 1) { u.v4 = 1; u.theme = 'light'; if (u.voice === undefined) u.voice = true; }
   return RclientV2();
 };
 
@@ -69,13 +69,34 @@ cTabbar = function (cur) {
   const t = [['home', 'home', 'Accueil'], ['orders', 'list', 'Mes courses'], ['profile', 'user', 'Moi']];
   return `<nav class="tabbar gz-tabbar gz-tabbar2 v3-tabs" data-key="c-tabbar" aria-label="Navigation GOZEN Client">${t.map(([k, i, l]) => `<button data-a="c_go" data-s="${k}" ${on === k ? 'aria-current="page"' : ''}><span class="gz-tab-ic" aria-hidden="true">${ic(i)}</span><span class="gz-tab-l">${l}</span></button>`).join('')}</nav>`;
 };
-/* « Mes adresses » passe dans Moi, puisqu'il n'a plus d'onglet */
-const cProfileV2 = cProfile;
+/* « Moi » : l'essentiel en une liste courte ; tout le reste est rangé dans Paramètres */
+const v4row = (i, l, sub, a, attrs = '', val = '') => `<button class="v4-row" data-a="${a}" ${attrs}><span class="v4-row-ic" aria-hidden="true">${ic(i, 'sm')}</span><span class="grow"><b>${l}</b>${sub ? `<small>${sub}</small>` : ''}</span>${val}${ic('chev', 'sm')}</button>`;
 cProfile = function () {
-  return cProfileV2().replace('<h1 class="gz-title">Profil</h1>', '<h1 class="gz-title">Moi</h1>')
-    .replace('<h3 class="gz-h3 s">Mon compte</h3><div class="gz-list">', `<h3 class="gz-h3 s">Mon compte</h3><div class="gz-list">${cprow('pin', 'Mes adresses', 'Maison, travail, lieux favoris', 'c_go', 'data-s="addresses"')}${voiceRow()}`);
+  const me = client(); const p = profOf(); const t = tierOf(me.points);
+  if (C().psub === 'settings') {
+    const grp = (title, rows) => `<h2 class="v4-gh">${title}</h2><div class="v4-group">${rows.join('')}</div>`;
+    return statusBar() + `<main class="gz-view v4-prof" data-key="c-settings"><header class="v4-bar"><button class="v4-ib" data-a="c_psub" data-v="" aria-label="Retour">${ic('back')}</button><h1>Paramètres</h1><span class="v4-step"></span></header><div class="pad">
+    ${grp('Affichage', [themeSeg('client'), voiceRow()])}
+    ${grp('Compte', [v4row('user', 'Informations personnelles', 'Nom, téléphone, e-mail, langue', 'c_pOpen'), v4row('idcard', 'Vérification d’identité', p.idStatus === 'verified' ? 'Vérifiée' : 'À faire', 'c_sheet', 'data-t="pid"'), v4row('phone', 'Contacts d’urgence', '', 'c_sheet', 'data-t="pemerg"'), v4row('building', 'Compte entreprise', p.biz.on ? esc(p.biz.name) : 'Facultatif', 'c_sheet', 'data-t="pbiz"'), v4row('chart', 'Mes statistiques', '', 'c_sheet', 'data-t="pstats"')])}
+    ${grp('Sécurité', [v4row('shield', 'Sécurité', 'Face ID, code PIN, appareils', 'c_sheet', 'data-t="psec"'), v4row('eye', 'Confidentialité et données', '', 'c_sheet', 'data-t="privacy"'), v4row('lock', 'Verrouiller l’application', '', 'lockApp', 'data-app="client"'), v4row('gear', 'Langue, notifications, sons', '', 'c_sheet', 'data-t="settings"')])}
+    ${grp('Informations', [v4row('doc', 'Mentions légales', '', 'c_sheet', 'data-t="plegal"')])}
+    ${simNote()}<div class="gz-end"></div></div></main>`;
+  }
+  return statusBar() + `<main class="gz-view v4-prof" data-key="c-prof"><div class="pad">
+  <section class="v4-me"><button class="v4-me-av" data-a="c_sheet" data-t="pphoto" aria-label="Changer ma photo">${cAvatar(me, p, 'lg')}</button>
+    <div class="grow"><h1>${esc(me.name)}</h1><span class="num">${esc(me.phone)}</span>${p.idStatus === 'verified' ? `<small class="ok">${ic('check', 'sm')}Compte vérifié</small>` : `<button class="v4-link" data-a="c_sheet" data-t="pid">Vérifier mon compte</button>`}</div></section>
+  ${p.delAt ? `<div class="gz-pwarn" role="alert">${ic('alert', 'sm')}<span>Suppression du compte prévue le ${new Date(p.delAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}. <button class="gz-link" data-a="c_delCancel">Annuler</button></span></div>` : ''}
+  <div class="v4-group">
+    ${v4row('pin', 'Mes adresses', 'Maison, travail, favoris', 'c_go', 'data-s="addresses"')}
+    ${v4row('receipt', 'Paiements et reçus', '', 'c_wallet', 'data-from="profile"')}
+    ${v4row('gift', 'Fidélité', `${t.n} · <span class="num">${fmt(me.points)}</span> points`, 'c_go', 'data-s="loyalty"')}
+    ${v4row('help', 'Aide', 'Questions et réclamations', 'c_sheet', 'data-t="support"')}
+  </div>
+  <div class="v4-group">${v4row('gear', 'Paramètres', 'Thème, compte, sécurité', 'c_psub', 'data-v="settings"')}</div>
+  <button class="v4-out" data-a="c_logout">Se déconnecter</button>
+  ${simNote()}${akenCredit()}<div class="gz-end"></div></div></main>`;
 };
-const voiceRow = () => `<button class="gz-row" role="switch" aria-checked="${gzVoiceOn()}" data-a="c_voice"><span class="gz-row-ic">${ic('speaker')}</span><span class="grow"><b>Lecture à voix haute</b><span>Le statut de la course est lu automatiquement</span></span><span class="toggle" aria-hidden="true" aria-checked="${gzVoiceOn()}"></span></button>`;
+const voiceRow = () => `<button class="v4-row" role="switch" aria-checked="${gzVoiceOn()}" data-a="c_voice"><span class="v4-row-ic" aria-hidden="true">${ic('speaker', 'sm')}</span><span class="grow"><b>Lecture à voix haute</b><small>Le statut de la course est lu</small></span><span class="toggle" aria-hidden="true" aria-checked="${gzVoiceOn()}"></span></button>`;
 
 /* ---------- accueil façon Heetch : la carte en plein écran, un seul panneau en bas ---------- */
 const nearFleet = () => S.partners.filter(x => x.online && x.status === 'active' && x.pos).slice(0, 14).map(x => ({ id: x.id, x: x.pos.x, y: x.pos.y, color: '#E5202E' }));
@@ -104,70 +125,84 @@ cHome = function () {
 };
 
 /* ---------- commande : moins d'étapes ---------- */
-const flowOf = d => SERVICES[d.service].person ? [2, 3, 5, 7, 8] : [2, 3, 4, 5, 7, 8];
-const STEP_TITLE = { 2: 'D’où partez-vous ?', 3: 'Où allez-vous ?', 4: 'Pour le destinataire', 5: 'Choisissez votre véhicule', 7: 'Comment payer ?', 8: 'Vérifiez et confirmez' };
+const flowOf = d => SERVICES[d.service].person ? [3, 5] : [3, 4, 5];
+const STEP_TITLE = { 2: 'Point de départ', 3: 'Où allez-vous ?', 4: 'Pour le destinataire', 5: 'Choisissez votre course' };
 const cOrderV2 = cOrder;
 function v3Head(d) {
-  const f = flowOf(d); const i = Math.max(0, f.indexOf(d.step)) + 1;
-  return `<header class="v4-bar"><button class="v4-ib" data-a="c_back" aria-label="Étape précédente">${ic('back')}</button><h1>${STEP_TITLE[d.step]}</h1><span class="v4-step num" aria-label="Étape ${i} sur ${f.length}">${i}/${f.length}</span></header>`;
+  return `<header class="v4-bar"><button class="v4-ib" data-a="c_back" aria-label="Retour">${ic('back')}</button><h1>${STEP_TITLE[d.step]}</h1><span class="v4-step"></span></header>`;
 }
-const v3Order = (d, body, cta, dis) => statusBar() + v3Head(d) + `<main class="gz-view pad gz-order v4-order" data-key="c-order-${d.step}">${body}<div class="gz-end s"></div></main><div class="cta-bar gz-cta"><button class="btn gz-btn v4-cta block" data-a="${d.step === 8 ? 'c_confirm' : 'c_next'}" ${dis ? 'disabled' : ''}>${cta}</button></div>`;
 cOrder = function () {
   const d = C().draft; if (!d) return cHome();
-  if (!flowOf(d).includes(d.step)) d.step = flowOf(d).find(s => s > d.step) || 8;
+  if (d.step !== 2 && !flowOf(d).includes(d.step)) d.step = flowOf(d).find(x => x > d.step) || 5;
+  if (d.step === 2 || d.step === 3) return v4Pick(d);
   if (d.step === 5) return v3Vehicle(d);
-  if (d.step === 7) return v3Pay(d);
-  if (d.step === 8) return v3Confirm(d);
-  /* étapes 2, 3 et 4 : écrans existants, avec le nouveau compteur d'étapes */
-  const f = flowOf(d); const i = f.indexOf(d.step) + 1;
-  return cOrderV2().replace(/Étape \d sur 8 · [^<]*/, `Étape ${i} sur ${f.length}`).replace(/scaleX\([\d.]+\)/, `scaleX(${i / f.length})`);
+  /* étape 4 (destinataire d'un colis) : écran existant */
+  return cOrderV2().replace(/Étape \d sur 8 · [^<]*/, SERVICES[d.service].name).replace(/scaleX\([\d.]+\)/, 'scaleX(.66)');
 };
+/* départ / arrivée : deux champs, une recherche, une liste ; toucher un lieu suffit (pas de bouton Continuer) */
+function v4Pick(d) {
+  const st = d.step; const key = st === 2 ? 'from' : 'to'; const qk = st === 2 ? 'searchF' : 'search';
+  const q = (C()[qk] || '').trim().toLowerCase(); const ref = st === 2 ? 'aci' : d.from;
+  const served = Object.entries(ZONES).filter(([k]) => S.settings.served[k] && !(st === 3 && k === d.from));
+  const sub = k => COMMUNES[k] || (ZONES[k].bank === 'N' ? 'Rive gauche' : 'Rive droite');
+  const row = (k, icon, title, small) => `<button class="v4-place" data-a="c_pick" data-k="${key}" data-v="${k}"><span class="v4-place-ic" aria-hidden="true">${ic(icon, 'sm')}</span><span class="grow"><b>${title}</b><small>${small}</small></span>${k === ref ? '' : `<span class="v4-km num">${km(routeKm(ref, k))}</span>`}</button>`;
+  const saved = addrList().filter(a => served.some(([k]) => k === a.z));
+  const used = new Set(saved.map(a => a.z));
+  const recent = [...new Set(S.missions.filter(m => m.clientId === cid()).sort((x, y) => y.createdAt - x.createdAt).map(m => st === 3 ? m.to : m.from))].filter(k => served.some(([z]) => z === k) && !used.has(k)).slice(0, 3);
+  recent.forEach(k => used.add(k));
+  const h = t => `<h2 class="v4-gh">${t}</h2>`;
+  let list = '';
+  if (q) {
+    const res = served.filter(([k, z]) => z.name.toLowerCase().includes(q) || sub(k).toLowerCase().includes(q));
+    list = res.length ? res.map(([k, z]) => row(k, 'pin', z.name, sub(k))).join('') : `<p class="v4-fine">Aucun quartier desservi ne correspond à « ${esc(C()[qk])} ».</p>`;
+  } else {
+    if (st === 2) list += row('aci', 'navi', 'Ma position', 'ACI 2000 · position simulée');
+    if (saved.length) list += h('Enregistrés') + saved.map(a => row(a.z, a.i, esc(a.name), zoneName(a.z))).join('');
+    if (recent.length) list += h('Récents') + recent.map(k => row(k, 'clock', zoneName(k), sub(k))).join('');
+    list += h('Quartiers') + served.filter(([k]) => !used.has(k) && !(st === 2 && k === 'aci')).map(([k, z]) => row(k, 'pin', z.name, sub(k))).join('');
+  }
+  return statusBar() + v3Head(d) + `<main class="gz-view pad v4-order v4-pick" data-key="c-order-${st}">
+  <div class="v4-fields"><span class="v4-fline" aria-hidden="true"><i class="a"></i><i class="b"></i></span><div class="grow">
+    <button class="v4-field${st === 2 ? ' on' : ''}" data-a="c_pickEdit" data-s="2"><small>Départ</small><b>${d.from ? (d.from === 'aci' ? 'Ma position' : esc(zoneName(d.from))) : 'Choisir'}</b></button>
+    <button class="v4-field${st === 3 ? ' on' : ''}" data-a="c_pickEdit" data-s="3"${d.from ? '' : ' disabled'}><small>Arrivée</small><b>${d.to ? esc(zoneName(d.to)) : 'Où allez-vous ?'}</b></button></div></div>
+  <div class="v4-search sm">${ic('search')}<input class="v4-input" placeholder="${st === 2 ? 'Rechercher un point de départ' : 'Rechercher un quartier'}" aria-label="Rechercher un lieu" autocomplete="off" data-bind="ui.client.${qk}" data-live value="${esc(C()[qk] || '')}">${q ? `<button class="v4-ib" data-a="c_clrSearch" data-k="${qk}" aria-label="Effacer la recherche">${ic('x', 'sm')}</button>` : `<button class="v4-ib" data-a="c_mic" aria-label="Dire le lieu (micro)">${ic('mic', 'sm')}</button>`}</div>
+  <div class="v4-places">${list}</div>${simNote()}<div class="gz-end s"></div></main>`;
+}
 const tripLine = d => `<div class="v4-trip"><span><i class="a" aria-hidden="true"></i>${esc(zoneName(d.from))}</span><span><i class="b" aria-hidden="true"></i>${esc(zoneName(d.to))}</span><b class="num">${km(routeKm(d.from, d.to))}</b></div>`;
-/* choix du véhicule : une liste simple, photo, places, attente et prix fixe */
+/* choix de la course : carte du trajet, liste des véhicules, paiement et prix ; « Commander » directement */
+const PAY_LIST = ['orange', 'moov', 'wave', 'cash', 'card'];
+const PAY_SUB = { orange: 'Mobile Money', moov: 'Mobile Money', wave: 'Mobile Money', cash: 'Au pilote, à l’arrivée', card: 'Visa, Mastercard' };
+const payLabel = k => k === 'cash' ? 'Espèces' : k === 'card' ? 'Carte bancaire' : PAYMENTS[k].name;
 function v3Vehicle(d) {
+  if (!PAYMENTS[d.pay] || d.pay === 'zen') d.pay = 'orange';
   const person = SERVICES[d.service].person;
   const list = person ? RIDES : vehiclesFor(d.service).map(v => [d.service, v]);
   const eta = etaMin(routeKm(d.from, d.to));
   const row = ([svc, v]) => {
-    const on = d.service === svc && d.veh === v; const q = quote(svc, d.from, d.to, v); const ph = vehPhoto(svc, v);
+    const on = d.service === svc && d.veh === v; const q = quote(svc, d.from, d.to, v, d.promo || ''); const ph = vehPhoto(svc, v);
     return `<button class="v4-veh${on ? ' on' : ''}" role="radio" aria-checked="${on}" data-a="c_ride" data-svc="${svc}" data-v="${v}">
       <span class="v4-veh-ph">${ph ? `<img src="${ph}" alt="" width="72" height="48" loading="lazy" decoding="async">` : ic(vehIcon(v))}</span>
       <span class="grow"><b>${VEHICLES[v].name}</b><small><span class="num">${eta + (svc === 'auto' ? 2 : 0)} min</span> · ${capOf(svc, v)}</small></span>
       <span class="v4-price num">${fmt(q.total)}<small> F</small></span></button>`;
   };
-  const sel = quote(d.service, d.from, d.to, d.veh);
-  const body = `<div class="v4-ordmap mapbox">${mapSVG({ theme: cTheme(), mission: { from: d.from, to: d.to, status: 'open', id: 'preview' }, aspect: 390 / 170, pxWidth: 390, labels: false })}</div>${tripLine(d)}
-  <div class="v4-list" role="radiogroup" aria-label="Véhicule">${list.map(row).join('')}</div>
-  <p class="v4-fine">Prix fixe : il ne change pas pendant le trajet.</p>${simNote()}`;
-  return v3Order(d, body, `Choisir ${VEHICLES[d.veh].name} · ${fcfa(sel.total)}`, !VEHICLES[d.veh] || !vehiclesFor(d.service).includes(d.veh));
-}
-/* paiement : une liste, un rond coché */
-const PAY_LIST = ['orange', 'moov', 'wave', 'cash', 'card'];
-function v3Pay(d) {
-  const q = quote(d.service, d.from, d.to, d.veh, d.promo || '');
-  const sub = { orange: 'Mobile Money', moov: 'Mobile Money', wave: 'Mobile Money', cash: 'Au pilote, à l’arrivée', card: 'Visa, Mastercard' };
-  const row = k => `<button class="v4-pay${d.pay === k ? ' on' : ''}" role="radio" aria-checked="${d.pay === k}" data-a="c_set" data-k="pay" data-v="${k}">${payLogo(k)}<span class="grow"><b>${k === 'cash' ? 'Espèces' : k === 'card' ? 'Carte bancaire' : PAYMENTS[k].name}</b><small>${sub[k]}</small></span><span class="v4-radio" aria-hidden="true"></span></button>`;
-  const body = `<div class="v4-due"><span>À payer</span><b class="num">${fcfa(q.total)}</b></div>
-  <div class="v4-list" role="radiogroup" aria-label="Moyen de paiement">${PAY_LIST.map(row).join('')}</div>
-  <p class="v4-fine">${d.pay === 'cash' ? `Préparez <span class="num">${fcfa(q.total)}</span>, si possible en petite monnaie.` : 'Paiement protégé : le pilote est payé seulement à la fin de la course.'} Maquette : aucun paiement réel.</p>`;
-  return v3Order(d, body, 'Continuer', !PAYMENTS[d.pay]);
-}
-/* récapitulatif : trajet, véhicule, paiement, prix */
-function v3Confirm(d) {
-  const q = quote(d.service, d.from, d.to, d.veh, d.promo || ''); const svc = SERVICES[d.service]; const ph = vehPhoto(d.service, d.veh);
+  const ok = VEHICLES[d.veh] && vehiclesFor(d.service).includes(d.veh);
+  const sel = quote(d.service, d.from, d.to, d.veh, d.promo || '');
   const cash = d.pay === 'cash';
-  const body = `<div class="v4-sum">
-    <div class="v4-route"><div><i class="a" aria-hidden="true"></i><b>${esc(zoneName(d.from))}</b></div><div><i class="b" aria-hidden="true"></i><b>${esc(zoneName(d.to))}</b></div></div>
-    <div class="v4-sum-r"><span class="v4-veh-ph">${ph ? `<img src="${ph}" alt="" width="72" height="48">` : ic(vehIcon(d.veh))}</span><span class="grow"><b>${svc.person ? VEHICLES[d.veh].name : svc.name}</b><small>${svc.person ? capOf(d.service, d.veh) : VEHICLES[d.veh].name} · <span class="num">${km(q.km)}</span></small></span></div>
-    <button class="v4-sum-r" data-a="c_back">${payLogo(d.pay)}<span class="grow"><b>${payName(d.pay)}</b><small>Changer</small></span>${ic('chev', 'sm')}</button>
-    ${!svc.person && d.recName ? `<div class="v4-sum-r"><span class="v4-place-ic">${ic('user', 'sm')}</span><span class="grow"><b>${esc(d.recName)}</b><small>Destinataire</small></span></div>` : ''}
-    ${q.disc ? `<div class="v4-sum-k"><span>Code ${esc(q.promo)}</span><b class="num ok">−${fcfa(q.disc)}</b></div>` : ''}
-    <div class="v4-sum-k total"><span>Prix fixe</span><b class="num">${fcfa(q.total)}</b></div>
-  </div>
-  <details class="v4-promo"${C().promoInput || d.err ? ' open' : ''}><summary>${ic('tag', 'sm')}Code promo</summary><div class="gz-inline"><input id="promo" class="input" style="text-transform:uppercase" data-bind="ui.client.promoInput" value="${esc(C().promoInput)}" placeholder="Ex. BIENVENUE" aria-label="Code promo"><button class="btn gz-btn dark sm" data-a="c_promo">Appliquer</button></div></details>
-  ${fieldErr(d.err)}
-  <p class="v4-fine">${cash ? 'Vous payez le pilote en espèces à l’arrivée. Annulation gratuite tant qu’aucun pilote n’a accepté.' : `Annulation gratuite tant qu’aucun pilote n’a accepté (hors frais LigdiCash : ${fcfa(dcashFee(q.total))}).`} <button class="v4-link" data-a="c_say" data-v="${esc(`${svc.person ? VEHICLES[d.veh].name : svc.name}, de ${zoneName(d.from)} à ${zoneName(d.to)}. Prix fixe : ${fmt(q.total)} francs CFA. Paiement : ${payName(d.pay)}.`)}">${ic('speaker', 'sm')}Écouter</button></p>${simNote()}`;
-  return v3Order(d, body, cash ? `Commander · ${fcfa(q.total)}` : `Payer ${fcfa(q.total)}`, false);
+  return statusBar() + v3Head(d) + `<main class="gz-view pad gz-order v4-order" data-key="c-order-5">
+  <div class="v4-ordmap mapbox">${mapSVG({ theme: cTheme(), mission: { from: d.from, to: d.to, status: 'open', id: 'preview' }, aspect: 390 / 170, pxWidth: 390, labels: false })}</div>${tripLine(d)}
+  <div class="v4-list" role="radiogroup" aria-label="Véhicule">${list.map(row).join('')}</div>
+  <p class="v4-fine">Prix fixe : il ne change pas pendant le trajet. ${cash ? 'Annulation gratuite tant qu’aucun pilote n’a accepté.' : `Paiement protégé : versé au pilote à la fin. Annulation gratuite avant acceptation (hors frais LigdiCash : ${fcfa(dcashFee(sel.total))}).`}</p>${simNote()}<div class="gz-end s"></div></main>
+  <div class="cta-bar gz-cta v4-cta-bar">
+    <button class="v4-payrow" data-a="c_sheet" data-t="v4pay">${payLogo(d.pay)}<span class="grow"><b>${payLabel(d.pay)}</b>${sel.disc ? `<small>Code ${esc(sel.promo)} : −${fcfa(sel.disc)}</small>` : '<small>Changer · code promo</small>'}</span>${ic('chev', 'sm')}</button>
+    <button class="btn gz-btn v4-cta block" data-a="c_confirm" ${ok ? '' : 'disabled'}>Commander · ${fcfa(sel.total)}</button></div>`;
+}
+/* feuille de paiement : liste, code promo */
+function v4PaySheet() {
+  const d = C().draft; if (!d) return '';
+  const row = k => `<button class="v4-pay${d.pay === k ? ' on' : ''}" role="radio" aria-checked="${d.pay === k}" data-a="c_payPick" data-v="${k}">${payLogo(k)}<span class="grow"><b>${payLabel(k)}</b><small>${PAY_SUB[k]}</small></span><span class="v4-radio" aria-hidden="true"></span></button>`;
+  return sheetWrap(`<h2 class="v4-sh">Paiement</h2><div class="v4-list" role="radiogroup" aria-label="Moyen de paiement">${PAY_LIST.map(row).join('')}</div>
+    <div class="v4-promo-in"><input class="v4-input" style="text-transform:uppercase" data-bind="ui.client.promoInput" value="${esc(C().promoInput || '')}" placeholder="Code promo" aria-label="Code promo"><button class="v4-chip" data-a="c_promo">Appliquer</button></div>
+    ${fieldErr(d.err)}<p class="v4-fine">Maquette : aucun paiement réel.</p>`, 'c_closeSheet');
 }
 
 /* ---------- suivi : bouton SOS discret sur la carte, statut lu à voix haute ---------- */
@@ -190,6 +225,7 @@ cDone = function (m) { announce(m, statusSpeech(m)); return cDoneV2(m); };
 /* ---------- feuilles : micro (simulé) et SOS ---------- */
 const cSheetV2 = cSheet;
 cSheet = function (t) {
+  if (t.type === 'v4pay') return v4PaySheet();
   if (t.type === 'mic') return sheetWrap(`<div class="v3-mic-big" aria-hidden="true">${ic('mic', 'lg')}<i></i><i></i></div><h2 class="gz-h2 c">Je vous écoute…</h2><p class="gz-sub c">Dites le nom du lieu, par exemple « Grand Marché ».</p>
     <p class="gz-fine c">Maquette : la dictée est simulée, aucun micro n’est utilisé.</p><button class="btn gz-btn outline block" data-a="c_closeSheet">Annuler</button>`, 'c_closeSheet');
   if (t.type === 'sos') return sheetWrap(`${sheetHead('alert', 'Urgence')}<p class="gz-sub">Choisissez une action. Votre position est jointe automatiquement.</p>
@@ -201,16 +237,21 @@ cSheet = function (t) {
 };
 
 /* ---------- actions ---------- */
-const startV2 = A.c_start;
+const startV2 = A.c_start; const goV2 = A.c_go;
 Object.assign(A, {
   c_start: d => { startV2(d); const dr = C().draft; dr.veh = vehiclesFor(dr.service)[0]; commit(); },
   c_ride: d => { const dr = C().draft; if (!dr || !SERVICES[d.svc] || !vehiclesFor(d.svc).includes(d.v)) return; dr.service = d.svc; dr.veh = d.v; dr.err = ''; commit(); },
   c_land: d => { if (!ZONES[d.z]) return; A.c_start({ svc: 'moto' }); const dr = C().draft; if (dr.from === d.z) dr.from = 'centre'; dr.to = d.z; dr.step = 5; commit(); },
   c_mic: () => {
     C().sheet = { type: 'mic' }; commit();
-    setTimeout(() => { if (C().sheet?.type !== 'mic') return; C().sheet = null; A.c_land({ z: 'centre' }); toast('client', 'Compris : « Grand Marché » (dictée simulée)'); if (gzVoiceOn()) gzSay('Grand Marché. Choisissez votre véhicule.'); }, 2200);
+    setTimeout(() => { if (C().sheet?.type !== 'mic') return; C().sheet = null; const dr = C().draft; if (C().screen === 'order' && dr && (dr.step === 2 || dr.step === 3)) A.c_pick({ k: dr.step === 2 ? 'from' : 'to', v: dr.step === 2 || dr.from !== 'centre' ? 'centre' : 'aci' }); else A.c_land({ z: 'centre' }); toast('client', 'Compris : « Grand Marché » (dictée simulée)'); if (gzVoiceOn()) gzSay('Grand Marché. Choisissez votre véhicule.'); }, 2200);
   },
   c_say: d => gzSay(d.v),
+  c_go: d => { C().psub = ''; goV2(d); },
+  c_pick: d => { const dr = C().draft; if (!dr || !ZONES[d.v] || !['from', 'to'].includes(d.k)) return; dr[d.k] = d.v; C().search = ''; C().searchF = '';
+    if (d.k === 'from') { if (dr.to === d.v) dr.to = ''; dr.step = 3; } else dr.step = flowOf(dr)[1]; dr.err = ''; commit(); },
+  c_payPick: d => { const dr = C().draft; if (!dr || !PAYMENTS[d.v]) return; dr.pay = d.v; C().sheet = null; commit(); },
+  c_psub: d => { C().psub = d.v === 'settings' ? 'settings' : ''; commit(); },
   c_voice: () => { C().voice = !gzVoiceOn(); commit(); toast('client', C().voice ? 'Lecture à voix haute activée' : 'Lecture à voix haute désactivée'); if (C().voice) gzSay('Lecture à voix haute activée.'); },
   c_wa: () => toast('client', 'WhatsApp simulé : discussion ouverte avec le pilote (numéro masqué)', 'info'),
   c_sos: () => { C().sheet = { type: 'sos' }; commit(); },
@@ -222,7 +263,7 @@ Object.assign(A, {
     if (dr.step === 4 && dr.service === 'courses' && !dr.note.trim()) { dr.err = 'Ajoutez votre liste d’achats pour que le pilote sache quoi acheter.'; return commit(); }
     const f = flowOf(dr); dr.step = f[Math.min(f.length - 1, f.indexOf(dr.step) + 1)] || 8; C().search = ''; commit();
   },
-  c_back: () => { const dr = C().draft; const f = flowOf(dr); const i = f.indexOf(dr.step); if (i <= 0) C().screen = 'home'; else dr.step = f[i - 1]; dr.err = ''; commit(); },
+  c_back: () => { const dr = C().draft; if (dr.step === 2) { dr.step = 3; return commit(); } const f = flowOf(dr); const i = f.indexOf(dr.step); if (i <= 0) C().screen = 'home'; else dr.step = f[i - 1]; dr.err = ''; commit(); },
   c_confirm: () => {
     const dr = C().draft; if (!PAYMENTS[dr.pay] || dr.pay === 'zen') dr.pay = 'orange';
     const total = quote(dr.service, dr.from, dr.to, dr.veh, dr.promo || '').total;

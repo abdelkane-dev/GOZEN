@@ -163,3 +163,111 @@ button.v4-sum-r{cursor:pointer}
 /* messages courts : petite bulle discrète sous l'en-tête */
 .toast-wrap[data-toasts=client],.toast-wrap[data-toasts=partner],.toast-wrap.partner-toast{top:62px;align-items:center}
 .toast-wrap[data-toasts=client] .toast,.toast-wrap[data-toasts=partner] .toast{max-width:100%;padding:8px 14px;border-radius:999px;font-size:13px;background:rgba(32,35,42,.97);box-shadow:0 6px 18px rgba(0,0,0,.3)}
+
+/* ---------- listes « réglages » (Moi, Paramètres) : partagées Client et Pilote ---------- */
+.gzapp :is(.v4-prof) .pad{padding-top:12px}
+.gzapp .v4-me{display:flex;align-items:center;gap:16px;margin:8px 2px 20px}
+.gzapp .v4-me-av{padding:0;border:0;background:none;cursor:pointer}
+.gzapp .v4-me-av .gz-avatar{width:64px;height:64px;font-size:22px}
+.gzapp .v4-me .grow{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.gzapp .v4-me h1{margin:0;font:700 22px 'Instrument Sans',system-ui,sans-serif;color:var(--k-ink)}
+.gzapp .v4-me .grow>span{font-size:14px;color:var(--k-mut)}
+.gzapp .v4-me small{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600}
+.gzapp .v4-me small.ok{color:var(--k-ok)}
+.gzapp .v4-me .v4-link{align-self:flex-start;margin:2px 0 0}
+.gzapp .v4-group{margin:0 0 14px;border-radius:16px;background:var(--k-sheet);border:1px solid var(--k-line);overflow:hidden}
+.gzapp .v4-gh{margin:18px 4px 8px;font:600 13px 'Instrument Sans',system-ui,sans-serif;color:var(--k-mut)}
+.gzapp .v4-row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 14px;border:0;border-bottom:1px solid var(--k-line);background:none;color:var(--k-ink);text-align:left;cursor:pointer}
+.gzapp .v4-row.static{cursor:default;border-bottom:0;padding-bottom:0}
+.gzapp .v4-group>:last-child{border-bottom:0}
+.gzapp .v4-row-ic{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--k-raise);color:var(--k-ink);flex:none}
+.gzapp .v4-row-ic .i{width:16px;height:16px}
+.gzapp .v4-row .grow{flex:1;display:flex;flex-direction:column;gap:1px;min-width:0}
+.gzapp .v4-row b{font-size:15px;font-weight:600}
+.gzapp .v4-row small{font-size:13px;color:var(--k-mut)}
+.gzapp .v4-row>.i{width:16px;height:16px;color:var(--k-mut);flex:none}
+.gzapp .v4-group .seg{margin:8px 14px 12px}
+.gzapp .v4-out{display:block;width:100%;min-height:52px;margin:4px 0 8px;border-radius:14px;border:1px solid var(--k-line);background:var(--k-sheet);color:var(--k-bad);font:600 15px 'Instrument Sans',system-ui,sans-serif;cursor:pointer}
+.gzapp.gz-client .v4-prof,.gzapp.gz-partner .v4-prof{background:var(--k-bg)}
+
+/* ---------- départ / arrivée ---------- */
+.v4-fields{display:flex;align-items:stretch;gap:12px;padding:6px 12px 6px 14px;margin:0 0 12px;border-radius:16px;background:var(--k-sheet);border:1px solid var(--k-line)}
+.v4-fline{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:20px 0;position:relative}
+.v4-fline::before{content:"";position:absolute;top:28px;bottom:28px;width:1.5px;background:var(--k-line)}
+.v4-fline i{width:8px;height:8px;border-radius:50%;background:var(--k-ink);position:relative}
+.v4-fline i.b{background:var(--k-brand);border-radius:2px}
+.v4-fields .grow{flex:1;display:flex;flex-direction:column}
+.v4-field{display:flex;flex-direction:column;gap:1px;min-height:52px;padding:6px 8px;border:0;border-radius:10px;background:none;color:var(--k-ink);text-align:left;cursor:pointer}
+.v4-field+.v4-field{border-top:1px solid var(--k-line);border-radius:0 0 10px 10px}
+.v4-field small{font-size:12px;color:var(--k-mut)}
+.v4-field b{font-size:16px;font-weight:600}
+.v4-field.on{background:var(--k-raise)}
+.v4-field:disabled{opacity:.5}
+.v4-search.sm{height:48px;padding:0 4px 0 14px;gap:10px;margin:0 0 4px}
+.v4-search.sm>.i{width:18px;height:18px;color:var(--k-mut);flex:none}
+.v4-input{flex:1;min-width:0;height:100%;border:0;background:none;color:var(--k-ink);font:500 16px 'Instrument Sans',system-ui,sans-serif;outline:none}
+.v4-input::placeholder{color:var(--k-mut)}
+.v4-search.sm .v4-ib{width:36px;height:36px;background:transparent}
+.v4-pick .v4-gh{margin:16px 2px 2px}
+.v4-km{font-size:13px;color:var(--k-mut);flex:none}
+
+/* ---------- barre du bas : paiement + Commander ---------- */
+.gzapp.gz-client .v4-cta-bar{display:flex;flex-direction:column;gap:8px;background:var(--k-sheet);border-top:1px solid var(--k-line)}
+.v4-payrow{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:4px 4px;border:0;background:none;color:var(--k-ink);text-align:left;cursor:pointer}
+.v4-payrow .grow{flex:1;display:flex;flex-direction:column;min-width:0}
+.v4-payrow b{font-size:15px;font-weight:600}.v4-payrow small{font-size:12px;color:var(--k-mut)}
+.v4-payrow .pay-logo{width:32px;height:32px;min-width:32px;border-radius:8px;flex:none}
+.v4-payrow .pay-logo.card{flex-direction:row;gap:1px;padding:0 2px;background:#fff}
+.v4-payrow .pay-logo.card img{width:14px;height:auto}
+.v4-payrow .pay-logo.cash{background:var(--k-ok);color:var(--k-ok-ink)}
+.v4-sh{margin:0 2px 12px;font:700 20px 'Instrument Sans',system-ui,sans-serif;color:var(--k-ink)}
+.v4-promo-in{display:flex;align-items:center;gap:8px;height:48px;margin:12px 0 0;padding:0 6px 0 14px;border-radius:12px;background:var(--k-raise)}
+
+/* ---------- décor de fête : jamais dans les apps téléphone (lisibilité d'abord) ---------- */
+html[data-fest] .gzapp:is(.gz-client,.gz-partner) :is(.gz-top,.gz-phead){padding-bottom:0}
+html[data-fest] .gzapp:is(.gz-client,.gz-partner) :is(.gz-top,.gz-phead)::before,
+html[data-fest] .gzapp:is(.gz-client,.gz-partner) :is(.gz-top,.gz-phead)::after,
+html[data-fest] .gzapp:is(.gz-client,.gz-partner) .gz-tabbar::before,
+html[data-fest] .gzapp:is(.gz-client,.gz-partner) :is(.gz-wcard,.gz-stat)::after,
+html[data-fxa] .gzapp:is(.gz-client,.gz-partner)::before,
+html[data-fxa] .gzapp:is(.gz-client,.gz-partner)::after{content:none!important;display:none!important;animation:none!important}
+.gzapp:is(.gz-client,.gz-partner) .gz-festcard{display:none}
+
+/* ---------- Écrans secondaires (Client et Pilote) : cartes sobres, plus de gros blocs rouges ---------- */
+.gzapp:is(.gz-client,.gz-partner) .gz-phead{background:var(--k-bg)!important;color:var(--k-ink)!important;padding-bottom:6px}
+.gzapp:is(.gz-client,.gz-partner) .gz-phead :is(.gz-title,.gz-title.light,.gz-bigamt,.gz-bigamt small){color:var(--k-ink)!important}
+.gzapp:is(.gz-client,.gz-partner) .gz-phead .pv-ekick{color:var(--k-mut)}
+.gzapp.gz-partner .pv-ehead{padding-bottom:8px}
+.gzapp.gz-partner .pv-earn-b>.pv-chartc{margin-top:0}
+.gzapp:is(.gz-client,.gz-partner) .gz-phead .gz-seg.light{background:var(--k-raise)}
+.gzapp:is(.gz-client,.gz-partner) .gz-phead .gz-seg.light button{color:var(--k-mut)}
+.gzapp:is(.gz-client,.gz-partner) .gz-phead .gz-seg.light button[aria-pressed="true"]{background:var(--k-sheet);color:var(--k-ink);box-shadow:0 1px 3px rgba(15,18,23,.12)}
+.gzapp:is(.gz-client,.gz-partner) :is(.gz-ohero,.gz-whero,.gz-tier,.pv-zhero,.pv-mband){background:var(--k-sheet)!important;color:var(--k-ink)!important;border:1px solid var(--k-line);box-shadow:none!important}
+.gzapp:is(.gz-client,.gz-partner) :is(.gz-ohero,.gz-whero,.gz-tier,.pv-zhero,.pv-mband)::after{content:none!important}
+.gzapp:is(.gz-client,.gz-partner) :is(.gz-ohero,.gz-whero,.gz-tier,.pv-zhero,.pv-mband) :is(b,strong,dd,.gz-amt,.gz-tier-n,h2,h3){color:var(--k-ink)!important}
+.gzapp:is(.gz-client,.gz-partner) :is(.gz-ohero,.gz-whero,.gz-tier,.pv-zhero,.pv-mband) :is(span,small,dt,p,.gz-amt small,.gz-ohero-k,.gz-whero-k){color:var(--k-mut)!important}
+.gzapp:is(.gz-client,.gz-partner) :is(.gz-ohero-s,.gz-whero-s),.gzapp.gz-client :is(.gz-ohero-s,.gz-whero-s)>div+div{border-color:var(--k-line)!important}
+.gzapp.gz-partner :is(.pv-mband>div,.pv-zhero-kv>div){background:var(--k-raise)!important}
+.gzapp.gz-partner .pv-zhero-ic{background:var(--k-raise);color:var(--k-brand)}
+.gzapp.gz-partner .pv-zhero-top img{filter:none;opacity:1}
+.gzapp.gz-partner .pv-zhero-amt b{font-size:44px}
+.gzapp:is(.gz-client,.gz-partner) :is(.pv-zhero-g,.gz-tier-bar){background:var(--k-raise)!important}
+.gzapp:is(.gz-client,.gz-partner) :is(.pv-zhero-g,.gz-tier-bar) i{background:var(--k-ok)!important}
+.gzapp.gz-partner .pv-zhero-low{background:#FFF4E0;color:#8A5300}
+.gzapp.gz-client .gz-tier .gz-tiers button,.gzapp.gz-client .gz-tier .gz-tiers>*{background:var(--k-raise);color:var(--k-mut)}
+.gzapp.gz-client .gz-tier .gz-tiers [aria-current],.gzapp.gz-client .gz-tier .gz-tiers .on{background:var(--k-ink);color:var(--k-sheet)!important}
+.gzapp.gz-client .gz-tier img{filter:invert(1) brightness(.3)}
+/* Profil Pilote */
+.gzapp .v4-me .v4-rate{display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:99px;background:var(--k-raise);font-weight:700;font-size:14px;color:var(--k-ink);align-self:flex-start}
+.gzapp .v4-me .v4-rate svg{color:#E0A100}
+.gzapp .v4-me small.bad{color:var(--k-bad)}
+.gzapp .v4-row .v4-warn{color:var(--k-warn);font-weight:600}
+.gzapp .v4-badge{display:flex;justify-content:center;padding:14px}
+.gzapp .v4-me .gz-avatar.lg{width:56px;height:56px;font-size:19px}
+.gzapp:is(.gz-client,.gz-partner) .gz-phead .gz-seg.light button:not([aria-pressed="true"]){color:var(--k-mut)!important;background:transparent!important}
+.gzapp:is(.gz-client,.gz-partner) .gz-phead :is(p,span,small):not(.gz-bigamt small):not(.pv-chip){color:var(--k-mut)!important}
+/* un seul message à la fois en haut, interrupteurs verts quand ils sont activés */
+.toast-wrap:is([data-toasts=client],[data-toasts=partner]) .toast:not(:last-child){display:none}
+.gzapp:is(.gz-client,.gz-partner) .v4-group .toggle{background:var(--k-line)}
+.gzapp:is(.gz-client,.gz-partner) .v4-group .toggle[aria-checked=true]{background:var(--k-ok)}
+.gzapp.gz-partner .gz-exec .pv-prog small{text-transform:none;letter-spacing:0;font-weight:600;color:var(--k-mut)}
