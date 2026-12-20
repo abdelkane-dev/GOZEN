@@ -74,7 +74,7 @@ Première partie : chaque écran et les routes qu'il lit à l'ouverture. Seconde
 
 <!-- actions:debut -->
 
-_Bloc généré par `node tools/build-api.mjs` : 398 actions, 0 non couverte(s)._
+_Bloc généré par `node tools/build-api.mjs` : 409 actions, 0 non couverte(s)._
 
 ### client-v3.js ·
 
@@ -463,10 +463,24 @@ _Bloc généré par `node tools/build-api.mjs` : 398 actions, 0 non couverte(s).
 
 | Action `data-a` | Route appelée |
 |---|---|
+| `c_board` | locale, sans serveur (thème, apparence, sons) |
+| `c_claim` | `POST /client/v1/goals/{id}/claim` |
+| `c_go` | `GET /v1/me`<br>locale, sans serveur (navigation et feuilles) |
+| `c_goals` | locale, sans serveur (thème, apparence, sons) |
+| `c_gzpBack` | locale, sans serveur (thème, apparence, sons) |
+| `c_hist` | locale, sans serveur (thème, apparence, sons) |
+| `c_histTab` | locale, sans serveur (thème, apparence, sons) |
+| `k_boardSave` | `PUT /admin/v1/leaderboard/prizes` 🔐 |
+| `k_boardTop` | `PUT /admin/v1/leaderboard/prizes` 🔐 |
 | `k_nightForce` | `PUT /admin/v1/pricing/night` 🔐 |
 | `k_nightOn` | `PUT /admin/v1/pricing/night` 🔐 |
 | `k_nightRisk` | `PUT /admin/v1/pricing/night` 🔐 |
 | `k_nightSave` | `PUT /admin/v1/pricing/night` 🔐 |
+| `p_board` | locale, sans serveur (thème, apparence, sons) |
+| `p_go` | locale, sans serveur (navigation et feuilles) |
+| `p_gzpBack` | locale, sans serveur (thème, apparence, sons) |
+| `p_hist` | `GET /v1/pilot/wallet`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `p_histTab` | locale, sans serveur (thème, apparence, sons) |
 
 ### index.html · Studio de présentation
 

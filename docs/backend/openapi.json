@@ -10695,6 +10695,99 @@
         }
       }
     },
+    "/admin/v1/leaderboard/prizes": {
+      "servers": [
+        {
+          "url": "https://admin-api.gozen.ml",
+          "description": "GOZEN Admin, appareils enrôlés seulement (domaine à confirmer)"
+        }
+      ],
+      "put": {
+        "tags": [
+          "GOZEN Admin : tarifs, promotions, zones, notifications et décor"
+        ],
+        "summary": "PUT /admin/v1/leaderboard/prizes",
+        "description": "Rôle : admin:ops\n\nEntrée : { top: 3\\|5\\|10, prizes: string[] }\n\nSortie : { leaderboard:{ month, top, prizes } } (cadeaux visibles par les clients et les pilotes)\n\nErreurs : 422 valeur hors bornes\n\nDouble validation au-delà du seuil (202 + approval_id).",
+        "operationId": "put_admin_v1_leaderboard_prizes",
+        "x-role": "admin:ops",
+        "x-idempotent": false,
+        "x-dual-approval": true,
+        "x-actions": [
+          "k_boardTop",
+          "k_boardSave"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ leaderboard:{ month, top, prizes } } (cadeaux visibles par les clients et les pilotes)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "202": {
+            "$ref": "#/components/responses/ApprovalPending"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "{ top: 3\\|5\\|10, prizes: string[] }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/client/v1/goals/{id}/claim": {
+      "post": {
+        "tags": [
+          "GOZEN Admin : tarifs, promotions, zones, notifications et décor"
+        ],
+        "summary": "POST /client/v1/goals/{id}/claim",
+        "description": "Rôle : client\n\nSortie : { promo_code? , draw_entry? } (récompense d’un défi du mois réussi ; une seule fois par mois)\n\nErreurs : 409 ALREADY_CLAIMED, 422 GOAL_NOT_REACHED",
+        "operationId": "post_client_v1_goals_By_id_claim",
+        "x-role": "client",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "c_claim"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ promo_code? , draw_entry? } (récompense d’un défi du mois réussi ; une seule fois par mois)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/admin/v1/notifications/campaigns": {
       "servers": [
         {

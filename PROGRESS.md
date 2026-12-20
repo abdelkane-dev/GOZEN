@@ -29,7 +29,7 @@ Dernière mise à jour : 2026-12-17
 - [x] Documentation : README, CLAUDE.md, docs/decisions.md.
 
 - [x] Refonte design premium des trois applications (direction artistique : docs/design-system.md, inventaire : docs/inventaire-ecrans.md).
-- Refonte façon Heetch / MOUV : Client et Pilote refaits (20/12/2026) — clair par défaut, profils courts + Paramètres, commande en 2 écrans, écrans secondaires sobres. En attente de validation. Reste : Agence, Admin (revenus : compter les commissions en espèces).
+- Refonte façon Heetch / MOUV : Client et Pilote refaits (20/12/2026). Blocs ajoutés : quartiers réels + tarif du soir (1), classement pilotes en direct + historique + défis clients (2). Reste : paiement simplifié photos + QR (3), publicités sponsorisées (4), Agence et Admin (5), revenus Admin à corriger (commissions espèces).
 - [x] Client : portefeuille Zen, historique filtrable, « Commander à nouveau », notifications et préférences, FAQ et réclamations.
 - [x] Partner : mission en 7 étapes, refus de mission, disponibilité, retrait et location simulés.
 - [x] Control : postes de travail, accueil physique complet, rapports filtrables et export CSV local.

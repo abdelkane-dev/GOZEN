@@ -91,7 +91,8 @@ cProfile = function () {
   ${p.delAt ? `<div class="gz-pwarn" role="alert">${ic('alert', 'sm')}<span>Suppression du compte prévue le ${new Date(p.delAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}. <button class="gz-link" data-a="c_delCancel">Annuler</button></span></div>` : ''}
   <div class="v4-group">
     ${v4row('pin', 'Mes adresses', 'Maison, travail, favoris', 'c_go', 'data-s="addresses"')}
-    ${v4row('receipt', 'Paiements et reçus', '', 'c_wallet', 'data-from="profile"')}
+    ${v4row('clock', 'Historique', 'Tous mes trajets et paiements', 'c_hist')}
+    ${v4row('receipt', 'Moyens de paiement', '', 'c_wallet', 'data-from="profile"')}
     ${v4row('gift', 'Fidélité', `${t.n} · <span class="num">${fmt(me.points)}</span> points`, 'c_go', 'data-s="loyalty"')}
     ${v4row('help', 'Aide', 'Questions et réclamations', 'c_sheet', 'data-t="support"')}
   </div>
@@ -122,7 +123,7 @@ cHome = function () {
       <button class="v4-chip" data-a="c_start" data-svc="colis">${ic('box', 'sm')}<span>Colis</span></button>
       <button class="v4-chip" data-a="c_go" data-s="services">${ic('grid', 'sm')}<span>Plus</span></button>
     </div>
-    <div class="v4-places">${LANDMARKS.slice(0, 3).map(place).join('')}</div>
+    <div class="v4-places">${LANDMARKS.slice(0, 2).map(place).join('')}</div>
     ${simNote()}
   </section></main>`;
 };

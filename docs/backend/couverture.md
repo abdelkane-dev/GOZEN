@@ -2,10 +2,10 @@
 
 Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. Ne pas modifier à la main.
 
-- Routes du contrat : **244** (30 idempotentes 🔁, 10 en double validation 🔐).
-- Routes par public : 108 Client et Pilote, 62 Agent, 74 Admin.
-- Actions `data-a` trouvées dans la maquette : **398**.
-- Servies par au moins une route : **271** · locales, sans serveur seulement : **127** · **non couvertes : 0**.
+- Routes du contrat : **246** (30 idempotentes 🔁, 11 en double validation 🔐).
+- Routes par public : 109 Client et Pilote, 62 Agent, 75 Admin.
+- Actions `data-a` trouvées dans la maquette : **409**.
+- Servies par au moins une route : **274** · locales, sans serveur seulement : **135** · **non couvertes : 0**.
 
 ## client-v3.js
 
@@ -394,10 +394,24 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 
 | Action | Route ou traitement |
 |---|---|
+| `c_board` | locale, sans serveur (thème, apparence, sons) |
+| `c_claim` | `POST /client/v1/goals/{id}/claim` |
+| `c_go` | `GET /v1/me`<br>locale, sans serveur (navigation et feuilles) |
+| `c_goals` | locale, sans serveur (thème, apparence, sons) |
+| `c_gzpBack` | locale, sans serveur (thème, apparence, sons) |
+| `c_hist` | locale, sans serveur (thème, apparence, sons) |
+| `c_histTab` | locale, sans serveur (thème, apparence, sons) |
+| `k_boardSave` | `PUT /admin/v1/leaderboard/prizes` 🔐 |
+| `k_boardTop` | `PUT /admin/v1/leaderboard/prizes` 🔐 |
 | `k_nightForce` | `PUT /admin/v1/pricing/night` 🔐 |
 | `k_nightOn` | `PUT /admin/v1/pricing/night` 🔐 |
 | `k_nightRisk` | `PUT /admin/v1/pricing/night` 🔐 |
 | `k_nightSave` | `PUT /admin/v1/pricing/night` 🔐 |
+| `p_board` | locale, sans serveur (thème, apparence, sons) |
+| `p_go` | locale, sans serveur (navigation et feuilles) |
+| `p_gzpBack` | locale, sans serveur (thème, apparence, sons) |
+| `p_hist` | `GET /v1/pilot/wallet`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `p_histTab` | locale, sans serveur (thème, apparence, sons) |
 
 ## index.html
 

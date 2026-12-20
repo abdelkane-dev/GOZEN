@@ -347,3 +347,11 @@ Format : une entrée par décision, datée, avec la raison.
 - **Écrans secondaires** (commandes, paiements, fidélité, revenus, Zen, missions) : cartes blanches sobres à la place des gros blocs rouges ou foncés.
 - **Décor de fête** retiré des téléphones (il passait sur les titres) ; il reste sur l'espace Agence/Admin.
 - Un seul message (toast) visible à la fois.
+
+## 20/12/2026 — Quartiers réels, tarif du soir, classement, historique, défis
+- **Quartiers** : 26 quartiers réels de Bamako ajoutés (communes I à VI + Kalaban Coro) ; « Centre-ville » remplacé par « Dabanani ». Raison : les gens ne connaissent pas « centre-ville ».
+- **Prix** : toujours fixé avant la commande, sans négociation (comme Heetch). **Tarif du soir** : +20 % de 21 h à 6 h, +35 % si départ ou arrivée en zone à risque. Heures, pourcentages et zones réglables par l'Admin (Tarifs et offres). Liste des zones à risque = démonstration, à valider par GOZEN.
+- **Classement officiel des pilotes** : mensuel, score mixte (10 pts/course + note + ponctualité − annulations), en direct, visible par clients, pilotes et Admin. Cadeaux top 3/5/10 choisis par l'Admin. Les courses des autres pilotes sont simulées pour montrer le direct.
+- **Historique** Client et Pilote : trajets et argent groupés par jour, filtres Tout / Trajets / Argent.
+- **Défis du mois** (Client) : 3 et 5 courses, 2 colis, 10 courses (tirage), parrainage ; récompense = code promo utilisable au paiement.
+- Nouveau module `js/gozen-plus.js` + `css/gozen-plus.css` chargés après les modules d'origine.

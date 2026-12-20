@@ -31,3 +31,242 @@ Object.assign(A, {
     requireBio('control', 'Appliquer le tarif du soir', () => { nightSave({ from: h(nd.from), to: h(nd.to), pct: p(nd.pct), riskPct: p(nd.riskPct) }); K().night = null; audit(`Tarif du soir : +${Math.round(nightCfg().pct * 100)} % (zones à risque +${Math.round(nightCfg().riskPct * 100)} %) de ${nightCfg().from} h à ${nightCfg().to} h`, 'Tarifs'); commit(); toast('control', 'Tarif du soir appliqué aux nouvelles commandes'); });
   },
 });
+
+/* =====================================================================
+   Bloc 2 : classement officiel des pilotes, historique, défis clients
+   ===================================================================== */
+const MONTHS_FR = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const BOARD_DEFAULT = { top: 5, prizes: ['Moto neuve', '100 000 F de Zen', '50 000 F de Zen', 'Casque premium', 'Bon carburant 20 000 F', 'Bon carburant 10 000 F', '5 000 F de Zen', '5 000 F de Zen', '5 000 F de Zen', '5 000 F de Zen'] };
+const boardCfg = () => Object.assign({}, BOARD_DEFAULT, S.settings.board || {});
+const gzpMonthStart = (t = now()) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); };
+const gzpMonthKey = (t = now()) => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1); };
+const gzpMonthLabel = (t = now()) => { const d = new Date(t); return MONTHS_FR[d.getMonth()] + ' ' + d.getFullYear(); };
+const gzpDaysLeft = () => { const d = new Date(now()); return Math.max(1, Math.ceil((new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime() - now()) / 86400000)); };
+const gzpHashStr = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+/* état du classement : uniquement les courses simulées des autres pilotes (le reste est recalculé) */
+function boardState() {
+  if (!S.board || S.board.month !== gzpMonthKey()) S.board = { month: gzpMonthKey(), sim: {}, last: null };
+  return S.board;
+}
+/* Score mixte : 10 pts par course du mois, bonus de note, ponctualité, malus d'annulation */
+function pilotScore(p) {
+  const ms = gzpMonthStart(); const b = boardState();
+  const base = Math.round((p.missions || 0) * 0.12) + gzpHashStr(p.id + gzpMonthKey()) % 9;
+  const real = S.missions.filter(m => m.partnerId === p.id && m.status === 'done' && (m.doneAt || 0) >= ms).length;
+  const rides = base + real + (b.sim[p.id] || 0);
+  const m = p.metrics || {}; const note = Math.max(0, Math.round(((p.rating || 4) - 4) * 200));
+  const punct = Math.round((m.punct || 0.9) * 100) - gzpHash(p.id + 'p') % 7; const cancel = Math.round((m.cancel || 0) * 1000) + (gzpHash(p.id + 'c') % 3) * 10; /* petite variation de démonstration */
+  return { rides, note, punct, cancel, pts: rides * 10 + note + punct - cancel };
+}
+function boardRanking() {
+  return S.partners.filter(p => p.status === 'active').map(p => Object.assign({ p }, pilotScore(p)))
+    .sort((a, b) => b.pts - a.pts || b.rides - a.rides || a.p.id.localeCompare(b.p.id)).map((r, i) => Object.assign(r, { rank: i + 1 }));
+}
+/* mémoire d'affichage (pas une donnée métier) : sert à animer les dépassements */
+const BOARD_MOVES = {};
+function boardMoves(list) {
+  const t = now();
+  for (const r of list) { const o = BOARD_MOVES[r.p.id]; if (!o) BOARD_MOVES[r.p.id] = { rank: r.rank, at: 0, d: 0 }; else if (o.rank !== r.rank) { BOARD_MOVES[r.p.id] = { rank: r.rank, at: t, d: o.rank - r.rank }; } }
+  return id => { const o = BOARD_MOVES[id]; return o && t - o.at < 6000 ? o.d : 0; };
+}
+const gzpShortName = n => { const [a, ...b] = String(n).split(' '); return a + (b.length ? ' ' + b[b.length - 1][0] + '.' : ''); };
+const gzpAgo = ts => { const s = Math.max(1, Math.round((now() - ts) / 1000)); return s < 60 ? `il y a ${s} s` : `il y a ${Math.round(s / 60)} min`; };
+
+function boardScreen(app, meId) {
+  const list = boardRanking(); const mv = boardMoves(list); const cfg = boardCfg(); const b = boardState();
+  const back = app === 'client' ? 'c_gzpBack' : 'p_gzpBack';
+  const medal = ['gold', 'silver', 'bronze'];
+  const pod = i => { const r = list[i]; if (!r) return ''; const d = mv(r.p.id);
+    return `<div class="gzp-pod p${i + 1}${d > 0 ? ' mv' : ''}" data-key="pod-${i}">
+      <span class="gzp-pod-av ${medal[i]}">${initials(r.p.name)}<i class="num">${i + 1}</i></span>
+      <b>${esc(gzpShortName(r.p.name))}</b><span class="num">${fmt(r.pts)} pts</span>
+      ${cfg.prizes[i] && i < cfg.top ? `<small>${esc(cfg.prizes[i])}</small>` : ''}
+      <span class="gzp-step" aria-hidden="true"></span></div>`; };
+  const row = r => { const d = mv(r.p.id); const mine = r.p.id === meId;
+    return `<li class="gzp-row${mine ? ' me' : ''}${d > 0 ? ' mv up' : d < 0 ? ' dn' : ''}" data-key="br-${r.p.id}" style="--d:${d}">
+      <span class="gzp-rk num">${r.rank}</span><span class="gzp-av">${initials(r.p.name)}</span>
+      <span class="grow"><b>${esc(mine ? 'Vous' : gzpShortName(r.p.name))}</b><small><span class="num">${r.rides}</span> courses · ${esc(zoneName(r.p.zone))}</small></span>
+      ${d > 0 ? `<span class="gzp-mv up" aria-label="Monte de ${d} place${d > 1 ? 's' : ''}">▲ ${d}</span>` : d < 0 ? `<span class="gzp-mv dn" aria-label="Descend de ${-d}">▼ ${-d}</span>` : ''}
+      ${r.rank <= cfg.top ? `<span class="gzp-gift" title="${esc(cfg.prizes[r.rank - 1] || '')}">${ic('gift', 'sm')}</span>` : ''}
+      <span class="gzp-pts num">${fmt(r.pts)}</span></li>`; };
+  const mine = meId ? list.find(r => r.p.id === meId) : null;
+  const target = mine && mine.rank > cfg.top ? list[cfg.top - 1] : mine && mine.rank > 1 ? list[mine.rank - 2] : null;
+  const last = b.last && now() - b.last.ts < 20000 ? byId(S.partners, b.last.id) : null;
+  return statusBar() + `<main class="gz-view gzp-board" data-key="${app}-board">
+  <header class="v4-bar"><button class="v4-ib" data-a="${back}" aria-label="Retour">${ic('back')}</button><h1>Classement</h1><span class="gzp-live"><i></i>En direct</span></header>
+  <section class="gzp-hero">
+    <small>Classement officiel GOZEN · ${gzpMonthLabel()}</small>
+    <h2>Les meilleurs pilotes de Bamako</h2>
+    <p>Fin dans <b class="num">${gzpDaysLeft()}</b> jour${gzpDaysLeft() > 1 ? 's' : ''} · les ${cfg.top} premiers sont récompensés</p>
+    <div class="gzp-podium">${pod(1)}${pod(0)}${pod(2)}</div>
+  </section>
+  ${last ? `<p class="gzp-tick" role="status">${ic('bolt', 'sm')}<span><b>${esc(gzpShortName(last.name))}</b> a terminé une course · +${b.last.pts} pts · ${gzpAgo(b.last.ts)}</span></p>` : ''}
+  <div class="pad">
+    <h2 class="v4-gh">Récompenses du mois</h2>
+    <div class="gzp-prizes">${cfg.prizes.slice(0, cfg.top).map((x, i) => `<div><span class="num">${i + 1}<sup>${i ? 'e' : 'er'}</sup></span><b>${esc(x)}</b></div>`).join('')}</div>
+    <h2 class="v4-gh">Tous les pilotes</h2>
+    <ol class="gzp-list">${list.slice(3, 20).map(row).join('')}${mine && mine.rank > 20 ? row(mine) : ''}</ol>
+    <h2 class="v4-gh">Comment gagner des points</h2>
+    <div class="v4-group gzp-how">
+      <div><b>+10</b><span>par course terminée ce mois</span></div>
+      <div><b>+200</b><span>par point de note au-dessus de 4 (note 4,9 = +180)</span></div>
+      <div><b>+1</b><span>par % de ponctualité</span></div>
+      <div><b class="bad">−10</b><span>par % de courses annulées</span></div>
+    </div>
+    <p class="v4-fine">Le classement repart à zéro le 1er de chaque mois. Les cadeaux sont choisis par GOZEN. Courses des autres pilotes simulées pour la démonstration.</p>
+    ${simNote()}<div class="gz-end"></div>
+  </div>
+  ${mine ? `<div class="gzp-mine"><span class="gzp-rk num">${mine.rank}</span><span class="grow"><b>Votre place</b><small>${target ? `Encore <span class="num">${fmt(target.pts - mine.pts + 1)}</span> pts pour ${mine.rank > cfg.top ? 'entrer dans le top ' + cfg.top : 'passer ' + (mine.rank - 1) + (mine.rank - 1 === 1 ? 'er' : 'e')}` : 'Vous êtes 1er : gardez votre place !'}</small></span><span class="gzp-pts num">${fmt(mine.pts)}</span></div>` : ''}
+</main>`;
+}
+
+/* ---------- historique : trajets et argent, groupés par jour ---------- */
+const gzpDayLabel = ts => { const d = new Date(ts), t = new Date(now()); const y = new Date(now() - 86400000);
+  if (d.toDateString() === t.toDateString()) return 'Aujourd’hui'; if (d.toDateString() === y.toDateString()) return 'Hier';
+  return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); };
+const gzpHm = ts => new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+function histItems(app) {
+  const out = [];
+  if (app === 'client') {
+    const id = cid();
+    for (const m of S.missions.filter(x => x.clientId === id)) out.push({ ts: m.doneAt || m.createdAt, k: 'trip', ic: SERVICES[m.service]?.person ? 'moto' : 'box', t: `${SERVICES[m.service]?.name || 'Course'} · ${zoneName(m.from)} → ${zoneName(m.to)}`, s: `${m.status === 'done' ? 'Terminée' : m.status === 'cancelled' ? 'Annulée' : 'En cours'} · ${payLabel(m.payment)}`, v: '−' + fmt(m.price) + ' F', tone: m.status === 'cancelled' ? 'mut' : '' });
+    for (const x of S.tx.filter(t => t.clientId === id && t.type !== 'order_pay')) out.push({ ts: x.ts, k: 'money', ic: 'receipt', t: x.type === 'refund' ? 'Remboursement' : 'Paiement', s: esc(x.ref || ''), v: (x.type === 'refund' ? '+' : '−') + fmt(x.fcfa || 0) + ' F', tone: x.type === 'refund' ? 'ok' : '' });
+  } else {
+    const p = me();
+    for (const m of S.missions.filter(x => x.partnerId === p.id && x.status === 'done')) out.push({ ts: m.doneAt || m.createdAt, k: 'trip', ic: SERVICES[m.service]?.person ? 'moto' : 'box', t: `${SERVICES[m.service]?.name || 'Course'} · ${zoneName(m.from)} → ${zoneName(m.to)}`, s: `${m.payment === 'cash' ? 'Espèces encaissées' : 'Payé par GOZEN'} · ${m.zenCost} Zen`, v: '+' + fmt(m.price - (m.commission || 0)) + ' F', tone: 'ok' });
+    for (const e of (p.earn || []).slice(-40)) out.push({ ts: e.ts, k: 'trip', ic: 'route', t: 'Course terminée', s: `Brut ${fmt(e.gross)} F · commission ${fmt(e.commission)} F`, v: '+' + fmt(e.net) + ' F', tone: 'ok' });
+    const lbl = { zen_buy: 'Recharge de Zen', zen_consume: 'Zen utilisés', zen_reserve: 'Zen réservés', zen_release: 'Zen rendus' };
+    for (const x of S.tx.filter(t => t.partnerId === p.id && lbl[t.type])) out.push({ ts: x.ts, k: 'money', ic: 'wallet', t: lbl[x.type], s: esc(x.method || x.ref || ''), v: (x.type === 'zen_buy' || x.type === 'zen_release' ? '+' : '−') + x.zen + ' Zen', tone: x.type === 'zen_buy' ? 'ok' : '' });
+    for (const x of S.payouts.filter(t => t.partnerId === p.id)) out.push({ ts: x.ts, k: 'money', ic: 'cash', t: 'Retrait vers ' + esc(x.method), s: x.status === 'paid' ? 'Payé' : 'En attente', v: '−' + fmt(x.amount) + ' F', tone: '' });
+  }
+  return out.sort((a, b) => b.ts - a.ts);
+}
+function histScreen(app) {
+  const u = app === 'client' ? C() : PU(); const tab = u.histTab || 'all'; const act = app === 'client' ? 'c_histTab' : 'p_histTab';
+  const items = histItems(app).filter(x => tab === 'all' || x.k === tab).slice(0, 80);
+  let cur = ''; let html = '';
+  for (const x of items) { const dl = gzpDayLabel(x.ts); if (dl !== cur) { if (cur) html += '</div>'; cur = dl; html += `<h2 class="v4-gh">${dl}</h2><div class="v4-group">`; }
+    html += `<div class="v4-row static gzp-h"><span class="v4-row-ic" aria-hidden="true">${ic(x.ic, 'sm')}</span><span class="grow"><b>${x.t}</b><small><span class="num">${gzpHm(x.ts)}</span> · ${x.s}</small></span><span class="gzp-hv num ${x.tone}">${x.v}</span></div>`; }
+  if (cur) html += '</div>';
+  return statusBar() + `<main class="gz-view v4-prof gzp-hist" data-key="${app}-hist"><header class="v4-bar"><button class="v4-ib" data-a="${app === 'client' ? 'c_gzpBack' : 'p_gzpBack'}" aria-label="Retour">${ic('back')}</button><h1>Historique</h1><span class="v4-step"></span></header><div class="pad">
+  <div class="gzp-seg" role="tablist">${[['all', 'Tout'], ['trip', 'Trajets'], ['money', 'Argent']].map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" data-a="${act}" data-v="${k}">${l}</button>`).join('')}</div>
+  ${html || `<p class="v4-fine">Rien pour l’instant. Vos ${tab === 'money' ? 'paiements' : 'trajets'} apparaîtront ici.</p>`}
+  ${simNote()}<div class="gz-end"></div></div></main>`;
+}
+
+/* ---------- défis du mois (Client) ---------- */
+const GOALS = [
+  { id: 'g3', n: 3, kind: 'all', t: '3 courses ce mois', r: '−30 % sur la prochaine course', code: 'DEFI3', pct: .3, max: 700 },
+  { id: 'g5', n: 5, kind: 'all', t: '5 courses ce mois', r: 'Une course moto offerte (jusqu’à 1 000 F)', code: 'DEFI5', pct: 1, max: 1000 },
+  { id: 'gc', n: 2, kind: 'colis', t: '2 colis envoyés', r: 'Livraison à −50 %', code: 'COLIS50', pct: .5, max: 1500 },
+  { id: 'g10', n: 10, kind: 'all', t: '10 courses ce mois', r: 'Tirage au sort : un smartphone', code: '', pct: 0, max: 0 },
+];
+function goalProgress(g) {
+  const ms = gzpMonthStart(); const id = cid();
+  const mine = S.missions.filter(m => m.clientId === id && m.status !== 'cancelled' && (m.createdAt || 0) >= ms && (g.kind === 'all' || m.service === g.kind)).length;
+  const bonus = g.kind === 'all' ? gzpHashStr(id + gzpMonthKey()) % 3 : 0; /* courses plus anciennes du mois (démo) */
+  return Math.min(g.n, mine + bonus);
+}
+const goalsClaimed = () => { const p = profOf(); if (!p.goals || p.goals.m !== gzpMonthKey()) p.goals = { m: gzpMonthKey(), got: [] }; return p.goals; };
+function goalsScreen() {
+  const got = goalsClaimed().got;
+  const card = g => { const v = goalProgress(g); const done = v >= g.n; const has = got.includes(g.id);
+    return `<div class="gzp-goal${done ? ' done' : ''}"><div class="gzp-goal-h"><b>${g.t}</b><span class="num">${v}/${g.n}</span></div>
+    <span class="gzp-bar" aria-hidden="true"><i style="transform:scaleX(${v / g.n})"></i></span>
+    <div class="gzp-goal-f"><span>${ic('gift', 'sm')}${g.r}</span>${has ? `<span class="gzp-ok">${g.code ? 'Code ' + g.code + ' ajouté' : 'Inscrit au tirage'}</span>` : done ? `<button class="btn sm gzp-claim" data-a="c_claim" data-id="${g.id}">Recevoir</button>` : ''}</div></div>`; };
+  return statusBar() + `<main class="gz-view v4-prof gzp-goals" data-key="c-goals"><header class="v4-bar"><button class="v4-ib" data-a="c_gzpBack" aria-label="Retour">${ic('back')}</button><h1>Défis du mois</h1><span class="v4-step"></span></header><div class="pad">
+  <section class="gzp-ghero"><small>${gzpMonthLabel()}</small><b>Plus vous roulez, plus vous gagnez</b><span>Défis remis à zéro le 1er du mois. Les codes s’utilisent au moment de payer.</span></section>
+  ${GOALS.map(card).join('')}
+  <h2 class="v4-gh">Inviter un ami</h2>
+  <div class="v4-group">${v4row('share', 'Offrez 1 000 F à un ami', 'Vous recevez aussi 1 000 F après sa 1re course', 'c_wa')}</div>
+  ${simNote()}<div class="gz-end"></div></div></main>`;
+}
+/* opération atomique (même règle que js/ops.js) : vérifie, puis ajoute le code au profil et aux codes actifs */
+function opClaimGoal(id) {
+  const g = GOALS.find(x => x.id === id); if (!g) return { ok: false, msg: 'Défi inconnu.' };
+  const gs = goalsClaimed(); if (gs.got.includes(id)) return { ok: false, msg: 'Récompense déjà reçue.' };
+  if (goalProgress(g) < g.n) return { ok: false, msg: 'Défi pas encore réussi.' };
+  if (g.code && !S.settings.promos.some(p => p.code === g.code)) S.settings.promos.push({ code: g.code, pct: g.pct, max: g.max, active: true, desc: g.r });
+  gs.got.push(id); return { ok: true, msg: g.code ? `Code ${g.code} ajouté : ${g.r}` : 'Vous êtes inscrit au tirage au sort' };
+}
+
+/* ---------- branchement dans les écrans existants ---------- */
+const gzpTiles = () => { const list = boardRanking(); const top = list[0]; const g = GOALS.find(x => goalProgress(x) < x.n) || GOALS[0];
+  return `<div class="gzp-tiles"><button class="gzp-tile dark" data-a="c_board"><span>${ic('trophy', 'sm')}Classement</span><b>${top ? esc(gzpShortName(top.p.name)) : '—'}</b><small>1er pilote de ${MONTHS_FR[new Date(now()).getMonth()]}</small></button>
+  <button class="gzp-tile" data-a="c_goals"><span>${ic('gift', 'sm')}Défis</span><b class="num">${goalProgress(g)}/${g.n}</b><small>${esc(g.t)}</small></button></div>`; };
+const cHomeV4 = cHome;
+cHome = function () {
+  const v = C().gzp; if (v === 'board') return boardScreen('client', null); if (v === 'goals') return goalsScreen(); if (v === 'hist') return histScreen('client');
+  const h = cHomeV4(); const sn = simNote(); const i = h.lastIndexOf(sn); return i < 0 ? h : h.slice(0, i) + gzpTiles() + h.slice(i);
+};
+const cProfileV4 = cProfile;
+cProfile = function () {
+  const v = C().gzp; if (v === 'hist') return histScreen('client'); if (v === 'board') return boardScreen('client', null); if (v === 'goals') return goalsScreen();
+  return cProfileV4();
+};
+const pHomeV4 = pHome;
+pHome = function () {
+  const v = PU().gzp; const p = me(); if (v === 'board') return boardScreen('partner', p.id); if (v === 'hist') return histScreen('partner');
+  const h = pHomeV4(); if (p.status !== 'active' || !h.includes('v4-pstats')) return h;
+  const r = boardRanking().find(x => x.p.id === p.id); if (!r) return h;
+  const chip = `<button class="gzp-rankrow" data-a="p_board">${ic('trophy', 'sm')}<span class="grow"><b class="num">${r.rank}<sup>${r.rank === 1 ? 'er' : 'e'}</sup></b> au classement de ${MONTHS_FR[new Date(now()).getMonth()]} · <span class="num">${fmt(r.pts)}</span> pts</span>${ic('chev', 'sm')}</button>`;
+  return h.replace(/(<div class="v4-pstats">[\s\S]*?<\/span><\/div>)/, '$1' + chip);
+};
+const pProfileV4 = pProfile;
+pProfile = function () {
+  const v = PU().gzp; if (v === 'hist') return histScreen('partner'); if (v === 'board') return boardScreen('partner', me().id);
+  return pProfileV4();
+};
+const cGoV4 = A.c_go, pGoV4 = A.p_go;
+const gzpOpen = (u, v, from) => { u.gzp = v; u.gzpFrom = from; commit(); const el = document.querySelector('.gzapp .gzp-board, .gzapp .gzp-hist, .gzapp .gzp-goals'); if (el) el.scrollTop = 0; };
+Object.assign(A, {
+  c_board: () => { const u = C(); if (u.screen !== 'home' && u.screen !== 'profile') u.screen = 'home'; gzpOpen(u, 'board'); },
+  c_goals: () => { const u = C(); if (u.screen !== 'home' && u.screen !== 'profile') u.screen = 'home'; gzpOpen(u, 'goals'); },
+  c_hist: () => { const u = C(); if (u.screen !== 'home' && u.screen !== 'profile') u.screen = 'profile'; gzpOpen(u, 'hist'); },
+  c_gzpBack: () => { C().gzp = ''; commit(); },
+  c_histTab: d => { if (!['all', 'trip', 'money'].includes(d.v)) return; C().histTab = d.v; commit(); },
+  c_claim: d => { const r = opClaimGoal(d.id); if (r.ok) commit(); toast('client', r.msg, r.ok ? 'ok' : 'bad'); },
+  c_go: d => { C().gzp = ''; cGoV4(d); },
+  p_board: () => { const u = PU(); if (u.screen !== 'home' && u.screen !== 'profile') u.screen = 'home'; gzpOpen(u, 'board'); },
+  p_hist: () => { const u = PU(); if (u.screen !== 'home' && u.screen !== 'profile') u.screen = 'profile'; gzpOpen(u, 'hist'); },
+  p_gzpBack: () => { PU().gzp = ''; commit(); },
+  p_histTab: d => { if (!['all', 'trip', 'money'].includes(d.v)) return; PU().histTab = d.v; commit(); },
+  p_go: d => { PU().gzp = ''; pGoV4(d); },
+});
+
+/* ---------- classement en direct : courses des autres pilotes (simulées) ---------- */
+function boardVisible() {
+  const vis = sel => { const e = document.querySelector(sel); return !!(e && e.offsetParent !== null); };
+  return vis('.gzp-board') || vis('.gzp-adm-board');
+}
+setInterval(() => {
+  if (document.hidden || !S || !S.partners || !boardVisible()) return;
+  const list = boardRanking(); if (list.length < 4) return;
+  /* un pilote du milieu du classement fait une course : provoque des dépassements visibles */
+  const pool = list.slice(1, 12); const r = pool[Math.floor(Math.random() * pool.length)];
+  const n = 1 + (Math.random() < .35 ? 1 : 0); const b = boardState();
+  b.sim[r.p.id] = (b.sim[r.p.id] || 0) + n; b.last = { id: r.p.id, ts: now(), pts: n * 10 };
+  commit();
+}, 4500);
+
+/* ---------- Admin › Classement : cadeaux et suivi ---------- */
+PAGES.d_board = function () {
+  const list = boardRanking(); const mv = boardMoves(list); const cfg = boardCfg(); const k = K();
+  if (!k.prizes) k.prizes = cfg.prizes.slice();
+  return head('Classement des pilotes', `Classement officiel de ${gzpMonthLabel()} · fin dans ${gzpDaysLeft()} jours · visible par les clients et les pilotes`, '') +
+  `<div class="cx-grid g-21 gzp-adm-board"><div class="cx-col">${panel('En direct', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Rang</th><th>Pilote</th><th class="r">Courses</th><th class="r">Note</th><th class="r">Ponctualité</th><th class="r">Annulations</th><th class="r">Points</th></tr></thead><tbody>${list.slice(0, 15).map(r => { const d = mv(r.p.id); return `<tr class="${d > 0 ? 'gzp-tr-up' : ''}" data-key="ab-${r.p.id}"><td class="num"><b>${r.rank}</b>${d > 0 ? ` <span class="gzp-mv up">▲ ${d}</span>` : d < 0 ? ` <span class="gzp-mv dn">▼ ${-d}</span>` : ''}</td><td>${esc(r.p.name)}<div class="tiny muted">${esc(zoneName(r.p.zone))}</div></td><td class="r num">${r.rides}</td><td class="r num">+${r.note}</td><td class="r num">+${r.punct}</td><td class="r num">${r.cancel ? '−' + r.cancel : '0'}</td><td class="r num"><b>${fmt(r.pts)}</b></td></tr>`; }).join('')}</tbody></table></div>`, { flush: true })}</div>
+  <div class="cx-col">${panel('Cadeaux du mois', `<div class="kv"><span>Pilotes récompensés</span><span class="seg sm" role="radiogroup" aria-label="Nombre de pilotes récompensés">${[3, 5, 10].map(n => `<button role="radio" aria-checked="${cfg.top === n}" aria-pressed="${cfg.top === n}" data-a="k_boardTop" data-v="${n}">Top ${n}</button>`).join('')}</span></div>
+    ${k.prizes.slice(0, cfg.top).map((x, i) => `<div class="kv"><span>${i + 1}${i ? 'e' : 'er'}</span><input class="input sm" style="width:220px" data-bind="ui.control.prizes.${i}" value="${esc(x)}" aria-label="Cadeau pour la place ${i + 1}" maxlength="40"></div>`).join('')}
+    <div class="kv"><span></span><button class="btn sm primary" data-a="k_boardSave">Enregistrer les cadeaux</button></div>
+    <p class="cx-note">Score : 10 pts par course du mois, + note (au-dessus de 4), + ponctualité, − annulations. Remise à zéro le 1er du mois.</p>`)}</div></div>`;
+};
+(function boardNav() {
+  const g = ADMIN_GROUPS.find(x => x[0] === 'Pilotage') || ADMIN_GROUPS[0];
+  if (!g[1].some(x => x[0] === 'd_board')) g[1].splice(2, 0, ['d_board', 'trophy', 'Classement des pilotes']);
+  if (!ADMIN_NAV.some(x => x[0] === 'd_board')) ADMIN_NAV.push(['d_board', 'trophy', 'Classement des pilotes']);
+  if (typeof ADM_LEVELS !== 'undefined') for (const lv of Object.values(ADM_LEVELS)) if (lv.pages && lv.pages.includes('d_missions') && !lv.pages.includes('d_board')) lv.pages.push('d_board');
+})();
+Object.assign(A, {
+  k_boardTop: d => { if (K().role !== 'admin') { denyAccess('Cadeaux du classement'); commit(); return; } const n = +d.v; if (![3, 5, 10].includes(n)) return; S.settings.board = Object.assign(boardCfg(), { top: n }); audit(`Classement : top ${n} récompensé`, 'Classement'); commit(); },
+  k_boardSave: () => { if (K().role !== 'admin') { denyAccess('Cadeaux du classement'); commit(); return; } const cfg = boardCfg(); const pr = (K().prizes || cfg.prizes).map((x, i) => String(x || '').trim().slice(0, 40) || cfg.prizes[i]); S.settings.board = Object.assign(cfg, { prizes: pr }); K().prizes = null; audit('Cadeaux du classement modifiés', 'Classement'); commit(); toast('control', 'Cadeaux enregistrés : visibles par les clients et les pilotes'); },
+});

@@ -143,6 +143,8 @@ pProfile = function () {
     ${pRowV4('idcard', 'Documents', nDoc ? `<span class="v4-warn">${nDoc} à mettre à jour</span>` : 'Tous à jour', 'dossier')}
     ${pRowV4('moto', 'Mon véhicule', veh, 'vehicles')}
     ${pRowV4('wallet', 'Compte de retrait', esc(f.pay.method), 'ppay')}
+    ${v4row('clock', 'Historique', 'Courses, Zen et retraits', 'p_hist')}
+    ${v4row('trophy', 'Classement', 'Ma place ce mois', 'p_board')}
     ${pRowV4('star', 'Performance', 'Avis, objectifs, badges', 'pperf')}
     ${pRowV4('help', 'Aide et signalement', 'Agence, accident, paiement', 'phelp')}
   </div>
