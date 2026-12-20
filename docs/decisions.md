@@ -379,3 +379,8 @@ Format : une entrée par décision, datée, avec la raison.
 - Vérifié chez Heetch (heetch.com, guide chauffeur Mali ; support Heetch Côte d'Ivoire) : le passager paie en espèces ou en Mobile Money ; en espèces le chauffeur est payé tout de suite ; la commission Heetch est variable (10 à 25 %, moyenne annoncée 22,9 % en Côte d'Ivoire). GOZEN garde 10 % et fait payer sa part des courses en espèces d'avance avec les Zen.
 - Deux modes clairs au paiement : **Mobile Money** (GOZEN garde l'argent, paie le pilote quand le QR est scanné à l'arrivée, rembourse si la course est annulée) et **Espèces** (le client paie le pilote ; la part GOZEN est déjà payée en Zen).
 - Livraison de colis : photo au départ, photo à l'arrivée (envoyées à GOZEN), puis QR du destinataire scanné par le pilote, ou QR du pilote scanné par le client. Plus de code à 4 chiffres ni de signature. Les fiches Admin et Client montrent les photos reçues et qui a scanné.
+
+## 20/12/2026 — Bloc 4 : publicités sponsorisées
+- **Décision** : une seule annonce à la fois, toujours marquée « Sponsorisé », bouton ✕ toujours visible (cachée 24 h), aucun lien externe (l'offre s'ouvre dans GOZEN). Client : accueil. Pilote : seulement dans Argent, jamais pendant la conduite. Rien ne s'affiche sans validation Admin (page Admin › Publicités : valider, pause, refuser, journalisé).
+- **Raison** : rapporter de l'argent sans gêner un public peu lettré ni distraire un pilote en route. Annonceurs fictifs (aucune vraie marque imitée).
+- **Chiffres** : prix par jour (2 500 à 5 000 F) ; le revenu des annonces validées entre dans le modèle économique (`gains.ads`) et dans Admin › Finances.

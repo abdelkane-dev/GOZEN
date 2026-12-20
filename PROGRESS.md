@@ -142,3 +142,8 @@ Reste à faire :
 - Contrôles : audit des 110 écrans sans bouton mort ni erreur ; contrat d'API sans action non couverte.
 - Carte chargée à la demande : Client et Pilote démarrent avec 1 Mo de moins (2,1 Mo).
 - Test géant terminé : 20 millions d'utilisateurs, 45,9 millions d'actions, pointe de 9,2 millions dans la même seconde, 0 anomalie (rapport dans l'Admin, page Test de charge).
+
+
+## 20/12/2026 — Bloc 4 fait
+- Publicités sponsorisées : accueil Client, Argent Pilote, page Admin › Publicités (validation), revenu compté dans Finances. Aperçu : docs/refonte/apercu-publicites.png.
+- Reste : bloc 5 (refonte Agence 5 entrées + Admin 6 entrées, chiffres Agence branchés sur le modèle économique, automatisation).

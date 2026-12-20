@@ -156,3 +156,16 @@
 @media (max-width:860px){.gzp-hyp-g{grid-template-columns:1fr 1fr}}
 .gzapp button.pv-scan{width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit}
 .gzapp button.pv-scan:disabled{cursor:default;opacity:1}
+
+/* Bloc 4 : publicité sponsorisée (petite, fermable, jamais pendant une course) */
+.gzp-adwrap { position: absolute; left: 12px; right: 12px; top: 64px; z-index: 5; }
+.gzp-ad { position: relative; display: block; background: var(--surface, #fff); border: 1px solid var(--line, #e6e6e6); border-radius: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.08); margin: 10px 0; }
+.gzp-ad-main { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 44px 10px 10px; background: none; border: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.gzp-ad-main .grow { min-width: 0; }
+.gzp-ad-main small { display: block; font-size: 11px; color: var(--muted, #6b6b6b); }
+.gzp-ad-main b { display: block; font-size: 14px; line-height: 1.25; }
+.gzp-ad-logo { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: #fff; font-weight: 700; font-size: 13px; }
+.gzp-ad-logo.sm { width: 26px; height: 26px; font-size: 11px; border-radius: 8px; vertical-align: middle; }
+.gzp-ad-x { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; border: 0; background: var(--bg-2, #f2f2f2); color: inherit; cursor: pointer; }
+.gzp-ad-offer { margin: 0; padding: 0 12px 12px 56px; font-size: 13px; line-height: 1.4; }
+.gzp-ad-offer small { display: block; margin-top: 4px; font-size: 11px; color: var(--muted, #6b6b6b); }

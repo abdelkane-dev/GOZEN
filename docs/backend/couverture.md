@@ -2,10 +2,10 @@
 
 Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. Ne pas modifier à la main.
 
-- Routes du contrat : **248** (30 idempotentes 🔁, 13 en double validation 🔐).
-- Routes par public : 109 Client et Pilote, 62 Agent, 77 Admin.
-- Actions `data-a` trouvées dans la maquette : **412**.
-- Servies par au moins une route : **277** · locales, sans serveur seulement : **135** · **non couvertes : 0**.
+- Routes du contrat : **251** (30 idempotentes 🔁, 14 en double validation 🔐).
+- Routes par public : 111 Client et Pilote, 62 Agent, 78 Admin.
+- Actions `data-a` trouvées dans la maquette : **419**.
+- Servies par au moins une route : **284** · locales, sans serveur seulement : **135** · **non couvertes : 0**.
 
 ## client-v3.js
 
@@ -394,6 +394,8 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 
 | Action | Route ou traitement |
 |---|---|
+| `c_adClose` | `POST /v1/ads/{id}/dismiss` |
+| `c_adOpen` | `GET /v1/ads?slot=client\|partner` |
 | `c_board` | locale, sans serveur (thème, apparence, sons) |
 | `c_claim` | `POST /client/v1/goals/{id}/claim` |
 | `c_go` | `GET /v1/me`<br>locale, sans serveur (navigation et feuilles) |
@@ -401,6 +403,9 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `c_gzpBack` | locale, sans serveur (thème, apparence, sons) |
 | `c_hist` | locale, sans serveur (thème, apparence, sons) |
 | `c_histTab` | locale, sans serveur (thème, apparence, sons) |
+| `k_adApprove` | `POST /admin/v1/ads/{id}/review` 🔐 |
+| `k_adPause` | `POST /admin/v1/ads/{id}/review` 🔐 |
+| `k_adReject` | `POST /admin/v1/ads/{id}/review` 🔐 |
 | `k_boardSave` | `PUT /admin/v1/leaderboard/prizes` 🔐 |
 | `k_boardTop` | `PUT /admin/v1/leaderboard/prizes` 🔐 |
 | `k_ecoReset` | `PUT /admin/v1/finance/assumptions` 🔐 |
@@ -410,6 +415,8 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `k_nightOn` | `PUT /admin/v1/pricing/night` 🔐 |
 | `k_nightRisk` | `PUT /admin/v1/pricing/night` 🔐 |
 | `k_nightSave` | `PUT /admin/v1/pricing/night` 🔐 |
+| `p_adClose` | `POST /v1/ads/{id}/dismiss` |
+| `p_adOpen` | `GET /v1/ads?slot=client\|partner` |
 | `p_board` | locale, sans serveur (thème, apparence, sons) |
 | `p_go` | locale, sans serveur (navigation et feuilles) |
 | `p_gzpBack` | locale, sans serveur (thème, apparence, sons) |

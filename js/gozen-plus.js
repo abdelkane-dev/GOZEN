@@ -314,7 +314,7 @@ function ecoDay(t) {
   const volume = Math.round((rides * PX.moto + colis * PX.colis) * nightUp); const avg = trips ? volume / trips : 0;
   const cash = volume * (1 - E.mm);
   /* gains */
-  const gains = { com: Math.round(volume * com), express: Math.round(colis * .25) * (cfg.urgentFee || 500) };
+  const gains = { com: Math.round(volume * com), express: Math.round(colis * .25) * (cfg.urgentFee || 500), ads: typeof adsDay === 'function' ? adsDay(+d) : 0 };
   /* dépenses */
   const promos = cfg.promos.filter(p => p.active); const disc = promos.length ? promos.reduce((s, p) => s + Math.min(p.max, avg * p.pct), 0) / promos.length : 0;
   const clientsMonth = pilots * E.rides * 30 / E.perClient; /* clients actifs sur le mois */
@@ -382,7 +382,7 @@ function gzpFinPanel() {
       <div><h3>Ce que GOZEN gagne</h3><ul class="gzp-fin-l">
         ${line('Commission sur chaque course', `GOZEN garde ${Math.round((S.settings.commission || .1) * 100)} sur 100 du prix : 130 F sur une course de 1 300 F`, G.com)}
         ${line('Frais express', `${fmt(S.settings.urgentFee || 500)} F payés par le client pour une livraison prioritaire`, G.express)}
-        ${line('Publicités sponsorisées', 'Bientôt (bloc 4)', 0)}
+        ${line('Publicités sponsorisées', 'Annonces locales validées par l’Admin, payées par jour', G.ads || 0)}
       </ul></div>
       <div><h3>Ce que GOZEN dépense</h3><ul class="gzp-fin-l">
         ${line('Codes promo', 'Réductions payées par GOZEN : le pilote touche le prix entier', L.promo, 1)}
@@ -411,3 +411,57 @@ function gzpFinPanel() {
       S.settings.eco = Object.assign(eco(), out); audit('Hypothèses de simulation financière modifiées', 'finance'); commit(); toast('control', 'Simulation recalculée', 'ok'); },
     k_ecoReset: () => { if (K().role !== 'admin') { denyAccess('Hypothèses financières'); commit(); return; } S.settings.eco = Object.assign({}, ECO_DEFAULT); K().eco = null; commit(); toast('control', 'Valeurs de départ remises', 'ok'); } });
 }
+
+/* =====================================================================
+   Bloc 4 : publicités sponsorisées (annonceurs FICTIFS, Maquette · données simulées).
+   Règles : une seule annonce à la fois, toujours marquée « Sponsorisé », bouton fermer toujours visible
+   (annonce cachée 24 h), aucune adresse web externe (l'offre s'ouvre dans GOZEN), affichage seulement
+   après validation par l'Admin. Côté Pilote : seulement dans Argent, jamais pendant la conduite.
+   ===================================================================== */
+const ADS_SEED = [
+  { id: 'AD-1', brand: 'Boulangerie Kanu (fictive)', short: 'BK', color: '#B5651D', text: 'Pain chaud dès 6 h à Hamdallaye', offer: 'Montrez cet écran : 2 croissants pour le prix d’un, avant 9 h.', slot: 'client', day: 3000, status: 'approved' },
+  { id: 'AD-2', brand: 'Station Djoliba (fictive)', short: 'SD', color: '#1E6FB8', text: 'Essence : 50 F de moins par litre pour les pilotes', offer: 'Montrez votre badge Pilote GOZEN à la caisse. Offre limitée à 5 litres par jour.', slot: 'partner', day: 5000, status: 'approved' },
+  { id: 'AD-3', brand: 'Pharmacie du Fleuve (fictive)', short: 'PF', color: '#1F8A4C', text: 'Livraison de vos médicaments en 30 min', offer: 'Commandez un colis GOZEN depuis la pharmacie : livraison suivie en temps réel.', slot: 'client', day: 3000, status: 'pending' },
+  { id: 'AD-4', brand: 'Téléphones Sabalibougou (fictive)', short: 'TS', color: '#7A3FB0', text: 'Réparation d’écran en 1 heure', offer: 'Diagnostic offert sur présentation de l’application GOZEN.', slot: 'client', day: 2500, status: 'rejected', why: 'Prix non affiché' },
+];
+function adsState() { if (!S.ads) S.ads = ADS_SEED.map(a => Object.assign({ views: 0, clicks: 0, since: now() - 12 * GZP_DAY }, a)); return S.ads; }
+function adFor(app) {
+  const u = app === 'client' ? C() : PU(); const closed = u.adClosed || {};
+  return adsState().find(a => a.slot === app && a.status === 'approved' && !(closed[a.id] && now() - closed[a.id] < GZP_DAY));
+}
+function adCard(app) {
+  const a = adFor(app); if (!a) return ''; const u = app === 'client' ? C() : PU(); const open = u.adOpen === a.id; const px = app === 'client' ? 'c' : 'p';
+  return `<aside class="gzp-ad${open ? ' open' : ''}" aria-label="Publicité sponsorisée : ${esc(a.brand)}">
+    <button class="gzp-ad-main" data-a="${px}_adOpen" data-id="${a.id}" aria-expanded="${open}"><span class="gzp-ad-logo" style="background:${a.color}" aria-hidden="true">${esc(a.short)}</span><span class="grow"><small>Sponsorisé · ${esc(a.brand)}</small><b>${esc(a.text)}</b></span></button>
+    <button class="gzp-ad-x" data-a="${px}_adClose" data-id="${a.id}" aria-label="Fermer la publicité">${ic('x', 'sm')}</button>
+    ${open ? `<p class="gzp-ad-offer">${esc(a.offer)}<small>Annonceur fictif · Maquette · données simulées</small></p>` : ''}</aside>`;
+}
+{
+  const cHomeAd = cHome;
+  cHome = function () { const h = cHomeAd(); if (C().gzp) return h; const ad = adCard('client'); if (!ad) return h; return h.replace('</header>', '</header>' + `<div class="gzp-adwrap">${ad}</div>`); };
+  const pEarnAd = pEarnings;
+  pEarnings = function () { const h = pEarnAd(); const ad = adCard('partner'); return ad ? h.replace('<section class="pv-split">', ad + '<section class="pv-split">') : h; };
+  const opn = (u, d) => { const a = adsState().find(x => x.id === d.id && x.status === 'approved'); if (!a) return; if (u.adOpen !== a.id) a.clicks++; u.adOpen = u.adOpen === a.id ? '' : a.id; commit(); };
+  const cls = (u, d) => { if (!adsState().some(x => x.id === d.id)) return; u.adClosed = Object.assign({}, u.adClosed, { [d.id]: now() }); u.adOpen = ''; commit(); };
+  const setSt = (st) => d => { if (K().role !== 'admin') { denyAccess('Modération des publicités'); commit(); return; } const a = adsState().find(x => x.id === d.id); if (!a) return; const was = a.status; a.status = st; if (st === 'approved') { if (was !== 'approved') a.since = now(); a.why = ''; } if (st === 'rejected') a.why = 'Refusée par l’Admin'; audit(`Publicité ${a.id} : ${({ approved: 'validée', rejected: 'refusée', paused: 'mise en pause' })[st]}`, 'ads'); commit(); toast('control', `Publicité ${({ approved: 'validée', rejected: 'refusée', paused: 'mise en pause' })[st]}`, 'ok'); };
+  Object.assign(A, { c_adOpen: d => opn(C(), d), p_adOpen: d => opn(PU(), d), c_adClose: d => cls(C(), d), p_adClose: d => cls(PU(), d), k_adApprove: setSt('approved'), k_adReject: setSt('rejected'), k_adPause: setSt('paused') });
+}
+/* revenu publicitaire d'un jour : prix par jour des annonces validées ce jour-là */
+function adsDay(t) { return adsState().filter(a => a.status === 'approved' && (a.since || 0) <= t + GZP_DAY).reduce((s, a) => s + a.day, 0); }
+PAGES.d_ads = function () {
+  const ads = adsState(); const st = { approved: ['Visible', 'ok'], pending: ['À valider', 'warn'], paused: ['En pause', 'off'], rejected: ['Refusée', 'bad'] };
+  const users = a => Math.round((typeof ecoDay === 'function' ? ecoDay(now()).rides : 1000) * (a.slot === 'client' ? 1.4 : .12));
+  const rows = ads.map(a => `<tr><td><span class="gzp-ad-logo sm" style="background:${a.color}">${esc(a.short)}</span> <b>${esc(a.brand)}</b><br><small class="muted">${esc(a.text)}</small></td><td>${a.slot === 'client' ? 'Accueil Client' : 'Pilote › Argent'}</td><td class="r num">${fcfa(a.day)}</td><td class="r num">${a.status === 'approved' ? fmt(users(a)) : '—'}</td><td><span class="chip ${st[a.status][1]}">${st[a.status][0]}</span>${a.why ? `<br><small class="muted">${esc(a.why)}</small>` : ''}</td>
+    <td class="nw">${a.status !== 'approved' ? `<button class="btn xs primary" data-a="k_adApprove" data-id="${a.id}">Valider</button>` : `<button class="btn xs light" data-a="k_adPause" data-id="${a.id}">Pause</button>`} ${a.status !== 'rejected' ? `<button class="btn xs light" data-a="k_adReject" data-id="${a.id}">Refuser</button>` : ''}</td></tr>`).join('');
+  const live = ads.filter(a => a.status === 'approved');
+  return head('Publicités sponsorisées', 'Annonceurs locaux, validés un par un. Une seule annonce à la fois, bouton fermer toujours visible, aucun lien vers l’extérieur.', '') +
+    kpis([kc('Annonces visibles', live.length, { ico: 'eye' }), kc('À valider', ads.filter(a => a.status === 'pending').length, { ico: 'clock', tone: ads.some(a => a.status === 'pending') ? 'warn' : '' }), kc('Revenu par mois', fcfa(live.reduce((s, a) => s + a.day, 0) * 30), { ico: 'cash', sub: 'compté dans Finances' })]) +
+    panel('Annonces', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Annonceur</th><th>Emplacement</th><th class="r">Prix par jour</th><th class="r">Vues par jour (estim.)</th><th>État</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="cx-note">Règles : contenu relu avant affichage (pas d’alcool, de jeux d’argent ni de crédit), « Sponsorisé » toujours affiché, annonce fermée cachée 24 h, jamais d’annonce pendant une course. Annonceurs fictifs · Maquette · données simulées.</p>`, { flush: false });
+};
+(function adsNav() {
+  const g = ADMIN_GROUPS.find(x => x[0] === 'Finances') || ADMIN_GROUPS[0];
+  if (!g[1].some(x => x[0] === 'd_ads')) g[1].push(['d_ads', 'tag', 'Publicités']);
+  if (!ADMIN_NAV.some(x => x[0] === 'd_ads')) ADMIN_NAV.push(['d_ads', 'tag', 'Publicités']);
+  if (typeof ADM_LEVELS !== 'undefined') for (const lv of Object.values(ADM_LEVELS)) if (lv.pages && lv.pages.includes('d_finance') && !lv.pages.includes('d_ads')) lv.pages.push('d_ads');
+})();

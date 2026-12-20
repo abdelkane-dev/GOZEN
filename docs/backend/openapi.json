@@ -10787,6 +10787,136 @@
         }
       }
     },
+    "/v1/ads": {
+      "get": {
+        "tags": [
+          "GOZEN Admin : tarifs, promotions, zones, notifications et décor"
+        ],
+        "summary": "GET /v1/ads",
+        "description": "Rôle : client, partner\n\nSortie : { ad: { id, brand, text, offer, color } \\| null } (une seule annonce validée ; masquée 24 h si fermée)",
+        "operationId": "get_v1_ads",
+        "x-role": "client, partner",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "c_adOpen",
+          "p_adOpen"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ ad: { id, brand, text, offer, color } \\| null } (une seule annonce validée ; masquée 24 h si fermée)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/ads/{id}/dismiss": {
+      "post": {
+        "tags": [
+          "GOZEN Admin : tarifs, promotions, zones, notifications et décor"
+        ],
+        "summary": "POST /v1/ads/{id}/dismiss",
+        "description": "Rôle : client, partner\n\nSortie : 204 (cachée 24 h pour ce compte)\n\nErreurs : 404",
+        "operationId": "post_v1_ads_By_id_dismiss",
+        "x-role": "client, partner",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "c_adClose",
+          "p_adClose"
+        ],
+        "responses": {
+          "204": {
+            "description": "204 (cachée 24 h pour ce compte)"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/admin/v1/ads/{id}/review": {
+      "servers": [
+        {
+          "url": "https://admin-api.gozen.ml",
+          "description": "GOZEN Admin, appareils enrôlés seulement (domaine à confirmer)"
+        }
+      ],
+      "post": {
+        "tags": [
+          "GOZEN Admin : tarifs, promotions, zones, notifications et décor"
+        ],
+        "summary": "POST /admin/v1/ads/{id}/review",
+        "description": "Rôle : admin:ads\n\nEntrée : { decision: approve\\|reject\\|pause, reason? }\n\nSortie : { ad } (audité)\n\nErreurs : 403, 404, 422 décision inconnue\n\nDouble validation au-delà du seuil (202 + approval_id).",
+        "operationId": "post_admin_v1_ads_By_id_review",
+        "x-role": "admin:ads",
+        "x-idempotent": false,
+        "x-dual-approval": true,
+        "x-actions": [
+          "k_adApprove",
+          "k_adReject",
+          "k_adPause"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ ad } (audité)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "202": {
+            "$ref": "#/components/responses/ApprovalPending"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "{ decision: approve\\|reject\\|pause, reason? }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/v1/finance/assumptions": {
       "servers": [
         {
