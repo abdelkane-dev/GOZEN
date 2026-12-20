@@ -578,11 +578,11 @@ function ecoHome() {
    l'Admin règle et peut couper. Chaque geste est écrit dans le journal d'audit (« Robot GOZEN ») et dans
    le journal de la page Admin › Automatisation. Les cas hors règles restent aux humains.
    ===================================================================== */
-const AUTO_DEFAULT = { on: true, dispatch: true, dispatchSec: 90, payout: true, payoutMax: 50000, remind: true, remindMin: 30, lowZen: true, lowZenMin: 20 };
+const AUTO_DEFAULT = { on: true, dispatch: true, dispatchSec: 90, payout: true, payoutMax: 50000, remind: true, remindMin: 30, lowZen: true, lowZenMin: 20, payroll: true, payDay: 20, digest: true, digestHour: 20 };
 const autoCfg = () => Object.assign({}, AUTO_DEFAULT, S.settings.auto || {});
-const AUTO_MIN = { dispatch: 3, payout: 2, remind: 2, lowZen: 1 }; /* minutes de travail humain évitées par geste (estimation) */
+const AUTO_MIN = { dispatch: 3, payout: 2, remind: 2, lowZen: 1, payroll: 30, digest: 20 }; /* minutes de travail humain évitées par geste (estimation) */
 function autoLog(kind, text) { (S.autoLog ||= []).unshift({ ts: now(), kind, text }); if (S.autoLog.length > 80) S.autoLog.length = 80; audit('Automatique : ' + text, AUTO_LBL[kind], { name: 'Robot GOZEN', role: 'system' }); }
-const AUTO_LBL = { dispatch: 'Attribution des courses', payout: 'Retraits des pilotes', remind: 'Recharges en attente', lowZen: 'Zen bas' };
+const AUTO_LBL = { dispatch: 'Attribution des courses', payout: 'Retraits des pilotes', remind: 'Recharges en attente', lowZen: 'Zen bas', payroll: 'Paie des agents', digest: 'Résumé du jour' };
 function autoRun() {
   if (!S || !S.settings || !S.missions) return false;
   const c = autoCfg(); if (!c.on) return false; let n = 0; const t = now();
@@ -620,14 +620,28 @@ function autoRun() {
     p.lowZenAt = t; notify('partner:' + p.id, 'Zen bientôt épuisés', `Il vous reste ${zenAvail(p)} Zen. Rechargez pour continuer à recevoir des courses.`, 'warn', 'sms');
     autoLog('lowZen', `${p.name} prévenu : plus que ${zenAvail(p)} Zen`); n++;
   }
+  /* 5. paie des agents : préparée seule le jour de paie ; le versement reste validé par l'Admin (biométrie) */
+  if (c.payroll && typeof trState === 'function') {
+    const T = trState(); const mo = trMonth(); const d = new Date(t).getDate();
+    const list = (S.staff || []).filter(x => x.active && !T.pay[mo + ':' + x.email]);
+    if (d >= c.payDay && list.length && !(T.prepared || {})[mo]) { (T.prepared ||= {})[mo] = t; const tot = list.reduce((a, x) => a + (TR_SALARY[x.profile] || 130000), 0);
+      autoLog('payroll', `Paie de ${trMonthName()} préparée : ${list.length} agents, ${fcfa(tot)}. Il reste à la valider dans Trésorerie et paie`); n++; }
+  }
+  /* 6. résumé du jour, chaque soir à l'heure choisie */
+  if (c.digest) { const dt = new Date(t); const key = dt.toISOString().slice(0, 10); if (dt.getHours() >= c.digestHour && S.autoDigest !== key) { S.autoDigest = key; autoLog('digest', autoDigestText()); n++; } }
   return n > 0;
+}
+function autoDigestText() {
+  const x = ecoDay(now()); const g = Object.values(x.gains).reduce((a, b) => a + b, 0), l = Object.values(x.loss).reduce((a, b) => a + b, 0);
+  const bot = (S.autoLog || []).filter(y => now() - y.ts < GZP_DAY && y.kind !== 'digest').length;
+  return `${fmt(x.rides)} courses, ${fcfa(g)} gagnés, ${fcfa(l)} dépensés, ${g - l >= 0 ? 'il reste ' + fcfa(g - l) : 'perte de ' + fcfa(l - g)} ; ${bot} gestes faits par le robot`;
 }
 setInterval(() => { try { if (autoRun()) commit(); } catch (e) { /* jamais bloquant pour l'interface */ } }, 3000);
 Object.assign(A, {
   k_autoTog: d => { if (K().role !== 'admin') { denyAccess('Automatisation'); commit(); return; } if (!(d.k in AUTO_DEFAULT) || typeof AUTO_DEFAULT[d.k] !== 'boolean') return; const c = autoCfg(); c[d.k] = !c[d.k]; S.settings.auto = c; audit(`Automatisation : ${d.k === 'on' ? 'robot' : AUTO_LBL[d.k]} ${c[d.k] ? 'activé' : 'coupé'}`, 'Automatisation'); commit(); toast('control', c[d.k] ? 'Règle activée' : 'Règle coupée', 'ok'); },
   k_autoSave: () => {
     if (K().role !== 'admin') { denyAccess('Automatisation'); commit(); return; }
-    const f = K().auto || {}; const c = autoCfg(); const B = { dispatchSec: [30, 900], payoutMax: [5000, 500000], remindMin: [5, 1440], lowZenMin: [5, 200] };
+    const f = K().auto || {}; const c = autoCfg(); const B = { dispatchSec: [30, 900], payoutMax: [5000, 500000], remindMin: [5, 1440], lowZenMin: [5, 200], payDay: [1, 28], digestHour: [0, 23] };
     for (const k in B) if (f[k] != null && f[k] !== '') { const v = Math.round(+f[k]); if (!(v >= B[k][0] && v <= B[k][1])) return toast('control', `Valeur hors limites (${B[k][0]} à ${fmt(B[k][1])}).`, 'bad'); c[k] = v; }
     S.settings.auto = c; K().auto = null; audit('Automatisation : réglages modifiés', 'Automatisation'); commit(); toast('control', 'Réglages enregistrés', 'ok');
   },
@@ -647,8 +661,10 @@ PAGES.d_auto = function () {
       ${rule('payout', 'Payer les retraits des pilotes', 'Payé seul sur Mobile Money si le montant est sous le plafond et que le pilote n’a pas de dette. Sinon, l’Admin décide.', `Plafond ${num('payoutMax', 'FCFA')}`)}
       ${rule('remind', 'Relancer les recharges non payées', 'Un SMS rappelle au pilote de passer à l’agence payer sa recharge de Zen.', `Après ${num('remindMin', 'minutes')}`)}
       ${rule('lowZen', 'Prévenir quand les Zen sont bas', 'Un SMS par jour au pilote, avant qu’il ne puisse plus accepter de courses.', `Sous ${num('lowZenMin', 'Zen')}`)}
+      ${rule('payroll', 'Préparer la paie des agents', 'Le jour de paie, la liste et le total sont prêts. Le versement reste validé par l’Admin, avec la biométrie.', `Le ${num('payDay', 'du mois')}`)}
+      ${rule('digest', 'Résumé du jour', 'Chaque soir : courses, argent gagné et dépensé, ce qu’il reste, gestes du robot.', `À ${num('digestHour', 'h')}`)}
       <div class="gzp-rule-foot"><button class="btn primary sm" data-a="k_autoSave">Enregistrer les réglages</button></div>`)}</div>
-      <div class="cx-col">${panel('Ce que le robot a fait', log ? `<ul class="gzp-autolog">${log}</ul>` : '<p class="cx-note">Rien pour l’instant.</p>')}</div></div>
+      <div class="cx-col">${panel('Résumé d’aujourd’hui', `<p class="gzp-digest">${esc(autoDigestText())}.</p><p class="cx-note">Envoyé chaque soir à ${c.digestHour} h · même calcul que Finances.</p>`)}${panel('Ce que le robot a fait', log ? `<ul class="gzp-autolog">${log}</ul>` : '<p class="cx-note">Rien pour l’instant.</p>')}</div></div>
       <p class="cx-note">Chaque geste du robot est aussi écrit dans le journal d’audit, au nom de « Robot GOZEN ». Maquette · données simulées : aucun vrai paiement ni SMS.</p>`;
 };
 NAV_PLAN.admin[0][1].splice(1, 0, 'd_auto');

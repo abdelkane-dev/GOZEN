@@ -396,7 +396,7 @@ document.addEventListener('click', e => {
   const fn = A[el.dataset.a]; if (!fn) return;
   e.preventDefault();
   /* anti double-clic : la même action sur le même bouton est ignorée pendant 700 ms (argent, validations) */
-  const now = Date.now(); if (el.__gzT && now - el.__gzT < 700) return; el.__gzT = now;
+  const now = Date.now(); if (el.__gzT && now - el.__gzT < 700 && el.getAttribute('role') !== 'switch') return; /* anti double envoi, sauf interrupteurs */ el.__gzT = now;
   fn(el.dataset, el, e);
 });
 document.addEventListener('keydown', e => {

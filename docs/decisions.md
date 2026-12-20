@@ -407,3 +407,8 @@ Format : une entrée par décision, datée, avec la raison.
 - **Accueil Client rangé** : en haut seulement le profil et la cloche ; la pub prend la largeur ; les boutons de la carte sont dessous ; le bouton d'écoute passe dans la barre de recherche, à côté du micro.
 - **Prix** : la liste des services n'affiche plus de prix fixe (« dès … ») mais « Prix selon la distance » ; le prix exact reste montré avant validation.
 - Rappel : seuls les clients lancent des courses (l'agence peut en lancer une au nom d'un client présent au guichet) ; les pilotes les prennent.
+
+## 20/12/2026 — Automatisation : paie préparée et résumé du soir
+- **Paie des agents** : le robot prépare la liste et le total le jour de paie (20 par défaut) ; le versement reste validé par l'Admin avec la biométrie (argent sensible : jamais versé seul).
+- **Résumé du jour** : chaque soir (20 h par défaut) : courses, gagné, dépensé, reste, gestes du robot ; visible aussi en direct sur la page Automatisation.
+- **Interrupteurs** : ne sont plus bloqués par l'anti double-touche (gardé pour les boutons de paiement).

@@ -10956,7 +10956,7 @@
           "GOZEN Admin : tarifs, promotions, zones, notifications et décor"
         ],
         "summary": "PUT /admin/v1/automation",
-        "description": "Rôle : admin:settings\n\nEntrée : { rule, on? , value? } (bornes : 30–900 s, 5 000–500 000 F, 5–1 440 min, 5–200 Zen)\n\nSortie : { rules } (audité)\n\nErreurs : 403, 422 valeur hors limites\n\nDouble validation au-delà du seuil (202 + approval_id).",
+        "description": "Rôle : admin:settings\n\nEntrée : { rule, on? , value? } (bornes : 30–900 s, 5 000–500 000 F, 5–1 440 min, 5–200 Zen, jour de paie 1–28, heure du résumé 0–23)\n\nSortie : { rules } (audité)\n\nErreurs : 403, 422 valeur hors limites\n\nDouble validation au-delà du seuil (202 + approval_id).",
         "operationId": "put_admin_v1_automation",
         "x-role": "admin:settings",
         "x-idempotent": false,
@@ -10985,7 +10985,7 @@
         },
         "requestBody": {
           "required": true,
-          "description": "{ rule, on? , value? } (bornes : 30–900 s, 5 000–500 000 F, 5–1 440 min, 5–200 Zen)",
+          "description": "{ rule, on? , value? } (bornes : 30–900 s, 5 000–500 000 F, 5–1 440 min, 5–200 Zen, jour de paie 1–28, heure du résumé 0–23)",
           "content": {
             "application/json": {
               "schema": {

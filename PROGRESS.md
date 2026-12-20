@@ -155,4 +155,4 @@ Reste à faire :
 
 ## 20/12/2026 — Automatisation faite
 - Admin › Automatisation : 4 règles (attribution des courses, retraits, relance des recharges, Zen bas), journal, travail évité. Aperçu : docs/refonte/apercu-automatisation.png.
-- Pistes suivantes : automatiser la paie des agents, l'attribution des litiges simples, un résumé quotidien pour l'Admin.
+- Fait aussi : paie des agents préparée, résumé du soir. Piste suivante : attribution automatique des litiges simples.
