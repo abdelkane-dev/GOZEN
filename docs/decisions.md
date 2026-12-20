@@ -394,3 +394,8 @@ Format : une entrée par décision, datée, avec la raison.
 - **Téléphones (Client, Pilote)** : plus de boutons + et − (on zoome avec deux doigts, comme Heetch), « Bonjour » remonté dans la barre du haut avec le bouton d'écoute, tuiles Classement / Défis sur une ligne fine, pub à gauche pour ne pas cacher les boutons de la carte.
 - **Menus** : Agence = Aujourd'hui, Flotte, Pilotes, Problèmes, Caisse + Réglages ; Admin = Aujourd'hui, Flotte, Personnes, Problèmes, Argent, Chiffres + Réglages. Mêmes pages et mêmes droits ; une page non classée tombe dans Réglages.
 - **Accueil Admin** : clients, pilotes, courses, recharges et commission tirés du modèle économique (plus de 12 480 / 335 / 437 fixes).
+
+## 20/12/2026 — Automatisation (bloc 5, 2e partie)
+- **Décision** : un « robot GOZEN » (simulé, toutes les 3 s) applique 4 règles réglables dans Admin › Automatisation : attribuer une course en attente au pilote libre le plus proche qui a assez de Zen (après 90 s) ; payer seul un retrait sous un plafond (50 000 F) si le pilote n'a pas de dette, sinon le laisser à l'Admin ; relancer par SMS une recharge non payée (après 30 min) ; prévenir un pilote sous 20 Zen (1 fois par jour). Interrupteur général et une coupure par règle.
+- **Garde-fous** : chaque geste est écrit dans le journal d'audit au nom de « Robot GOZEN » ; réglages bornés et réservés à l'Admin ; on laisse toujours quelques courses au pilote de démo en ligne, et sa propre course au client de démo.
+- **Raison** : moins de travail répétitif pour les agences et l'Admin ; les cas difficiles (dettes, gros montants) restent humains. En production : tâche planifiée côté serveur, idempotente (routes `/admin/v1/automation`).

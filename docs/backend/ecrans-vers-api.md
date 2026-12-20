@@ -74,7 +74,7 @@ Première partie : chaque écran et les routes qu'il lit à l'ouverture. Seconde
 
 <!-- actions:debut -->
 
-_Bloc généré par `node tools/build-api.mjs` : 420 actions, 0 non couverte(s)._
+_Bloc généré par `node tools/build-api.mjs` : 423 actions, 0 non couverte(s)._
 
 ### client-v3.js ·
 
@@ -476,6 +476,9 @@ _Bloc généré par `node tools/build-api.mjs` : 420 actions, 0 non couverte(s).
 | `k_adApprove` | `POST /admin/v1/ads/{id}/review` 🔐 |
 | `k_adPause` | `POST /admin/v1/ads/{id}/review` 🔐 |
 | `k_adReject` | `POST /admin/v1/ads/{id}/review` 🔐 |
+| `k_autoRun` | `POST /admin/v1/automation/run` |
+| `k_autoSave` | `PUT /admin/v1/automation` 🔐 |
+| `k_autoTog` | `PUT /admin/v1/automation` 🔐 |
 | `k_boardSave` | `PUT /admin/v1/leaderboard/prizes` 🔐 |
 | `k_boardTop` | `PUT /admin/v1/leaderboard/prizes` 🔐 |
 | `k_ecoReset` | `PUT /admin/v1/finance/assumptions` 🔐 |

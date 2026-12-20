@@ -2,10 +2,10 @@
 
 Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. Ne pas modifier à la main.
 
-- Routes du contrat : **251** (30 idempotentes 🔁, 14 en double validation 🔐).
-- Routes par public : 111 Client et Pilote, 62 Agent, 78 Admin.
-- Actions `data-a` trouvées dans la maquette : **420**.
-- Servies par au moins une route : **284** · locales, sans serveur seulement : **136** · **non couvertes : 0**.
+- Routes du contrat : **254** (30 idempotentes 🔁, 15 en double validation 🔐).
+- Routes par public : 111 Client et Pilote, 62 Agent, 81 Admin.
+- Actions `data-a` trouvées dans la maquette : **423**.
+- Servies par au moins une route : **287** · locales, sans serveur seulement : **136** · **non couvertes : 0**.
 
 ## client-v3.js
 
@@ -407,6 +407,9 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `k_adApprove` | `POST /admin/v1/ads/{id}/review` 🔐 |
 | `k_adPause` | `POST /admin/v1/ads/{id}/review` 🔐 |
 | `k_adReject` | `POST /admin/v1/ads/{id}/review` 🔐 |
+| `k_autoRun` | `POST /admin/v1/automation/run` |
+| `k_autoSave` | `PUT /admin/v1/automation` 🔐 |
+| `k_autoTog` | `PUT /admin/v1/automation` 🔐 |
 | `k_boardSave` | `PUT /admin/v1/leaderboard/prizes` 🔐 |
 | `k_boardTop` | `PUT /admin/v1/leaderboard/prizes` 🔐 |
 | `k_ecoReset` | `PUT /admin/v1/finance/assumptions` 🔐 |
@@ -586,4 +589,4 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 
 Appelées au chargement d'un écran, par le système (webhooks, tâches) ou prévues pour la production :
 
-`POST /v1/auth/refresh` · `GET /v1/me/emergency-contacts` · `GET /v1/me/devices` · `GET /v1/me/security-log` · `GET /v1/me/stats` · `GET /v1/me/loyalty` · `GET /v1/missions/{id}/messages` · `GET /v1/track/{token}` · `GET /v1/payments/{id}` · `POST /v1/payments/{id}/retry` 🔁 · `POST /webhooks/ligdicash/payin` · `POST /webhooks/ligdicash/payout` · `POST /v1/pilot/missions/{id}/cancel` 🔁 · `POST /v1/pilot/positions` · `GET /v1/pilot/debts` · `GET /v1/pilot/profile` · `PUT /v1/me/push-token` · `GET /v1/tickets` · `GET /agent/v1/me/audit` · `GET /agent/v1/approvals` · `GET /agent/v1/zen/requests` · `GET /agent/v1/cash/today` · `GET /agent/v1/me/wallet` · `GET /agent/v1/appointments` · `GET /agent/v1/motos` · `GET /admin/v1/approvals` · `GET /admin/v1/staff` · `POST /admin/v1/staff` · `GET /admin/v1/staff/{id}/performance` · `GET /admin/v1/sessions` · `GET /admin/v1/security/alerts` · `GET /admin/v1/devices` · `POST /admin/v1/devices/{id}/decision` · `GET /admin/v1/roles` · `PUT /admin/v1/roles/{profile}` 🔐 · `GET /admin/v1/finance/summary` · `GET /admin/v1/payouts` · `GET /admin/v1/pilots/{id}/debts` · `POST /admin/v1/pilots/{id}/penalties` 🔁 · `GET /admin/v1/reconciliation/{date}` · `GET /admin/v1/treasury` · `GET /admin/v1/treasury/journal` · `GET /admin/v1/treasury/bank-accounts` · `POST /admin/v1/treasury/bank-accounts` 🔐 · `PUT /admin/v1/treasury/limits` 🔐 · `GET /admin/v1/promos` · `GET /admin/v1/notifications/campaigns` · `GET /admin/v1/settings` · `PATCH /admin/v1/settings` 🔐
+`POST /v1/auth/refresh` · `GET /v1/me/emergency-contacts` · `GET /v1/me/devices` · `GET /v1/me/security-log` · `GET /v1/me/stats` · `GET /v1/me/loyalty` · `GET /v1/missions/{id}/messages` · `GET /v1/track/{token}` · `GET /v1/payments/{id}` · `POST /v1/payments/{id}/retry` 🔁 · `POST /webhooks/ligdicash/payin` · `POST /webhooks/ligdicash/payout` · `POST /v1/pilot/missions/{id}/cancel` 🔁 · `POST /v1/pilot/positions` · `GET /v1/pilot/debts` · `GET /v1/pilot/profile` · `PUT /v1/me/push-token` · `GET /v1/tickets` · `GET /agent/v1/me/audit` · `GET /agent/v1/approvals` · `GET /agent/v1/zen/requests` · `GET /agent/v1/cash/today` · `GET /agent/v1/me/wallet` · `GET /agent/v1/appointments` · `GET /agent/v1/motos` · `GET /admin/v1/approvals` · `GET /admin/v1/staff` · `POST /admin/v1/staff` · `GET /admin/v1/staff/{id}/performance` · `GET /admin/v1/sessions` · `GET /admin/v1/security/alerts` · `GET /admin/v1/devices` · `POST /admin/v1/devices/{id}/decision` · `GET /admin/v1/roles` · `PUT /admin/v1/roles/{profile}` 🔐 · `GET /admin/v1/finance/summary` · `GET /admin/v1/payouts` · `GET /admin/v1/pilots/{id}/debts` · `POST /admin/v1/pilots/{id}/penalties` 🔁 · `GET /admin/v1/reconciliation/{date}` · `GET /admin/v1/treasury` · `GET /admin/v1/treasury/journal` · `GET /admin/v1/treasury/bank-accounts` · `POST /admin/v1/treasury/bank-accounts` 🔐 · `PUT /admin/v1/treasury/limits` 🔐 · `GET /admin/v1/promos` · `GET /admin/v1/automation` · `GET /admin/v1/notifications/campaigns` · `GET /admin/v1/settings` · `PATCH /admin/v1/settings` 🔐

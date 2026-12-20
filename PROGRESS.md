@@ -152,3 +152,7 @@ Reste à faire :
 ## 20/12/2026 — Bloc 5 (1re partie) fait
 - Carte plein écran allégée (Agence, Admin), accueils téléphone plus dégagés, menus Agence 5 + Réglages et Admin 6 + Réglages, accueil Admin sur le modèle.
 - Reste : automatisation (attribution auto des courses, relances, paie), finitions des pages internes.
+
+## 20/12/2026 — Automatisation faite
+- Admin › Automatisation : 4 règles (attribution des courses, retraits, relance des recharges, Zen bas), journal, travail évité. Aperçu : docs/refonte/apercu-automatisation.png.
+- Pistes suivantes : automatiser la paie des agents, l'attribution des litiges simples, un résumé quotidien pour l'Admin.

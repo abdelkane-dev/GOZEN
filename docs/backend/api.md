@@ -392,6 +392,9 @@ Après chaque modification de ce fichier : `node tools/build-api.mjs` (régénè
 | GET | `/v1/ads?slot=client\|partner` | client, partner | — | `{ ad: { id, brand, text, offer, color } \| null }` (une seule annonce validée ; masquée 24 h si fermée) | — | `c_adOpen`, `p_adOpen` |
 | POST | `/v1/ads/{id}/dismiss` | client, partner | — | `204` (cachée 24 h pour ce compte) | 404 | `c_adClose`, `p_adClose` |
 | POST | `/admin/v1/ads/{id}/review` 🔐 | admin:ads | `{ decision: approve\|reject\|pause, reason? }` | `{ ad }` (audité) | 403, 404, 422 décision inconnue | `k_adApprove`, `k_adReject`, `k_adPause` |
+| GET | `/admin/v1/automation` | admin:settings | — | `{ rules:{ enabled, dispatch:{on, after_s}, payout:{on, max}, remind:{on, after_min}, low_zen:{on, under} }, log:[{ ts, rule, text }] }` | 403 | — |
+| PUT | `/admin/v1/automation` 🔐 | admin:settings | `{ rule, on? , value? }` (bornes : 30–900 s, 5 000–500 000 F, 5–1 440 min, 5–200 Zen) | `{ rules }` (audité) | 403, 422 valeur hors limites | `k_autoTog`, `k_autoSave` |
+| POST | `/admin/v1/automation/run` | admin:settings | — | `{ actions:[{ rule, text }] }` (le serveur applique les règles tout de suite ; en production : tâche planifiée toutes les 30 s, idempotente) | 403 | `k_autoRun` |
 | PUT | `/admin/v1/finance/assumptions` 🔐 | admin:finance | `{ pilots, pilots_year_ago, rides_per_pilot, rides_per_client, mobile_money_share, parcel_share, promo_share, tech_monthly, agency_rent }` ou `{ reset: true }` | `{ assumptions }` (hypothèses de la simulation financière) | 422 valeur hors limites | `k_ecoSave`, `k_ecoReset` |
 | POST | `/client/v1/goals/{id}/claim` | client | — | `{ promo_code? , draw_entry? }` (récompense d’un défi du mois réussi ; une seule fois par mois) | 409 `ALREADY_CLAIMED`, 422 `GOAL_NOT_REACHED` | `c_claim` |
 | GET | `/admin/v1/notifications/campaigns` | admin:content | — | `{ items }` | — | — |

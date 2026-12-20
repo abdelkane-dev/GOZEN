@@ -10917,6 +10917,122 @@
         }
       }
     },
+    "/admin/v1/automation": {
+      "servers": [
+        {
+          "url": "https://admin-api.gozen.ml",
+          "description": "GOZEN Admin, appareils enrôlés seulement (domaine à confirmer)"
+        }
+      ],
+      "get": {
+        "tags": [
+          "GOZEN Admin : tarifs, promotions, zones, notifications et décor"
+        ],
+        "summary": "GET /admin/v1/automation",
+        "description": "Rôle : admin:settings\n\nSortie : { rules:{ enabled, dispatch:{on, after_s}, payout:{on, max}, remind:{on, after_min}, low_zen:{on, under} }, log:[{ ts, rule, text }] }\n\nErreurs : 403",
+        "operationId": "get_admin_v1_automation",
+        "x-role": "admin:settings",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [],
+        "responses": {
+          "200": {
+            "description": "{ rules:{ enabled, dispatch:{on, after_s}, payout:{on, max}, remind:{on, after_min}, low_zen:{on, under} }, log:[{ ts, rule, text }] }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "GOZEN Admin : tarifs, promotions, zones, notifications et décor"
+        ],
+        "summary": "PUT /admin/v1/automation",
+        "description": "Rôle : admin:settings\n\nEntrée : { rule, on? , value? } (bornes : 30–900 s, 5 000–500 000 F, 5–1 440 min, 5–200 Zen)\n\nSortie : { rules } (audité)\n\nErreurs : 403, 422 valeur hors limites\n\nDouble validation au-delà du seuil (202 + approval_id).",
+        "operationId": "put_admin_v1_automation",
+        "x-role": "admin:settings",
+        "x-idempotent": false,
+        "x-dual-approval": true,
+        "x-actions": [
+          "k_autoTog",
+          "k_autoSave"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ rules } (audité)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "202": {
+            "$ref": "#/components/responses/ApprovalPending"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "{ rule, on? , value? } (bornes : 30–900 s, 5 000–500 000 F, 5–1 440 min, 5–200 Zen)",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/v1/automation/run": {
+      "servers": [
+        {
+          "url": "https://admin-api.gozen.ml",
+          "description": "GOZEN Admin, appareils enrôlés seulement (domaine à confirmer)"
+        }
+      ],
+      "post": {
+        "tags": [
+          "GOZEN Admin : tarifs, promotions, zones, notifications et décor"
+        ],
+        "summary": "POST /admin/v1/automation/run",
+        "description": "Rôle : admin:settings\n\nSortie : { actions:[{ rule, text }] } (le serveur applique les règles tout de suite ; en production : tâche planifiée toutes les 30 s, idempotente)\n\nErreurs : 403",
+        "operationId": "post_admin_v1_automation_run",
+        "x-role": "admin:settings",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "k_autoRun"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ actions:[{ rule, text }] } (le serveur applique les règles tout de suite ; en production : tâche planifiée toutes les 30 s, idempotente)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/admin/v1/finance/assumptions": {
       "servers": [
         {

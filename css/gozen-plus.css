@@ -198,3 +198,25 @@
 .gzapp .v4-home .gzp-tile { min-width: 0; overflow: hidden; }
 /* Téléphones : on zoome avec deux doigts ; on ne garde que « type de carte » et « recentrer » (comme Heetch) */
 .v4-home .gl-zoom, .v4-phome .gl-zoom, .v4-home .gz-ctl-z, .v4-phome .gz-ctl-z { display: none !important; }
+
+/* Automatisation */
+.gzp-rule { display: flex; gap: 16px; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid var(--line, #eee); }
+.gzp-rule:last-of-type { border-bottom: 0; }
+.gzp-rule b { display: block; font-size: 14.5px; }
+.gzp-rule p { margin: 3px 0 0; font-size: 13px; color: var(--muted, #6b6b6b); line-height: 1.4; }
+.gzp-rule.off .grow { opacity: .55; }
+.gzp-rule.main { background: var(--sunk, #f6f6f6); margin: 0 -4px 6px; padding: 12px; border-radius: 12px; border: 0; }
+.gzp-rule-set { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; }
+.gzp-rule-set .gzp-hyp { display: inline-flex; align-items: center; gap: 6px; }
+.gzp-rule-set input { width: 96px; height: 34px; padding: 0 8px; border: 1px solid var(--line-3, #ddd); border-radius: 8px; font: inherit; background: var(--panel, #fff); color: inherit; }
+.gzp-rule-foot { padding-top: 12px; }
+.gzp-sw { flex: none; display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: inherit; cursor: pointer; min-height: 44px; }
+.gzp-sw i { position: relative; width: 40px; height: 24px; border-radius: 12px; background: #c9ced8; transition: background .2s; }
+.gzp-sw i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.gzp-sw[aria-checked=true] i { background: #1f8a4c; }
+.gzp-sw[aria-checked=true] i::after { transform: translateX(16px); }
+.gzp-sw:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 8px; }
+@media (prefers-reduced-motion: reduce) { .gzp-sw i, .gzp-sw i::after { transition: none; } }
+.gzp-autolog { list-style: none; margin: 0; padding: 0; max-height: 560px; overflow: auto; }
+.gzp-autolog li { padding: 9px 0; border-bottom: 1px solid var(--line, #eee); font-size: 13px; line-height: 1.45; }
+.gzp-autolog .chip { margin-right: 4px; }

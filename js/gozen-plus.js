@@ -564,3 +564,87 @@ function ecoHome() {
   return { clients, dClients: pct(clients, clientsPrev), pilots: d0.pilots, dPilots: pct(d0.pilots, d30.pilots), volume: m.volume, dVolume: pct(m.volume, mp.volume),
     ridesNow: Math.round(d0.rides * frac), dRides: pct(d0.rides, d1.rides), cancNow: Math.round(d0.rides * frac * .04), zenNow: Math.round(d0.zen * frac), zen30: m.zen };
 }
+
+/* =====================================================================
+   Automatisation (simulée) : un « robot GOZEN » fait seul les tâches répétitives, selon des règles que
+   l'Admin règle et peut couper. Chaque geste est écrit dans le journal d'audit (« Robot GOZEN ») et dans
+   le journal de la page Admin › Automatisation. Les cas hors règles restent aux humains.
+   ===================================================================== */
+const AUTO_DEFAULT = { on: true, dispatch: true, dispatchSec: 90, payout: true, payoutMax: 50000, remind: true, remindMin: 30, lowZen: true, lowZenMin: 20 };
+const autoCfg = () => Object.assign({}, AUTO_DEFAULT, S.settings.auto || {});
+const AUTO_MIN = { dispatch: 3, payout: 2, remind: 2, lowZen: 1 }; /* minutes de travail humain évitées par geste (estimation) */
+function autoLog(kind, text) { (S.autoLog ||= []).unshift({ ts: now(), kind, text }); if (S.autoLog.length > 80) S.autoLog.length = 80; audit('Automatique : ' + text, AUTO_LBL[kind], { name: 'Robot GOZEN', role: 'system' }); }
+const AUTO_LBL = { dispatch: 'Attribution des courses', payout: 'Retraits des pilotes', remind: 'Recharges en attente', lowZen: 'Zen bas' };
+function autoRun() {
+  if (!S || !S.settings || !S.missions) return false;
+  const c = autoCfg(); if (!c.on) return false; let n = 0; const t = now();
+  /* 1. une course sans pilote depuis trop longtemps : le pilote libre le plus proche, qui a assez de Zen */
+  if (c.dispatch) {
+    const demoP = S.ui.partner.current && byId(S.partners, S.ui.partner.current);
+    for (const m of S.missions.filter(x => x.status === 'open' && t - x.createdAt > c.dispatchSec * 1000)) {
+      if (demoP && demoP.online && m.clientId === S.ui.client.current) continue; /* votre pilote de démo est en ligne : on lui laisse votre course */
+      if (demoP && demoP.online && S.missions.filter(x => x.status === 'open').length <= 3) break; /* on garde toujours quelques courses à proposer au pilote de démo */
+      const z = ZONES[m.from]; if (!z) continue;
+      const free = S.partners.filter(p => p.status === 'active' && p.online && p.pos && p.id !== S.ui.partner.current && !activeOf(p.id) && zenAvail(p) >= (m.zenCost || 0));
+      if (!free.length) break;
+      const p = free.reduce((a, b) => Math.hypot(b.pos.x - z.x, b.pos.y - z.y) < Math.hypot(a.pos.x - z.x, a.pos.y - z.y) ? b : a);
+      const r = acceptMission(m.id, p.id, true); if (r && r.err) continue;
+      m.wait = t + 1200; m.autoAssigned = true; n++;
+      autoLog('dispatch', `${m.id} (${zoneName(m.from)} vers ${zoneName(m.to)}) donnée à ${p.name}, le pilote libre le plus proche, après ${Math.round((t - m.createdAt) / 60000) || 1} min d’attente`);
+      if (n >= 3) break;
+    }
+  }
+  /* 2. retraits : payés seuls sous le plafond, si le pilote n'a pas de dette ; au-dessus, l'Admin décide */
+  if (c.payout) for (const x of (S.payouts || []).filter(y => y.status === 'pending' && t - y.ts > 10000)) {
+    const p = byId(S.partners, x.partnerId); if (!p) continue;
+    const debt = debtsOf(p.id).some(d => d.status !== 'paid');
+    if (x.amount <= c.payoutMax && !debt) { x.status = 'paid'; x.paidAt = t; x.auto = true; notify('partner:' + p.id, 'Retrait payé', `${fcfa(x.net || x.amount)} envoyés sur ${x.method}.`, 'ok', 'sms'); autoLog('payout', `Retrait ${x.id} de ${p.name} payé seul : ${fcfa(x.amount)} sur ${x.method}`); n++; }
+    else if (!x.autoHold) { x.autoHold = debt ? 'dette en cours' : 'au-dessus du plafond'; autoLog('payout', `Retrait ${x.id} de ${p.name} (${fcfa(x.amount)}) laissé à l’Admin : ${x.autoHold}`); n++; }
+  }
+  /* 3. recharges demandées mais pas encaissées : un rappel au pilote et à l'agence */
+  if (c.remind) for (const r of (S.rechargeReq || []).filter(y => y.status === 'pending' && !y.reminded && t - y.ts > c.remindMin * 60000)) {
+    const p = byId(S.partners, r.partnerId); r.reminded = t;
+    if (p) notify('partner:' + p.id, 'Recharge en attente', `Votre recharge ${r.id} attend à l’agence ${agencyName(r.agency)}. Passez la payer pour recevoir vos Zen.`, 'info', 'sms');
+    autoLog('remind', `Rappel envoyé pour la recharge ${r.id}${p ? ' de ' + p.name : ''} (agence ${agencyName(r.agency)})`); n++;
+  }
+  /* 4. un pilote presque à court de Zen : prévenu une fois par jour, avant de rater des courses */
+  if (c.lowZen) for (const p of S.partners.filter(y => y.status === 'active' && zenAvail(y) < c.lowZenMin && !(y.lowZenAt && t - y.lowZenAt < GZP_DAY))) {
+    p.lowZenAt = t; notify('partner:' + p.id, 'Zen bientôt épuisés', `Il vous reste ${zenAvail(p)} Zen. Rechargez pour continuer à recevoir des courses.`, 'warn', 'sms');
+    autoLog('lowZen', `${p.name} prévenu : plus que ${zenAvail(p)} Zen`); n++;
+  }
+  return n > 0;
+}
+setInterval(() => { try { if (autoRun()) commit(); } catch (e) { /* jamais bloquant pour l'interface */ } }, 3000);
+Object.assign(A, {
+  k_autoTog: d => { if (K().role !== 'admin') { denyAccess('Automatisation'); commit(); return; } if (!(d.k in AUTO_DEFAULT) || typeof AUTO_DEFAULT[d.k] !== 'boolean') return; const c = autoCfg(); c[d.k] = !c[d.k]; S.settings.auto = c; audit(`Automatisation : ${d.k === 'on' ? 'robot' : AUTO_LBL[d.k]} ${c[d.k] ? 'activé' : 'coupé'}`, 'Automatisation'); commit(); toast('control', c[d.k] ? 'Règle activée' : 'Règle coupée', 'ok'); },
+  k_autoSave: () => {
+    if (K().role !== 'admin') { denyAccess('Automatisation'); commit(); return; }
+    const f = K().auto || {}; const c = autoCfg(); const B = { dispatchSec: [30, 900], payoutMax: [5000, 500000], remindMin: [5, 1440], lowZenMin: [5, 200] };
+    for (const k in B) if (f[k] != null && f[k] !== '') { const v = Math.round(+f[k]); if (!(v >= B[k][0] && v <= B[k][1])) return toast('control', `Valeur hors limites (${B[k][0]} à ${fmt(B[k][1])}).`, 'bad'); c[k] = v; }
+    S.settings.auto = c; K().auto = null; audit('Automatisation : réglages modifiés', 'Automatisation'); commit(); toast('control', 'Réglages enregistrés', 'ok');
+  },
+  k_autoRun: () => { if (K().role !== 'admin') { denyAccess('Automatisation'); commit(); return; } const did = autoRun(); commit(); toast('control', did ? 'Le robot a traité ce qui attendait.' : 'Rien à traiter pour le moment.', 'info'); },
+});
+PAGES.d_auto = function () {
+  const c = autoCfg(); const L = S.autoLog || []; const today = L.filter(x => now() - x.ts < GZP_DAY);
+  const mins = today.reduce((s, x) => s + (AUTO_MIN[x.kind] || 1), 0);
+  const sw = (k, on) => `<button class="gzp-sw" data-a="k_autoTog" data-k="${k}" role="switch" aria-checked="${on}"><i aria-hidden="true"></i><span>${on ? 'Activé' : 'Coupé'}</span></button>`;
+  const num = (k, unit) => `<label class="gzp-hyp"><input type="number" inputmode="numeric" data-bind="ui.control.auto.${k}" value="${c[k]}" aria-label="${unit}"><small>${unit}</small></label>`;
+  const rule = (k, title, what, setting) => `<div class="gzp-rule${c[k] ? '' : ' off'}"><div class="grow"><b>${title}</b><p>${what}</p>${setting ? `<div class="gzp-rule-set">${setting}</div>` : ''}</div>${sw(k, c[k])}</div>`;
+  const log = L.slice(0, 25).map(x => `<li><span class="chip off">${AUTO_LBL[x.kind]}</span> ${esc(x.text)} <small class="muted">${new Date(x.ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</small></li>`).join('');
+  return head('Automatisation', 'Le robot GOZEN fait seul les tâches répétitives. Vous choisissez les règles ; les cas difficiles restent aux équipes.', `<button class="btn light sm" data-a="k_autoRun">${ic('refresh', 'sm')}Lancer maintenant</button>`) +
+    kpis([kc('Robot', c.on ? 'En marche' : 'Arrêté', { ico: 'bolt', tone: c.on ? 'ok' : 'bad' }), kc('Gestes faits seuls (24 h)', today.length, { ico: 'check' }), kc('Travail évité (24 h)', mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${mins} min`, { ico: 'clock', sub: 'estimation' }), kc('Retraits payés seuls', today.filter(x => x.kind === 'payout' && /payé/.test(x.text)).length, { ico: 'send' })]) +
+    `<div class="cx-grid g-21"><div class="cx-col">${panel('Règles', `<div class="gzp-rule main"><div class="grow"><b>Robot GOZEN</b><p>Interrupteur général. Coupé, tout redevient manuel.</p></div>${sw('on', c.on)}</div>
+      ${rule('dispatch', 'Attribuer les courses en attente', 'Une course sans pilote est donnée au pilote libre le plus proche, qui a assez de Zen.', `Après ${num('dispatchSec', 'secondes d’attente')}`)}
+      ${rule('payout', 'Payer les retraits des pilotes', 'Payé seul sur Mobile Money si le montant est sous le plafond et que le pilote n’a pas de dette. Sinon, l’Admin décide.', `Plafond ${num('payoutMax', 'FCFA')}`)}
+      ${rule('remind', 'Relancer les recharges non payées', 'Un SMS rappelle au pilote de passer à l’agence payer sa recharge de Zen.', `Après ${num('remindMin', 'minutes')}`)}
+      ${rule('lowZen', 'Prévenir quand les Zen sont bas', 'Un SMS par jour au pilote, avant qu’il ne puisse plus accepter de courses.', `Sous ${num('lowZenMin', 'Zen')}`)}
+      <div class="gzp-rule-foot"><button class="btn primary sm" data-a="k_autoSave">Enregistrer les réglages</button></div>`)}</div>
+      <div class="cx-col">${panel('Ce que le robot a fait', log ? `<ul class="gzp-autolog">${log}</ul>` : '<p class="cx-note">Rien pour l’instant.</p>')}</div></div>
+      <p class="cx-note">Chaque geste du robot est aussi écrit dans le journal d’audit, au nom de « Robot GOZEN ». Maquette · données simulées : aucun vrai paiement ni SMS.</p>`;
+};
+NAV_PLAN.admin[0][1].splice(1, 0, 'd_auto');
+(function autoNav() {
+  const g = ADMIN_GROUPS[0]; if (!ADMIN_NAV.some(x => x[0] === 'd_auto')) { g[1].push(['d_auto', 'bolt', 'Automatisation']); ADMIN_NAV.push(['d_auto', 'bolt', 'Automatisation']); }
+  if (typeof ADM_LEVELS !== 'undefined') for (const lv of Object.values(ADM_LEVELS)) if (lv.pages && lv.pages.includes('d_finance') && !lv.pages.includes('d_auto')) lv.pages.push('d_auto');
+})();
