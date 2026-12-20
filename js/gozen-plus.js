@@ -817,8 +817,10 @@ const secSpace = page => String(page).startsWith('d_') ? 'admin' : 'agent';
 /* rubriques vues par le compte connecté : une rubrique qui ne contient que des pages communes
    (recherche, « Que faire si… ») est rangée dans l'Accueil, pour ne pas montrer une rubrique presque vide */
 const SEC_COMMON = ['a_fiche', 'a_guide'];
+/* point d'accroche : gzMenuFor() (js/gz-posts.js) rend le menu propre au poste connecté, au même format que SECTIONS */
 const secList = sp => {
-  const all = SECTIONS[sp]; if (sp !== 'agent') return all;
+  const own = sp === 'agent' && typeof gzMenuFor === 'function' ? gzMenuFor() : null;
+  const all = own && own.length ? own : SECTIONS[sp]; if (sp !== 'agent') return all;
   const ok = id => PAGES[id] && canAccess(id);
   const thin = all.filter((s, i) => i > 0 && s[2].some(t => ok(t[0])) && s[2].filter(t => ok(t[0])).every(t => SEC_COMMON.includes(t[0])));
   if (!thin.length) return all;
@@ -857,7 +859,7 @@ for (const key of Object.keys(NAV_TABS)) delete NAV_TABS[key]; /* anciens onglet
   const rcSec = R.control;
   R.control = function () {
     const k = K(); if (!k.authed) return rcSec.apply(this, arguments);
-    const page = k.page; const sp = k.role === 'admin' ? 'admin' : 'agent'; const n = secCounts();
+    const page = k.page; const sp = k.role === 'admin' && !k.asAgency ? 'admin' : 'agent'; const n = secCounts(); /* k.asAgency : l'Admin agit dans une agence (js/gz-staffctl.js) */
     const entries = secList(sp).map(s => { const t = secTabs(s); return t.length ? [t[0][0], s[1], s[0]] : null; }).filter(Boolean);
     const groups = sp === 'admin' ? ADMIN_GROUPS : AGENT_GROUPS; groups.splice(0, groups.length, ['', entries]);
     let h = rcSec.apply(this, arguments);
