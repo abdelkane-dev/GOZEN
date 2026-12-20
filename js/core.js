@@ -3,7 +3,7 @@
 'use strict';
 
 const STORE_KEY = 'gozen-maquette-v1';
-const DATA_GEN = '2026-12-20'; // changer cette valeur remet les données de démo à neuf chez tout le monde
+const DATA_GEN = '2026-12-20b'; // changer cette valeur remet les données de démo à neuf chez tout le monde
 let S = null;                 // état global partagé par les 3 applications
 const A = {};                 // registre des actions (data-a="nom")
 const R = {};                 // registre des rendus d'applications

@@ -275,7 +275,7 @@ function cReady() {
   return statusBar() + `<main class="gz-view gz-au gz-ready" data-key="c-ready"><div class="gz-au-in">
   ${checkDraw()}<h1 class="gz-h1 c">Bienvenue, ${esc(me.name.split(' ')[0])}</h1><p class="gz-sub c">Votre compte GOZEN est prêt. Il est personnel et séparé de tous les autres.</p>
   <ul class="gz-ready-l">${row(true, 'Numéro vérifié', '+223 ' + esc(fmtPhone(phone8(me.phone || ''))))}${row(!!p.pin, 'Code PIN créé', 'Demandé à l’ouverture de l’application')}${row(!!p.bio, p.bio ? (isIOS() ? 'Face ID activé' : 'Empreinte activée') : 'Biométrie non activée', p.bio ? 'Connexion et paiements confirmés en un geste' : 'Activable plus tard dans Profil, Sécurité')}${row(pm.loc === 'ok' || pm.loc === 'once', 'Position', pm.loc === 'ok' ? 'Autorisée pendant les commandes' : pm.loc === 'once' ? 'Autorisée une fois' : 'Non autorisée : vous choisirez le quartier à la main')}${row(pm.notif === 'ok', 'Notifications', pm.notif === 'ok' ? 'Activées' : 'Désactivées : suivez vos commandes dans l’application')}</ul>
-  <div class="gz-ready-gift"><span class="gz-row-ic gold">${ic('gift')}</span><span class="grow"><b>−30 % sur votre première commande</b><span>Code <b class="num">BIENVENUE</b> · et 200 points fidélité offerts</span></span></div>
+  <div class="gz-ready-gift"><span class="gz-row-ic gold">${ic('gift')}</span><span class="grow"><b>Jusqu’à 1 000 F offerts sur votre première commande</b><span>Code <b class="num">BIENVENUE</b> · et 200 points fidélité offerts</span></span></div>
   <p class="simnote">Maquette · données simulées</p></div><div class="gz-end s"></div></main><div class="cta-bar gz-cta"><button class="btn gz-btn red block" data-a="c_enter">Commencer</button></div>`;
 }
 /* déverrouillage : compte existant après le code SMS, ou session verrouillée */
@@ -535,7 +535,7 @@ function cAddrSheet() {
 function cLoyalty() {
   const me = client(); const t = tierOf(me.points), nt = nextTier(me.points);
   const prog = nt ? (me.points - t.min) / (nt.min - t.min) : 1;
-  const rewards = [['Livraison offerte (jusqu’à 1 500 FCFA)', 400], ['−50 % sur un moto-taxi', 250], ['Course express sans frais de priorité', 300], ['Bon d’achat pilote 5 000 FCFA', 1200]];
+  const rewards = [['Livraison offerte (jusqu’à 1 500 FCFA)', 400], ['Jusqu’à 1 500 F offerts sur un moto-taxi', 250], ['Course express sans frais de priorité', 300], ['Bon d’achat pilote 5 000 FCFA', 1200]];
   return statusBar() + `<main class="gz-view" data-key="c-loy">${backHead('GOZEN Fidélité', 'c_go', 'profile')}<div class="pad">
   <div class="gz-tier"><div class="row between"><span>Votre niveau</span><img src="assets/logo-white.svg" alt="GOZEN" width="70" height="16"></div><b class="gz-tier-n">${t.n}</b><div class="row between"><b class="num"><span data-count="${me.points}">${fmt(me.points)}</span> points</b>${nt ? `<span class="num">${fmt(nt.min - me.points)} pour ${nt.n}</span>` : ''}</div>
   <div class="gz-tier-bar"><i style="transform:scaleX(${prog.toFixed(3)})"></i></div><div class="gz-tiers">${TIERS.map(x => `<span class="${x.n === t.n ? 'on' : ''}">${x.n}</span>`).join('')}</div></div>
@@ -756,7 +756,7 @@ function cCreateAccount() {
   p.lang = 'fr'; p.loc = a.perms?.loc === 'ok' || a.perms?.loc === 'once'; p.consent.sms = !!a.terms?.mkt; p.bio = false; p.idStatus = 'none';
   p.logins = []; p.devices = p.devices.filter(x => x.here); p.emerg = [];
   if (s.photo) p.color = '#2D5A8C';
-  notify('client:' + id, 'Bienvenue sur GOZEN', 'Votre code BIENVENUE offre −30 % sur votre première commande. +200 points offerts.', 'ok');
+  notify('client:' + id, 'Bienvenue sur GOZEN', 'Votre code BIENVENUE offre jusqu’à 1 000 F sur votre première commande. +200 points offerts.', 'ok');
   if (a.social) notify('client:' + id, 'Compte ' + a.social.p + ' relié', 'Vous pourrez aussi vous connecter avec ' + a.social.p + ', après vérification de votre numéro.', 'info');
   return id;
 }

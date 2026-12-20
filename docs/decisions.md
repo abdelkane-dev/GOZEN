@@ -355,3 +355,13 @@ Format : une entrée par décision, datée, avec la raison.
 - **Historique** Client et Pilote : trajets et argent groupés par jour, filtres Tout / Trajets / Argent.
 - **Défis du mois** (Client) : 3 et 5 courses, 2 colis, 10 courses (tirage), parrainage ; récompense = code promo utilisable au paiement.
 - Nouveau module `js/gozen-plus.js` + `css/gozen-plus.css` chargés après les modules d'origine.
+
+## 20/12/2026 — Cartes visibles, défis rentables, montants au lieu de %, gains et pertes
+
+- **Cartes** : la carte était déjà interactive (MapLibre, glisser et zoomer à deux doigts). Les captures « bizarres » venaient de l'environnement de test qui bloquait les serveurs de tuiles. Environnement « GOZEN » créé avec tiles.openfreemap.org et tile.openstreetmap.org pour vérifier la vraie carte. Accueils Client et Pilote : panneau du bas plus court, carte cadrée au-dessus des panneaux (`pad`), comme Heetch.
+- **Défis du mois** : seuils relevés pour rester rentables (une course rapporte ~130 F de commission). 15 courses = jusqu'à 700 F ; 30 courses = course offerte (1 000 F max) ; 8 colis = jusqu'à 1 000 F ; 50 courses = tirage au sort. Parrainage versé après la 5e course de l'ami.
+- **Pas de pourcentage pour les clients et les pilotes** : montants en FCFA (« Tarif du soir : +300 F », « 2 125 F de moins que la semaine passée »). Le pourcentage reste seulement en petit à côté.
+- **Pilote › Argent** : filtre Jour / Semaine / Mois / Année.
+- **Admin › Finances** : tableau « Gains et pertes de GOZEN » (jour, semaine, mois, année). Comptabilité d'engagement : la commission compte à la fin de chaque course, payée en Mobile Money ou en espèces (via Zen). Les ventes de Zen sont de l'argent encaissé mais pas encore gagné, donc hors résultat (sinon double comptage). La trésorerie (control-money) reste en comptabilité de caisse : elle n'est pas fausse, elle compte les ventes de Zen au lieu des commissions espèces. Modèle simulé, signalé comme tel.
+- Bug corrigé : `gzpHash` inexistant cassait le classement (renommé `gzpHashStr`).
+- `DATA_GEN` passé à `2026-12-20b` (nouvelles descriptions des codes promo).

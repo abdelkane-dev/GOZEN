@@ -74,7 +74,7 @@ Première partie : chaque écran et les routes qu'il lit à l'ouverture. Seconde
 
 <!-- actions:debut -->
 
-_Bloc généré par `node tools/build-api.mjs` : 409 actions, 0 non couverte(s)._
+_Bloc généré par `node tools/build-api.mjs` : 410 actions, 0 non couverte(s)._
 
 ### client-v3.js ·
 
@@ -472,6 +472,7 @@ _Bloc généré par `node tools/build-api.mjs` : 409 actions, 0 non couverte(s).
 | `c_histTab` | locale, sans serveur (thème, apparence, sons) |
 | `k_boardSave` | `PUT /admin/v1/leaderboard/prizes` 🔐 |
 | `k_boardTop` | `PUT /admin/v1/leaderboard/prizes` 🔐 |
+| `k_finPer` | `GET /admin/v1/finance/pnl?period=day\|week\|month\|year` 🔐 |
 | `k_nightForce` | `PUT /admin/v1/pricing/night` 🔐 |
 | `k_nightOn` | `PUT /admin/v1/pricing/night` 🔐 |
 | `k_nightRisk` | `PUT /admin/v1/pricing/night` 🔐 |

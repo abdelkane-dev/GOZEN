@@ -431,22 +431,23 @@ function pDebtCard(p) {
 /* ---------- revenus ---------- */
 function pEarnings() {
   const p = me(); const tab = PU().earnTab;
-  const span = { day: 1, week: 7, month: 30 }[tab];
+  const span = { day: 1, week: 7, month: 30, year: 365 }[tab] || 7;
   const rows = p.earn.filter(e => now() - e.ts < span * 86400000);
   const prev = p.earn.filter(e => now() - e.ts >= span * 86400000 && now() - e.ts < 2 * span * 86400000).reduce((s, e) => s + e.net, 0);
   const gross = rows.reduce((s, e) => s + e.gross, 0), com = rows.reduce((s, e) => s + e.commission + (e.fee || 0), 0), fees = rows.reduce((s, e) => s + (e.fee || 0), 0);
-  const net = gross - com; const dlt = prev ? Math.round((net - prev) / prev * 100) : null;
+  const net = gross - com; const dlt = prev ? Math.round((net - prev) / prev * 100) : null; const dAmt = net - prev;
   let vals, lbls;
   if (tab === 'day') { vals = [7, 9, 11, 13, 15, 17, 19].map(h => rows.filter(e => { const x = new Date(e.ts).getHours(); return x >= h && x < h + 2; }).reduce((s, e) => s + e.net, 0)); lbls = ['7 h', '9 h', '11 h', '13 h', '15 h', '17 h', '19 h']; }
+  else if (tab === 'year') { const ms = [...Array(12)].map((_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (11 - i)); return d; }); vals = ms.map(d => p.earn.filter(e => { const x = new Date(e.ts); return x.getMonth() === d.getMonth() && x.getFullYear() === d.getFullYear(); }).reduce((s, e) => s + e.net, 0)); lbls = ms.map(d => d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '').slice(0, 4)); }
   else { const n = tab === 'week' ? 7 : 30; const days = [...Array(n)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - (n - 1 - i)); return d; }); vals = days.map(d => p.earn.filter(e => new Date(e.ts).toDateString() === d.toDateString()).reduce((s, e) => s + e.net, 0)); lbls = days.map(d => tab === 'week' ? d.toLocaleDateString('fr-FR', { weekday: 'short' }).slice(0, 3) : String(d.getDate())); }
   const avail = payoutAvailable(p); const pend = S.payouts.filter(x => x.partnerId === p.id && x.status === 'pending').reduce((s, x) => s + x.amount, 0);
-  const per = { day: 'hier', week: 'la semaine passée', month: 'le mois passé' }[tab];
+  const per = { day: 'hier', week: 'la semaine passée', month: 'le mois passé', year: 'l’année passée' }[tab];
   const g = gross || 1; const seg = (v, c, l) => v > 0 ? `<i class="${c}" style="flex:${v / g}" title="${l}"></i>` : '';
   return statusBar('red') + `<main class="gz-view pv-earn" data-key="p-earn"><div class="gz-phead slim pv-ehead"><header class="gz-top red"><h1 class="gz-title light">Revenus</h1></header>
-  <div class="seg gz-seg light">${[['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois']].map(([k, l]) => `<button data-a="p_earnTab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>
+  <div class="seg gz-seg light">${[['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois'], ['year', 'Année']].map(([k, l]) => `<button data-a="p_earnTab" data-v="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>
   <small class="pv-ekick">Revenu net</small><div class="gz-bigamt num">${fmt(net)} <small>FCFA</small></div>
-  <div class="pv-esub num"><span>${rows.length} mission${rows.length > 1 ? 's' : ''} · ${fcfa(rows.length ? net / rows.length : 0)} en moyenne</span>${dlt !== null ? `<span class="pv-delta ${dlt >= 0 ? 'up' : 'down'}">${ic(dlt >= 0 ? 'up' : 'down', 'sm')}${dlt >= 0 ? '+' : '−'}${Math.abs(dlt)} % vs ${per}</span>` : ''}</div></div>
-  <div class="pad pv-earn-b"><section class="pv-chartc"><div class="pv-chartc-h"><span class="pv-chartc-t"><b>${tab === 'day' ? 'Par tranche de 2 heures' : tab === 'week' ? '7 derniers jours' : '30 derniers jours'}</b><small class="num">Pointillé : moyenne de ${fmt(Math.round(vals.reduce((a, b) => a + b, 0) / vals.length))} FCFA</small></span><span><i aria-hidden="true"></i>${tab === 'day' ? 'Maintenant' : 'Aujourd’hui'}</span></div>${pChart(vals, lbls, { label: 'Revenus nets', h: tab === 'month' ? 160 : 176 })}</section>
+  <div class="pv-esub num"><span>${rows.length} mission${rows.length > 1 ? 's' : ''} · ${fcfa(rows.length ? net / rows.length : 0)} en moyenne</span>${dlt !== null && dAmt !== 0 ? `<span class="pv-delta ${dAmt >= 0 ? 'up' : 'down'}">${ic(dAmt >= 0 ? 'up' : 'down', 'sm')}${fcfa(Math.abs(dAmt))} de ${dAmt >= 0 ? 'plus' : 'moins'} que ${per} <small class="pv-dpct">(${dlt >= 0 ? '+' : '−'}${Math.abs(dlt)} %)</small></span>` : ''}</div></div>
+  <div class="pad pv-earn-b"><section class="pv-chartc"><div class="pv-chartc-h"><span class="pv-chartc-t"><b>${tab === 'day' ? 'Par tranche de 2 heures' : tab === 'week' ? '7 derniers jours' : tab === 'year' ? '12 derniers mois' : '30 derniers jours'}</b><small class="num">Pointillé : moyenne de ${fmt(Math.round(vals.reduce((a, b) => a + b, 0) / vals.length))} FCFA</small></span><span><i aria-hidden="true"></i>${tab === 'day' ? 'Maintenant' : tab === 'year' ? 'Ce mois' : 'Aujourd’hui'}</span></div>${pChart(vals, lbls, { label: 'Revenus nets', h: tab === 'month' ? 160 : 176 })}</section>
   <section class="pv-split"><div class="pv-split-h"><b>Où va l’argent</b><span class="num">${fcfa(gross)} brut</span></div>
   <div class="pv-split-bar" aria-hidden="true">${seg(net, 'n', 'Net')}${seg(com - fees, 'c', 'Commission')}${seg(fees, 'f', 'Frais')}</div>
   <ul class="pv-split-l"><li><i class="n"></i><span>Pour vous, net</span><b class="num">${fcfa(net)}</b></li><li><i class="c"></i><span>Commission GOZEN, missions faites</span><b class="num">−${fcfa(com - fees)}</b></li><li><i class="f"></i><span>Frais LigdiCash</span><b class="num">−${fcfa(fees)}</b></li></ul></section>
@@ -826,7 +827,7 @@ Object.assign(A, {
       setTimeout(() => { creditZen(p.id, k, name, null, pre + Math.floor(10000 + Math.random() * 89999)); PU().sheet = null; PU().wallet.hist = 'buy'; commit(); toast('partner', `${k.zen} Zen ajoutés à votre solde`); }, 1700);
     });
   },
-  p_earnTab: d => { PU().earnTab = d.v; commit(); },
+  p_earnTab: d => { if (!['day', 'week', 'month', 'year'].includes(d.v)) return; PU().earnTab = d.v; commit(); },
   p_wdAmt: d => { PU().payout.amt = +d.v; PU().payoutErr = ''; commit(); },
   p_wdMethod: d => { PU().payout.method = d.v; commit(); },
   p_debtAmt: d => { PU().debtPay.amt = +d.v; commit(); },

@@ -10747,6 +10747,46 @@
         }
       }
     },
+    "/admin/v1/finance/pnl": {
+      "servers": [
+        {
+          "url": "https://admin-api.gozen.ml",
+          "description": "GOZEN Admin, appareils enrôlés seulement (domaine à confirmer)"
+        }
+      ],
+      "get": {
+        "tags": [
+          "GOZEN Admin : tarifs, promotions, zones, notifications et décor"
+        ],
+        "summary": "GET /admin/v1/finance/pnl",
+        "description": "Rôle : admin:finance\n\nSortie : { period, revenue:{ commission, express, ads }, costs:{ promos, goals, referrals, prizes, ligdicash_fees, refunds, salaries, tech }, net, previous_net, zen_cash_in } (gains et pertes de GOZEN, comptabilité d’engagement)\n\nErreurs : 422 période inconnue\n\nDouble validation au-delà du seuil (202 + approval_id).",
+        "operationId": "get_admin_v1_finance_pnl",
+        "x-role": "admin:finance",
+        "x-idempotent": false,
+        "x-dual-approval": true,
+        "x-actions": [
+          "k_finPer"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ period, revenue:{ commission, express, ads }, costs:{ promos, goals, referrals, prizes, ligdicash_fees, refunds, salaries, tech }, net, previous_net, zen_cash_in } (gains et pertes de GOZEN, comptabilité d’engagement)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "202": {
+            "$ref": "#/components/responses/ApprovalPending"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/client/v1/goals/{id}/claim": {
       "post": {
         "tags": [

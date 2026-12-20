@@ -110,9 +110,9 @@ cHome = function () {
   const first = esc(me.name.split(' ')[0]);
   const zone = ZONES[me.zone] || ZONES.aci;
   const live = act ? `<button class="v4-live" data-a="c_track" data-id="${act.id}"><i class="v4-dot ${act.status === 'open' ? 'warn' : 'ok'}" aria-hidden="true"></i><span class="grow"><b>${act.status === 'open' ? 'Recherche d’un pilote' : 'Course en cours'}</b><small>Vers ${esc(zoneName(act.to))}</small></span>${ic('chev', 'sm')}</button>` : '';
-  const place = ([name, z]) => `<button class="v4-place" data-a="c_land" data-z="${z}"><span class="v4-place-ic" aria-hidden="true">${ic('pin', 'sm')}</span><span class="grow"><b>${name}</b><small>${esc(zoneName(z))}</small></span></button>`;
+  const place = ([name, z]) => `<button class="v4-spot" data-a="c_land" data-z="${z}" aria-label="Aller à ${name}, ${esc(zoneName(z))}">${ic('pin', 'sm')}<span>${name}</span></button>`;
   return statusBar() + `<main class="gz-view v4-home" data-key="c-home">
-  <div class="v4-map"><div class="mapbox">${mapSVG({ theme: cTheme(), fleet: nearFleet(), focus: [zone], aspect: 390 / 520, pxWidth: 390 })}</div></div>
+  <div class="v4-map"><div class="mapbox">${mapSVG({ theme: cTheme(), fleet: nearFleet(), focus: [zone], aspect: 390 / 520, pxWidth: 390, pad: [70, 16, 330, 16] })}</div></div>
   <header class="v4-float"><button class="v4-fab" data-a="c_go" data-s="profile" aria-label="Moi : mon profil">${cAvatar(me, profOf())}</button>${bell('c_go', n)}</header>
   <section class="v4-sheet" aria-label="Commander">
     <div class="v4-hello"><span>Bonjour ${first}</span><button class="v4-ib" data-a="c_say" data-v="${esc(`Bonjour ${me.name.split(' ')[0]}. Où voulez-vous aller ? Touchez la barre de recherche, ou le micro pour le dire.`)}" aria-label="Écouter l’aide">${ic('speaker', 'sm')}</button></div>
@@ -123,7 +123,7 @@ cHome = function () {
       <button class="v4-chip" data-a="c_start" data-svc="colis">${ic('box', 'sm')}<span>Colis</span></button>
       <button class="v4-chip" data-a="c_go" data-s="services">${ic('grid', 'sm')}<span>Plus</span></button>
     </div>
-    <div class="v4-places">${LANDMARKS.slice(0, 2).map(place).join('')}</div>
+    <div class="v4-spots" role="group" aria-label="Lieux connus">${LANDMARKS.slice(0, 3).map(place).join('')}</div>
     ${simNote()}
   </section></main>`;
 };
@@ -194,7 +194,7 @@ function v3Vehicle(d) {
   const cash = d.pay === 'cash';
   return statusBar() + v3Head(d) + `<main class="gz-view pad gz-order v4-order" data-key="c-order-5">
   <div class="v4-ordmap mapbox">${mapSVG({ theme: cTheme(), mission: { from: d.from, to: d.to, status: 'open', id: 'preview' }, aspect: 390 / 170, pxWidth: 390, labels: false })}</div>${tripLine(d)}
-  ${sel.night ? `<p class="v4-night">${ic('moon', 'sm')}<span><b>Tarif du soir +${Math.round(sel.nightPct * 100)} %</b> ${sel.nightRisk ? 'zone à risque la nuit' : 'de ' + nightCfg().from + ' h à ' + nightCfg().to + ' h'}</span></p>` : ''}
+  ${sel.night ? `<p class="v4-night">${ic('moon', 'sm')}<span><b>Tarif du soir : +${fmt(sel.night)} F</b> ${sel.nightRisk ? 'zone à risque la nuit' : 'de ' + nightCfg().from + ' h à ' + nightCfg().to + ' h'}, déjà compris dans le prix</span></p>` : ''}
   <div class="v4-list" role="radiogroup" aria-label="Véhicule">${list.map(row).join('')}</div>
   <p class="v4-fine">Prix fixe : il ne change pas pendant le trajet. ${cash ? 'Annulation gratuite tant qu’aucun pilote n’a accepté.' : `Paiement protégé : versé au pilote à la fin. Annulation gratuite avant acceptation (hors frais LigdiCash : ${fcfa(dcashFee(sel.total))}).`}</p>${simNote()}<div class="gz-end s"></div></main>
   <div class="cta-bar gz-cta v4-cta-bar">

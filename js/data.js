@@ -85,7 +85,7 @@ function seed() {
       urgentFee: 500, commission: 0.10, dcashIn: 0.02, dcashOut: 0.01, zenBase: 3, zenPerKm: 0.5, zenUrgent: 2, zenValue: 50,
       packs: [{ id: 'p1', zen: 50, price: 2500, bonus: 0 }, { id: 'p2', zen: 110, price: 5000, bonus: 10 }, { id: 'p3', zen: 240, price: 10000, bonus: 40 }, { id: 'p4', zen: 520, price: 20000, bonus: 120 }],
       rentDay: 2500, rentWeek: 15000, deposit: 25000,
-      promos: [{ code: 'BIENVENUE', pct: .3, max: 1000, active: true, desc: '−30 % sur la 1re commande' }, { code: 'BKO500', pct: .2, max: 500, active: true, desc: '−20 %, plafonné à 500 FCFA' }],
+      promos: [{ code: 'BIENVENUE', pct: .3, max: 1000, active: true, desc: 'Jusqu’à 1 000 F offerts sur la 1re commande' }, { code: 'BKO500', pct: .2, max: 500, active: true, desc: 'Jusqu’à 500 F de réduction' }],
       served: Object.fromEntries(Object.keys(ZONES).map(z => [z, true])),
       gpsRetention: 90, twofa: true, refundRule: 'Crédits réservés rendus si la mission est annulée par le client ou la plateforme.',
     },

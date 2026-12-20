@@ -29,6 +29,7 @@ Dernière mise à jour : 2026-12-17
 - [x] Documentation : README, CLAUDE.md, docs/decisions.md.
 
 - [x] Refonte design premium des trois applications (direction artistique : docs/design-system.md, inventaire : docs/inventaire-ecrans.md).
+- 20/12/2026 : cartes façon Heetch (panneaux plus courts, cadrage), défis relevés, montants FCFA au lieu de %, filtre Année Pilote, Admin › Finances « Gains et pertes de GOZEN ». Reste : bloc 3, bloc 4, bloc 5.
 - Refonte façon Heetch / MOUV : Client et Pilote refaits (20/12/2026). Blocs ajoutés : quartiers réels + tarif du soir (1), classement pilotes en direct + historique + défis clients (2). Reste : paiement simplifié photos + QR (3), publicités sponsorisées (4), Agence et Admin (5), revenus Admin à corriger (commissions espèces).
 - [x] Client : portefeuille Zen, historique filtrable, « Commander à nouveau », notifications et préférences, FAQ et réclamations.
 - [x] Partner : mission en 7 étapes, refus de mission, disponibilité, retrait et location simulés.
