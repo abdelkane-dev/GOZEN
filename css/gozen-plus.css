@@ -169,3 +169,9 @@
 .gzp-ad-x { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; border: 0; background: var(--bg-2, #f2f2f2); color: inherit; cursor: pointer; }
 .gzp-ad-offer { margin: 0; padding: 0 12px 12px 56px; font-size: 13px; line-height: 1.4; }
 .gzp-ad-offer small { display: block; margin-top: 4px; font-size: 11px; color: var(--muted, #6b6b6b); }
+
+/* Agence : ce que l'agence rapporte / coûte (modèle économique) */
+.gzp-agency .gzp-fin-line { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line, #eee); font-size: 14px; }
+.gzp-agency .gzp-fin-line.ok b { color: var(--ok, #1f8a4c); }
+.gzp-agency .gzp-fin-line.bad b { color: var(--bad, #c0392b); }
+.gzp-agency .gzp-fin-line.tot { border-bottom: 0; font-weight: 700; font-size: 15px; }

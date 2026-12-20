@@ -372,9 +372,9 @@ PAGES.a_home = () => {
   const disp = S.disputes.filter(d => ['open', 'review'].includes(d.status) && inScope(d.agency));
   return head(esc(ag.name), `Bonjour ${currentActor().name.split(' ')[0]}, ${dayLong()}`, `${demoNote}<button class="btn light sm" data-a="k_page" data-p="a_flow">${ic('desk', 'sm')}Mon guichet</button><button class="btn primary sm" data-a="k_page" data-p="a_zen">${ic('wallet', 'sm')}Vendre des Zen</button>`) +
     kpis([kc('Dossiers à vérifier', pend.length, { ico: 'idcard', sub: 'dans votre périmètre', tone: pend.length ? 'warn' : '' }),
-      kc('Ventes de Zen aujourd’hui', fcfa(sales.reduce((s, t) => s + t.fcfa, 0)), { ico: 'wallet', sub: sales.length + ' opérations', spark: serie(11, 14, 40), sparkTone: 'champ' }),
+      kc('Ventes de Zen aujourd’hui', fcfa(sales.reduce((s, t) => s + t.fcfa, 0)), { ico: 'wallet', sub: sales.length + ' opérations', spark: ecoSpark('zen', 14, ecoAgShare(agId)), sparkTone: 'champ' }),
       kc('Litiges ouverts', disp.length, { ico: 'scale', sub: 'à traiter au guichet', tone: disp.length ? 'bad' : '' }),
-      kc('Missions en cours', live.length, { ico: 'navi', sub: 'dans votre périmètre', spark: serie(5, 14, 30), sparkTone: 'ok' }),
+      kc('Missions en cours', live.length, { ico: 'navi', sub: 'dans votre périmètre', spark: ecoSpark('rides', 14, ecoAgShare(agId)), sparkTone: 'ok' }),
       kc('Motos disponibles', `${motos.filter(m => m.status === 'available').length}<small> / ${motos.length}</small>`, { ico: 'moto', sub: motos.filter(m => m.status === 'maintenance').length + ' en maintenance' })]) +
     `<div class="cx-grid g-21">
       <div class="cx-col">${panel('File d’attente du guichet', queueTable(), { flush: true, right: `<span class="chip off num">${queueRows().length} demandes</span>` })}
@@ -659,9 +659,9 @@ PAGES.d_home = () => {
       ['wallet', 'Transactions du mois', String((B.revenueMonth / 1e6).toFixed(1)).replace('.', ',') + ' M', '+14 %', 'FCFA'],
     ].map(([i, l, v, d, u], n) => `<div class="cx-bk" style="--i:${n}"><span class="cx-bk-ic" aria-hidden="true">${ic(i)}</span><div class="cx-bk-m"><b class="num">${typeof v === 'number' ? `<span data-count="${Math.round(v)}">${fmt(v)}</span>` : v}${u ? ` <small>${u}</small>` : ''}</b><span>${l}</span>${d.startsWith('+') ? `<em class="cx-delta up">${d}</em>` : `<em class="cx-bk-s">${d}</em>`}</div></div>`).join('')}</div>` +
     kpis([kc('Missions du jour', today.length + 431, { ico: 'navi', d: '+9,4 %', spark: days, sparkTone: 'accent' }),
-      kc('Missions terminées', done, { ico: 'check', sub: '96 % réussies', spark: serie(8, 14, 400, .12), sparkTone: 'ok' }),
-      kc('Missions annulées', canc, { ico: 'x', d: '−2 %', goodDown: true, sub: 'vs hier', spark: serie(9, 14, 20, .3, -.01), sparkTone: 'bad' }),
-      kc('Recharges de Zen', mfc(zenSold + 1840000), { ico: 'bolt', spark: serie(12, 14, 100), sparkTone: 'champ' }),
+      kc('Missions terminées', done, { ico: 'check', sub: '96 % réussies', spark: ecoSpark('rides'), sparkTone: 'ok' }),
+      kc('Missions annulées', canc, { ico: 'x', d: '−2 %', goodDown: true, sub: 'vs hier', spark: ecoSpark('canc'), sparkTone: 'bad' }),
+      kc('Recharges de Zen', mfc(zenSold + 1840000), { ico: 'bolt', spark: ecoSpark('zen'), sparkTone: 'champ' }),
       kc('Zen consommés (30 j)', zenUsed + 9620, { ico: 'chart', sub: 'toutes agences' })]) +
   `<div class="cx-grid g-home">
     <section class="cx-panel cx-mapcard"><div class="cx-ph"><h2>Flotte en temps réel</h2><div class="cx-ph-r"><span class="cx-live"><i></i>${live.length} trajets actifs</span><button class="cx-link" data-a="k_page" data-p="d_fleet">Voir tout</button></div></div>

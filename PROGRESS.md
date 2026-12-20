@@ -146,4 +146,5 @@ Reste à faire :
 
 ## 20/12/2026 — Bloc 4 fait
 - Publicités sponsorisées : accueil Client, Argent Pilote, page Admin › Publicités (validation), revenu compté dans Finances. Aperçu : docs/refonte/apercu-publicites.png.
-- Reste : bloc 5 (refonte Agence 5 entrées + Admin 6 entrées, chiffres Agence branchés sur le modèle économique, automatisation).
+- Chiffres Agence branchés sur le modèle (panneau 30 jours + courbes).
+- Reste : bloc 5 (refonte Agence 5 entrées + Admin 6 entrées, automatisation).

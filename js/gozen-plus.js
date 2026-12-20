@@ -465,3 +465,33 @@ PAGES.d_ads = function () {
   if (!ADMIN_NAV.some(x => x[0] === 'd_ads')) ADMIN_NAV.push(['d_ads', 'tag', 'Publicités']);
   if (typeof ADM_LEVELS !== 'undefined') for (const lv of Object.values(ADM_LEVELS)) if (lv.pages && lv.pages.includes('d_finance') && !lv.pages.includes('d_ads')) lv.pages.push('d_ads');
 })();
+
+/* =====================================================================
+   Chiffres réels côté Agence et tableaux : mêmes règles que Admin › Finances (ecoDay), plus de séries au hasard.
+   ===================================================================== */
+/* série des n derniers jours d'un indicateur du modèle ; share = part d'une agence */
+function ecoSpark(key, n = 14, share = 1) {
+  const out = [];
+  for (let i = n - 1; i >= 0; i--) { const x = ecoDay(now() - i * GZP_DAY); const v = key === 'zen' ? x.zen : key === 'rides' ? x.rides : key === 'canc' ? x.rides * .04 : key === 'net' ? Object.values(x.gains).reduce((a, b) => a + b, 0) - Object.values(x.loss).reduce((a, b) => a + b, 0) : x.volume; out.push(Math.max(1, v * share)); }
+  return out;
+}
+function ecoAgShare(agId) { const all = S.partners.filter(p => p.status === 'active').length; const mine = S.partners.filter(p => p.status === 'active' && p.agency === agId).length; return all && mine ? mine / all : 1 / Math.max(1, S.agencies.length); }
+function ecoAgencyPanel(agId) {
+  const sh = ecoAgShare(agId); const m = gzpFinSum(0, 30); const E = eco();
+  const pilots = Math.round(ecoDay(now()).pilots * sh), rides = Math.round(m.rides * sh), zen = Math.round(m.zen * sh), com = Math.round(m.gains.com * sh);
+  const staff = (S.staff || []).filter(x => x.active && x.agency === agId); const pay = staff.reduce((s, x) => s + (TR_SALARY[x.profile] || 130000), 0);
+  const cost = pay + E.rent; const left = com - cost;
+  const row = (l, v, cls = '') => `<div class="gzp-fin-line ${cls}"><span>${l}</span><b class="num">${fcfa(v)}</b></div>`;
+  return panel('Votre agence sur 30 jours', `<div class="gzp-agency">
+    <p class="cx-note" style="margin-top:0">${fmt(pilots)} pilotes rattachés · ${fmt(rides)} courses · ${fcfa(Math.round(rides ? m.volume * sh / rides : 0))} en moyenne par course.</p>
+    ${row('Zen vendus aux pilotes (argent encaissé)', zen)}
+    ${row('Commission GOZEN rapportée par vos pilotes', com, 'ok')}
+    ${row(`Salaires de l’équipe (${staff.length} personne${staff.length > 1 ? 's' : ''})`, -pay, 'bad')}
+    ${row('Loyer et charges de l’agence', -E.rent, 'bad')}
+    ${row(left >= 0 ? 'Ce que l’agence rapporte à GOZEN' : 'Ce que l’agence coûte encore à GOZEN', left, left >= 0 ? 'ok tot' : 'bad tot')}
+    <p class="cx-note">Calcul : mêmes règles que Admin › Finances, au prorata des pilotes de l’agence. Maquette · données simulées.</p></div>`);
+}
+{
+  const aHomeEco = PAGES.a_home;
+  PAGES.a_home = function () { const h = aHomeEco(); const agId = K().role === 'admin' ? 'AG-ACI' : K().agency; const i = h.indexOf('<div class="cx-grid g-21">'); return i < 0 ? h : h.slice(0, i) + ecoAgencyPanel(agId) + h.slice(i); };
+}

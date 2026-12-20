@@ -384,3 +384,7 @@ Format : une entrée par décision, datée, avec la raison.
 - **Décision** : une seule annonce à la fois, toujours marquée « Sponsorisé », bouton ✕ toujours visible (cachée 24 h), aucun lien externe (l'offre s'ouvre dans GOZEN). Client : accueil. Pilote : seulement dans Argent, jamais pendant la conduite. Rien ne s'affiche sans validation Admin (page Admin › Publicités : valider, pause, refuser, journalisé).
 - **Raison** : rapporter de l'argent sans gêner un public peu lettré ni distraire un pilote en route. Annonceurs fictifs (aucune vraie marque imitée).
 - **Chiffres** : prix par jour (2 500 à 5 000 F) ; le revenu des annonces validées entre dans le modèle économique (`gains.ads`) et dans Admin › Finances.
+
+## 20/12/2026 — Agence : vrais chiffres du modèle
+- **Décision** : le tableau Agence affiche « Votre agence sur 30 jours » (pilotes, courses, Zen vendus, commission rapportée, salaires, loyer, ce que l'agence rapporte ou coûte). Les petites courbes des tableaux Agence et Admin viennent du modèle (`ecoSpark`), plus de séries au hasard.
+- **Raison** : demande du porteur de projet : mêmes règles partout (Client, Pilote, Agence, Admin), pour voir ce que GOZEN gagne et perd.
