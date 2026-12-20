@@ -578,7 +578,7 @@ function profStats() {
   const seed = +c.id.slice(2) || 1; const months = []; const d0 = new Date();
   for (let i = 5; i >= 0; i--) { const d = new Date(d0.getFullYear(), d0.getMonth() - i, 1); const real = done.filter(m => { const x = new Date(m.createdAt); return x.getMonth() === d.getMonth() && x.getFullYear() === d.getFullYear(); }).reduce((s, m) => s + m.price, 0); months.push({ l: d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', ''), v: real || Math.round((1200 + ((seed * 7 + i * 13) % 9) * 650) * Math.min(1, n / 6 + .2) / 50) * 50 }); }
   const rating = Math.round((4.6 + (seed % 4) / 10) * 10) / 10;
-  const saved = done.reduce((s, m) => s + (m.discount || 0), 0) + n * 120;
+  const saved = done.reduce((s, m) => s + (m.discount || 0), 0) + Math.round(Math.max(0, n - done.length) * (typeof eco === 'function' ? eco().promo : .06) * 300); // anciennes commandes : part moyenne avec code promo × réduction moyenne (simulé)
   return { n, km, parcels, months, rating, saved };
 }
 

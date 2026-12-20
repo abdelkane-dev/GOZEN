@@ -139,13 +139,19 @@ function seed() {
   const extra = [['Ousmane Ballo', 'centre'], ['Aïssata Doumbia', 'aci'], ['Mamadou Fofana', 'faladie'], ['Yacouba Sylla', 'sogoniko'], ['Daouda Keïta', 'kalaban'], ['Nouhoum Diakité', 'lafiabougou'], ['Fanta Camara', 'badalabougou'], ['Tiémoko Bengaly', 'magnambougou'], ['Boureima Guindo', 'hamdallaye'], ['Sekou Dao', 'centre'], ['Abdoulaye Tangara', 'faladie'], ['Karim Diabaté', 'aci']];
   extra.forEach(([n, z], i) => P('P-' + (11 + i), n, z, { phone: '+223 7' + (i % 9) + ' ' + (20 + i * 3) + ' ' + (31 + i * 5) + ' ' + (10 + i * 4), agency: s.agencies[i % 4].id, zen: 40 + Math.floor(rnd() * 200), missions: 20 + Math.floor(rnd() * 250), rating: Math.round((4.4 + rnd() * .55) * 10) / 10, reviews: 30 + Math.floor(rnd() * 200), online: i !== 5, vehicle: i % 3 === 0 ? { type: 'location', model: 'Haojue DK125', plate: 'GZ-M' + (20 + i) } : { type: 'perso', model: ['Jakarta JK125', 'Sanili SL150', 'Haojue KA150'][i % 3], plate: 'A' + 'BCDE'[i % 4] + ' ' + Math.floor(1000 + rnd() * 8999) + ' MD' } }));
 
-  // revenus des 30 derniers jours pour Moussa (pour les graphiques)
-  const mo = s.partners[0];
-  for (let d = 29; d >= 0; d--) {
-    const n = d === 0 ? 3 : 2 + Math.floor(rnd() * 5);
-    for (let i = 0; i < n; i++) { const g = r50(1100 + rnd() * 1900); const c = Math.round(g * .1 / 25) * 25; const f = Math.round(g * .02 / 25) * 25; mo.earn.push({ ts: t0 - d * day - (8 - i) * 3600000, gross: g, commission: c, fee: f, net: g - c - f, zen: 4 + Math.floor(rnd() * 4) }); }
+  // revenus réalistes de Moussa sur un an (simulés) : 6 à 12 courses par jour (moins le dimanche), prix calculés
+  // avec le vrai tarif moto entre deux vrais quartiers, 55 % payées en Mobile Money (frais 2 % pour le pilote), 45 % en espèces.
+  // 60 derniers jours : une ligne par course ; avant : une ligne par jour (sum: true, n = nombre de courses).
+  const mo = s.partners[0]; const zk = Object.keys(ZONES); const tm = s.settings.tariffs.moto; let total = 0;
+  const ride = () => { let a, b, km; do { a = zk[Math.floor(rnd() * zk.length)]; b = zk[Math.floor(rnd() * zk.length)]; km = a === b ? 0 : routeKm(a, b); } while (km < 1 || km > 12); return r50(tm.base + tm.perKm * km); };
+  for (let d = 364; d >= 0; d--) {
+    const wd = new Date(t0 - d * day).getDay(); const n = d === 0 ? 3 : wd === 0 ? 3 + Math.floor(rnd() * 4) : 6 + Math.floor(rnd() * 7); total += n;
+    if (d >= 60) { let g = 0, c = 0, f = 0, net = 0; for (let i = 0; i < n; i++) { const x = ride(), cm = Math.round(x * .1 / 25) * 25, ff = rnd() < .55 ? Math.round(x * .02 / 25) * 25 : 0; g += x; c += cm; f += ff; net += x - cm - ff; } mo.earn.push({ ts: t0 - d * day - 6 * 3600000, gross: g, commission: c, fee: f, net, zen: n * 5, sum: true, n }); continue; }
+    for (let i = 0; i < n; i++) { const g = ride(); const cash = rnd() < .45; const c = Math.round(g * .1 / 25) * 25; const f = cash ? 0 : Math.round(g * .02 / 25) * 25; mo.earn.push({ ts: t0 - d * day - (11 - i) * 3600000, gross: g, commission: c, fee: f, net: g - c - f, zen: 4 + Math.floor(rnd() * 4), cash }); }
   }
-  s.payouts.push({ id: 'PO-1031', partnerId: 'P-01', amount: 45000, method: 'Orange Money', ts: t0 - 7 * day, status: 'paid' }, { id: 'PO-1039', partnerId: 'P-01', amount: 38500, method: 'Orange Money', ts: t0 - 14 * day, status: 'paid' });
+  mo.missions = total; mo.joined = Math.min(mo.joined || t0, t0 - 400 * day);
+  // retraits hebdomadaires de la part Mobile Money (les espèces sont déjà dans sa poche)
+  for (let w = 1; w <= 8; w++) { const from = t0 - (w + 1) * 7 * day, to = t0 - w * 7 * day; const amt = Math.floor(mo.earn.filter(e => e.ts >= from && e.ts < to && !e.cash && !e.sum).reduce((x, e) => x + e.net, 0) * .9 / 500) * 500; if (amt >= 5000) s.payouts.push({ id: 'PO-' + (1060 - w), partnerId: 'P-01', amount: amt, method: 'Orange Money', ts: to + 9 * 3600000, status: 'paid' }); }
 
   // motos GOZEN
   const models = ['Haojue DK125', 'Jakarta JK125', 'Sanili SL150'];

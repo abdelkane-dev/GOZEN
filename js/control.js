@@ -632,12 +632,13 @@ PAGES.a_tickets = () => {
 /* ---------- administration centrale ---------- */
 PAGES.d_home = () => {
   const B = S.base; const today = S.missions.filter(m => now() - m.createdAt < 86400000);
-  const done = S.missions.filter(m => m.status === 'done' && now() - (m.doneAt || 0) < 86400000).length + 412;
+  const ecoD = t => typeof ecoDay === 'function' ? ecoDay(t).rides : 520; const hr = new Date(now()).getHours(); /* modèle économique commun (js/gozen-plus.js) */
+  const done = S.missions.filter(m => m.status === 'done' && now() - (m.doneAt || 0) < 86400000).length + Math.round(ecoD(now()) * Math.min(1, Math.max(0, (hr - 6) / 16)));
   const canc = S.missions.filter(m => m.status === 'cancelled').length + 19;
   const zenSold = S.tx.filter(t => t.type === 'zen_buy').reduce((s, t) => s + t.fcfa, 0);
   const zenUsed = S.tx.filter(t => t.type === 'zen_consume').reduce((s, t) => s + t.zen, 0);
-  const days = [...Array(14)].map((_, i) => 520 + Math.round(Math.sin(i / 2) * 60 + i * 9));
-  const prev = days.map((v, i) => Math.round(v * .86 + Math.cos(i) * 20));
+  const days = [...Array(14)].map((_, i) => ecoD(now() - (13 - i) * 86400000));
+  const prev = [...Array(14)].map((_, i) => ecoD(now() - (27 - i) * 86400000));
   const lbl = [...Array(14)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 13 + i); return d.getDate() + '/' + (d.getMonth() + 1); });
   const dk = isDark();
   const svcSplit = [['colis', dk ? '#FF4D5E' : '#C8102E', 38], ['moto', dk ? '#8FA3BF' : '#1B2436', 27], ['docs', dk ? '#E8A0A8' : '#E7A3AC', 12], ['courses', dk ? '#B3263A' : '#8E0B24', 11], ['express', dk ? '#5E6B80' : '#6B7385', 8], ['objets', dk ? '#3A4558' : '#C9CED8', 4]].map(([k, c, v]) => ({ l: SERVICES[k].short, c, v }));
@@ -647,7 +648,7 @@ PAGES.d_home = () => {
     ...S.missions.filter(m => m.log?.length).map(m => { const l = m.log[m.log.length - 1]; return { ts: l.ts, t: `${m.id} · ${STAGE_LABEL[l.s]}`, s: `${zoneName(m.from)} vers ${zoneName(m.to)}`, tone: mTone(l.s) }; })].sort((a, b) => b.ts - a.ts).slice(0, 8);
   const week = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
   const wLbl = week.map(d => d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', ''));
-  const wVals = [512, 604, 548, 689, 571, 742, 668].map((v, i) => v + (i === 6 ? today.length * 3 : 0)); // semaine type simulée
+  const wVals = [...Array(7)].map((_, i) => ecoD(now() - (6 - i) * 86400000)); // modèle économique commun
   const recent = feed.slice(0, 6);
   const agN = S.agencies.length;
   return `<div class="cx-hello"><div><h1>Tableau de bord</h1><p>${dayLong()} · toutes agences · Bamako</p></div><div class="cx-head-r">${demoNote}<button class="btn light sm" data-a="k_page" data-p="d_missions">${ic('list', 'sm')}Missions</button><button class="btn primary sm" data-a="k_page" data-p="d_fleet">${ic('map', 'sm')}Carte de flotte</button></div></div>` +

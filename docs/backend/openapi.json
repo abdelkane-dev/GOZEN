@@ -10787,6 +10787,58 @@
         }
       }
     },
+    "/admin/v1/finance/assumptions": {
+      "servers": [
+        {
+          "url": "https://admin-api.gozen.ml",
+          "description": "GOZEN Admin, appareils enrôlés seulement (domaine à confirmer)"
+        }
+      ],
+      "put": {
+        "tags": [
+          "GOZEN Admin : tarifs, promotions, zones, notifications et décor"
+        ],
+        "summary": "PUT /admin/v1/finance/assumptions",
+        "description": "Rôle : admin:finance\n\nEntrée : { pilots, pilots_year_ago, rides_per_pilot, rides_per_client, mobile_money_share, parcel_share, promo_share, tech_monthly, agency_rent } ou { reset: true }\n\nSortie : { assumptions } (hypothèses de la simulation financière)\n\nErreurs : 422 valeur hors limites\n\nDouble validation au-delà du seuil (202 + approval_id).",
+        "operationId": "put_admin_v1_finance_assumptions",
+        "x-role": "admin:finance",
+        "x-idempotent": false,
+        "x-dual-approval": true,
+        "x-actions": [
+          "k_ecoSave",
+          "k_ecoReset"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ assumptions } (hypothèses de la simulation financière)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "202": {
+            "$ref": "#/components/responses/ApprovalPending"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "{ pilots, pilots_year_ago, rides_per_pilot, rides_per_client, mobile_money_share, parcel_share, promo_share, tech_monthly, agency_rent } ou { reset: true }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/client/v1/goals/{id}/claim": {
       "post": {
         "tags": [

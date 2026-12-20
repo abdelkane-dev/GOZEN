@@ -51,9 +51,12 @@ function boardState() {
 /* Score mixte : 10 pts par course du mois, bonus de note, ponctualité, malus d'annulation */
 function pilotScore(p) {
   const ms = gzpMonthStart(); const b = boardState();
-  const base = Math.round((p.missions || 0) * 0.12) + gzpHashStr(p.id + gzpMonthKey()) % 9;
+  /* courses du mois : historique réel du pilote s'il existe, sinon 6 à 11 courses par jour écoulé (simulé) */
+  const own = (p.earn || []).filter(e => e.ts >= ms).reduce((x, e) => x + (e.n || 1), 0);
+  const dd = Math.max(1, Math.ceil((now() - ms) / 86400000));
   const real = S.missions.filter(m => m.partnerId === p.id && m.status === 'done' && (m.doneAt || 0) >= ms).length;
-  const rides = base + real + (b.sim[p.id] || 0);
+  const base = own ? own : dd * (6 + gzpHashStr(p.id + gzpMonthKey()) % 6) + real;
+  const rides = base + (b.sim[p.id] || 0);
   const m = p.metrics || {}; const note = Math.max(0, Math.round(((p.rating || 4) - 4) * 200));
   const punct = Math.round((m.punct || 0.9) * 100) - gzpHashStr(p.id + 'p') % 7; const cancel = Math.round((m.cancel || 0) * 1000) + (gzpHashStr(p.id + 'c') % 3) * 10; /* petite variation de démonstration */
   return { rides, note, punct, cancel, pts: rides * 10 + note + punct - cancel };
@@ -282,23 +285,50 @@ Object.assign(A, {
    Les ventes de Zen sont de l'argent encaissé, pas encore gagné : elles ne s'ajoutent pas au résultat.
    ===================================================================== */
 const GZP_DAY = 86400000;
-const GZP_FIXED = { staff: 855000, tech: 300000, prizes: 855000 }; /* par mois : salaires des agents, serveurs-SMS-cartes, cadeaux du classement */
-function gzpFinDay(t) {
-  const d = new Date(t); d.setHours(12, 0, 0, 0); const key = d.toISOString().slice(0, 10);
-  const age = Math.max(0, Math.round((now() - +d) / GZP_DAY)); const h = gzpHashStr('fin' + key);
-  const wd = d.getDay(); const wk = wd === 6 ? 1.15 : wd === 0 ? .8 : 1;
-  const rides = Math.round(1100 * (1 - Math.min(age, 365) / 365 * .45) * (.85 + (h % 30) / 100) * wk);
-  const colis = Math.round(rides * .18); const cfg = S.settings; const com = cfg.commission || .1;
-  const volume = rides * 1300 + colis * 2100; const mm = volume * .55;
-  const gains = { com: Math.round(volume * com), express: Math.round(colis * .25) * (cfg.urgentFee || 500) };
-  const loss = { promo: Math.round(rides * .06) * 450, goals: Math.round(rides * .02) * 700, invite: (h % 5) * 2000, prizes: Math.round(GZP_FIXED.prizes / 30), ligdi: Math.round(mm * (cfg.dcashIn || .02)), refund: Math.round(rides * .004) * 1300, staff: Math.round(GZP_FIXED.staff / 30), tech: Math.round(GZP_FIXED.tech / 30) };
-  if (age === 0) { /* aujourd'hui : on ajoute les vraies courses faites dans la maquette */
-    const real = S.partners.reduce((s, p) => s + p.earn.filter(e => now() - e.ts < GZP_DAY).reduce((a, e) => a + (e.commission || 0), 0), 0);
-    gains.com += real;
-  }
-  const zen = Math.round(rides * .5) * 50 * 3;
-  return { rides: rides + colis, volume, gains, loss, zen };
+/* ---------- modèle économique unique (Admin, Agence, Pilote, Client) ----------
+   Tout part des vraies règles de la maquette : tarifs par km entre les vrais quartiers, commission,
+   codes promo actifs, défis du mois, cadeaux du classement choisis par l'Admin, salaires des agents.
+   Seules les HYPOTHÈSES ci-dessous sont supposées ; l'Admin peut les changer pour tester un scénario. */
+const ECO_DEFAULT = { pilots: 180, pilots0: 60, rides: 9, colis: 0.15, mm: 0.55, night: 0.15, promo: 0.06, perClient: 6, newClients: 0.12, invited: 0.3, tech: 350000, rent: 150000, refunds: 0.002 };
+function eco() { if (!S.settings.eco) S.settings.eco = Object.assign({}, ECO_DEFAULT); return Object.assign({}, ECO_DEFAULT, S.settings.eco); }
+/* prix moyen réel : moyenne des tarifs entre tous les quartiers servis (trajets de 1 à 12 km) */
+let ECO_PX = null;
+function ecoPrices() {
+  const sig = JSON.stringify(S.settings.tariffs) + Object.keys(ZONES).length; if (ECO_PX && ECO_PX.sig === sig) return ECO_PX;
+  const avg = svc => { const t = S.settings.tariffs[svc] || S.settings.tariffs.moto; const ks = Object.keys(ZONES); let n = 0, sum = 0;
+    for (const a of ks) for (const b of ks) { if (a === b) continue; const km = routeKm(a, b); if (km < 1 || km > 12) continue; sum += t.base + t.perKm * km; n++; } return n ? Math.round(sum / n) : t.base; };
+  ECO_PX = { sig, moto: avg('moto'), colis: avg('colis') }; return ECO_PX;
 }
+/* valeur d'un cadeau du classement à partir de son libellé (« 100 000 F de Zen », « Moto neuve »…) */
+function prizeValue(l) { const m = String(l).replace(/\s/g, '').match(/(\d{3,})F/); if (m) return +m[1]; if (/moto/i.test(l)) return 650000; if (/casque/i.test(l)) return 35000; if (/t[ée]l[ée]phone|smartphone/i.test(l)) return 90000; return 15000; }
+/* part des clients qui atteignent k courses dans le mois (loi géométrique de moyenne m) */
+const reachShare = (k, m) => Math.pow(1 - 1 / m, k - 1);
+function ecoDay(t) {
+  const E = eco(), PX = ecoPrices(), cfg = S.settings; const com = cfg.commission || .1;
+  const d = new Date(t); d.setHours(12, 0, 0, 0); const age = Math.max(0, Math.round((now() - +d) / GZP_DAY));
+  const h = gzpHashStr('eco' + d.toISOString().slice(0, 10)); const wd = d.getDay();
+  const pilots = Math.round(E.pilots - (E.pilots - E.pilots0) * Math.min(age, 365) / 365);
+  const day = (wd === 6 ? 1.12 : wd === 0 ? .78 : 1) * (.94 + (h % 13) / 100); /* samedi plus chargé, dimanche calme */
+  const trips = Math.round(pilots * E.rides * day); const colis = Math.round(trips * E.colis), rides = trips - colis;
+  const nightUp = 1 + E.night * ((nightCfg().pct) || .2);
+  const volume = Math.round((rides * PX.moto + colis * PX.colis) * nightUp); const avg = trips ? volume / trips : 0;
+  const cash = volume * (1 - E.mm);
+  /* gains */
+  const gains = { com: Math.round(volume * com), express: Math.round(colis * .25) * (cfg.urgentFee || 500) };
+  /* dépenses */
+  const promos = cfg.promos.filter(p => p.active); const disc = promos.length ? promos.reduce((s, p) => s + Math.min(p.max, avg * p.pct), 0) / promos.length : 0;
+  const clientsMonth = pilots * E.rides * 30 / E.perClient; /* clients actifs sur le mois */
+  const goalsMonth = GOALS.reduce((s, g) => { const share = g.kind === 'colis' ? E.colis * reachShare(g.n, Math.max(1.2, E.perClient * E.colis)) : reachShare(g.n, E.perClient); const val = g.code ? Math.min(g.max, (g.kind === 'colis' ? PX.colis : PX.moto) * g.pct) : 0; return s + share * clientsMonth * val; }, 0) + 90000; /* + 1 smartphone tiré au sort */
+  const inviteMonth = clientsMonth * E.newClients * E.invited * .5 * 2000; /* 1 000 F à l'ami + 1 000 F au parrain, si l'ami fait 5 courses */
+  const cb = typeof boardCfg === 'function' ? boardCfg() : BOARD_DEFAULT; const prizesMonth = cb.prizes.slice(0, cb.top).reduce((s, l) => s + prizeValue(l), 0);
+  const staffMonth = (S.staff || []).filter(x => x.active).reduce((s, x) => s + ((typeof TR_SALARY !== 'undefined' && TR_SALARY[x.profile]) || 130000), 0);
+  const loss = { promo: Math.round(trips * E.promo * disc), goals: Math.round(goalsMonth / 30), invite: Math.round(inviteMonth / 30), prizes: Math.round(prizesMonth / 30),
+    ligdi: Math.round(cash * com * (cfg.dcashIn || .02)), /* frais sur les achats de Zen (commission des courses en espèces) */
+    refund: Math.round(volume * E.refunds), staff: Math.round(staffMonth / 30), rent: Math.round(E.rent * S.agencies.length / 30), tech: Math.round(E.tech / 30) };
+  if (age === 0) gains.com += S.partners.reduce((s, p) => s + p.earn.filter(e => now() - e.ts < GZP_DAY && !e.sum).reduce((a, e) => a + (e.commission || 0), 0), 0); /* + vraies courses du jour dans la maquette */
+  return { pilots, rides: trips, volume, avg, gains, loss, zen: Math.round(cash * com) };
+}
+const gzpFinDay = ecoDay;
 const GZP_PER = { day: { n: 1, l: 'Aujourd’hui', prev: 'hier' }, week: { n: 7, l: '7 derniers jours', prev: 'la semaine d’avant' }, month: { n: 30, l: '30 derniers jours', prev: 'le mois d’avant' }, year: { n: 365, l: '12 derniers mois', prev: 'l’année d’avant' } };
 function gzpFinSum(fromAgo, n) {
   const out = { rides: 0, volume: 0, zen: 0, gains: {}, loss: {} };
@@ -324,6 +354,16 @@ function gzpFinBars(per) {
   return `<svg class="gzp-finbars" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gains et dépenses de GOZEN par période (données simulées)"><line x1="0" x2="${W}" y1="${H - pb}" y2="${H - pb}" class="ax"/>${bars}</svg>
   <div class="gzp-finleg"><span><i class="g"></i>Ce que GOZEN gagne</span><span><i class="p"></i>Ce que GOZEN dépense</span></div>`;
 }
+function ecoForm(cur) {
+  const E = eco(); const k = K(); if (!k.eco) k.eco = Object.assign({}, E);
+  const f = (key, l, unit) => `<label class="gzp-hyp"><span>${l}</span><span class="gzp-hyp-i"><input class="input sm num" inputmode="decimal" data-bind="ui.control.eco.${key}" value="${esc(String(k.eco[key]))}" aria-label="${esc(l)}"><small>${unit}</small></span></label>`;
+  return `<details class="gzp-hyps"><summary>Hypothèses de la simulation (modifiables)</summary><div class="gzp-hyp-g">
+    ${f('pilots', 'Pilotes actifs aujourd’hui', 'pilotes')}${f('pilots0', 'Pilotes actifs il y a un an', 'pilotes')}${f('rides', 'Courses par pilote et par jour', 'courses')}
+    ${f('perClient', 'Courses par client et par mois', 'courses')}${f('mm', 'Part payée en Mobile Money', 'sur 1')}${f('colis', 'Part de colis', 'sur 1')}
+    ${f('promo', 'Part des courses avec un code promo', 'sur 1')}${f('tech', 'Serveurs, SMS, cartes', 'F / mois')}${f('rent', 'Loyer d’une agence', 'F / mois')}</div>
+    <p class="cx-note">Prix moyen réel calculé sur les tarifs entre ${Object.keys(ZONES).length} quartiers : moto ${fmt(ecoPrices().moto)} F, colis ${fmt(ecoPrices().colis)} F.</p>
+    <button class="btn sm primary" data-a="k_ecoSave">Recalculer</button> <button class="btn sm light" data-a="k_ecoReset">Valeurs de départ</button></details>`;
+}
 function gzpFinPanel() {
   const per = GZP_PER[K().finPer] ? K().finPer : 'month'; const P = GZP_PER[per];
   const cur = gzpFinSum(0, P.n), prev = gzpFinSum(P.n, P.n); const diff = cur.net - prev.net;
@@ -348,14 +388,16 @@ function gzpFinPanel() {
         ${line('Codes promo', 'Réductions payées par GOZEN : le pilote touche le prix entier', L.promo, 1)}
         ${line('Défis du mois et parrainage', 'Courses offertes aux clients fidèles, 1 000 F par ami invité', L.goals + L.invite, 1)}
         ${line('Cadeaux du classement', 'Moto, Zen et bons pour les meilleurs pilotes du mois', L.prizes, 1)}
-        ${line('Frais LigdiCash', 'Prélevés sur les paiements Mobile Money', L.ligdi, 1)}
-        ${line('Remboursements', 'Courses annulées ou litiges gagnés par le client', L.refund, 1)}
-        ${line('Salaires des agents', 'Agences, guichet, support', L.staff, 1)}
+        ${line('Frais LigdiCash', 'Sur les achats de Zen des pilotes (les frais des courses sont payés par le pilote)', L.ligdi, 1)}
+        ${line('Remboursements et gestes', 'Litiges gagnés par le client, payés par GOZEN', L.refund, 1)}
+        ${line('Salaires des agents', `${(S.staff || []).filter(x => x.active).length} agents payés chaque mois`, L.staff, 1)}
+        ${line('Agences', `Loyer et électricité de ${S.agencies.length} agences`, L.rent, 1)}
         ${line('Serveurs, SMS et cartes', 'Fonctionnement de l’application', L.tech, 1)}
       </ul></div>
     </div>
+    ${(() => { const u = v => cur.rides ? Math.round(v / cur.rides) : 0; return `<div class="gzp-unit"><b>Sur une course moyenne de ${fmt(u(cur.volume))} F</b><span>le pilote garde <b class="num">${fmt(u(cur.volume - cur.g + G.express))} F</b></span><span>GOZEN gagne <b class="num cx-pos">${fmt(u(cur.g))} F</b></span><span>GOZEN dépense <b class="num cx-neg">${fmt(u(cur.p))} F</b></span><span>il reste <b class="num">${fmt(u(cur.net))} F</b></span></div>`; })()}
     <p class="gzp-fin-note">${ic('wallet', 'sm')}<span><b>Ventes de Zen : ${fcfa(cur.zen)} encaissés.</b> Cet argent n’est pas encore gagné : il appartient aux pilotes tant que leurs Zen ne sont pas utilisés. Il devient un gain (la commission) à chaque course faite.</span></p>
-    <p class="cx-note">Maquette · données simulées. Répartition : commission ${pc(G.com)} sur 100 des gains.</p></section>`;
+    ${ecoForm(cur)}<p class="cx-note">Maquette · données simulées, calculées avec les vrais tarifs, la vraie commission, les vrais codes promo, défis et cadeaux, et les hypothèses ci-dessus.</p></section>`;
 }
 {
   const finV0 = PAGES.d_finance;
@@ -363,5 +405,9 @@ function gzpFinPanel() {
     const h = finV0(); const i = h.indexOf('<div class="cx-kpis"');
     return i < 0 ? h + gzpFinPanel() : h.slice(0, i) + gzpFinPanel() + h.slice(i);
   };
-  Object.assign(A, { k_finPer: d => { if (!GZP_PER[d.v]) return; K().finPer = d.v; commit(); } });
+  Object.assign(A, { k_finPer: d => { if (!GZP_PER[d.v]) return; K().finPer = d.v; commit(); },
+    k_ecoSave: () => { if (K().role !== 'admin') { denyAccess('Hypothèses financières'); commit(); return; } const k = K(); if (!k.eco) return; const out = {}; const lim = { pilots: [1, 20000], pilots0: [1, 20000], rides: [1, 30], perClient: [1, 60], mm: [0, 1], colis: [0, 1], promo: [0, 1], tech: [0, 1e8], rent: [0, 1e8] };
+      for (const [key, [lo, hi]] of Object.entries(lim)) { const v = parseFloat(String(k.eco[key]).replace(',', '.')); if (!isFinite(v) || v < lo || v > hi) { toast('control', 'Valeur hors limites : ' + key, 'bad'); return; } out[key] = v; }
+      S.settings.eco = Object.assign(eco(), out); audit('Hypothèses de simulation financière modifiées', 'finance'); commit(); toast('control', 'Simulation recalculée', 'ok'); },
+    k_ecoReset: () => { if (K().role !== 'admin') { denyAccess('Hypothèses financières'); commit(); return; } S.settings.eco = Object.assign({}, ECO_DEFAULT); K().eco = null; commit(); toast('control', 'Valeurs de départ remises', 'ok'); } });
 }

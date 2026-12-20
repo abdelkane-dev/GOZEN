@@ -365,3 +365,11 @@ Format : une entrée par décision, datée, avec la raison.
 - **Admin › Finances** : tableau « Gains et pertes de GOZEN » (jour, semaine, mois, année). Comptabilité d'engagement : la commission compte à la fin de chaque course, payée en Mobile Money ou en espèces (via Zen). Les ventes de Zen sont de l'argent encaissé mais pas encore gagné, donc hors résultat (sinon double comptage). La trésorerie (control-money) reste en comptabilité de caisse : elle n'est pas fausse, elle compte les ventes de Zen au lieu des commissions espèces. Modèle simulé, signalé comme tel.
 - Bug corrigé : `gzpHash` inexistant cassait le classement (renommé `gzpHashStr`).
 - `DATA_GEN` passé à `2026-12-20b` (nouvelles descriptions des codes promo).
+
+## 20/12/2026 — Un seul modèle économique pour toute la maquette
+
+- Fini les chiffres au hasard : `ecoDay()` (js/gozen-plus.js) calcule chaque jour à partir des vraies règles : prix moyen réel (tarif moto/colis entre les 35 quartiers, trajets de 1 à 12 km : 1 261 F et 1 633 F), commission, tarif du soir, frais express, codes promo actifs, défis du mois (part des clients qui atteignent chaque seuil, loi géométrique), parrainage, cadeaux du classement (valeur lue dans les libellés choisis par l'Admin), salaires réels des agents (TR_SALARY), loyers des agences, serveurs.
+- Hypothèses affichées et modifiables dans Admin › Finances : 180 pilotes aujourd'hui (60 il y a un an), 9 courses par pilote et par jour, 6 courses par client et par mois, 55 % en Mobile Money, 15 % de colis, 6 % des courses avec un code promo.
+- Résultat par défaut : ~7,2 M F gagnés, ~4,4 M F dépensés, ~2,7 M F de résultat par mois aujourd'hui ; perte d'environ 0,7 M F par mois il y a un an (60 pilotes). Une course moyenne est détaillée : part du pilote, gain et dépense de GOZEN.
+- Frais LigdiCash des courses : payés par le pilote (comme affiché dans son écran). GOZEN ne paie que les frais sur les achats de Zen.
+- Pilote Moussa : un an d'historique réaliste (6 à 12 courses par jour, vrais prix, 45 % espèces), retraits hebdomadaires. Classement : courses du mois réalistes (6 à 11 par jour). Accueil Admin branché sur le même modèle.
