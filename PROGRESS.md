@@ -160,3 +160,7 @@ Reste à faire :
 ## 20/12/2026 — Choix du lieu (client)
 - [x] « Ma position actuelle » par défaut, libellés selon course ou colis.
 - [x] Dictée simulée avec confirmation, choix sur la carte (`c_mapOpen`, `c_mapSel`, `c_mapClose`, `c_micOk`, `c_micWrite`).
+
+## 20/12/2026 — Bloc 6 : Agent et Admin simplifiés
+- [x] 6 rubriques par application, onglets par rubrique, pastilles additionnées.
+- [x] Accueil Agent « À faire maintenant », doublons retirés (bandeau d'espace, boutons répétés).

@@ -417,3 +417,10 @@ Format : une entrée par décision, datée, avec la raison.
 - Le départ par défaut est « Ma position actuelle ». Les mots suivent la mission : course (Départ / Arrivée, « Où allez-vous ? ») ou colis (Récupérer à / Livrer à, « Où récupérer / livrer le colis ? »).
 - Deux gros boutons sous la recherche : « Dire le lieu » (dictée simulée, puis « J’ai compris : X. C’est bien ça ? » avec Oui / Redire / Écrire, lu à voix haute) et « Sur la carte » (quartiers touchables, nom affiché pour les plus proches, carte « Lieu choisi » + « Valider ce lieu »). Raison : utilisable sans savoir lire, sans retaper.
 - Le micro en double dans la barre de recherche est retiré (une seule façon par action).
+
+### 20/12/2026 — Bloc 6 : Agent et Admin rangés comme une console d'exploitation
+- Le menu passe de 16 entrées (Agent) et 21 entrées (Admin) à **6 rubriques** de chaque côté. Agent : Accueil, Carte, Pilotes, Problèmes, Caisse, Réglages. Admin : Accueil, Opérations, Personnes, Argent, Problèmes, Réglages.
+- Chaque rubrique montre ses pages en **onglets** en haut. Les pastilles du menu additionnent les attentes de la rubrique. Le fil d'Ariane indique « Rubrique › Onglet ».
+- L'accueil Agent commence par « À faire maintenant » (clients au guichet, dossiers, recharges, litiges, réclamations, caisse), comme l'Admin. Les chiffres déjà présents dans « À faire » sont retirés de la rangée du dessous.
+- Retirés car répétitifs : le bandeau « Espace Agence / Administration centrale », le bouton « Mon guichet » doublon et, dans « Actions principales », les boutons qui mènent à un onglet de la même rubrique.
+- Raison : comme chez Heetch ou MOUV, une personne au bureau doit retrouver chaque chose en un ou deux clics, toujours au même endroit. Les pages, les droits et les journaux restent les mêmes.

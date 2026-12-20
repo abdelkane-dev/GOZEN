@@ -779,3 +779,124 @@ Object.assign(A, {
   c_pick: d => { C().pickMap = false; C().mapSel = ''; pickBase(d); },
   c_back: d => { if (C().pickMap) { C().pickMap = false; C().mapSel = ''; return commit(); } backPick(d); },
 });
+
+/* =====================================================================
+   Bloc 6 : Agent et Admin rangés comme une vraie console d'exploitation (façon Heetch, MOUV).
+   - 6 rubriques seulement dans le menu, toujours au même endroit ; chaque rubrique a ses onglets en haut.
+   - L'accueil commence par « À faire maintenant » : chaque tâche a un chiffre et un bouton qui y mène.
+   - Plus de bandeau qui répète le fil d'Ariane. Mêmes pages, mêmes droits qu'avant.
+   ===================================================================== */
+const SECTIONS = {
+  agent: [
+    ['Accueil', 'grid', [['a_home', 'Vue du jour'], ['a_flow', 'Mon guichet'], ['a_desk', 'Clients au guichet']]],
+    ['Carte', 'map', [['a_map', 'Carte en direct'], ['a_ops', 'Courses en cours'], ['a_motos', 'Motos et locations']]],
+    ['Pilotes', 'users', [['a_dossiers', 'Dossiers à vérifier'], ['a_onboard', 'Inscrire un pilote'], ['a_fiche', 'Chercher un client ou pilote']]],
+    ['Problèmes', 'help', [['a_disputes', 'Litiges'], ['a_tickets', 'Réclamations'], ['a_guide', 'Que faire si…']]],
+    ['Caisse', 'cash', [['a_zen', 'Vendre des Zen'], ['a_cash', 'Caisse du jour'], ['a_wallet', 'Mon salaire']]],
+    ['Réglages', 'gear', [['a_team', 'Mon équipe'], ['a_rights', 'Mes droits']]],
+  ],
+  admin: [
+    ['Accueil', 'grid', [['d_home', 'Vue du jour'], ['d_approvals', 'À valider'], ['d_analytics', 'Statistiques']]],
+    ['Opérations', 'map', [['d_fleet', 'Carte de la flotte'], ['d_missions', 'Courses'], ['d_board', 'Classement des pilotes']]],
+    ['Personnes', 'users', [['d_users', 'Clients et pilotes'], ['d_fiche', 'Chercher une personne'], ['d_agencies', 'Agences']]],
+    ['Argent', 'cash', [['d_finance', 'Résultats'], ['d_treasury', 'Trésorerie et paie'], ['d_pricing', 'Tarifs'], ['d_ads', 'Publicités']]],
+    ['Problèmes', 'help', [['d_disputes', 'Litiges'], ['d_tickets', 'Réclamations'], ['d_agents', 'Problèmes des agents'], ['d_guide', 'Que faire si…']]],
+    ['Réglages', 'gear', [['d_auto', 'Robot'], ['d_staff', 'Équipe'], ['d_rights', 'Droits'], ['d_roles', 'Rôles'], ['d_security', 'Sécurité'], ['d_audit', 'Journal'], ['d_shield', 'Bouclier'], ['d_fest', 'Fêtes'], ['d_load', 'Test de charge']]],
+  ],
+};
+const SEC_HIDE = ['d_notifs']; /* la cloche en haut suffit */
+/* toute page oubliée tombe dans Réglages : rien ne disparaît */
+(function secComplete() {
+  for (const sp of ['agent', 'admin']) {
+    const known = new Set(SECTIONS[sp].flatMap(s => s[2].map(t => t[0])));
+    const pre = sp === 'admin' ? 'd_' : 'a_'; const nav = sp === 'admin' ? ADMIN_NAV : AGENT_NAV;
+    for (const id of Object.keys(PAGES)) if (id.startsWith(pre) && !known.has(id) && !SEC_HIDE.includes(id)) { const n = nav.find(x => x[0] === id); SECTIONS[sp][SECTIONS[sp].length - 1][2].push([id, n ? n[2] : id]); }
+  }
+})();
+const secSpace = page => String(page).startsWith('d_') ? 'admin' : 'agent';
+const secOf = page => SECTIONS[secSpace(page)].find(s => s[2].some(t => t[0] === page));
+const secTabs = s => s[2].filter(([id]) => PAGES[id] && canAccess(id));
+/* files d'attente : même calcul que les pastilles du menu */
+function secCounts() {
+  const k = K(); const sc = a => inScope(a);
+  return {
+    a_dossiers: S.partners.filter(p => p.status === 'pending' && sc(p.agency)).length,
+    a_zen: S.rechargeReq.filter(r => r.status === 'pending' && sc(r.agency)).length,
+    a_tickets: S.tickets.filter(t => t.status !== 'closed' && ticketInScope(t)).length,
+    a_desk: S.visits.filter(v => ['waiting', 'escalated'].includes(v.status) && sc(v.agency)).length,
+    a_disputes: S.disputes.filter(d => ['open', 'review'].includes(d.status) && sc(d.agency)).length,
+    d_security: k.role === 'admin' ? S.sec.alerts.length : 0,
+    d_approvals: (S.approvals || []).filter(a => a.status === 'pending').length,
+    d_agents: (S.staff || []).filter(x => x.locked).length,
+    d_disputes: k.role === 'admin' ? S.disputes.filter(d => ['open', 'review', 'escalated'].includes(d.status)).length : 0,
+    d_tickets: k.role === 'admin' ? S.tickets.filter(t => t.status === 'open').length : 0,
+    d_ads: k.role === 'admin' ? adsState().filter(a => a.status === 'pending').length : 0,
+  };
+}
+kSpaceBar = function () { return ''; }; /* le fil d'Ariane dit déjà où l'on est */
+navRegroup = function () {}; /* remplacé par les rubriques */
+for (const key of Object.keys(NAV_TABS)) delete NAV_TABS[key]; /* anciens onglets : remplacés par ceux des rubriques */
+{
+  /* onglets de la rubrique en haut de chaque page */
+  const secTabBar = page => {
+    const s = secOf(page); if (!s) return ''; const tabs = secTabs(s); if (tabs.length < 2) return ''; const n = secCounts();
+    return `<nav class="cx-tabs gzp-navtabs gzp-sectabs" aria-label="${s[0]}">${tabs.map(([id, l]) => `<button data-a="k_page" data-p="${id}" aria-current="${id === page ? 'page' : 'false'}">${l}${n[id] ? `<span class="cnt num">${n[id]}</span>` : ''}</button>`).join('')}</nav>`;
+  };
+  for (const id of Object.keys(PAGES)) { const base = PAGES[id]; if (typeof base !== 'function' || base.gzpSec) continue; const f = function () { return secTabBar(id) + base.apply(this, arguments); }; f.gzpSec = true; PAGES[id] = f; }
+  const rcSec = R.control;
+  R.control = function () {
+    const k = K(); if (!k.authed) return rcSec.apply(this, arguments);
+    const page = k.page; const sp = k.role === 'admin' ? 'admin' : 'agent'; const n = secCounts();
+    const entries = SECTIONS[sp].map(s => { const t = secTabs(s); return t.length ? [t[0][0], s[1], s[0]] : null; }).filter(Boolean);
+    const groups = sp === 'admin' ? ADMIN_GROUPS : AGENT_GROUPS; groups.splice(0, groups.length, ['', entries]);
+    let h = rcSec.apply(this, arguments);
+    const cur = canAccess(page) && secSpace(page) === sp ? secOf(page) : null;
+    for (const s of SECTIONS[sp]) {
+      const t = secTabs(s); if (!t.length) continue; const lead = t[0][0];
+      const sum = t.reduce((a, [id]) => a + (n[id] || 0), 0);
+      h = h.replace(new RegExp(`(<button class="cx-navi[^"]*" data-a="k_page" data-p="${lead}" )[^>]*?(title="[^"]*">[\\s\\S]*?<span class="t">[^<]*</span>)(?:<span class="cnt num">\\d+</span>)?`),
+        (m, a, b) => `${a}${cur === s ? 'aria-current="page" ' : ''}${b}${sum ? `<span class="cnt num">${sum}</span>` : ''}`);
+    }
+    if (cur) {
+      /* bandeau « Actions principales » : pas de bouton qui répète un onglet de la même rubrique */
+      const ids = new Set(cur[2].map(x => x[0]));
+      h = h.replace(/<div class="adm-act-b">([\s\S]*?)<\/div><\/div>/, (m, inner) => `<div class="adm-act-b">${inner.replace(/<button class="btn[^"]*" data-a="k_page" data-p="([a-z_]+)"[^>]*>[\s\S]*?<\/button>/g, (b, id) => ids.has(id) ? '' : b)}</div></div>`);
+      const tab = cur[2].find(x => x[0] === page); h = h.replace(/<div class="cx-crumb">[\s\S]*?<\/b><\/div>/, `<div class="cx-crumb"><span>${cur[0]}</span>${ic('chev', 'sm')}<b>${tab ? tab[1] : cur[0]}</b></div>`); }
+    return h;
+  };
+}
+/* Agent › Accueil : « À faire maintenant » en premier (même présentation que l'Admin), chiffres ensuite, bilan 30 jours en bas */
+function agTodo() {
+  const n = secCounts(); const k = K();
+  const shiftOpen = !!(k.shift && k.shift.counted != null);
+  const L = [
+    { ic: 'users', n: n.a_desk, l: 'Clients au guichet', s: n.a_desk ? 'Ils attendent : recevez le premier' : 'Personne n’attend', b: 'Recevoir', p: 'a_desk', tone: 'bad' },
+    { ic: 'idcard', n: n.a_dossiers, l: 'Dossiers pilotes à vérifier', s: n.a_dossiers ? 'Pièces et photos à contrôler' : 'Tous vérifiés', b: 'Vérifier', p: 'a_dossiers', tone: 'warn' },
+    { ic: 'bolt', n: n.a_zen, l: 'Recharges de Zen à encaisser', s: n.a_zen ? 'Le pilote paie au guichet' : 'Toutes encaissées', b: 'Encaisser', p: 'a_zen', tone: 'info' },
+    { ic: 'scale', n: n.a_disputes, l: 'Litiges à traiter', s: n.a_disputes ? 'Écouter les deux côtés, puis décider' : 'Aucun litige', b: 'Traiter', p: 'a_disputes', tone: 'warn' },
+    { ic: 'help', n: n.a_tickets, l: 'Réclamations', s: n.a_tickets ? 'Répondre au client ou au pilote' : 'Aucune réclamation', b: 'Répondre', p: 'a_tickets', tone: 'warn' },
+    { ic: 'cash', n: shiftOpen ? 0 : 1, show: shiftOpen ? '✓' : '!', l: 'Caisse du jour', s: shiftOpen ? 'Caisse ouverte et comptée' : 'Comptez la caisse avant d’encaisser', b: shiftOpen ? 'Voir' : 'Ouvrir', p: 'a_cash', tone: 'champ' },
+  ].filter(x => canAccess(x.p));
+  const tot = L.filter(x => x.n).length;
+  return `<section class="adm-todo gzp-agtodo" aria-labelledby="ag-todo-h"><div class="adm-todo-h"><h2 id="ag-todo-h">À faire maintenant</h2><span class="adm-todo-n">${tot ? `${tot} sujet${tot > 1 ? 's' : ''} en attente` : 'Tout est à jour'}</span></div>
+    <div class="adm-todo-g">${L.map(x => `<article class="adm-td${x.n ? ' is-on t-' + x.tone : ''}"><div class="adm-td-top"><span class="adm-td-ic" aria-hidden="true">${ic(x.ic, 'sm')}</span><b class="num">${x.show ?? x.n}</b></div><span class="adm-td-l">${x.l}</span><span class="adm-td-s">${esc(x.s)}</span><button class="btn ${x.n ? 'primary' : 'light'} sm" data-a="k_page" data-p="${x.p}">${x.b}${ic('chev', 'sm')}</button></article>`).join('')}</div></section>`;
+}
+{
+  const aHomeSec = PAGES.a_home;
+  PAGES.a_home = function () {
+    let h = aHomeSec.apply(this, arguments); if (!canAccess('a_home')) return h;
+    const agId = K().role === 'admin' ? 'AG-ACI' : K().agency; const pan = ecoAgencyPanel(agId);
+    if (h.includes(pan)) h = h.replace(pan, '') + pan;
+    /* les files d'attente sont déjà dans « À faire » : on ne garde que les chiffres d'activité */
+    const t = document.createElement('template'); t.innerHTML = h; const c = t.content;
+    const row = c.querySelector('.cx-kpis');
+    if (row) {
+      row.querySelectorAll(':scope > .cx-kpi').forEach(x => { if (/Dossiers à vérifier|Litiges ouverts/.test(x.querySelector('.cx-kpi-l')?.textContent || '')) x.remove(); });
+      row.style.setProperty('--n', row.children.length);
+      row.insertAdjacentHTML('beforebegin', agTodo());
+    } else c.prepend(document.createRange().createContextualFragment(agTodo()));
+    c.querySelectorAll('button.btn[data-p="a_flow"]').forEach(x => x.remove()); /* « Mon guichet » est déjà un onglet */
+    return t.innerHTML;
+  };
+  PAGES.a_home.gzpSec = true;
+}
