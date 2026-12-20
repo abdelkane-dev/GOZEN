@@ -74,7 +74,7 @@ Première partie : chaque écran et les routes qu'il lit à l'ouverture. Seconde
 
 <!-- actions:debut -->
 
-_Bloc généré par `node tools/build-api.mjs` : 419 actions, 0 non couverte(s)._
+_Bloc généré par `node tools/build-api.mjs` : 420 actions, 0 non couverte(s)._
 
 ### client-v3.js ·
 
@@ -472,6 +472,7 @@ _Bloc généré par `node tools/build-api.mjs` : 419 actions, 0 non couverte(s).
 | `c_gzpBack` | locale, sans serveur (thème, apparence, sons) |
 | `c_hist` | locale, sans serveur (thème, apparence, sons) |
 | `c_histTab` | locale, sans serveur (thème, apparence, sons) |
+| `c_say` | locale, sans serveur (thème, apparence, sons) |
 | `k_adApprove` | `POST /admin/v1/ads/{id}/review` 🔐 |
 | `k_adPause` | `POST /admin/v1/ads/{id}/review` 🔐 |
 | `k_adReject` | `POST /admin/v1/ads/{id}/review` 🔐 |
@@ -480,6 +481,7 @@ _Bloc généré par `node tools/build-api.mjs` : 419 actions, 0 non couverte(s).
 | `k_ecoReset` | `PUT /admin/v1/finance/assumptions` 🔐 |
 | `k_ecoSave` | `PUT /admin/v1/finance/assumptions` 🔐 |
 | `k_finPer` | `GET /admin/v1/finance/pnl?period=day\|week\|month\|year` 🔐 |
+| `k_mxFsTog` | locale, sans serveur (navigation et feuilles) |
 | `k_nightForce` | `PUT /admin/v1/pricing/night` 🔐 |
 | `k_nightOn` | `PUT /admin/v1/pricing/night` 🔐 |
 | `k_nightRisk` | `PUT /admin/v1/pricing/night` 🔐 |

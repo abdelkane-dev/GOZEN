@@ -388,3 +388,9 @@ Format : une entrée par décision, datée, avec la raison.
 ## 20/12/2026 — Agence : vrais chiffres du modèle
 - **Décision** : le tableau Agence affiche « Votre agence sur 30 jours » (pilotes, courses, Zen vendus, commission rapportée, salaires, loyer, ce que l'agence rapporte ou coûte). Les petites courbes des tableaux Agence et Admin viennent du modèle (`ecoSpark`), plus de séries au hasard.
 - **Raison** : demande du porteur de projet : mêmes règles partout (Client, Pilote, Agence, Admin), pour voir ce que GOZEN gagne et perd.
+
+## 20/12/2026 — Carte d'abord + menus simplifiés (bloc 5, 1re partie)
+- **Carte plein écran (Agence, Admin)** : seulement la recherche et trois boutons « Liste · Filtres · Zones ». La liste, les filtres et les cercles des zones ne s'affichent que si on les demande. Raison : demande du porteur de projet, voir l'intérieur de la carte.
+- **Téléphones (Client, Pilote)** : plus de boutons + et − (on zoome avec deux doigts, comme Heetch), « Bonjour » remonté dans la barre du haut avec le bouton d'écoute, tuiles Classement / Défis sur une ligne fine, pub à gauche pour ne pas cacher les boutons de la carte.
+- **Menus** : Agence = Aujourd'hui, Flotte, Pilotes, Problèmes, Caisse + Réglages ; Admin = Aujourd'hui, Flotte, Personnes, Problèmes, Argent, Chiffres + Réglages. Mêmes pages et mêmes droits ; une page non classée tombe dans Réglages.
+- **Accueil Admin** : clients, pilotes, courses, recharges et commission tirés du modèle économique (plus de 12 480 / 335 / 437 fixes).

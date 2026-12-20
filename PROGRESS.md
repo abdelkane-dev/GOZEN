@@ -148,3 +148,7 @@ Reste à faire :
 - Publicités sponsorisées : accueil Client, Argent Pilote, page Admin › Publicités (validation), revenu compté dans Finances. Aperçu : docs/refonte/apercu-publicites.png.
 - Chiffres Agence branchés sur le modèle (panneau 30 jours + courbes).
 - Reste : bloc 5 (refonte Agence 5 entrées + Admin 6 entrées, automatisation).
+
+## 20/12/2026 — Bloc 5 (1re partie) fait
+- Carte plein écran allégée (Agence, Admin), accueils téléphone plus dégagés, menus Agence 5 + Réglages et Admin 6 + Réglages, accueil Admin sur le modèle.
+- Reste : automatisation (attribution auto des courses, relances, paie), finitions des pages internes.

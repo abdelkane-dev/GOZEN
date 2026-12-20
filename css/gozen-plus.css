@@ -175,3 +175,26 @@
 .gzp-agency .gzp-fin-line.ok b { color: var(--ok, #1f8a4c); }
 .gzp-agency .gzp-fin-line.bad b { color: var(--bad, #c0392b); }
 .gzp-agency .gzp-fin-line.tot { border-bottom: 0; font-weight: 700; font-size: 15px; }
+
+/* Carte plein écran allégée */
+.gzp-fslite .gzp-fsbar { margin-top: 8px; }
+.gzp-fslite .mx-body:empty { display: none; }
+.gzp-fslite.mx-panel { background: transparent; box-shadow: none; }
+/* Accueil Client : la pub ne couvre plus les boutons de la carte (colonne de droite libre) */
+.v4-home .gzp-adwrap { right: 68px; top: 66px; }
+.v4-home .gzp-ad { margin: 0; }
+.v4-home .gzp-ad-main { padding: 8px 40px 8px 8px; }
+.v4-home .gzp-ad-main b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+.v4-home .gzp-ad-logo { width: 30px; height: 30px; font-size: 12px; }
+.v4-home .gzp-ad-x { width: 32px; height: 32px; top: 5px; right: 5px; }
+.v4-home .gzp-ad-offer { padding-left: 46px; }
+.v4-float .v4-say { margin-left: auto; margin-right: 8px; }
+/* tuiles Classement / Défis en une ligne fine sur l'accueil */
+.gzapp .v4-home .gzp-tiles { gap: 8px; margin: 8px 0 2px; }
+.gzapp .v4-home .gzp-tile { padding: 8px 12px; border-radius: 22px; gap: 8px; }
+.gzapp .v4-home .gzp-tile .grow { flex-direction: row; align-items: baseline; gap: 6px; }
+.gzapp .v4-home .gzp-tile small { font-size: 11px; white-space: nowrap; }
+.gzapp .v4-home .gzp-tile b { font-size: 13.5px; }
+.gzapp .v4-home .gzp-tile { min-width: 0; overflow: hidden; }
+/* Téléphones : on zoome avec deux doigts ; on ne garde que « type de carte » et « recentrer » (comme Heetch) */
+.v4-home .gl-zoom, .v4-phome .gl-zoom, .v4-home .gz-ctl-z, .v4-phome .gz-ctl-z { display: none !important; }

@@ -4,8 +4,8 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 
 - Routes du contrat : **251** (30 idempotentes 🔁, 14 en double validation 🔐).
 - Routes par public : 111 Client et Pilote, 62 Agent, 78 Admin.
-- Actions `data-a` trouvées dans la maquette : **419**.
-- Servies par au moins une route : **284** · locales, sans serveur seulement : **135** · **non couvertes : 0**.
+- Actions `data-a` trouvées dans la maquette : **420**.
+- Servies par au moins une route : **284** · locales, sans serveur seulement : **136** · **non couvertes : 0**.
 
 ## client-v3.js
 
@@ -403,6 +403,7 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `c_gzpBack` | locale, sans serveur (thème, apparence, sons) |
 | `c_hist` | locale, sans serveur (thème, apparence, sons) |
 | `c_histTab` | locale, sans serveur (thème, apparence, sons) |
+| `c_say` | locale, sans serveur (thème, apparence, sons) |
 | `k_adApprove` | `POST /admin/v1/ads/{id}/review` 🔐 |
 | `k_adPause` | `POST /admin/v1/ads/{id}/review` 🔐 |
 | `k_adReject` | `POST /admin/v1/ads/{id}/review` 🔐 |
@@ -411,6 +412,7 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `k_ecoReset` | `PUT /admin/v1/finance/assumptions` 🔐 |
 | `k_ecoSave` | `PUT /admin/v1/finance/assumptions` 🔐 |
 | `k_finPer` | `GET /admin/v1/finance/pnl?period=day\|week\|month\|year` 🔐 |
+| `k_mxFsTog` | locale, sans serveur (navigation et feuilles) |
 | `k_nightForce` | `PUT /admin/v1/pricing/night` 🔐 |
 | `k_nightOn` | `PUT /admin/v1/pricing/night` 🔐 |
 | `k_nightRisk` | `PUT /admin/v1/pricing/night` 🔐 |

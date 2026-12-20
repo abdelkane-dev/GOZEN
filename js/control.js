@@ -633,8 +633,8 @@ PAGES.a_tickets = () => {
 PAGES.d_home = () => {
   const B = S.base; const today = S.missions.filter(m => now() - m.createdAt < 86400000);
   const ecoD = t => typeof ecoDay === 'function' ? ecoDay(t).rides : 520; const hr = new Date(now()).getHours(); /* modèle économique commun (js/gozen-plus.js) */
-  const done = S.missions.filter(m => m.status === 'done' && now() - (m.doneAt || 0) < 86400000).length + Math.round(ecoD(now()) * Math.min(1, Math.max(0, (hr - 6) / 16)));
-  const canc = S.missions.filter(m => m.status === 'cancelled').length + 19;
+  const done = S.missions.filter(m => m.status === 'done' && now() - (m.doneAt || 0) < 86400000).length + Math.round(ecoD(now()) * Math.min(1, Math.max(0, (hr - 6) / 16)) * .92);
+  const canc = S.missions.filter(m => m.status === 'cancelled').length + ecoHome().cancNow; const EH = ecoHome();
   const zenSold = S.tx.filter(t => t.type === 'zen_buy').reduce((s, t) => s + t.fcfa, 0);
   const zenUsed = S.tx.filter(t => t.type === 'zen_consume').reduce((s, t) => s + t.zen, 0);
   const days = [...Array(14)].map((_, i) => ecoD(now() - (13 - i) * 86400000));
@@ -653,16 +653,16 @@ PAGES.d_home = () => {
   const agN = S.agencies.length;
   return `<div class="cx-hello"><div><h1>Tableau de bord</h1><p>${dayLong()} · toutes agences · Bamako</p></div><div class="cx-head-r">${demoNote}<button class="btn light sm" data-a="k_page" data-p="d_missions">${ic('list', 'sm')}Missions</button><button class="btn primary sm" data-a="k_page" data-p="d_fleet">${ic('map', 'sm')}Carte de flotte</button></div></div>` +
     `<div class="cx-bigkpis">${[
-      ['users', 'Clients', B.clients + S.clients.length - 7, '+12 %'],
-      ['moto', 'Pilotes actifs', B.active + S.partners.filter(p => p.online).length, '+8 %'],
+      ['users', 'Clients actifs ce mois', EH.clients + S.clients.length, EH.dClients],
+      ['moto', 'Pilotes actifs', EH.pilots, EH.dPilots],
       ['building', 'Agences', agN, `${agN} ouvertes`],
-      ['wallet', 'Transactions du mois', String((B.revenueMonth / 1e6).toFixed(1)).replace('.', ',') + ' M', '+14 %', 'FCFA'],
+      ['wallet', 'Courses payées (30 j)', String((EH.volume / 1e6).toFixed(1)).replace('.', ',') + ' M', EH.dVolume, 'FCFA'],
     ].map(([i, l, v, d, u], n) => `<div class="cx-bk" style="--i:${n}"><span class="cx-bk-ic" aria-hidden="true">${ic(i)}</span><div class="cx-bk-m"><b class="num">${typeof v === 'number' ? `<span data-count="${Math.round(v)}">${fmt(v)}</span>` : v}${u ? ` <small>${u}</small>` : ''}</b><span>${l}</span>${d.startsWith('+') ? `<em class="cx-delta up">${d}</em>` : `<em class="cx-bk-s">${d}</em>`}</div></div>`).join('')}</div>` +
-    kpis([kc('Missions du jour', today.length + 431, { ico: 'navi', d: '+9,4 %', spark: days, sparkTone: 'accent' }),
-      kc('Missions terminées', done, { ico: 'check', sub: '96 % réussies', spark: ecoSpark('rides'), sparkTone: 'ok' }),
-      kc('Missions annulées', canc, { ico: 'x', d: '−2 %', goodDown: true, sub: 'vs hier', spark: ecoSpark('canc'), sparkTone: 'bad' }),
-      kc('Recharges de Zen', mfc(zenSold + 1840000), { ico: 'bolt', spark: ecoSpark('zen'), sparkTone: 'champ' }),
-      kc('Zen consommés (30 j)', zenUsed + 9620, { ico: 'chart', sub: 'toutes agences' })]) +
+    kpis([kc('Missions du jour', today.length + EH.ridesNow, { ico: 'navi', d: EH.dRides, spark: days, sparkTone: 'accent' }),
+      kc('Missions terminées', done, { ico: 'check', sub: 'les autres sont en route ou annulées', spark: ecoSpark('rides'), sparkTone: 'ok' }),
+      kc('Missions annulées', canc, { ico: 'x', goodDown: true, sub: 'environ 4 sur 100', spark: ecoSpark('canc'), sparkTone: 'bad' }),
+      kc('Recharges de Zen', mfc(zenSold + EH.zenNow), { ico: 'bolt', spark: ecoSpark('zen'), sparkTone: 'champ' }),
+      kc('Commission prise en Zen (30 j)', mfc(EH.zen30), { ico: 'chart', sub: 'toutes agences' })]) +
   `<div class="cx-grid g-home">
     <section class="cx-panel cx-mapcard"><div class="cx-ph"><h2>Flotte en temps réel</h2><div class="cx-ph-r"><span class="cx-live"><i></i>${live.length} trajets actifs</span><button class="cx-link" data-a="k_page" data-p="d_fleet">Voir tout</button></div></div>
       <div class="cx-mapbox cx-home-map">${mapSVG({ key: 'home', noZoomUI: true, theme: dk ? 'dark' : 'light', fleet: fleetMarkers(), routes: live, agencies: true, pad: [24, 24, 52, 24] })}

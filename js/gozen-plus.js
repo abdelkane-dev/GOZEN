@@ -202,7 +202,7 @@ const gzpTiles = () => { const list = boardRanking(); const top = list[0]; const
 const cHomeV4 = cHome;
 cHome = function () {
   const v = C().gzp; if (v === 'board') return boardScreen('client', null); if (v === 'goals') return goalsScreen(); if (v === 'hist') return histScreen('client');
-  const h = cHomeV4(); const sn = simNote(); const i = h.lastIndexOf(sn); return i < 0 ? h : h.slice(0, i) + gzpTiles() + h.slice(i);
+  const h = cHomeV4(); const sn = simNote(); const i = h.lastIndexOf(sn); const t = gzpTiles().replace('<small>Défis du mois</small>', '<small>Défis</small>').replace(' courses</b>', '</b>'); return i < 0 ? h : h.slice(0, i) + t + h.slice(i);
 };
 const cProfileV4 = cProfile;
 cProfile = function () {
@@ -438,7 +438,13 @@ function adCard(app) {
 }
 {
   const cHomeAd = cHome;
-  cHome = function () { const h = cHomeAd(); if (C().gzp) return h; const ad = adCard('client'); if (!ad) return h; return h.replace('</header>', '</header>' + `<div class="gzp-adwrap">${ad}</div>`); };
+  cHome = function () {
+    let h = cHomeAd(); if (C().gzp) return h;
+    /* carte d'abord : le « Bonjour » et son bouton d'écoute montent dans la barre flottante, le panneau du bas rétrécit */
+    const m = h.match(/<div class="v4-hello"><span>[^<]*<\/span>(<button class="v4-ib" data-a="c_say"[\s\S]*?<\/button>)<\/div>/);
+    if (m) { h = h.replace(m[0], ''); h = h.replace('<header class="v4-float">', '<header class="v4-float">').replace(/(<\/button>)(<button[^>]*data-a="c_go"[^>]*aria-label="[^"]*otification)/, '$1' + m[1].replace('class="v4-ib"', 'class="v4-fab v4-say"') + '$2'); if (!h.includes('v4-say')) h = h.replace('</header>', m[1].replace('class="v4-ib"', 'class="v4-fab v4-say"') + '</header>'); }
+    const ad = adCard('client'); return ad ? h.replace('</header>', '</header>' + `<div class="gzp-adwrap">${ad}</div>`) : h;
+  };
   const pEarnAd = pEarnings;
   pEarnings = function () { const h = pEarnAd(); const ad = adCard('partner'); return ad ? h.replace('<section class="pv-split">', ad + '<section class="pv-split">') : h; };
   const opn = (u, d) => { const a = adsState().find(x => x.id === d.id && x.status === 'approved'); if (!a) return; if (u.adOpen !== a.id) a.clicks++; u.adOpen = u.adOpen === a.id ? '' : a.id; commit(); };
@@ -494,4 +500,67 @@ function ecoAgencyPanel(agId) {
 {
   const aHomeEco = PAGES.a_home;
   PAGES.a_home = function () { const h = aHomeEco(); const agId = K().role === 'admin' ? 'AG-ACI' : K().agency; const i = h.indexOf('<div class="cx-grid g-21">'); return i < 0 ? h : h.slice(0, i) + ecoAgencyPanel(agId) + h.slice(i); };
+}
+
+/* =====================================================================
+   Carte en plein écran (Agence et Admin) : la carte d'abord.
+   Par défaut : seulement la recherche et une rangée « Liste · Filtres · Zones ». La liste, les filtres
+   et les zones (cercles pointillés) ne s'ouvrent que si on les demande. Une fiche sélectionnée reste visible.
+   ===================================================================== */
+{
+  const mxPanelBase = mxPanel, mxPadBase = mxPad;
+  const fsOn = () => !!(MX().fs);
+  mxPanel = function () {
+    const x = MX(); const h = mxPanelBase(); if (!fsOn() || x.sel || (x.q || '').trim()) return h;
+    const n = mxFiltered().length; const tg = (k, label, ico, pressed) => `<button class="mx-fchip" data-a="k_mxFsTog" data-k="${k}" aria-pressed="${!!pressed}">${ic(ico, 'sm')}${label}</button>`;
+    const bar = `<div class="mx-chips gzp-fsbar" role="group" aria-label="Afficher sur la carte">${tg('list', `Liste <b class="num">${n}</b>`, 'list', x.fsList)}${tg('filt', 'Filtres', 'gear', x.fsFilt)}${mxAdmin() ? tg('zones', 'Zones', 'map', x.fsZones) : ''}</div>`;
+    let out = h;
+    if (!x.fsFilt) out = out.replace(/<div class="mx-chips" role="group" aria-label="Filtrer par statut">[\s\S]*?<div class="mx-body"/, '<div class="mx-body"');
+    if (!x.fsList) out = out.replace(/<div class="mx-body" data-key="mx-body">[\s\S]*<\/div><\/section>$/, '<div class="mx-body" data-key="mx-body"></div></section>');
+    out = out.replace('<section class="mx-panel', '<section class="gzp-fslite mx-panel');
+    return out.replace(/(<div class="mx-search">[\s\S]*?<\/div>)/, '$1' + bar);
+  };
+  mxPad = function (fs) { const p = mxPadBase(fs); const x = MX(); if (fs && window.innerWidth > 860 && !x.sel && !x.fsList) return [p[0], p[1], p[2], 28]; return p; };
+  const mapSVGfs = mapSVG;
+  mapSVG = function (o = {}) { if (o.key === 'mx' && fsOn() && !MX().fsZones) o = Object.assign({}, o, { geofence: false }); return mapSVGfs(o); };
+  Object.assign(A, { k_mxFsTog: d => { const x = MX(); const key = { list: 'fsList', filt: 'fsFilt', zones: 'fsZones' }[d.k]; if (!key) return; x[key] = !x[key]; commit(); } });
+}
+
+/* =====================================================================
+   Bloc 5 : menus Agence et Admin simplifiés. Mêmes pages, mêmes droits ; seuls les groupes changent :
+   Agence = 5 entrées (Aujourd'hui, Flotte, Pilotes, Problèmes, Caisse) + Réglages.
+   Admin  = 6 entrées (Aujourd'hui, Flotte, Personnes, Problèmes, Argent, Chiffres) + Réglages.
+   Toute page non classée (ajoutée plus tard) tombe dans Réglages : rien ne disparaît.
+   ===================================================================== */
+const NAV_PLAN = {
+  agent: [['Aujourd’hui', ['a_home', 'a_flow', 'a_desk']], ['Flotte', ['a_map', 'a_ops', 'a_motos']], ['Pilotes', ['a_onboard', 'a_dossiers', 'a_fiche']],
+    ['Problèmes', ['a_disputes', 'a_tickets', 'a_guide']], ['Caisse', ['a_zen', 'a_cash', 'a_wallet']], ['Réglages', ['a_team', 'a_rights']]],
+  admin: [['Aujourd’hui', ['d_home', 'd_approvals', 'd_notifs']], ['Flotte', ['d_fleet', 'd_missions', 'd_board']], ['Personnes', ['d_users', 'd_staff', 'd_agencies', 'd_agents']],
+    ['Problèmes', ['d_disputes', 'd_tickets', 'd_fiche', 'd_guide']], ['Argent', ['d_finance', 'd_treasury', 'd_pricing', 'd_ads']], ['Chiffres', ['d_analytics', 'd_load']],
+    ['Réglages', ['d_security', 'd_rights', 'd_roles', 'd_shield', 'd_audit', 'd_fest']]]
+};
+const NAV_LABEL = { a_home: 'Vue du jour', d_home: 'Vue du jour', d_fleet: 'Carte de la flotte', a_dossiers: 'Dossiers à vérifier', a_onboard: 'Inscrire un pilote', d_analytics: 'Statistiques' };
+let navSig = '';
+function navRegroup() {
+  for (const [groups, plan] of [[AGENT_GROUPS, NAV_PLAN.agent], [ADMIN_GROUPS, NAV_PLAN.admin]]) {
+    const items = groups.flatMap(g => g[1]); const sig = items.map(x => x[0]).sort().join(',');
+    if (navSig.includes('|' + sig + '|')) continue;
+    const by = Object.fromEntries(items.map(x => [x[0], x])); const used = new Set();
+    const out = plan.map(([name, ids]) => [name, ids.filter(id => by[id] && !used.has(id) && used.add(id)).map(id => { const x = by[id].slice(); if (NAV_LABEL[id]) x[2] = NAV_LABEL[id]; return x; })]);
+    const rest = items.filter(x => !used.has(x[0])); out[out.length - 1][1].push(...rest);
+    groups.splice(0, groups.length, ...out.filter(g => g[1].length));
+    navSig += '|' + groups.flatMap(g => g[1]).map(x => x[0]).sort().join(',') + '|';
+  }
+}
+{ const rcNav = R.control; R.control = function () { navRegroup(); return rcNav.apply(this, arguments); }; }
+
+/* chiffres de l'accueil Admin, tirés du modèle (mêmes règles que Finances) */
+function ecoHome() {
+  const E = eco(), t = now(), hr = new Date(t).getHours(), frac = Math.min(1, Math.max(0, (hr - 6) / 16));
+  const d0 = ecoDay(t), d1 = ecoDay(t - GZP_DAY), d30 = ecoDay(t - 30 * GZP_DAY);
+  const m = gzpFinSum(0, 30), mp = gzpFinSum(30, 30);
+  const clients = Math.round(d0.pilots * E.rides * 30 / E.perClient), clientsPrev = Math.round(d30.pilots * E.rides * 30 / E.perClient);
+  const pct = (a, b) => { if (!b) return '+0 %'; const v = Math.round((a / b - 1) * 1000) / 10; return (v >= 0 ? '+' : '−') + String(Math.abs(v)).replace('.', ',') + ' %'; };
+  return { clients, dClients: pct(clients, clientsPrev), pilots: d0.pilots, dPilots: pct(d0.pilots, d30.pilots), volume: m.volume, dVolume: pct(m.volume, mp.volume),
+    ridesNow: Math.round(d0.rides * frac), dRides: pct(d0.rides, d1.rides), cancNow: Math.round(d0.rides * frac * .04), zenNow: Math.round(d0.zen * frac), zen30: m.zen };
 }
