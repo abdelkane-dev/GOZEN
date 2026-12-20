@@ -112,7 +112,7 @@ cHome = function () {
   const live = act ? `<button class="v4-live" data-a="c_track" data-id="${act.id}"><i class="v4-dot ${act.status === 'open' ? 'warn' : 'ok'}" aria-hidden="true"></i><span class="grow"><b>${act.status === 'open' ? 'Recherche d’un pilote' : 'Course en cours'}</b><small>Vers ${esc(zoneName(act.to))}</small></span>${ic('chev', 'sm')}</button>` : '';
   const place = ([name, z]) => `<button class="v4-spot" data-a="c_land" data-z="${z}" aria-label="Aller à ${name}, ${esc(zoneName(z))}">${ic('pin', 'sm')}<span>${name}</span></button>`;
   return statusBar() + `<main class="gz-view v4-home" data-key="c-home">
-  <div class="v4-map"><div class="mapbox">${mapSVG({ theme: cTheme(), fleet: nearFleet(), focus: [zone], aspect: 390 / 520, pxWidth: 390, pad: [70, 16, 290, 16] })}</div></div>
+  <div class="v4-map"><div class="mapbox">${mapSVG({ theme: cTheme(), fleet: nearFleet(), me: { x: zone.x + 6, y: zone.y + 4, label: 'Vous êtes ici (position simulée)' }, focus: [zone], aspect: 390 / 520, pxWidth: 390, pad: [70, 16, 290, 16], ctlTop: adFor('client') ? 124 : 70 })}</div></div>
   <header class="v4-float"><button class="v4-fab" data-a="c_go" data-s="profile" aria-label="Moi : mon profil">${cAvatar(me, profOf())}</button>${bell('c_go', n)}</header>
   <section class="v4-sheet" aria-label="Commander">
     <div class="v4-hello"><span>Bonjour ${first}</span><button class="v4-ib" data-a="c_say" data-v="${esc(`Bonjour ${me.name.split(' ')[0]}. Où voulez-vous aller ? Touchez la barre de recherche, ou le micro pour le dire.`)}" aria-label="Écouter l’aide">${ic('speaker', 'sm')}</button></div>

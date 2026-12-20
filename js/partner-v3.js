@@ -68,7 +68,7 @@ pHome = function () {
     </section>`;
   }
   return statusBar() + `<main class="gz-view v4-phome" data-key="p-home">
-  <div class="v4-map"><div class="mapbox">${mapSVG({ theme: pTheme(), fleet: [{ id: p.id, x: p.pos.x, y: p.pos.y, color: p.online ? '#22C55E' : '#8A919C' }], focus: [p.pos], aspect: 390 / 520, pxWidth: 390, pad: [120, 16, 360, 16] })}</div></div>
+  <div class="v4-map"><div class="mapbox">${mapSVG({ theme: pTheme(), fleet: pAround(p), me: { x: p.pos.x, y: p.pos.y, label: 'Vous êtes ici (GPS simulé)' }, people: pClients(p), focus: [p.pos], aspect: 390 / 520, pxWidth: 390, pad: [120, 16, 360, 16] })}</div></div>
   <header class="v4-float"><button class="v4-fab" data-a="p_go" data-s="profile" aria-label="Moi : ${esc(p.name)}"><span class="gz-avatar">${initials(p.name)}</span></button>
     <button class="v4-earn" data-a="p_go" data-s="earnings" aria-label="Aujourd’hui : ${fmt(tNet)} FCFA. Voir mon argent"><b class="num">${fmt(tNet)}</b> FCFA</button>${bell('p_go', n)}</header>
   ${chip ? `<div class="v4-chiprow">${chip}</div>` : ''}

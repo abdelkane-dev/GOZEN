@@ -442,7 +442,7 @@ function adCard(app) {
     let h = cHomeAd(); if (C().gzp) return h;
     /* carte d'abord : le « Bonjour » et son bouton d'écoute montent dans la barre flottante, le panneau du bas rétrécit */
     const m = h.match(/<div class="v4-hello"><span>[^<]*<\/span>(<button class="v4-ib" data-a="c_say"[\s\S]*?<\/button>)<\/div>/);
-    if (m) { h = h.replace(m[0], ''); h = h.replace('<header class="v4-float">', '<header class="v4-float">').replace(/(<\/button>)(<button[^>]*data-a="c_go"[^>]*aria-label="[^"]*otification)/, '$1' + m[1].replace('class="v4-ib"', 'class="v4-fab v4-say"') + '$2'); if (!h.includes('v4-say')) h = h.replace('</header>', m[1].replace('class="v4-ib"', 'class="v4-fab v4-say"') + '</header>'); }
+    if (m) { h = h.replace(m[0], ''); h = h.replace('<button class="v4-mic"', m[1].replace('class="v4-ib"', 'class="v4-mic v4-say-s"') + '<button class="v4-mic"'); }
     const ad = adCard('client'); return ad ? h.replace('</header>', '</header>' + `<div class="gzp-adwrap">${ad}</div>`) : h;
   };
   const pEarnAd = pEarnings;
@@ -535,11 +535,19 @@ function ecoAgencyPanel(agId) {
 const NAV_PLAN = {
   agent: [['Aujourd’hui', ['a_home', 'a_flow', 'a_desk']], ['Flotte', ['a_map', 'a_ops', 'a_motos']], ['Pilotes', ['a_onboard', 'a_dossiers', 'a_fiche']],
     ['Problèmes', ['a_disputes', 'a_tickets', 'a_guide']], ['Caisse', ['a_zen', 'a_cash', 'a_wallet']], ['Réglages', ['a_team', 'a_rights']]],
-  admin: [['Aujourd’hui', ['d_home', 'd_approvals', 'd_notifs']], ['Flotte', ['d_fleet', 'd_missions', 'd_board']], ['Personnes', ['d_users', 'd_staff', 'd_agencies', 'd_agents']],
+  admin: [['Aujourd’hui', ['d_home', 'd_approvals']], ['Flotte', ['d_fleet', 'd_missions', 'd_board']], ['Personnes', ['d_users', 'd_agencies', 'd_staff']],
     ['Problèmes', ['d_disputes', 'd_tickets', 'd_fiche', 'd_guide']], ['Argent', ['d_finance', 'd_treasury', 'd_pricing', 'd_ads']], ['Chiffres', ['d_analytics', 'd_load']],
-    ['Réglages', ['d_security', 'd_rights', 'd_roles', 'd_shield', 'd_audit', 'd_fest']]]
+    ['Réglages', ['d_security', 'd_fest']]]
 };
-const NAV_LABEL = { a_home: 'Vue du jour', d_home: 'Vue du jour', d_fleet: 'Carte de la flotte', a_dossiers: 'Dossiers à vérifier', a_onboard: 'Inscrire un pilote', d_analytics: 'Statistiques' };
+/* pages regroupées sous une seule entrée du menu, avec des onglets en haut de page (plus de doublons) */
+const NAV_TABS = {
+  d_staff: [['d_staff', 'Équipe'], ['d_rights', 'Droits et accès'], ['d_roles', 'Rôles'], ['d_agents', 'Problèmes des agents']],
+  d_security: [['d_security', 'Alertes'], ['d_audit', 'Journal d’audit'], ['d_shield', 'Bouclier']],
+  a_team: [['a_team', 'Mon équipe'], ['a_rights', 'Mes droits']],
+};
+const NAV_HIDE = ['d_notifs', 'd_rights', 'd_roles', 'd_agents', 'd_audit', 'd_shield']; /* Notifications : déjà la cloche en haut */
+const navLeader = page => Object.keys(NAV_TABS).find(k => NAV_TABS[k].some(t => t[0] === page));
+const NAV_LABEL = { a_home: 'Vue du jour', d_home: 'Vue du jour', d_fleet: 'Carte de la flotte', a_dossiers: 'Dossiers à vérifier', a_onboard: 'Inscrire un pilote', d_analytics: 'Statistiques', d_staff: 'Équipe et droits', a_team: 'Équipe et droits', d_security: 'Sécurité' };
 let navSig = '';
 function navRegroup() {
   for (const [groups, plan] of [[AGENT_GROUPS, NAV_PLAN.agent], [ADMIN_GROUPS, NAV_PLAN.admin]]) {
@@ -547,7 +555,7 @@ function navRegroup() {
     if (navSig.includes('|' + sig + '|')) continue;
     const by = Object.fromEntries(items.map(x => [x[0], x])); const used = new Set();
     const out = plan.map(([name, ids]) => [name, ids.filter(id => by[id] && !used.has(id) && used.add(id)).map(id => { const x = by[id].slice(); if (NAV_LABEL[id]) x[2] = NAV_LABEL[id]; return x; })]);
-    const rest = items.filter(x => !used.has(x[0])); out[out.length - 1][1].push(...rest);
+    const rest = items.filter(x => !used.has(x[0]) && !NAV_HIDE.includes(x[0])); out[out.length - 1][1].push(...rest);
     groups.splice(0, groups.length, ...out.filter(g => g[1].length));
     navSig += '|' + groups.flatMap(g => g[1]).map(x => x[0]).sort().join(',') + '|';
   }
@@ -648,3 +656,35 @@ NAV_PLAN.admin[0][1].splice(1, 0, 'd_auto');
   const g = ADMIN_GROUPS[0]; if (!ADMIN_NAV.some(x => x[0] === 'd_auto')) { g[1].push(['d_auto', 'bolt', 'Automatisation']); ADMIN_NAV.push(['d_auto', 'bolt', 'Automatisation']); }
   if (typeof ADM_LEVELS !== 'undefined') for (const lv of Object.values(ADM_LEVELS)) if (lv.pages && lv.pages.includes('d_finance') && !lv.pages.includes('d_auto')) lv.pages.push('d_auto');
 })();
+
+/* =====================================================================
+   GOZEN Admin et GOZEN Agent sont deux applications séparées : un compte Admin n'ouvre aucune page
+   Agence (a_*), un agent n'ouvre aucune page Admin (d_*). Plus de bascule « Agence | Administration ».
+   ===================================================================== */
+{
+  const canAccessBase = canAccess;
+  canAccess = function (page) { const k = S.ui.control; if (k.role === 'admin') return String(page).startsWith('d_'); return canAccessBase(page); };
+  const rcSep = R.control;
+  R.control = function () { const k = K(); if (k.authed && k.role === 'admin' && !String(k.page || '').startsWith('d_')) k.page = 'd_home'; return rcSep.apply(this, arguments); };
+}
+
+{
+  /* onglets en haut des pages regroupées ; l'entrée du menu reste allumée et le fil d'Ariane garde le bon nom */
+  const tabBar = page => { const L = navLeader(page); if (!L) return ''; const tabs = NAV_TABS[L].filter(t => PAGES[t[0]] && canAccess(t[0])); if (tabs.length < 2) return '';
+    return `<div class="cx-tabs gzp-navtabs" role="tablist">${tabs.map(([id, l]) => `<button role="tab" data-a="k_page" data-p="${id}" aria-pressed="${id === page}" aria-selected="${id === page}">${l}</button>`).join('')}</div>`; };
+  for (const L of Object.keys(NAV_TABS)) for (const [id] of NAV_TABS[L]) { const base = PAGES[id]; if (typeof base !== 'function' || base.gzpTabs) continue; const f = function () { return tabBar(id) + base.apply(this, arguments); }; f.gzpTabs = true; PAGES[id] = f; }
+  const rcTabs = R.control;
+  R.control = function () {
+    let h = rcTabs.apply(this, arguments); const k = K(); const page = k.page; const L = navLeader(page);
+    if (L && L !== page) {
+      h = h.replace(`data-p="${L}"  title=`, `data-p="${L}" aria-current="page" title=`);
+      const t = NAV_TABS[L].find(x => x[0] === page); if (t) h = h.replace(/(<div class="cx-crumb">[\s\S]*?<b>)[^<]*(<\/b>)/, `$1${t[1]}$2`);
+    }
+    if (k.role !== 'admin' && canAccess('a_team')) h = h.replace(/<button class="cx-navi[^"]*" data-a="k_page" data-p="a_rights"[\s\S]*?<\/button>/, ''); /* « Mes droits » est un onglet de « Équipe et droits » */
+    return h;
+  };
+}
+
+/* Pilote : autour de lui, les autres pilotes en ligne (gris) et les clients (point vert), positions simulées */
+function pAround(p) { return S.partners.filter(x => x.id !== p.id && x.online && x.status === 'active' && x.pos).slice(0, 14).map(x => ({ id: x.id, x: x.pos.x, y: x.pos.y, color: '#8A919C', label: x.name })); }
+function pClients(p) { return S.clients.slice(0, 12).map((c, i) => { const z = ZONES[c.zone] || ZONES.aci; const h = gzpHashStr(c.id); return { id: c.id, x: z.x + (h % 30) - 15, y: z.y + ((h >> 4) % 24) - 12, label: 'Client GOZEN' }; }); }

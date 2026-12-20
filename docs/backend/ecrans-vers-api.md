@@ -489,6 +489,7 @@ _Bloc généré par `node tools/build-api.mjs` : 423 actions, 0 non couverte(s).
 | `k_nightOn` | `PUT /admin/v1/pricing/night` 🔐 |
 | `k_nightRisk` | `PUT /admin/v1/pricing/night` 🔐 |
 | `k_nightSave` | `PUT /admin/v1/pricing/night` 🔐 |
+| `k_page` | `GET /agent/v1/dashboard`<br>`GET /admin/v1/dashboard`<br>locale, sans serveur (navigation et feuilles) |
 | `p_adClose` | `POST /v1/ads/{id}/dismiss` |
 | `p_adOpen` | `GET /v1/ads?slot=client\|partner` |
 | `p_board` | locale, sans serveur (thème, apparence, sons) |

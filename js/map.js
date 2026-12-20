@@ -163,6 +163,8 @@ function coveredPath(m) {
 
 function drawStatic(e, o) {
   const g = e.layers.static; g.clearLayers();
+  for (const q of o.people || []) { const a = toLL(q); L.marker(a, { icon: L.divIcon({ className: '', html: '<div class="gl-person" role="img" aria-label="Client"></div>', iconSize: [14, 14] }), keyboard: false, zIndexOffset: 200 }).addTo(g); }
+  if (o.me) { const a = toLL(o.me); L.marker(a, { icon: L.divIcon({ className: '', html: '<div class="gl-me" role="img" aria-label="Ma position"><i></i></div>', iconSize: [22, 22] }), keyboard: false, zIndexOffset: 900 }).addTo(g); }
   if (o.geofence) for (const [k, z] of Object.entries(ZONES)) if (S.settings.served[k] !== false) L.circle([z.lat, z.lng], { radius: 800, color: e.theme === 'dark' ? '#E0566A' : '#941F32', weight: 1.2, opacity: e.theme === 'dark' ? .35 : .28, dashArray: '2 5', fillColor: e.theme === 'dark' ? '#E0566A' : '#941F32', fillOpacity: e.theme === 'dark' ? .06 : .035, interactive: false }).addTo(g);
   if (o.mission) {
     const P = ZONES[o.mission.from], D = ZONES[o.mission.to]; const lite = !!o.lite || o.labels === false || e.labelsOn === false;

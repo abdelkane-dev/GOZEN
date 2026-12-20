@@ -399,3 +399,11 @@ Format : une entrée par décision, datée, avec la raison.
 - **Décision** : un « robot GOZEN » (simulé, toutes les 3 s) applique 4 règles réglables dans Admin › Automatisation : attribuer une course en attente au pilote libre le plus proche qui a assez de Zen (après 90 s) ; payer seul un retrait sous un plafond (50 000 F) si le pilote n'a pas de dette, sinon le laisser à l'Admin ; relancer par SMS une recharge non payée (après 30 min) ; prévenir un pilote sous 20 Zen (1 fois par jour). Interrupteur général et une coupure par règle.
 - **Garde-fous** : chaque geste est écrit dans le journal d'audit au nom de « Robot GOZEN » ; réglages bornés et réservés à l'Admin ; on laisse toujours quelques courses au pilote de démo en ligne, et sa propre course au client de démo.
 - **Raison** : moins de travail répétitif pour les agences et l'Admin ; les cas difficiles (dettes, gros montants) restent humains. En production : tâche planifiée côté serveur, idempotente (routes `/admin/v1/automation`).
+
+## 20/12/2026 — Admin et Agence séparés, menus sans doublons, « Vous êtes ici »
+- **Admin ≠ Agence** : deux applications séparées. Un compte Admin n'ouvre aucune page Agence (et l'inverse) ; la bascule « Agence | Administration » est supprimée. Raison : demande du porteur de projet (applications complètement séparées).
+- **Menus** : Notifications retirées du menu (déjà la cloche en haut). Pages qui se répétaient regroupées sous une entrée avec des onglets : Admin « Équipe et droits » (Équipe, Droits et accès, Rôles, Problèmes des agents), « Sécurité » (Alertes, Journal d'audit, Bouclier) ; Agence « Équipe et droits » (Mon équipe, Mes droits).
+- **Ma position** : point bleu « Vous êtes ici » sur la carte du Client (avec les pilotes proches) et du Pilote (avec les autres pilotes en gris et les clients en vert). Positions simulées.
+- **Accueil Client rangé** : en haut seulement le profil et la cloche ; la pub prend la largeur ; les boutons de la carte sont dessous ; le bouton d'écoute passe dans la barre de recherche, à côté du micro.
+- **Prix** : la liste des services n'affiche plus de prix fixe (« dès … ») mais « Prix selon la distance » ; le prix exact reste montré avant validation.
+- Rappel : seuls les clients lancent des courses (l'agence peut en lancer une au nom d'un client présent au guichet) ; les pilotes les prennent.

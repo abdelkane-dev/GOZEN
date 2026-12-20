@@ -334,6 +334,15 @@ const GZGL = (() => {
     return el;
   }
   function agencyEl(name) { const el = document.createElement('div'); el.className = 'gl-agency'; el.title = name; el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'Agence ' + name); el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 5l8 5.5V19H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 19v-5h4v5" fill="none" stroke="currentColor" stroke-width="2"/></svg>'; return el; }
+  /* « moi » (point bleu) et personnes autour (clients vus par un pilote) */
+  function drawPeople(e) {
+    const o = e.o; const sig = JSON.stringify([o.me ? [Math.round(o.me.x), Math.round(o.me.y), o.me.kind] : 0, (o.people || []).map(q => [q.id, Math.round(q.x), Math.round(q.y)])]);
+    if (sig === e.peopleSig) return; e.peopleSig = sig;
+    for (const mk of e.people || []) mk.remove(); e.people = [];
+    const put = (el, p) => e.people.push(new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(LL(p)).addTo(e.map));
+    for (const q of o.people || []) { const el = document.createElement('div'); el.className = 'gl-person'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', q.label || 'Client'); el.title = q.label || 'Client'; put(el, q); }
+    if (o.me) { const el = document.createElement('div'); el.className = 'gl-me'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', o.me.label || 'Ma position'); el.title = o.me.label || 'Ma position'; el.innerHTML = '<i></i>'; put(el, o.me); el.parentNode && (el.style.zIndex = 7); }
+  }
   function drawStatic(e) {
     const o = e.o; const sig = [o.mission ? o.mission.from + '>' + o.mission.to : '', o.agencies ? S.agencies.map(a => a.zone).join() : '', o.lite, o.labels, e.labelsOn].join('|');
     if (sig === e.staticSig) return; e.staticSig = sig;
@@ -578,7 +587,7 @@ const GZGL = (() => {
       if (o.nav && fresh) e.nav = true;
       if (e.nav) navStep(e, fresh); else frame(e, fresh);
       if (!fresh || o.followId) follow(e); else e.followed = o.followId || '';
-      drawStatic(e); syncMotos(e, !fresh); drawData(e);
+      drawStatic(e); drawPeople(e); syncMotos(e, !fresh); drawData(e);
       if (e.flow) loop();
     }
     // libérer les cartes masquées (chaque carte garde un contexte WebGL)

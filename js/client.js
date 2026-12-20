@@ -332,8 +332,8 @@ function orderCard(m) {
   return `<button class="gz-ocard gz-ocard2" data-a="c_track" data-id="${m.id}"><span class="gz-ocard-ic">${ic(SERVICES[m.service].icon)}</span><span class="grow"><b class="gz-ocard-t">${SERVICES[m.service].name}</b><span class="gz-ocard-r">${zoneName(m.from)} <i aria-hidden="true">→</i> ${zoneName(m.to)}</span><span class="gz-ocard-d num">${dmy(m.createdAt)} · ${payName(m.payment)}</span></span><span class="gz-ocard-end">${amt(m.price, m.status === 'cancelled' ? 'off' : '')}${st}</span></button>`;
 }
 function cServices() {
-  return statusBar() + `<main class="gz-view" data-key="c-svc">${backHead('Tous les services')}<div class="pad"><p class="gz-sub">Prix affiché avant validation, en FCFA. Aucun frais caché.</p>
-  <div class="gz-list">${Object.entries(SERVICES).map(([k, s]) => `<button class="gz-row" data-a="c_start" data-svc="${k}"><span class="gz-row-ic">${ic(s.icon)}</span><span class="grow"><b>${s.name}</b><span>${s.desc}</span></span><span class="gz-row-r">dès<br><b class="num">${fcfa(r50(S.settings.tariffs[k].base + S.settings.tariffs[k].perKm * 1.5))}</b></span></button>`).join('')}</div>${simNote()}<div class="gz-end"></div></div></main>`;
+  return statusBar() + `<main class="gz-view" data-key="c-svc">${backHead('Tous les services')}<div class="pad"><p class="gz-sub">Le prix dépend de la distance. Vous voyez le prix exact avant de valider. Aucun frais caché.</p>
+  <div class="gz-list">${Object.entries(SERVICES).map(([k, s]) => `<button class="gz-row" data-a="c_start" data-svc="${k}"><span class="gz-row-ic">${ic(s.icon)}</span><span class="grow"><b>${s.name}</b><span>${s.desc}</span></span><span class="gz-row-r">Prix selon<br>la distance</span></button>`).join('')}</div>${simNote()}<div class="gz-end"></div></div></main>`;
 }
 
 /* ---------- commande en 8 étapes ---------- */
