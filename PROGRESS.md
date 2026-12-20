@@ -164,3 +164,10 @@ Reste à faire :
 ## 20/12/2026 — Bloc 6 : Agent et Admin simplifiés
 - [x] 6 rubriques par application, onglets par rubrique, pastilles additionnées.
 - [x] Accueil Agent « À faire maintenant », doublons retirés (bandeau d'espace, boutons répétés).
+
+## 20/12/2026 — Bloc 7 : règles, rôles, argent
+- [x] Règles absolues (`docs/REGLES-ABSOLUES.md`) et méthode de travail enregistrées.
+- [x] Fêtes désactivées par défaut.
+- [x] Six types de comptes d'agence, chacun son domaine (`js/gz-roles.js`).
+- [x] Argent Admin, panneaux « en ligne », « Mon salaire » vers compte personnel (`js/gz-money.js`).
+- [x] Pages Admin rangées sans doublons (`js/gz-pages.js`).

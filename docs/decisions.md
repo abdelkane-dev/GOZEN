@@ -424,3 +424,11 @@ Format : une entrée par décision, datée, avec la raison.
 - L'accueil Agent commence par « À faire maintenant » (clients au guichet, dossiers, recharges, litiges, réclamations, caisse), comme l'Admin. Les chiffres déjà présents dans « À faire » sont retirés de la rangée du dessous.
 - Retirés car répétitifs : le bandeau « Espace Agence / Administration centrale », le bouton « Mon guichet » doublon et, dans « Actions principales », les boutons qui mènent à un onglet de la même rubrique.
 - Raison : comme chez Heetch ou MOUV, une personne au bureau doit retrouver chaque chose en un ou deux clics, toujours au même endroit. Les pages, les droits et les journaux restent les mêmes.
+
+### 20/12/2026 — Bloc 7 : règles absolues, rôles d'agence, argent, fêtes
+- **Règles absolues** dans `docs/REGLES-ABSOLUES.md` (66 points : 20 protections de la vidéo, sécurité de production en plus, SEO, Play Store / App Store, méthode de travail avec agents en parallèle). Raison : une seule liste à vérifier avant toute mise en production, pour tous les projets.
+- **Décor de fête désactivé par défaut** (migration une fois pour les données déjà enregistrées). L'Admin l'active dans Réglages › Fêtes.
+- **Six types de comptes d'agence** (Directeur, Chef d'équipe, Guichet et caisse, Dossiers pilotes, Terrain et flotte, Support client) : accueil, couleur et pages propres ; l'accès est seulement resserré. Awa Traoré et Rokia Samaké deviennent directrices, Ibrahim Traoré chef d'équipe ; 3 comptes de démo ajoutés.
+- Menu Agent : les rubriques qui n'auraient contenu que des pages communes sont repliées dans Accueil ; nouvelle rubrique « Mon compte » (Mon salaire, Mon équipe, Mes droits).
+- **Salaire sur le compte personnel** : plus de solde ni de retrait dans la plateforme (« Mon salaire » montre le prochain versement, le compte masqué et l'historique). Raison : demande du client, et moins d'argent à garder côté plateforme. La route de retrait du contrat d'API est marquée désactivée.
+- **Argent (Admin)** et panneaux « en ligne » redessinés : 3 chiffres en tête, courbe, colonnes alignées ; pastilles simples « 17 pilotes en ligne · 3 courses en cours ».

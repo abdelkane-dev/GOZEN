@@ -191,16 +191,21 @@ Code SMS et code PIN : **`2580`** partout. Mot de passe Agent et Admin : **`Goze
 | Client | `76 12 34 56` | Aminata (tout autre numéro crée un compte) |
 | Pilote | `76 45 12 08` | Moussa, vérifié |
 | Pilote | `76 90 14 38` | Hawa, en vérification (autre numéro : inscription en 9 étapes) |
-| Agent | `AGT-01` · `awa.traore@gozen.ml` | Directrice, ACI 2000 |
-| Agent | `AGT-02` · `m.diarra@gozen.ml` | Caisse et Zen, ACI 2000 |
-| Agent | `AGT-03` · `f.kone@gozen.ml` | Dossiers, Hamdallaye |
-| Agent | `AGT-04` · `s.coulibaly@gozen.ml` | Opérations, Badalabougou |
-| Agent | `AGT-05` · `r.samake@gozen.ml` | Directeur, Faladié |
-| Agent | `AGT-06` · `i.traore@gozen.ml` | Polyvalent, ACI 2000 |
+| Agent · Directrice | `AGT-01` · `awa.traore@gozen.ml` | Directrice d’agence, ACI 2000 |
+| Agent · Guichet et caisse | `AGT-02` · `m.diarra@gozen.ml` | Guichet, Zen et caisse, ACI 2000 |
+| Agent · Dossiers | `AGT-03` · `f.kone@gozen.ml` | Dossiers pilotes, Hamdallaye |
+| Agent · Terrain | `AGT-04` · `s.coulibaly@gozen.ml` | Terrain et flotte, Badalabougou |
+| Agent · Directrice | `AGT-05` · `r.samake@gozen.ml` | Directrice d’agence, Faladié |
+| Agent · Chef d’équipe | `AGT-06` · `i.traore@gozen.ml` | Chef d’équipe, ACI 2000 |
+| Agent · Support | `n.sissoko@gozen.ml` | Support client (litiges, réclamations), ACI 2000 |
+| Agent · Terrain | `b.konate@gozen.ml` | Terrain et flotte, ACI 2000 |
+| Agent · Dossiers | `d.sanogo@gozen.ml` | Dossiers pilotes, ACI 2000 |
 | Admin | `k.keita@gozen.ml` | Super-administration |
 | Admin | `o.sangare@gozen.ml` | Opérations et réseau |
 | Admin | `m.dembele@gozen.ml` | Finances |
 | Admin | `b.sidibe@gozen.ml` | Technique |
+
+Six types de comptes d’agence, chacun avec son accueil, sa couleur et **seulement les pages de son domaine** : Directeur d’agence, Chef d’équipe, Guichet et caisse, Dossiers pilotes, Terrain et flotte, Support client. Le salaire des agents est versé sur leur **compte personnel** (banque ou mobile money), plus de portefeuille dans la plateforme. Le décor de fête est **désactivé par défaut** (Admin › Réglages › Fêtes pour l’activer).
 
 <details>
 <summary><b>Parcours de connexion</b></summary>

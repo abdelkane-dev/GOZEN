@@ -28,12 +28,13 @@ const FX_CALM = { client: ['home', 'profile', 'orders', 'addresses', 'loyalty', 
 
 /* ---------- réglage (stocké dans S, partagé par toutes les apps) ---------- */
 function festDefaults() {
-  return { mode: 'auto', force: 'noel', level: 'normal', dates: Object.fromEntries(Object.entries(FESTS).map(([k, f]) => [k, [f.from, f.to]])), msg: Object.fromEntries(Object.entries(FESTS).map(([k, f]) => [k, f.msg])) };
+  return { mode: 'off', force: 'noel', level: 'normal', dates: Object.fromEntries(Object.entries(FESTS).map(([k, f]) => [k, [f.from, f.to]])), msg: Object.fromEntries(Object.entries(FESTS).map(([k, f]) => [k, f.msg])) };
 }
 function festNorm(c) {
   const d = festDefaults(); c = c || {};
   if (FESTS[c.mode]) { c.force = c.mode; c.mode = 'force'; } // ancien format : mode = clé de la fête
-  if (!['auto', 'off', 'force'].includes(c.mode)) c.mode = 'auto';
+  if (!['auto', 'off', 'force'].includes(c.mode)) c.mode = 'off';
+  if (!c.v2) { c.mode = 'off'; c.v2 = 1; } /* 20/12/2026 : décor coupé par défaut ; l'Admin le rallume dans Réglages › Fêtes */
   if (!FESTS[c.force]) c.force = 'noel';
   if (!['discret', 'normal', 'festif'].includes(c.level)) c.level = 'normal';
   c.dates = Object.assign(d.dates, c.dates || {}); c.msg = Object.assign(d.msg, c.msg || {});

@@ -1,0 +1,14 @@
+/* GOZEN · Pages Admin rangées. Variables du thème Control : --tx, --tx-2, --line, --panel, --accent, --bg (clair et sombre). */
+/* GOZEN */
+
+/* la note « Maquette · données simulées » reste discrète : une seule par page, dans l'en-tête */
+.cx-main .cx-head .cx-demo { font-size: 11px; padding: 3px 9px; opacity: .85; }
+
+/* Que faire si… : les cas ne forment pas une suite, pas de numéros 01, 02… */
+.cx .kt-gcard h2::before { content: none; display: none; }
+
+/* Réclamations : « Prendre en charge » tient sur une ligne */
+.cx .gzg-nowrap .btn, .cx .gzg-nowrap td .btn { white-space: nowrap !important; width: auto; min-width: 0; }
+
+/* Droits : une seule explication au lieu d'une ligne répétée sous chaque droit */
+.cx .gzg-hint { margin: 0 0 6px; padding: 0 2px; font-size: 12.5px; line-height: 1.45; color: var(--tx-2); }

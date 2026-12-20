@@ -272,3 +272,7 @@
 .cx .gzp-sectabs button .cnt { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--accent); color: #fff; }
 .cx .cx-nav .cx-navg:empty { display: none; }
 .cx .cx-nav .cx-navi { min-height: 46px; font-size: 15px; }
+
+/* Carte plein cadre (flotte) : les onglets de la rubrique restent visibles au-dessus de la carte */
+.cx .cx-main.is-bleed .cx-page > .gzp-sectabs { position: relative; z-index: 6; margin: 0; padding: 0 20px; background: var(--surface, #fff); }
+.cx .cx-main.is-bleed .cx-page > .gzp-sectabs + .cx-fleet { top: 49px; }

@@ -262,7 +262,7 @@ Après chaque modification de ce fichier : `node tools/build-api.mjs` (régénè
 | GET | `/agent/v1/receipts/{kind}/{id}` | agent | `kind` : `sale`, `cash`, `order`, `visit` | PDF ou `{ lines }` | 404 | `k_receipt` |
 | POST | `/agent/v1/receipts/verify` | agent | `{ code }` (code ou QR imprimé sur un reçu) | `{ valid, receipt?:{ kind, amount, agency, ts } }` (reçu signé par le serveur : un faux reçu est refusé et signalé) | 404 code inconnu, 429 | `k_qrCheck` |
 | GET | `/agent/v1/me/wallet` | agent | — | `{ balance, moves:[{ kind, label, amount, fee, ts }] }` | — | — |
-| POST | `/agent/v1/me/wallet/withdrawals` 🔁 | agent | `{ amount, method }` + `X-Step-Up` | `201 { withdrawal:{ amount, fee, net, status } }` | 422 `AMOUNT_BELOW_MIN`, 422 `BALANCE_INSUFFICIENT` | `k_awWithdraw` |
+| POST | `/agent/v1/me/wallet/withdrawals` 🔁 | agent | `{ amount, method }` + `X-Step-Up` | `201 { withdrawal:{ amount, fee, net, status } }` | 422 `AMOUNT_BELOW_MIN`, 422 `BALANCE_INSUFFICIENT` | `k_awWithdraw` (désactivé : le salaire est versé sur le compte personnel) |
 
 ## 13. GOZEN Agent : dossiers pilotes et rendez-vous
 

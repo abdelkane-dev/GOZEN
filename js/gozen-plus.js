@@ -792,8 +792,8 @@ const SECTIONS = {
     ['Carte', 'map', [['a_map', 'Carte en direct'], ['a_ops', 'Courses en cours'], ['a_motos', 'Motos et locations']]],
     ['Pilotes', 'users', [['a_dossiers', 'Dossiers à vérifier'], ['a_onboard', 'Inscrire un pilote'], ['a_fiche', 'Chercher un client ou pilote']]],
     ['Problèmes', 'help', [['a_disputes', 'Litiges'], ['a_tickets', 'Réclamations'], ['a_guide', 'Que faire si…']]],
-    ['Caisse', 'cash', [['a_zen', 'Vendre des Zen'], ['a_cash', 'Caisse du jour'], ['a_wallet', 'Mon salaire']]],
-    ['Réglages', 'gear', [['a_team', 'Mon équipe'], ['a_rights', 'Mes droits']]],
+    ['Caisse', 'cash', [['a_zen', 'Vendre des Zen'], ['a_cash', 'Caisse du jour']]],
+    ['Mon compte', 'user', [['a_wallet', 'Mon salaire'], ['a_team', 'Mon équipe'], ['a_rights', 'Mes droits']]],
   ],
   admin: [
     ['Accueil', 'grid', [['d_home', 'Vue du jour'], ['d_approvals', 'À valider'], ['d_analytics', 'Statistiques']]],
@@ -814,7 +814,18 @@ const SEC_HIDE = ['d_notifs']; /* la cloche en haut suffit */
   }
 })();
 const secSpace = page => String(page).startsWith('d_') ? 'admin' : 'agent';
-const secOf = page => SECTIONS[secSpace(page)].find(s => s[2].some(t => t[0] === page));
+/* rubriques vues par le compte connecté : une rubrique qui ne contient que des pages communes
+   (recherche, « Que faire si… ») est rangée dans l'Accueil, pour ne pas montrer une rubrique presque vide */
+const SEC_COMMON = ['a_fiche', 'a_guide'];
+const secList = sp => {
+  const all = SECTIONS[sp]; if (sp !== 'agent') return all;
+  const ok = id => PAGES[id] && canAccess(id);
+  const thin = all.filter((s, i) => i > 0 && s[2].some(t => ok(t[0])) && s[2].filter(t => ok(t[0])).every(t => SEC_COMMON.includes(t[0])));
+  if (!thin.length) return all;
+  const home = [all[0][0], all[0][1], all[0][2].concat(thin.flatMap(s => s[2].filter(t => ok(t[0]))))];
+  return [home, ...all.slice(1).filter(s => !thin.includes(s))];
+};
+const secOf = page => secList(secSpace(page)).find(s => s[2].some(t => t[0] === page));
 const secTabs = s => s[2].filter(([id]) => PAGES[id] && canAccess(id));
 /* files d'attente : même calcul que les pastilles du menu */
 function secCounts() {
@@ -847,11 +858,11 @@ for (const key of Object.keys(NAV_TABS)) delete NAV_TABS[key]; /* anciens onglet
   R.control = function () {
     const k = K(); if (!k.authed) return rcSec.apply(this, arguments);
     const page = k.page; const sp = k.role === 'admin' ? 'admin' : 'agent'; const n = secCounts();
-    const entries = SECTIONS[sp].map(s => { const t = secTabs(s); return t.length ? [t[0][0], s[1], s[0]] : null; }).filter(Boolean);
+    const entries = secList(sp).map(s => { const t = secTabs(s); return t.length ? [t[0][0], s[1], s[0]] : null; }).filter(Boolean);
     const groups = sp === 'admin' ? ADMIN_GROUPS : AGENT_GROUPS; groups.splice(0, groups.length, ['', entries]);
     let h = rcSec.apply(this, arguments);
     const cur = canAccess(page) && secSpace(page) === sp ? secOf(page) : null;
-    for (const s of SECTIONS[sp]) {
+    for (const s of secList(sp)) {
       const t = secTabs(s); if (!t.length) continue; const lead = t[0][0];
       const sum = t.reduce((a, [id]) => a + (n[id] || 0), 0);
       h = h.replace(new RegExp(`(<button class="cx-navi[^"]*" data-a="k_page" data-p="${lead}" )[^>]*?(title="[^"]*">[\\s\\S]*?<span class="t">[^<]*</span>)(?:<span class="cnt num">\\d+</span>)?`),

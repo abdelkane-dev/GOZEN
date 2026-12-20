@@ -506,6 +506,41 @@ _Bloc généré par `node tools/build-api.mjs` : 428 actions, 0 non couverte(s).
 | `p_hist` | `GET /v1/pilot/wallet`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
 | `p_histTab` | locale, sans serveur (thème, apparence, sons) |
 
+### gz-money.js ·
+
+| Action `data-a` | Route appelée |
+|---|---|
+| `k_awWithdraw` | `POST /agent/v1/me/wallet/withdrawals` 🔁 |
+| `k_finPer` | `GET /admin/v1/finance/pnl?period=day\|week\|month\|year` 🔐 |
+| `k_trPay` | `POST /admin/v1/treasury/payroll` 🔁 🔐 |
+| `k_trPayAll` | `POST /admin/v1/treasury/payroll` 🔁 🔐 |
+
+### gz-pages.js ·
+
+| Action `data-a` | Route appelée |
+|---|---|
+| `k_agTab` | `GET /admin/v1/agencies`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `k_auCsv` | `GET /admin/v1/audit/export` |
+| `k_auF` | `GET /admin/v1/audit`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
+| `k_exportReport` | `GET /admin/v1/reports/export` |
+| `k_newAgency` | `POST /admin/v1/agencies` |
+| `k_page` | `GET /agent/v1/dashboard`<br>`GET /admin/v1/dashboard`<br>locale, sans serveur (navigation et feuilles) |
+| `k_perOpen` | `GET /agent/v1/visits` |
+| `k_prReset` | `GET /admin/v1/pricing`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_savePricing` | `PUT /admin/v1/pricing` 🔐 |
+| `k_staffAgency` | `PATCH /admin/v1/staff/{id}` |
+| `k_staffProfile` | `PATCH /admin/v1/staff/{id}` |
+
+### gz-roles.js ·
+
+| Action `data-a` | Route appelée |
+|---|---|
+| `k_apptDone` | `POST /agent/v1/appointments/{id}/done` |
+| `k_fill` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_open` | `GET /admin/v1/missions/{id}`<br>locale, sans serveur (navigation et feuilles) |
+| `k_page` | `GET /agent/v1/dashboard`<br>`GET /admin/v1/dashboard`<br>locale, sans serveur (navigation et feuilles) |
+| `k_receipt` | `GET /agent/v1/receipts/{kind}/{id}`<br>locale, sans serveur (navigation et feuilles) |
+
 ### index.html · Studio de présentation
 
 | Action `data-a` | Route appelée |
