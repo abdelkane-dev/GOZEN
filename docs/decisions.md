@@ -373,3 +373,9 @@ Format : une entrée par décision, datée, avec la raison.
 - Résultat par défaut : ~7,2 M F gagnés, ~4,4 M F dépensés, ~2,7 M F de résultat par mois aujourd'hui ; perte d'environ 0,7 M F par mois il y a un an (60 pilotes). Une course moyenne est détaillée : part du pilote, gain et dépense de GOZEN.
 - Frais LigdiCash des courses : payés par le pilote (comme affiché dans son écran). GOZEN ne paie que les frais sur les achats de Zen.
 - Pilote Moussa : un an d'historique réaliste (6 à 12 courses par jour, vrais prix, 45 % espèces), retraits hebdomadaires. Classement : courses du mois réalistes (6 à 11 par jour). Accueil Admin branché sur le même modèle.
+
+## 20/12/2026 — Bloc 3 : paiement simplifié
+
+- Vérifié chez Heetch (heetch.com, guide chauffeur Mali ; support Heetch Côte d'Ivoire) : le passager paie en espèces ou en Mobile Money ; en espèces le chauffeur est payé tout de suite ; la commission Heetch est variable (10 à 25 %, moyenne annoncée 22,9 % en Côte d'Ivoire). GOZEN garde 10 % et fait payer sa part des courses en espèces d'avance avec les Zen.
+- Deux modes clairs au paiement : **Mobile Money** (GOZEN garde l'argent, paie le pilote quand le QR est scanné à l'arrivée, rembourse si la course est annulée) et **Espèces** (le client paie le pilote ; la part GOZEN est déjà payée en Zen).
+- Livraison de colis : photo au départ, photo à l'arrivée (envoyées à GOZEN), puis QR du destinataire scanné par le pilote, ou QR du pilote scanné par le client. Plus de code à 4 chiffres ni de signature. Les fiches Admin et Client montrent les photos reçues et qui a scanné.

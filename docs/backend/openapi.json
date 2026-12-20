@@ -2932,7 +2932,7 @@
           "Pilote : disponibilité et missions"
         ],
         "summary": "POST /v1/pilot/missions/{id}/complete",
-        "description": "Rôle : owner\n\nEntrée : { handover_code?, signature_proof_id?, recipient_name? }\n\nSortie : { mission, earning:{ gross, commission, fee_in, net, withheld }, zen_consumed } (libère le séquestre, prend la commission, consomme les Zen, retient 30 % si dette)\n\nErreurs : 422 HANDOVER_CODE_INVALID (5 essais puis agent), 409 INVALID_STATE\n\nIdempotente : en-tête Idempotency-Key obligatoire.",
+        "description": "Rôle : owner\n\nEntrée : { qr_token, qr_scanned_by: pilot\\|client, drop_photo_id, recipient_name? } (colis : photo de livraison + QR du destinataire, sans code ni signature)\n\nSortie : { mission, earning:{ gross, commission, fee_in, net, withheld }, zen_consumed } (libère le séquestre, prend la commission, consomme les Zen, retient 30 % si dette)\n\nErreurs : 422 HANDOVER_CODE_INVALID (5 essais puis agent), 409 INVALID_STATE\n\nIdempotente : en-tête Idempotency-Key obligatoire.",
         "operationId": "post_v1_pilot_missions_By_id_complete",
         "x-role": "owner",
         "x-idempotent": true,
@@ -2970,7 +2970,7 @@
         ],
         "requestBody": {
           "required": true,
-          "description": "{ handover_code?, signature_proof_id?, recipient_name? }",
+          "description": "{ qr_token, qr_scanned_by: pilot\\|client, drop_photo_id, recipient_name? } (colis : photo de livraison + QR du destinataire, sans code ni signature)",
           "content": {
             "application/json": {
               "schema": {

@@ -175,7 +175,7 @@ function v4Pick(d) {
 const tripLine = d => `<div class="v4-trip"><span><i class="a" aria-hidden="true"></i>${esc(zoneName(d.from))}</span><span><i class="b" aria-hidden="true"></i>${esc(zoneName(d.to))}</span><b class="num">${km(routeKm(d.from, d.to))}</b></div>`;
 /* choix de la course : carte du trajet, liste des véhicules, paiement et prix ; « Commander » directement */
 const PAY_LIST = ['orange', 'moov', 'wave', 'cash', 'card'];
-const PAY_SUB = { orange: 'Mobile Money', moov: 'Mobile Money', wave: 'Mobile Money', cash: 'Au pilote, à l’arrivée', card: 'Visa, Mastercard' };
+const PAY_SUB = { orange: 'GOZEN garde l’argent jusqu’à l’arrivée', moov: 'GOZEN garde l’argent jusqu’à l’arrivée', wave: 'GOZEN garde l’argent jusqu’à l’arrivée', cash: 'Vous payez le pilote à l’arrivée', card: 'GOZEN garde l’argent jusqu’à l’arrivée' };
 const payLabel = k => k === 'cash' ? 'Espèces' : k === 'card' ? 'Carte bancaire' : PAYMENTS[k].name;
 function v3Vehicle(d) {
   if (!PAYMENTS[d.pay] || d.pay === 'zen') d.pay = 'orange';
@@ -207,7 +207,7 @@ function v4PaySheet() {
   const row = k => `<button class="v4-pay${d.pay === k ? ' on' : ''}" role="radio" aria-checked="${d.pay === k}" data-a="c_payPick" data-v="${k}">${payLogo(k)}<span class="grow"><b>${payLabel(k)}</b><small>${PAY_SUB[k]}</small></span><span class="v4-radio" aria-hidden="true"></span></button>`;
   return sheetWrap(`<h2 class="v4-sh">Paiement</h2><div class="v4-list" role="radiogroup" aria-label="Moyen de paiement">${PAY_LIST.map(row).join('')}</div>
     <div class="v4-promo-in"><input class="v4-input" style="text-transform:uppercase" data-bind="ui.client.promoInput" value="${esc(C().promoInput || '')}" placeholder="Code promo" aria-label="Code promo"><button class="v4-chip" data-a="c_promo">Appliquer</button></div>
-    ${fieldErr(d.err)}<p class="v4-fine">Maquette : aucun paiement réel.</p>`, 'c_closeSheet');
+    ${fieldErr(d.err)}<p class="v4-fine">${d.pay === 'cash' ? 'Espèces : vous payez le pilote. Sa part GOZEN est déjà payée avec ses Zen.' : 'Mobile Money : vous payez maintenant, GOZEN garde l’argent et paie le pilote quand le QR est scanné à l’arrivée. Course annulée : vous êtes remboursé.'} Maquette : aucun paiement réel.</p>`, 'c_closeSheet');
 }
 
 /* ---------- suivi : bouton SOS discret sur la carte, statut lu à voix haute ---------- */

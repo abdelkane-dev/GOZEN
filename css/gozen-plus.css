@@ -154,3 +154,5 @@
 .gzp-hyp{display:grid;gap:4px;font-size:12.5px;color:var(--tx-2,#6B7280)}
 .gzp-hyp-i{display:flex;align-items:center;gap:6px}.gzp-hyp-i .input{width:110px}
 @media (max-width:860px){.gzp-hyp-g{grid-template-columns:1fr 1fr}}
+.gzapp button.pv-scan{width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.gzapp button.pv-scan:disabled{cursor:default;opacity:1}

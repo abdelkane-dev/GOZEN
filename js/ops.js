@@ -77,7 +77,7 @@ function setStage(m, st) {
     at_pickup: [`${p.first} est arrivé`, `Au point de collecte, ${zoneName(m.from)}.`],
     picked: [person ? 'Course commencée' : 'Colis récupéré', person ? 'Bon trajet avec GOZEN.' : 'Votre envoi est pris en charge, photo à l’appui.'],
     delivering: [person ? 'En route vers votre destination' : 'En livraison', `Direction ${zoneName(m.to)}.`],
-    at_dest: [`${p.first} est arrivé à destination`, person ? 'Confirmez votre arrivée.' : `Communiquez le code de réception ${m.otp} au pilote.`],
+    at_dest: [`${p.first} est arrivé à destination`, person ? 'Confirmez votre arrivée.' : 'Montrez votre QR GOZEN au pilote quand le colis est dans vos mains.'],
   }[st];
   if (msg) notify('client:' + m.clientId, msg[0], msg[1], 'info', st === 'at_dest' ? 'sms' : 'push');
 }
@@ -201,7 +201,7 @@ function tick() {
       else if (m.status === 'picked') setStage(m, 'delivering');
       else if (m.status === 'at_dest') {
         if (SERVICES[m.service].person) { completeMission(m); }
-        else { m.proof = { pickupPhoto: true, dropPhoto: true, code: true, signature: null, signName: m.recipient.name || 'Destinataire' }; completeMission(m); }
+        else { m.proof = { pickupPhoto: true, dropPhoto: true, qr: true, qrBy: 'pilot', signName: m.recipient.name || 'Destinataire' }; completeMission(m); }
       }
     }
   }

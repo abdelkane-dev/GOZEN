@@ -372,13 +372,11 @@ function pExec() {
   if (m.status === 'delivering') panel = `<div class="bar gz-bar-prog"><i data-prog="${m.id}" style="width:${Math.round(m.progress * 100)}%"></i></div><p class="gz-fine">En route vers ${zoneName(m.to)}. GOZEN ne récompense jamais la vitesse : respectez le code de la route.</p>${skip}`;
   if (m.status === 'at_dest') {
     if (s.person) panel = `<button class="btn gz-btn red block" data-a="p_finish" data-id="${m.id}">Terminer la course</button>`;
-    else panel = `<p class="gz-fine">Preuve de livraison requise : photo, code du destinataire et signature.</p>
-    <div class="pv-scan ${pr.scan ? 'ok' : ''}"><span class="pv-scan-ic" aria-hidden="true">${ic(pr.scan ? 'check' : 'qr')}</span><span class="grow"><b>${pr.scan ? 'QR du client vérifié' : 'Scanner le QR du client'}</b><span>${pr.scan ? 'Signature GOZEN valide, code de réception rempli.' : 'Le destinataire le montre dans GOZEN Client. Sinon, saisissez son code.'}</span><small>Maquette · scan simulé</small></span>${pr.scan ? '' : `<button class="btn gz-btn red sm" data-a="p_scanQR" data-id="${m.id}">${ic('qr', 'sm')}Scanner</button>`}</div>
+    else panel = `<p class="gz-fine">Deux gestes pour finir : la photo du colis remis, puis le QR du destinataire. Pas de code, pas de signature.</p>
     <div class="gz-proof">
-      <div class="field"><label>Photo</label>${pr.drop ? `<div class="ph-wrap">${fakePhoto('drop', m)}</div>` : `<button class="btn gz-btn outline block" data-a="p_photo" data-id="${m.id}" data-k="drop" aria-label="Photo de livraison">${ic('camera', 'sm')}Prendre</button>`}</div>
-      <div class="field"><label for="p-code">${pr.scan ? 'Code de réception' : 'Ou code de réception'}</label><input id="p-code" class="input num gz-code-in" inputmode="numeric" maxlength="4" data-bind="ui.partner.code" value="${esc(PU().code || '')}" autocomplete="off" placeholder="••••" aria-describedby="p-code-h"><p class="pv-fhint" id="p-code-h">Le destinataire le voit dans GOZEN Client.</p></div></div>
-    <div class="field"><label>Signature du destinataire</label><canvas class="sigpad" id="sigpad" aria-label="Zone de signature"></canvas><div class="row between tiny muted"><span>${pr.sig ? '<span class="ok">Signature enregistrée</span>' : 'Signez avec le doigt'}</span><button class="gz-link" data-a="p_clearSig" data-id="${m.id}">Effacer</button></div></div>
-    <div class="field"><label for="p-com">Commentaire (facultatif)</label><input id="p-com" class="input sm" data-bind="ui.partner.comment" value="${esc(PU().comment || '')}"></div>
+      <div class="field"><label>1. Photo de livraison</label>${pr.drop ? `<div class="ph-wrap">${fakePhoto('drop', m)}</div><small class="pv-fhint">Envoyée à GOZEN</small>` : `<button class="btn gz-btn outline block" data-a="p_photo" data-id="${m.id}" data-k="drop" aria-label="Photo de livraison">${ic('camera', 'sm')}Prendre la photo</button>`}</div>
+      <div class="field"><label>2. QR du destinataire</label><button class="pv-scan ${pr.scan ? 'ok' : ''}" data-a="p_scanQR" data-id="${m.id}" ${pr.scan ? 'disabled' : ''}><span class="pv-scan-ic" aria-hidden="true">${ic(pr.scan ? 'check' : 'qr')}</span><span class="grow"><b>${pr.scan ? 'QR vérifié' : 'Scanner le QR'}</b><span>${pr.scan ? (pr.scanBy === 'client' ? 'Le client a scanné votre QR' : 'Remise confirmée par GOZEN') : 'Le destinataire le montre dans GOZEN Client'}</span><small>Maquette · scan simulé</small></span></button>
+      ${pr.scan ? '' : `<button class="gz-link" data-a="p_scanQR" data-id="${m.id}" data-by="client">Pas de téléphone pour lui ? Il scanne votre QR</button>`}</div></div>
     ${fieldErr(PU().execErr)}
     <button class="btn gz-btn red block" data-a="p_finish" data-id="${m.id}">Valider la livraison</button>`;
   }
@@ -798,21 +796,20 @@ Object.assign(A, {
   },
   p_stage: d => { const m = byId(S.missions, d.id); if (m.partnerId !== me().id) return; setStage(m, d.s); commit(); },
   p_skip: d => { const m = byId(S.missions, d.id); m.progress = .999; },
-  p_photo: d => { const pr = (PU().proof[d.id] ||= {}); pr[d.k] = true; const m = byId(S.missions, d.id); m.proof[d.k === 'pickup' ? 'pickupPhoto' : 'dropPhoto'] = true; commit(); toast('partner', 'Photo horodatée et géolocalisée (simulée)'); },
+  p_photo: d => { const pr = (PU().proof[d.id] ||= {}); pr[d.k] = true; const m = byId(S.missions, d.id); m.proof[d.k === 'pickup' ? 'pickupPhoto' : 'dropPhoto'] = true; commit(); toast('partner', 'Photo envoyée à GOZEN, avec l’heure et la position (simulées)'); },
   p_scanQR: d => {
-    const m = byId(S.missions, d.id); if (!m || m.partnerId !== me().id) return;
+    const m = byId(S.missions, d.id); if (!m || m.partnerId !== me().id || m.status !== 'at_dest') return;
     const ref = m.id + '-' + m.otp; const tok = qrToken('L', ref, m.price, m.createdAt); const f = tok.split('.');
-    if (!qrVerify(tok) || f[1] !== 'L' || f[2] !== ref) { PU().execErr = 'QR non reconnu : demandez le code de réception au destinataire.'; return commit(); }
-    (PU().proof[m.id] ||= {}).scan = true; PU().code = m.otp; PU().execErr = ''; commit(); toast('partner', 'QR vérifié : code de réception rempli (scan simulé)');
+    if (!qrVerify(tok) || f[1] !== 'L' || f[2] !== ref) { PU().execErr = 'QR non reconnu : réessayez.'; return commit(); }
+    const pr = (PU().proof[m.id] ||= {}); pr.scan = true; pr.scanBy = d.by === 'client' ? 'client' : 'pilot'; PU().execErr = ''; commit(); toast('partner', 'QR vérifié : remise confirmée (scan simulé)');
   },
   p_clearSig: d => { const pr = PU().proof[d.id] || {}; pr.sig = null; const cv = document.getElementById('sigpad'); if (cv) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); commit(); },
   p_finish: d => {
     const m = byId(S.missions, d.id); if (m.partnerId !== me().id) return; const pr = PU().proof[d.id] || {};
     if (!SERVICES[m.service].person) {
       if (!pr.drop) { PU().execErr = 'Prenez la photo de livraison.'; return commit(); }
-      if (digits4(PU().code) !== m.otp) { PU().execErr = 'Code de réception incorrect. Demandez-le au destinataire (il le voit dans GOZEN Client).'; return commit(); }
-      if (!pr.sig) { PU().execErr = 'Faites signer le destinataire.'; return commit(); }
-      m.proof = { pickupPhoto: true, dropPhoto: true, code: true, signature: pr.sig, signName: m.recipient.name || 'Destinataire', comment: PU().comment };
+      if (!pr.scan) { PU().execErr = 'Scannez le QR du destinataire (ou faites-lui scanner le vôtre).'; return commit(); }
+      m.proof = { pickupPhoto: true, dropPhoto: true, qr: true, qrBy: pr.scanBy || 'pilot', signName: m.recipient.name || 'Destinataire' };
     }
     PU().execErr = ''; PU().lastDone = m.id; completeMission(m); commit(); toast('partner', `Mission terminée : +${fcfa(pilotNet(m))} net`);
   },
