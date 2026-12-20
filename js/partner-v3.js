@@ -26,55 +26,54 @@ pTabbar = function (cur) {
   return `<nav class="tabbar gz-tabbar pv-tabs v3-tabs" data-key="p-tabbar" aria-label="Navigation GOZEN Pilote">${t.map(([k, i, l]) => `<button data-a="p_go" data-s="${k}" ${on === k ? 'aria-current="page"' : ''}${k === 'home' && act ? ' aria-label="Route, une course en cours"' : ''}><span class="gz-tab-ic" aria-hidden="true">${ic(i)}${k === 'home' && act ? '<i class="v3-tabdot" aria-hidden="true"></i>' : ''}</span><span class="gz-tab-l">${l}</span></button>`).join('')}</nav>`;
 };
 
-/* ---------- accueil « Route » ---------- */
+/* ---------- accueil « Route » façon Heetch : carte plein écran, gain du jour en haut, un bouton rond GO ---------- */
 const pHomeV2 = pHome;
 pHome = function () {
   const p = me(); if (p.status !== 'active') return pHomeV2(); /* dossier en vérification ou suspendu : écran existant */
   const n = unread(pKey()); const act = activeOf(p.id); const armed = (PU().arm || 0) > Date.now();
   const today = p.earn.filter(e => new Date(e.ts).toDateString() === new Date(now()).toDateString());
-  const tNet = today.reduce((s, e) => s + e.net, 0); const tCash = today.filter(e => e.cash).reduce((s, e) => s + e.net, 0);
+  const tNet = today.reduce((s, e) => s + e.net, 0);
   const zl = zenAvail(p); const low = zl < 10;
   const docIssue = Object.entries(p.docs).find(([, s]) => ['renew', 'refused'].includes(s));
   const declined = new Set((p.declined || []).map(x => x.id));
   const dFrom = m => dist(p.pos, ZONES[m.from]) * KM_PER_UNIT;
   const open = S.missions.filter(m => m.status === 'open' && S.settings.served[m.from] && !declined.has(m.id))
     .sort((a, b) => (b.priority === 'urgent') - (a.priority === 'urgent') || dFrom(a) - dFrom(b));
-  const sw = `<button class="v3-go ${p.online ? 'on' : ''} ${armed ? 'armed' : ''}" data-a="p_goSwitch" role="switch" aria-checked="${p.online}" aria-label="${p.online ? 'En ligne' : 'Hors ligne'}. ${armed ? 'Touchez encore pour confirmer' : 'Touchez deux fois pour changer'}">
-    <span class="v3-go-knob" aria-hidden="true">${ic(p.online ? 'check' : 'moto')}</span>
-    <span class="v3-go-t"><b>${p.online ? 'En ligne' : 'Hors ligne'}</b><small>${armed ? (p.online ? 'Touchez encore pour arrêter' : 'Touchez encore pour commencer') : p.online ? 'Vous recevez les courses' : 'Touchez 2 fois pour commencer'}</small></span></button>`;
-  const alerts = [
-    low ? `<div class="v3-alert warn" role="alert">${ic('bolt')}<span class="grow"><b>Il vous reste ${zl} Zen</b><small>Sans Zen, pas de nouvelle course.</small></span><button class="v3-alert-b" data-a="p_go" data-s="wallet">Recharger</button></div>` : '',
-    docIssue ? `<button class="v3-alert bad" data-a="p_go" data-s="dossier">${ic('alert')}<span class="grow"><b>Document à refaire</b><small>${DOC_TYPES[docIssue[0]].name}</small></span>${ic('chev', 'sm')}</button>` : '',
-  ].join('');
-  let inc = '';
-  if (p.online && !act && open.length) {
+  const chip = low ? `<button class="v4-alert warn" data-a="p_go" data-s="wallet">${ic('bolt', 'sm')}<span>Plus que ${zl} Zen · Recharger</span></button>`
+    : docIssue ? `<button class="v4-alert bad" data-a="p_go" data-s="dossier">${ic('alert', 'sm')}<span>${DOC_TYPES[docIssue[0]].name} à refaire</span>${ic('chev', 'sm')}</button>` : '';
+  let sheet;
+  if (act) sheet = `<section class="v4-psheet">${pLive(act)}${simNote()}</section>`;
+  else if (p.online && open.length) {
     const m = open[0]; const s = SERVICES[m.service]; const dk = dFrom(m); const net = pilotNet(m);
     const speech = `Nouvelle course. ${fmt(net)} francs pour vous. Client à ${frKm(dk)} kilomètre. Trajet de ${frKm(m.km)} kilomètre. ${m.cash ? 'Paiement en espèces.' : 'Déjà payé par Mobile Money.'}`;
     pAnnounce('inc:' + m.id, speech);
-    inc = `<section class="v3-inc${m.priority === 'urgent' ? ' urgent' : ''}" aria-label="Nouvelle course">
-      <div class="v3-inc-h"><span class="v3-pill warn"><i class="v3-dot warn" aria-hidden="true"></i>Nouvelle course</span><span class="v3-inc-svc">${ic(s.icon || 'box', 'sm')}${s.short}${m.service === 'auto' && VEHICLES[m.vehicle] ? ' ' + VEHICLES[m.vehicle].name : ''}</span><button class="v3-say sm" data-a="p_say" data-v="${esc(speech)}" aria-label="Écouter la course">${ic('speaker')}</button></div>
-      <div class="v3-inc-amt"><b class="num">${fmt(net)}</b><span>FCFA<small>pour vous</small></span></div>
-      <div class="v3-inc-k">
-        <div><span class="v3-ab a" aria-hidden="true"></span><span><b class="num">${km(dk)}</b><small>jusqu’au départ · ${esc(zoneName(m.from))}</small></span></div>
-        <div><span class="v3-ab b" aria-hidden="true"></span><span><b class="num">${km(m.km)}</b><small>de trajet · vers ${esc(zoneName(m.to))}</small></span></div>
+    sheet = `<section class="v4-psheet v4-inc${m.priority === 'urgent' ? ' urgent' : ''}" aria-label="Nouvelle course">
+      <div class="v4-inc-h"><span><i class="v4-dot warn" aria-hidden="true"></i>${m.priority === 'urgent' ? 'Course urgente' : 'Nouvelle course'} · ${s.short}${m.service === 'auto' && VEHICLES[m.vehicle] ? ' ' + VEHICLES[m.vehicle].name : ''}</span><button class="v4-ib" data-a="p_say" data-v="${esc(speech)}" aria-label="Écouter la course">${ic('speaker', 'sm')}</button></div>
+      <div class="v4-inc-amt"><b class="num">${fmt(net)}</b><span>FCFA pour vous</span></div>
+      <div class="v4-inc-route">
+        <div><i class="a" aria-hidden="true"></i><span class="grow"><b>${esc(zoneName(m.from))}</b><small><span class="num">${km(dk)}</span> de vous</small></span></div>
+        <div><i class="b" aria-hidden="true"></i><span class="grow"><b>${esc(zoneName(m.to))}</b><small><span class="num">${km(m.km)}</span> de trajet</small></span></div>
       </div>
-      <div class="v3-inc-pay">${payLogo(m.cash ? 'cash' : m.payment)}<span class="grow">${m.cash ? '<b>Espèces</b> : vous encaissez à l’arrivée' : '<b>Déjà payé</b> : versé à la fin'}</span><span class="v3-inc-zen num">${ic('bolt', 'sm')}${m.zenCost} Zen</span></div>
-      <div class="v3-inc-acts"><button class="v3-no" data-a="p_sheet" data-t="decline" data-id="${m.id}">${ic('x')}<span>Refuser</span></button><button class="v3-yes" data-a="p_quickAccept" data-id="${m.id}">${ic('check')}<span>Accepter</span></button></div>
+      <p class="v4-inc-pay">${m.cash ? '<b>Espèces</b> à encaisser' : '<b>Déjà payé</b>, versé à la fin'} · <span class="num">${m.zenCost}</span> Zen</p>
+      <div class="v4-inc-acts"><button class="v4-no" data-a="p_sheet" data-t="decline" data-id="${m.id}">Refuser</button><button class="v4-yes" data-a="p_quickAccept" data-id="${m.id}">Accepter</button></div>
+      ${open.length > 1 ? `<button class="v4-link" data-a="p_go" data-s="missions">Voir les ${open.length - 1} autres courses</button>` : ''}${simNote()}
+    </section>`;
+  } else {
+    const label = armed ? 'Encore' : p.online ? 'Stop' : 'GO';
+    sheet = `<button class="v4-gobtn${p.online ? ' on' : ''}${armed ? ' armed' : ''}" data-a="p_goSwitch" role="switch" aria-checked="${p.online}" aria-label="${p.online ? 'En ligne' : 'Hors ligne'}. ${armed ? 'Touchez encore pour confirmer' : 'Touchez deux fois pour changer'}">${label}</button>
+    <section class="v4-psheet">
+      <div class="v4-pstate"><i class="v4-dot${p.online ? ' ok' : ''}" aria-hidden="true"></i><b>${p.online ? 'En ligne' : 'Hors ligne'}</b></div>
+      <p class="v4-psub">${armed ? (p.online ? 'Touchez encore pour arrêter' : 'Touchez encore pour commencer') : p.online ? 'Recherche de courses autour de vous…' : 'Touchez GO deux fois pour recevoir des courses'}</p>
+      <div class="v4-pstats"><span><b class="num">${today.length}</b> course${today.length > 1 ? 's' : ''}</span><span class="${low ? 'warn' : ''}"><b class="num">${zl}</b> Zen</span><span><b class="num">${String(p.rating || 0).replace('.', ',')}</b> ${ic('star', 'sm')}</span></div>${simNote()}
     </section>`;
   }
-  const empty = !p.online ? `<div class="v3-empty">${ic('moto', 'lg')}<b>Vous êtes hors ligne</b><span>Touchez deux fois le bouton du haut pour recevoir des courses.</span></div>`
-    : !act && !open.length ? `<div class="v3-empty">${ic('search', 'lg')}<b>Pas de course pour l’instant</b><span>Restez en ligne : les courses arrivent toutes les minutes.</span></div>` : '';
-  return statusBar() + `<main class="gz-view v3-phome" data-key="p-home">
-  <header class="v3-top"><button class="pv-me" data-a="p_go" data-s="profile" aria-label="Moi : ${esc(p.name)}"><span class="gz-avatar">${initials(p.name)}</span></button><img src="assets/logo.svg" alt="GOZEN" width="92" height="20"><span class="grow"></span>${bell('p_go', n)}</header>
-  ${sw}
-  <button class="v3-today" data-a="p_go" data-s="earnings" aria-label="Aujourd’hui : ${fmt(tNet)} FCFA. Voir mon argent">
-    <span class="grow"><small>Aujourd’hui pour vous</small><b class="num">${fmt(tNet)}<span>FCFA</span></b><span class="v3-today-s num">${today.length} course${today.length > 1 ? 's' : ''}${tCash ? ` · dont ${fcfa(tCash)} en espèces` : ''}</span></span>
-    <span class="v3-today-k"><span class="${low ? 'warn' : ''}">${ic('bolt', 'sm')}<b class="num">${zl}</b> Zen</span><span>${ic('star', 'sm')}<b class="num">${String(p.rating || 0).replace('.', ',')}</b></span></span></button>
-  ${alerts}
-  ${act ? pLive(act) : ''}
-  ${inc}${empty}
-  ${p.online && open.length > 1 && !act ? `<button class="v3-more" data-a="p_go" data-s="missions">${ic('list', 'sm')}<span>Voir les ${open.length - 1} autres courses</span>${ic('chev', 'sm')}</button>` : ''}
-  ${festCard('partner')}${simNote()}<div class="gz-end"></div></main>`;
+  return statusBar() + `<main class="gz-view v4-phome" data-key="p-home">
+  <div class="v4-map"><div class="mapbox">${mapSVG({ theme: pTheme(), fleet: [{ id: p.id, x: p.pos.x, y: p.pos.y, color: p.online ? '#22C55E' : '#8A919C' }], focus: [p.pos], aspect: 390 / 520, pxWidth: 390 })}</div></div>
+  <header class="v4-float"><button class="v4-fab" data-a="p_go" data-s="profile" aria-label="Moi : ${esc(p.name)}"><span class="gz-avatar">${initials(p.name)}</span></button>
+    <button class="v4-earn" data-a="p_go" data-s="earnings" aria-label="Aujourd’hui : ${fmt(tNet)} FCFA. Voir mon argent"><b class="num">${fmt(tNet)}</b> FCFA</button>${bell('p_go', n)}</header>
+  ${chip ? `<div class="v4-chiprow">${chip}</div>` : ''}
+  ${sheet}
+  </main>`;
 };
 
 /* ---------- course : une action à la fois, encaissement visible, voix ---------- */

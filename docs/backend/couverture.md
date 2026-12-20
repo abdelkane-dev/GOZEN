@@ -12,7 +12,6 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | Action | Route ou traitement |
 |---|---|
 | `c_back` | locale, sans serveur (saisie d'un formulaire avant envoi) |
-| `c_call` | `POST /v1/missions/{id}/call` |
 | `c_cancel` | `POST /v1/missions/{id}/cancel` 🔁 |
 | `c_closeSheet` | locale, sans serveur (navigation et feuilles) |
 | `c_confirm` | `POST /v1/missions` 🔁 |

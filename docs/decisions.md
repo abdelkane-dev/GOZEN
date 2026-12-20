@@ -331,3 +331,11 @@ Format : une entrée par décision, datée, avec la raison.
 - **Course** : un seul gros bouton vert par étape, encadré « Encaissez en espèces » pour les courses payées en espèces, bouton « J'ai encaissé · Terminer ».
 - **Espèces côté argent** : non retirables (déjà dans la poche du pilote, `payoutAvailable` les exclut), commission affichée comme payée en Zen.
 - Code : `js/partner-v3.js` et `css/partner-v3.css` habillent `partner.js` sans le réécrire.
+
+## 20/12/2026 — Client et Pilote : design épuré façon Heetch / MOUV (reprise)
+- Retour du client : la première refonte était trop chargée (cartes colorées, gros titres, boîtes d'info empilées).
+- Décision : carte plein écran + un seul panneau en bas + une seule action principale, sur les deux apps.
+  - Client : « Où allez-vous ? » avec micro dans le champ, 3 puces (Course, Colis, Plus), 3 lieux en liste. Choix du véhicule et du paiement en listes simples (photo, attente, places, prix). Récapitulatif en un seul bloc.
+  - Pilote : gain du jour en pastille en haut, alerte en petite pastille, bouton rond GO (deux touches pour confirmer). Nouvelle course : montant, départ et arrivée, Refuser / Accepter.
+- Jetons communs `--k-*` (sombre par défaut, clair disponible), une seule famille de texte (Instrument Sans), Bricolage pour les prix. Vert réservé à « on y va » ; plus de bandeau rouge en en-tête ; messages courts en petite bulle.
+- La logique (espèces, voix, SOS, étapes) est inchangée : seul l'affichage change (`js/client-v3.js`, `js/partner-v3.js`, `css/client-v3.css`, `css/partner-v3.css`).
