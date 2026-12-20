@@ -2,10 +2,10 @@
 
 Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. Ne pas modifier à la main.
 
-- Routes du contrat : **243** (30 idempotentes 🔁, 9 en double validation 🔐).
-- Routes par public : 108 Client et Pilote, 62 Agent, 73 Admin.
-- Actions `data-a` trouvées dans la maquette : **394**.
-- Servies par au moins une route : **267** · locales, sans serveur seulement : **127** · **non couvertes : 0**.
+- Routes du contrat : **244** (30 idempotentes 🔁, 10 en double validation 🔐).
+- Routes par public : 108 Client et Pilote, 62 Agent, 74 Admin.
+- Actions `data-a` trouvées dans la maquette : **398**.
+- Servies par au moins une route : **271** · locales, sans serveur seulement : **127** · **non couvertes : 0**.
 
 ## client-v3.js
 
@@ -389,6 +389,15 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `k_theme` | locale, sans serveur (thème, apparence, sons) |
 | `noop` | locale, sans serveur (studio de présentation) |
 | `themeSet` | locale, sans serveur (thème, apparence, sons) |
+
+## gozen-plus.js
+
+| Action | Route ou traitement |
+|---|---|
+| `k_nightForce` | `PUT /admin/v1/pricing/night` 🔐 |
+| `k_nightOn` | `PUT /admin/v1/pricing/night` 🔐 |
+| `k_nightRisk` | `PUT /admin/v1/pricing/night` 🔐 |
+| `k_nightSave` | `PUT /admin/v1/pricing/night` 🔐 |
 
 ## index.html
 

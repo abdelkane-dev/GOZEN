@@ -45,6 +45,9 @@ function statusSpeech(m) {
   }[m.status] || '';
 }
 
+/* icône lune (tarif du soir) */
+if (!ICONS.moon) ICONS.moon = '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>';
+
 /* ---------- lieux connus de Bamako (raccourcis) ---------- */
 const LANDMARKS = [
   ['Grand Marché', 'centre'], ['ACI 2000', 'aci'], ['Route de Sénou', 'faladie'],
@@ -190,6 +193,7 @@ function v3Vehicle(d) {
   const cash = d.pay === 'cash';
   return statusBar() + v3Head(d) + `<main class="gz-view pad gz-order v4-order" data-key="c-order-5">
   <div class="v4-ordmap mapbox">${mapSVG({ theme: cTheme(), mission: { from: d.from, to: d.to, status: 'open', id: 'preview' }, aspect: 390 / 170, pxWidth: 390, labels: false })}</div>${tripLine(d)}
+  ${sel.night ? `<p class="v4-night">${ic('moon', 'sm')}<span><b>Tarif du soir +${Math.round(sel.nightPct * 100)} %</b> ${sel.nightRisk ? 'zone à risque la nuit' : 'de ' + nightCfg().from + ' h à ' + nightCfg().to + ' h'}</span></p>` : ''}
   <div class="v4-list" role="radiogroup" aria-label="Véhicule">${list.map(row).join('')}</div>
   <p class="v4-fine">Prix fixe : il ne change pas pendant le trajet. ${cash ? 'Annulation gratuite tant qu’aucun pilote n’a accepté.' : `Paiement protégé : versé au pilote à la fin. Annulation gratuite avant acceptation (hors frais LigdiCash : ${fcfa(dcashFee(sel.total))}).`}</p>${simNote()}<div class="gz-end s"></div></main>
   <div class="cta-bar gz-cta v4-cta-bar">

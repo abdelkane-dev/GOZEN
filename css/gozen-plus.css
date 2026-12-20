@@ -1,0 +1,4 @@
+/* GOZEN+ (20/12/2026) : tarif du soir, classement, historique, publicités */
+.gzp-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.gzp-chip{padding:6px 11px;border-radius:99px;border:1px solid var(--line-2,#E3E6EB);background:transparent;font:600 12.5px/1.2 inherit;color:inherit;cursor:pointer}
+.gzp-chip.on{background:#2B2F6B;border-color:#2B2F6B;color:#fff}

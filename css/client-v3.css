@@ -271,3 +271,6 @@ html[data-fxa] .gzapp:is(.gz-client,.gz-partner)::after{content:none!important;d
 .gzapp:is(.gz-client,.gz-partner) .v4-group .toggle{background:var(--k-line)}
 .gzapp:is(.gz-client,.gz-partner) .v4-group .toggle[aria-checked=true]{background:var(--k-ok)}
 .gzapp.gz-partner .gz-exec .pv-prog small{text-transform:none;letter-spacing:0;font-weight:600;color:var(--k-mut)}
+.gzapp .v4-night{display:flex;align-items:center;gap:8px;margin:8px 0 0;padding:9px 12px;border-radius:12px;background:#EEF0FF;color:#2B2F6B;font-size:13.5px}
+.gzapp[data-theme=dark] .v4-night{background:#1E2140;color:#C9CCFF}
+.gzapp .v4-night b{font-weight:700}

@@ -10641,6 +10641,60 @@
         }
       }
     },
+    "/admin/v1/pricing/night": {
+      "servers": [
+        {
+          "url": "https://admin-api.gozen.ml",
+          "description": "GOZEN Admin, appareils enrôlés seulement (domaine à confirmer)"
+        }
+      ],
+      "put": {
+        "tags": [
+          "GOZEN Admin : tarifs, promotions, zones, notifications et décor"
+        ],
+        "summary": "PUT /admin/v1/pricing/night",
+        "description": "Rôle : admin:pricing\n\nEntrée : { on?, from_hour?, to_hour?, pct_bps?, risk_pct_bps?, risky_zones?, demo_mode? }\n\nSortie : { night:{ version } } (majoration du soir appliquée aux devis à venir ; un devis déjà émis garde son prix)\n\nErreurs : 422 valeur hors bornes\n\nDouble validation au-delà du seuil (202 + approval_id).",
+        "operationId": "put_admin_v1_pricing_night",
+        "x-role": "admin:pricing",
+        "x-idempotent": false,
+        "x-dual-approval": true,
+        "x-actions": [
+          "k_nightOn",
+          "k_nightForce",
+          "k_nightRisk",
+          "k_nightSave"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ night:{ version } } (majoration du soir appliquée aux devis à venir ; un devis déjà émis garde son prix)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "202": {
+            "$ref": "#/components/responses/ApprovalPending"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "{ on?, from_hour?, to_hour?, pct_bps?, risk_pct_bps?, risky_zones?, demo_mode? }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/v1/notifications/campaigns": {
       "servers": [
         {

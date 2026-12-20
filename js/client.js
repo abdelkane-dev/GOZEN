@@ -508,7 +508,7 @@ function cOrders() {
   ${simNote()}<div class="gz-end"></div></div></main>`;
 }
 const ADDR_DEF = [{ id: 'AD-1', kind: 'home', i: 'home', name: 'Maison', z: 'aci', d: 'Rue 314, porte 22' }, { id: 'AD-2', kind: 'work', i: 'building', name: 'Bureau', z: 'centre', d: 'Immeuble Kanaga, 3e étage' }, { id: 'AD-3', kind: 'other', i: 'heart', name: 'Chez maman', z: 'badalabougou', d: 'Près de la mosquée' }];
-const COMMUNES = { lafiabougou: 'Commune IV', hamdallaye: 'Commune IV', aci: 'Commune IV', centre: 'Commune III', badalabougou: 'Commune V', kalaban: 'Commune V', sogoniko: 'Commune VI', faladie: 'Commune VI', magnambougou: 'Commune VI' };
+const COMMUNES = { lafiabougou: 'Commune IV', hamdallaye: 'Commune IV', aci: 'Commune IV', centre: 'Commune III', badalabougou: 'Commune V', kalaban: 'Commune V', sogoniko: 'Commune VI', faladie: 'Commune VI', magnambougou: 'Commune VI', djicoroni: 'Commune IV', sebenikoro: 'Commune IV', lassa: 'Commune IV', darsalam: 'Commune III', pointg: 'Commune III', bamakocoura: 'Commune III', missira: 'Commune II', medina: 'Commune II', bagadadji: 'Commune II', hippodrome: 'Commune II', quinzambougou: 'Commune II', niarela: 'Commune II', korofina: 'Commune I', djelibougou: 'Commune I', banconi: 'Commune I', boulkassou: 'Commune I', torokoro: 'Commune V', daoudabougou: 'Commune V', sabalibougou: 'Commune V', bacodjicoroni: 'Commune V', banankabougou: 'Commune VI', niamakoro: 'Commune VI', yirimadio: 'Commune VI', missabougou: 'Commune VI', senou: 'Commune VI', kalabancoro: 'Cercle de Kati' };
 const addrList = () => profOf().addrs || ADDR_DEF;
 function cAddresses() {
   const ADDRS = addrList();

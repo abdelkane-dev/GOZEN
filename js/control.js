@@ -817,7 +817,7 @@ function reportData(ag, per) {
   const ca = serie(sd, nb, daily * days, .1, .015).map(v => Math.round(v * 100) / 100);
   const f = n / 30 * share; const parts = S.partners.filter(p => p.status === 'active' && (!agObj || p.agency === ag));
   const rate = parts.length ? parts.reduce((x, p) => x + (p.rating || 0), 0) / parts.length : 0;
-  const zones = Object.values(ZONES).map((z, i) => ({ l: z.name, v: Math.round([420, 610, 980, 760, 540, 380, 470, 690, 300][i] * f * (agObj ? 3 : 1)) }));
+  const zones = Object.values(ZONES).map((z, i) => ({ l: z.name, v: Math.round(([420, 610, 980, 760, 540, 380, 470, 690, 300][i] ?? 150 + (i * 97) % 400) * f * (agObj ? 3 : 1)) }));
   return { n, share, labels, ca, caTotal: ca.reduce((a, b) => a + b, 0), missions: Math.round(431 * n * share), conv: 71 + (Math.abs(sd) % 5) - 2, cancel: 4.2 + ((Math.abs(sd) >> 3) % 7) / 10 - .3, loyal: 38 + (Math.abs(sd) >> 5) % 6 - 3, rating: rate, zones, ags: S.agencies.filter(a => !agObj || a.id === ag), parts: [...parts].sort((a, b) => b.missions - a.missions).slice(0, 6) };
 }
 const mFmt = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',') + ' M';

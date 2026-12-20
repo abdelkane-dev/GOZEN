@@ -386,6 +386,7 @@ Après chaque modification de ce fichier : `node tools/build-api.mjs` (régénè
 | GET | `/admin/v1/promos` | admin:pricing | — | `{ items:[{ code, pct_bps, max, active, uses }] }` | — | — |
 | PATCH | `/admin/v1/promos/{code}` | admin:pricing | `{ active }` | `{ promo }` | 404 | `k_promo` |
 | PATCH | `/admin/v1/zones/{id}` | admin:ops | `{ served, reason }` | `{ zone }` (les devis vers une zone fermée sont refusés) | — | `k_zone` |
+| PUT | `/admin/v1/pricing/night` 🔐 | admin:pricing | `{ on?, from_hour?, to_hour?, pct_bps?, risk_pct_bps?, risky_zones?, demo_mode? }` | `{ night:{ version } }` (majoration du soir appliquée aux devis à venir ; un devis déjà émis garde son prix) | 422 valeur hors bornes | `k_nightOn`, `k_nightForce`, `k_nightRisk`, `k_nightSave` |
 | GET | `/admin/v1/notifications/campaigns` | admin:content | — | `{ items }` | — | — |
 | POST | `/admin/v1/notifications/campaigns` | admin:content | `{ audience: clients, pilots ou agency, agency_id?, channel: push ou sms, title, body, send_at? }` | `201 { campaign }` (SMS : 🔐 au-delà de 5 000 destinataires) | 400 texte trop long | `k_admMsgSend` |
 | GET | `/admin/v1/festive` | admin:content | — | `{ mode, force, level, fests:{ key:{ from, to, message } } }` | — | `k_festReset` |

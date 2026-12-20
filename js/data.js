@@ -48,10 +48,23 @@ function quote(svc, from, to, veh = 'std', promo = '') {
   const t = S.settings.tariffs[svc] || TARIFF_DEFAULT[svc] || S.settings.tariffs.moto; const d = routeKm(from, to);
   const base = t.base, dist = t.perKm * d, mult = VEHICLES[veh]?.mult || 1;
   const urgent = svc === 'express' ? S.settings.urgentFee : 0;
-  const sub = r50((base + dist) * mult + urgent);
+  const nt = nightRate(from, to); const raw = (base + dist) * mult + urgent;
+  const night = r50(raw * nt.pct); const sub = r50(raw + night);
   const pc = S.settings.promos.find(p => p.code === promo.trim().toUpperCase() && p.active);
   const disc = pc ? Math.min(pc.max, r50(sub * pc.pct)) : 0;
-  return { km: d, base, dist: r50(dist * mult), urgent, sub, disc, total: Math.max(r50(sub - disc), 300), promo: pc ? pc.code : '' };
+  return { km: d, base, dist: r50(dist * mult), urgent, night, nightPct: nt.pct, nightRisk: nt.risk, sub, disc, total: Math.max(r50(sub - disc), 300), promo: pc ? pc.code : '' };
+}
+/* Tarif du soir : prix toujours fixé avant la commande (comme Heetch), majoré la nuit.
+   +20 % de 21 h à 6 h, +35 % si le départ ou l'arrivée est dans une zone à risque le soir. Réglable par l'Admin. */
+const NIGHT_DEFAULT = { on: true, from: 21, to: 6, pct: 0.20, riskPct: 0.35, risky: ['banconi', 'sabalibougou', 'niamakoro', 'senou', 'kalabancoro'], force: 'auto' };
+const nightCfg = () => Object.assign({}, NIGHT_DEFAULT, S.settings.night || {});
+function isNightNow(c = nightCfg()) {
+  if (!c.on || c.force === 'off') return false; if (c.force === 'on') return true;
+  const h = new Date(now()).getHours(); return c.from > c.to ? (h >= c.from || h < c.to) : (h >= c.from && h < c.to);
+}
+function nightRate(from, to) {
+  const c = nightCfg(); if (!isNightNow(c)) return { pct: 0, risk: false };
+  const risk = c.risky.includes(from) || c.risky.includes(to); return { pct: risk ? c.riskPct : c.pct, risk };
 }
 const zenCostFor = (kmv, urgent) => S.settings.zenBase + Math.ceil(kmv * S.settings.zenPerKm) + (urgent ? S.settings.zenUrgent : 0);
 const commissionFor = price => Math.round(price * S.settings.commission / 25) * 25;
@@ -68,6 +81,7 @@ function seed() {
     v: 1, gen: DATA_GEN, seq: 1047,
     settings: {
       tariffs: { moto: { base: 400, perKm: 125 }, colis: { base: 600, perKm: 150 }, docs: { base: 500, perKm: 140 }, courses: { base: 900, perKm: 150 }, express: { base: 900, perKm: 190 }, objets: { base: 700, perKm: 160 }, perso: { base: 1200, perKm: 175 }, auto: { base: 1000, perKm: 300 } },
+      night: Object.assign({}, NIGHT_DEFAULT, { risky: [...NIGHT_DEFAULT.risky] }),
       urgentFee: 500, commission: 0.10, dcashIn: 0.02, dcashOut: 0.01, zenBase: 3, zenPerKm: 0.5, zenUrgent: 2, zenValue: 50,
       packs: [{ id: 'p1', zen: 50, price: 2500, bonus: 0 }, { id: 'p2', zen: 110, price: 5000, bonus: 10 }, { id: 'p3', zen: 240, price: 10000, bonus: 40 }, { id: 'p4', zen: 520, price: 20000, bonus: 120 }],
       rentDay: 2500, rentWeek: 15000, deposit: 25000,

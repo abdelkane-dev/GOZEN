@@ -3,7 +3,7 @@
 'use strict';
 
 const STORE_KEY = 'gozen-maquette-v1';
-const DATA_GEN = '2026-12-18'; // changer cette valeur remet les données de démo à neuf chez tout le monde
+const DATA_GEN = '2026-12-20'; // changer cette valeur remet les données de démo à neuf chez tout le monde
 let S = null;                 // état global partagé par les 3 applications
 const A = {};                 // registre des actions (data-a="nom")
 const R = {};                 // registre des rendus d'applications
@@ -174,12 +174,39 @@ const ZONES = {
   lafiabougou: zoneAt('Lafiabougou', 12.6450, -8.0420, 'N'),
   hamdallaye: zoneAt('Hamdallaye', 12.6440, -8.0230, 'N'),
   aci: zoneAt('ACI 2000', 12.6385, -8.0240, 'N'),
-  centre: zoneAt('Centre-ville', 12.6480, -7.9980, 'N'),
+  centre: zoneAt('Dabanani', 12.6520, -7.9990, 'N'),
   badalabougou: zoneAt('Badalabougou', 12.6250, -7.9930, 'S'),
   kalaban: zoneAt('Kalaban-Coura', 12.5880, -7.9990, 'S'),
   sogoniko: zoneAt('Sogoniko', 12.5960, -7.9640, 'S'),
   faladie: zoneAt('Faladié', 12.6080, -7.9580, 'S'),
   magnambougou: zoneAt('Magnambougou', 12.6130, -7.9430, 'S'),
+  /* quartiers ajoutés le 20/12/2026 (positions approximatives) */
+  djicoroni: zoneAt('Djicoroni Para', 12.6400, -8.0500, 'N'),
+  sebenikoro: zoneAt('Sébénikoro', 12.6420, -8.0700, 'N'),
+  lassa: zoneAt('Lassa', 12.6600, -8.0450, 'N'),
+  darsalam: zoneAt('Dar Salam', 12.6550, -8.0110, 'N'),
+  pointg: zoneAt('Point G', 12.6690, -8.0090, 'N'),
+  bamakocoura: zoneAt('Bamako-Coura', 12.6490, -8.0060, 'N'),
+  missira: zoneAt('Missira', 12.6610, -7.9980, 'N'),
+  medina: zoneAt('Médina Coura', 12.6570, -7.9870, 'N'),
+  bagadadji: zoneAt('Bagadadji', 12.6500, -7.9890, 'N'),
+  hippodrome: zoneAt('Hippodrome', 12.6610, -7.9880, 'N'),
+  quinzambougou: zoneAt('Quinzambougou', 12.6560, -7.9790, 'N'),
+  niarela: zoneAt('Niaréla', 12.6470, -7.9760, 'N'),
+  korofina: zoneAt('Korofina', 12.6680, -7.9790, 'N'),
+  djelibougou: zoneAt('Djélibougou', 12.6720, -7.9650, 'N'),
+  banconi: zoneAt('Banconi', 12.6830, -7.9880, 'N'),
+  boulkassou: zoneAt('Boulkassoumbougou', 12.6800, -7.9550, 'N'),
+  torokoro: zoneAt('Torokorobougou', 12.6180, -7.9900, 'S'),
+  daoudabougou: zoneAt('Daoudabougou', 12.6060, -7.9790, 'S'),
+  sabalibougou: zoneAt('Sabalibougou', 12.5920, -7.9850, 'S'),
+  bacodjicoroni: zoneAt('Baco Djicoroni', 12.6100, -8.0150, 'S'),
+  banankabougou: zoneAt('Banankabougou', 12.6050, -7.9350, 'S'),
+  niamakoro: zoneAt('Niamakoro', 12.5900, -7.9450, 'S'),
+  yirimadio: zoneAt('Yirimadio', 12.5960, -7.9150, 'S'),
+  missabougou: zoneAt('Missabougou', 12.6250, -7.9200, 'S'),
+  senou: zoneAt('Sénou', 12.5620, -7.9500, 'S'),
+  kalabancoro: zoneAt('Kalaban Coro', 12.5560, -8.0000, 'S'),
 };
 /* fleuve Niger (axe approximatif, d'ouest en est) et ponts : extrémité nord / sud */
 const RIVER_LL = [[12.6262, -8.0700], [12.6300, -8.0400], [12.6322, -8.0150], [12.6330, -8.0000], [12.6328, -7.9850], [12.6345, -7.9700], [12.6390, -7.9500], [12.6440, -7.9300]];

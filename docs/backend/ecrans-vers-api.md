@@ -74,7 +74,7 @@ Première partie : chaque écran et les routes qu'il lit à l'ouverture. Seconde
 
 <!-- actions:debut -->
 
-_Bloc généré par `node tools/build-api.mjs` : 394 actions, 0 non couverte(s)._
+_Bloc généré par `node tools/build-api.mjs` : 398 actions, 0 non couverte(s)._
 
 ### client-v3.js ·
 
@@ -458,6 +458,15 @@ _Bloc généré par `node tools/build-api.mjs` : 394 actions, 0 non couverte(s).
 | `k_theme` | locale, sans serveur (thème, apparence, sons) |
 | `noop` | locale, sans serveur (studio de présentation) |
 | `themeSet` | locale, sans serveur (thème, apparence, sons) |
+
+### gozen-plus.js ·
+
+| Action `data-a` | Route appelée |
+|---|---|
+| `k_nightForce` | `PUT /admin/v1/pricing/night` 🔐 |
+| `k_nightOn` | `PUT /admin/v1/pricing/night` 🔐 |
+| `k_nightRisk` | `PUT /admin/v1/pricing/night` 🔐 |
+| `k_nightSave` | `PUT /admin/v1/pricing/night` 🔐 |
 
 ### index.html · Studio de présentation
 
