@@ -74,7 +74,33 @@ Première partie : chaque écran et les routes qu'il lit à l'ouverture. Seconde
 
 <!-- actions:debut -->
 
-_Bloc généré par `node tools/build-api.mjs` : 378 actions, 0 non couverte(s)._
+_Bloc généré par `node tools/build-api.mjs` : 387 actions, 0 non couverte(s)._
+
+### client-v3.js ·
+
+| Action `data-a` | Route appelée |
+|---|---|
+| `c_back` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_call` | `POST /v1/missions/{id}/call` |
+| `c_cancel` | `POST /v1/missions/{id}/cancel` 🔁 |
+| `c_closeSheet` | locale, sans serveur (navigation et feuilles) |
+| `c_confirm` | `POST /v1/missions` 🔁 |
+| `c_go` | `GET /v1/me`<br>locale, sans serveur (navigation et feuilles) |
+| `c_land` | locale, sans serveur (thème, apparence, sons) |
+| `c_mic` | locale, sans serveur (thème, apparence, sons) |
+| `c_next` | `POST /v1/quotes`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_promo` | `POST /v1/promos/check` |
+| `c_quickRide` | `POST /v1/quotes`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_ride` | locale, sans serveur (thème, apparence, sons) |
+| `c_say` | locale, sans serveur (thème, apparence, sons) |
+| `c_set` | `GET /v1/zones`<br>`POST /v1/quotes`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_sos` | `POST /v1/missions/{id}/sos` |
+| `c_sosCall` | `POST /v1/missions/{id}/sos` |
+| `c_sosShare` | `POST /v1/missions/{id}/sos` |
+| `c_start` | `POST /v1/quotes`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_track` | `GET /v1/missions/{id}` |
+| `c_voice` | locale, sans serveur (thème, apparence, sons) |
+| `c_wa` | `POST /v1/missions/{id}/call` |
 
 ### client.js · Client
 

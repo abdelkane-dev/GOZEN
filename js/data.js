@@ -3,6 +3,7 @@
 
 const SERVICES = {
   moto: { name: 'Moto-taxi', short: 'Moto-taxi', icon: 'moto', person: true, desc: 'Un trajet en moto, casque fourni' },
+  auto: { name: 'Voiture', short: 'Voiture', icon: 'car', person: true, desc: 'Eco, Premium ou VIP, climatisée' },
   colis: { name: 'Livraison de colis', short: 'Colis', icon: 'box', desc: 'Jusqu’à 20 kg, remis en main propre' },
   docs: { name: 'Transport de documents', short: 'Documents', icon: 'doc', desc: 'Plis et dossiers, sous enveloppe scellée' },
   courses: { name: 'Courses et achats', short: 'Courses', icon: 'cart', desc: 'Le pilote achète et vous livre' },
@@ -15,12 +16,16 @@ const VEHICLES = {
   cargo: { name: 'Moto avec coffre', mult: 1.2, desc: 'Coffre fermé, colis protégé' },
   tri: { name: 'Tricycle cargo', mult: 1.7, desc: 'Objets volumineux' },
   confort: { name: 'Moto confort', mult: 1.15, desc: 'Casque neuf et charlotte jetable' },
+  eco: { name: 'Eco', mult: 1, seats: 4, desc: 'Berline hybride, climatisée', photo: 'assets/cars/eco.jpg' },
+  premium: { name: 'Premium', mult: 1.4, seats: 4, desc: 'Berline récente, plus d’espace', photo: 'assets/cars/premium.jpg' },
+  vip: { name: 'VIP', mult: 2, seats: 4, desc: 'Grande berline de luxe, eau offerte', photo: 'assets/cars/vip.jpg' },
 };
-const vehiclesFor = svc => svc === 'moto' ? ['std', 'confort'] : svc === 'objets' || svc === 'perso' ? ['std', 'cargo', 'tri'] : ['std', 'cargo'];
+const vehiclesFor = svc => svc === 'auto' ? ['eco', 'premium', 'vip'] : svc === 'moto' ? ['std', 'confort'] : svc === 'objets' || svc === 'perso' ? ['std', 'cargo', 'tri'] : ['std', 'cargo'];
 const PAYMENTS = {
   orange: { name: 'Orange Money', icon: 'wallet', color: '#FF7900' },
   moov: { name: 'Moov Money', icon: 'wallet', color: '#0058A3' },
-  cash: { name: 'Espèces à la livraison', icon: 'cash', color: '#2F7A56' },
+  wave: { name: 'Wave', icon: 'wallet', color: '#1DC8FF' },
+  cash: { name: 'Espèces au pilote', icon: 'cash', color: '#2F7A56' },
   card: { name: 'Carte bancaire', icon: 'card', color: '#202A39' },
 };
 const DOC_TYPES = {
@@ -37,8 +42,10 @@ const tierOf = pts => [...TIERS].reverse().find(t => pts >= t.min);
 const nextTier = pts => TIERS.find(t => t.min > pts);
 
 /* ---------- règles métier (identiques pour les 3 applications) ---------- */
+/* tarif de secours pour les services ajoutés après coup (anciennes données enregistrées) */
+const TARIFF_DEFAULT = { auto: { base: 1000, perKm: 300 } };
 function quote(svc, from, to, veh = 'std', promo = '') {
-  const t = S.settings.tariffs[svc]; const d = routeKm(from, to);
+  const t = S.settings.tariffs[svc] || TARIFF_DEFAULT[svc] || S.settings.tariffs.moto; const d = routeKm(from, to);
   const base = t.base, dist = t.perKm * d, mult = VEHICLES[veh]?.mult || 1;
   const urgent = svc === 'express' ? S.settings.urgentFee : 0;
   const sub = r50((base + dist) * mult + urgent);
@@ -60,7 +67,7 @@ function seed() {
   const s = {
     v: 1, gen: DATA_GEN, seq: 1047,
     settings: {
-      tariffs: { moto: { base: 400, perKm: 125 }, colis: { base: 600, perKm: 150 }, docs: { base: 500, perKm: 140 }, courses: { base: 900, perKm: 150 }, express: { base: 900, perKm: 190 }, objets: { base: 700, perKm: 160 }, perso: { base: 1200, perKm: 175 } },
+      tariffs: { moto: { base: 400, perKm: 125 }, colis: { base: 600, perKm: 150 }, docs: { base: 500, perKm: 140 }, courses: { base: 900, perKm: 150 }, express: { base: 900, perKm: 190 }, objets: { base: 700, perKm: 160 }, perso: { base: 1200, perKm: 175 }, auto: { base: 1000, perKm: 300 } },
       urgentFee: 500, commission: 0.10, dcashIn: 0.02, dcashOut: 0.01, zenBase: 3, zenPerKm: 0.5, zenUrgent: 2, zenValue: 50,
       packs: [{ id: 'p1', zen: 50, price: 2500, bonus: 0 }, { id: 'p2', zen: 110, price: 5000, bonus: 10 }, { id: 'p3', zen: 240, price: 10000, bonus: 40 }, { id: 'p4', zen: 520, price: 20000, bonus: 120 }],
       rentDay: 2500, rentWeek: 15000, deposit: 25000,

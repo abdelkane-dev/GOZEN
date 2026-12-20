@@ -33,14 +33,20 @@ const client = () => byId(S.clients, cid());
 function createOrder(d) {
   const q = quote(d.service, d.from, d.to, d.veh, d.promo || '');
   const urgent = d.service === 'express';
+  /* Espèces : le client paie le pilote en main propre, rien n'est conservé par GOZEN.
+     La commission GOZEN est alors prélevée sur les Zen du pilote (modèle Heetch). */
+  const cash = d.pay === 'cash'; const com = commissionFor(q.total);
   const m = {
-    id: seq('GZ'), service: d.service, from: d.from, to: d.to, km: q.km, price: q.total, zenCost: zenCostFor(q.km, urgent), commission: commissionFor(q.total), feeIn: dcashFee(q.total), escrow: 'held',
+    id: seq('GZ'), service: d.service, from: d.from, to: d.to, km: q.km, price: q.total, zenCost: zenCostFor(q.km, urgent) + (cash ? Math.ceil(com / S.settings.zenValue) : 0), commission: com, feeIn: cash ? 0 : dcashFee(q.total), escrow: cash ? 'cash' : 'held', cash,
     priority: urgent ? 'urgent' : 'normal', vehicle: d.veh, status: 'open', clientId: d.clientId || cid(), partnerId: null, createdAt: now(), otp: code4(), payment: d.pay,
     note: d.note || '', recipient: { name: d.recName || '', phone: d.recPhone || '' }, size: d.size, budget: d.budget || '', progress: 0, log: [{ s: 'open', ts: now() }], proof: {}, chat: [], promo: q.promo, discount: q.disc,
   };
   S.missions.unshift(m);
-  S.tx.unshift({ id: seq('TX'), ts: now(), type: 'order_pay', clientId: m.clientId, fcfa: m.price, fee: m.feeIn, method: PAYMENTS[d.pay].name + ' · LigdiCash', ref: m.id, note: 'Conservé par GOZEN (séquestre)', status: 'ok' });
-  notify('client:' + m.clientId, 'Paiement reçu et protégé', `${fcfa(m.price)} conservés par GOZEN. Versés au pilote seulement quand la mission est terminée, sinon remboursés.`, 'ok');
+  if (cash) notify('client:' + m.clientId, 'Commande confirmée', `Vous paierez ${fcfa(m.price)} en espèces au pilote, à l’arrivée.`, 'ok');
+  else {
+    S.tx.unshift({ id: seq('TX'), ts: now(), type: 'order_pay', clientId: m.clientId, fcfa: m.price, fee: m.feeIn, method: PAYMENTS[d.pay].name + ' · LigdiCash', ref: m.id, note: 'Conservé par GOZEN (séquestre)', status: 'ok' });
+    notify('client:' + m.clientId, 'Paiement reçu et protégé', `${fcfa(m.price)} conservés par GOZEN. Versés au pilote seulement quand la mission est terminée, sinon remboursés.`, 'ok');
+  }
   for (const p of nearPilots(m.from)) notify('partner:' + p.id, 'Nouvelle mission disponible', `${m.id} · ${zoneName(m.from)} vers ${zoneName(m.to)} · ${zen(m.zenCost)}`, 'info');
   return m;
 }
@@ -83,11 +89,12 @@ function completeMission(m) {
   // consommation définitive : les Zen réservés sortent du solde
   p.reserved = Math.max(0, p.reserved - m.zenCost); p.zen -= m.zenCost; if (p.cur === m.id) { p.cur = null; npBack(p); }
   S.tx.unshift({ id: seq('TX'), ts: now(), type: 'zen_consume', partnerId: p.id, zen: m.zenCost, ref: m.id, status: 'ok' });
-  m.escrow = 'released'; m.releasedAt = now();
+  m.escrow = m.cash ? 'cash_paid' : 'released'; m.releasedAt = now();
   const owed = debtLeft(p.id); const hold = owed ? Math.min(owed, Math.round(pilotNet(m) * PENALTY_HOLD / 25) * 25) : 0;
-  p.earn.push({ ts: now(), gross: m.price, commission: m.commission, fee: m.feeIn || 0, net: pilotNet(m), withheld: hold, zen: m.zenCost, ref: m.id });
+  p.earn.push({ ts: now(), gross: m.price, commission: m.commission, fee: m.feeIn || 0, net: pilotNet(m), withheld: hold, zen: m.zenCost, ref: m.id, cash: !!m.cash });
   if (hold) debtRepay(p.id, hold, 'Retenue sur gains ' + m.id);
-  S.tx.unshift({ id: seq('TX'), ts: now(), type: 'escrow_release', partnerId: p.id, fcfa: pilotNet(m), ref: m.id, note: `Commission GOZEN ${fcfa(m.commission)} · frais LigdiCash ${fcfa(m.feeIn || 0)}`, status: 'ok' });
+  if (m.cash) S.tx.unshift({ id: seq('TX'), ts: now(), type: 'order_cash', partnerId: p.id, clientId: m.clientId, fcfa: m.price, ref: m.id, method: 'Espèces', note: `Encaissé par le pilote · commission GOZEN ${fcfa(m.commission)} payée en Zen`, status: 'ok' });
+  else S.tx.unshift({ id: seq('TX'), ts: now(), type: 'escrow_release', partnerId: p.id, fcfa: pilotNet(m), ref: m.id, note: `Commission GOZEN ${fcfa(m.commission)} · frais LigdiCash ${fcfa(m.feeIn || 0)}`, status: 'ok' });
   p.missions++; p.points += 10;
     const c = byId(S.clients, m.clientId); const pts = Math.floor(m.price / 100);
   if (c) { c.points += pts; c.orders++; m.pointsEarned = pts; }
@@ -107,7 +114,8 @@ function cancelMission(m, by, reason) {
   // Règle de remboursement : le client qui annule récupère le prix moins les frais LigdiCash (déjà perçus par l'agrégateur).
   // Si l'annulation vient du pilote, le client est remboursé en entier et le pilote supporte les frais (pénalité).
   // Si GOZEN annule, GOZEN rembourse en entier et absorbe les frais.
-  if (m.escrow !== 'refunded') {
+  if (m.cash) notify('client:' + m.clientId, 'Commande annulée', `${m.id}${by !== 'client' ? ' : ' + (reason || 'annulée par GOZEN') : ''}. Paiement en espèces : rien n’a été débité.`, 'info');
+  else if (m.escrow !== 'refunded') {
     const fee = m.feeIn ?? dcashFee(m.price); const amt = by === 'client' ? m.price - fee : m.price;
     m.escrow = 'refunded'; m.refundedAt = now(); m.refund = amt; m.refundFee = by === 'client' ? fee : 0;
     S.tx.unshift({ id: seq('TX'), ts: now(), type: 'refund', clientId: m.clientId, fcfa: amt, method: payName(m.payment) + ' · LigdiCash', ref: m.id, note: by === 'client' ? `Frais LigdiCash non remboursables : ${fcfa(fee)}` : 'Mission non accomplie', status: 'ok' });
@@ -158,9 +166,10 @@ function debtRepay(pid, amount, how) {
   S.tx.unshift({ id: seq('TX'), ts: now(), type: 'debt_pay', partnerId: pid, fcfa: Math.round(amount), method: how, status: 'ok' });
   return { ok: true };
 }
-const pilotNet = m => m.price - m.commission - (m.feeIn ?? dcashFee(m.price));
+/* espèces : le pilote garde tout le prix en main, la commission est déjà payée en Zen */
+const pilotNet = m => m.cash ? m.price : m.price - m.commission - (m.feeIn ?? dcashFee(m.price));
 const escrowOf = m => m.escrow || (m.status === 'done' ? 'released' : m.status === 'cancelled' ? 'refunded' : 'held');
-const ESCROW_TXT = { held: ['Conservé par GOZEN', 'warn', 'Versé au pilote seulement quand la mission est terminée. Sinon, remboursé.'], released: ['Versé au pilote', 'ok', 'Mission accomplie : le pilote a été payé.'], refunded: ['Remboursé', 'info', 'Mission non accomplie : l’argent est retourné sur votre compte.'] };
+const ESCROW_TXT = { held: ['Conservé par GOZEN', 'warn', 'Versé au pilote seulement quand la mission est terminée. Sinon, remboursé.'], released: ['Versé au pilote', 'ok', 'Mission accomplie : le pilote a été payé.'], refunded: ['Remboursé', 'info', 'Mission non accomplie : l’argent est retourné sur votre compte.'], cash: ['Espèces au pilote', 'info', 'Vous payez le pilote en main propre, à l’arrivée.'], cash_paid: ['Payé en espèces', 'ok', 'Vous avez payé le pilote en main propre.'] };
 
 /* ---------- simulation temps réel (GPS simulé, accéléré) ---------- */
 let tickN = 0;

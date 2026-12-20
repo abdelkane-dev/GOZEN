@@ -82,7 +82,7 @@ function admActs(page) {
 function admPricingNow() { return JSON.parse(JSON.stringify({ tariffs: S.settings.tariffs, commission: S.settings.commission * 100, dcashIn: dcashRate('in') * 100, dcashOut: dcashRate('out') * 100, zenBase: S.settings.zenBase, zenPerKm: S.settings.zenPerKm, packs: S.settings.packs, rentDay: S.settings.rentDay, rentWeek: S.settings.rentWeek })); }
 
 /* ---------- Finances : retraits, remboursements, commissions, transactions cliquables ---------- */
-const ADM_TXL = { zen_buy: 'Achat de Zen', zen_consume: 'Consommation Zen', zen_reserve: 'Réservation Zen', zen_release: 'Remboursement Zen', order_pay: 'Paiement client (séquestre)', escrow_release: 'Versement au pilote', penalty: 'Pénalité pilote', debt_pay: 'Remboursement pilote', refund: 'Remboursement client', credit: 'Avoir client' };
+const ADM_TXL = { zen_buy: 'Achat de Zen', zen_consume: 'Consommation Zen', zen_reserve: 'Réservation Zen', zen_release: 'Remboursement Zen', order_pay: 'Paiement client (séquestre)', order_cash: 'Course payée en espèces', escrow_release: 'Versement au pilote', penalty: 'Pénalité pilote', debt_pay: 'Remboursement pilote', refund: 'Remboursement client', credit: 'Avoir client' };
 function admFinanceExtra() {
   const pos = (S.payouts || []).slice().sort((a, b) => (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1) || b.ts - a.ts).slice(0, 8);
   const refunds = (S.tx || []).filter(t => ['refund', 'credit', 'zen_release'].includes(t.type)).slice(0, 6);

@@ -1,5 +1,5 @@
 /* GOZEN : registre des routes de l'API (FICHIER GÉNÉRÉ, ne pas modifier à la main).
-   Source : docs/backend/api.md · Générateur : node tools/build-api.mjs · 242 routes.
+   Source : docs/backend/api.md · Générateur : node tools/build-api.mjs · 243 routes.
    Entrée : [méthode, chemin, rôle, drapeaux (1 = Idempotency-Key obligatoire, 2 = double validation), actions data-a servies]. */
 'use strict';
 const API_ROUTES = Object.freeze([["GET","/v1/config","public",0,"festHide"],
@@ -51,7 +51,8 @@ const API_ROUTES = Object.freeze([["GET","/v1/config","public",0,"festHide"],
 ["POST","/v1/missions/{id}/rating","owner",0,"c_sendRating"],
 ["GET","/v1/missions/{id}/messages","owner",0,""],
 ["POST","/v1/missions/{id}/messages","owner",0,"c_chat p_chat"],
-["POST","/v1/missions/{id}/call","owner",0,"c_call p_call"],
+["POST","/v1/missions/{id}/call","owner",0,"c_call p_call c_wa"],
+["POST","/v1/missions/{id}/sos","owner",0,"c_sos c_sosCall c_sosShare"],
 ["POST","/v1/missions/{id}/share","owner",0,"c_share"],
 ["POST","/v1/missions/{id}/reorder","owner",0,"c_reorder"],
 ["GET","/v1/missions/{id}/receipt","owner",0,"c_dl"],

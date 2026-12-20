@@ -2029,7 +2029,8 @@
         "x-dual-approval": false,
         "x-actions": [
           "c_call",
-          "p_call"
+          "p_call",
+          "c_wa"
         ],
         "responses": {
           "200": {
@@ -2056,6 +2057,60 @@
             }
           }
         ]
+      }
+    },
+    "/v1/missions/{id}/sos": {
+      "post": {
+        "tags": [
+          "Devis et missions (Client)"
+        ],
+        "summary": "POST /v1/missions/{id}/sos",
+        "description": "Rôle : owner\n\nEntrée : { kind: police\\|contact\\|gozen }\n\nSortie : { alert_id } (position et trajet joints, assistance prévenue)\n\nErreurs : 409 mission close",
+        "operationId": "post_v1_missions_By_id_sos",
+        "x-role": "owner",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "c_sos",
+          "c_sosCall",
+          "c_sosShare"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ alert_id } (position et trajet joints, assistance prévenue)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "{ kind: police\\|contact\\|gozen }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
       }
     },
     "/v1/missions/{id}/share": {

@@ -313,3 +313,13 @@ Format : une entrée par décision, datée, avec la raison.
 ## 19/12/2026 — Téléphone et robustesse
 - Accueil : la page défile au doigt sur téléphone (le cadre plein écran bloquait le défilement). Poignée « Revenir au choix des applications » retirée sur téléphone.
 - Fin de la page « Un souci d'affichage » : une session enregistrée qui pointe vers un compte disparu renvoie à la connexion ; en dernier recours, l'espace se déconnecte puis, si besoin, les données de démo sont reconstruites, sans écran d'erreur. 27 états cassés testés sur iPhone, Android et PC.
+
+## 20/12/2026 — Refonte Client façon MOUV (1er espace livré)
+- **Mode sombre par défaut** (remplace « clair par défaut ») : migration unique `ui.client.v3`, le choix reste modifiable dans Moi.
+- **3 onglets** : Accueil, Mes courses, Moi (« Mes adresses » passe dans Moi). Accueil = 3 grosses tuiles + lieux connus de Bamako + micro (dictée simulée).
+- **Moto + voitures** : service `auto` avec Eco, Premium, VIP (photos Pixabay, licence commerciale libre, sources dans `assets/cars/SOURCES.md`). Tarif de secours `TARIFF_DEFAULT` pour les anciennes données.
+- **Espèces + Mobile Money** : en espèces, rien n'est conservé par GOZEN (`escrow: 'cash'`), le pilote garde le prix, la commission est ajoutée en Zen à la mission (modèle Heetch). Mobile Money reste protégé (séquestre).
+- **Couleurs qui ont un sens** : bouton principal vert (on y va), SOS rouge, attente orange ; le bordeaux reste la marque.
+- **Voix** : statut lu à voix haute (synthèse vocale du téléphone, français), bouton « Écouter » sur les écrans clés.
+- Code : `js/client-v3.js` et `css/client-v3.css` remplacent certains écrans sans réécrire `client.js`. Parcours : 5 étapes pour un trajet, 6 pour un colis.
+- À faire au moment de l'Admin : compter les commissions des courses en espèces dans le modèle de revenus unique.
