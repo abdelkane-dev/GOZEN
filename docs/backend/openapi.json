@@ -8375,17 +8375,18 @@
           "GOZEN Admin : agences, postes, agents et sécurité"
         ],
         "summary": "POST /admin/v1/agencies",
-        "description": "Rôle : admin:staff\n\nEntrée : { name, zone, address, manager_id, hours }\n\nSortie : 201 { agency }\n\nErreurs : 409 nom déjà pris",
+        "description": "Rôle : admin:staff\n\nEntrée : { name, zone, address, hours, h24, director: { name, phone } ou { staff_id } }\n\nSortie : 201 { agency, director, temp_password? } (provisoire du nouveau directeur, affiché une fois)\n\nErreurs : 409 nom déjà pris",
         "operationId": "post_admin_v1_agencies",
         "x-role": "admin:staff",
         "x-idempotent": false,
         "x-dual-approval": false,
         "x-actions": [
-          "k_newAgency"
+          "k_newAgency",
+          "gzs_agSave"
         ],
         "responses": {
           "201": {
-            "description": "201 { agency }",
+            "description": "201 { agency, director, temp_password? } (provisoire du nouveau directeur, affiché une fois)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8400,7 +8401,536 @@
         },
         "requestBody": {
           "required": true,
-          "description": "{ name, zone, address, manager_id, hours }",
+          "description": "{ name, zone, address, hours, h24, director: { name, phone } ou { staff_id } }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/v1/agencies/{id}": {
+      "servers": [
+        {
+          "url": "https://admin-api.gozen.ml",
+          "description": "GOZEN Admin, appareils enrôlés seulement (domaine à confirmer)"
+        }
+      ],
+      "patch": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "PATCH /admin/v1/agencies/{id}",
+        "description": "Rôle : admin:staff\n\nEntrée : { name?, zone?, address?, hours?, h24?, closed?, reason }\n\nSortie : { agency } (fermeture : connexions de ses agents refusées)\n\nErreurs : 409 nom déjà pris",
+        "operationId": "patch_admin_v1_agencies_By_id",
+        "x-role": "admin:staff",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "gzs_agSave",
+          "gzs_agClose"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ agency } (fermeture : connexions de ses agents refusées)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "{ name?, zone?, address?, hours?, h24?, closed?, reason }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/v1/agencies/{id}/act-as": {
+      "servers": [
+        {
+          "url": "https://admin-api.gozen.ml",
+          "description": "GOZEN Admin, appareils enrôlés seulement (domaine à confirmer)"
+        }
+      ],
+      "post": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "POST /admin/v1/agencies/{id}/act-as",
+        "description": "Rôle : admin:ops\n\nSortie : { act_token, expires_in } (jeton court, menu du directeur, chaque action signée au nom de l'Admin)\n\nErreurs : 403 niveau insuffisant",
+        "operationId": "post_admin_v1_agencies_By_id_act_as",
+        "x-role": "admin:ops",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "gzs_act"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ act_token, expires_in } (jeton court, menu du directeur, chaque action signée au nom de l'Admin)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "DELETE /admin/v1/agencies/{id}/act-as",
+        "description": "Rôle : admin:ops\n\nSortie : 204 (jeton révoqué)",
+        "operationId": "delete_admin_v1_agencies_By_id_act_as",
+        "x-role": "admin:ops",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "gzs_leave"
+        ],
+        "responses": {
+          "204": {
+            "description": "204 (jeton révoqué)"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/staff": {
+      "post": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "POST /v1/staff",
+        "description": "Rôle : admin:staff ou agent:grade\n\nEntrée : { type, name, phone, slot, post_label, agency_id, chef_id? }\n\nSortie : 201 { staff, temp_password, must_change: true } (provisoire renvoyé une seule fois, jamais stocké en clair)\n\nErreurs : 403 GRANT_FORBIDDEN (type égal ou supérieur, autre agence), 409 poste déjà pris",
+        "operationId": "post_v1_staff",
+        "x-role": "admin:staff ou agent:grade",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "gzs_create"
+        ],
+        "responses": {
+          "201": {
+            "description": "201 { staff, temp_password, must_change: true } (provisoire renvoyé une seule fois, jamais stocké en clair)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "{ type, name, phone, slot, post_label, agency_id, chef_id? }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staff/{id}": {
+      "patch": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "PATCH /v1/staff/{id}",
+        "description": "Rôle : admin:staff ou agent:grade\n\nEntrée : { active?, slot?, post_label?, type?, agency_id?, chef_id?, reason }\n\nSortie : { staff } (suspension : sessions révoquées)\n\nErreurs : 403 hors hiérarchie, 400 REASON_REQUIRED",
+        "operationId": "patch_v1_staff_By_id",
+        "x-role": "admin:staff ou agent:grade",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "gzs_toggle",
+          "gzs_slot",
+          "gzs_post",
+          "gzs_team"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ staff } (suspension : sessions révoquées)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "{ active?, slot?, post_label?, type?, agency_id?, chef_id?, reason }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "DELETE /v1/staff/{id}",
+        "description": "Rôle : admin:staff ou agent:grade\n\nEntrée : { reason }\n\nSortie : 204 (compte fermé, historique gardé au journal)\n\nErreurs : 403 hors hiérarchie",
+        "operationId": "delete_v1_staff_By_id",
+        "x-role": "admin:staff ou agent:grade",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "gzs_remove"
+        ],
+        "responses": {
+          "204": {
+            "description": "204 (compte fermé, historique gardé au journal)"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "description": "{ reason }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staff/{id}/access-reset": {
+      "post": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "POST /v1/staff/{id}/access-reset",
+        "description": "Rôle : admin:staff ou agent:grade\n\nEntrée : { reason }\n\nSortie : { temp_password, must_change: true } (affiché une fois, déverrouille le compte)\n\nErreurs : 403 hors hiérarchie",
+        "operationId": "post_v1_staff_By_id_access_reset",
+        "x-role": "admin:staff ou agent:grade",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "gzs_reset"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ temp_password, must_change: true } (affiché une fois, déverrouille le compte)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "{ reason }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staff/{id}/tasks/{page}": {
+      "put": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "PUT /v1/staff/{id}/tasks/{page}",
+        "description": "Rôle : admin:staff ou agent:grade\n\nEntrée : { on, reason }\n\nSortie : { tasks:{ add, del } }\n\nErreurs : 403 GRANT_FORBIDDEN (tâche non possédée)",
+        "operationId": "put_v1_staff_By_id_tasks_By_page",
+        "x-role": "admin:staff ou agent:grade",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "gzs_task",
+          "gzs_taskAdd"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ tasks:{ add, del } }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "{ on, reason }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/access": {
+      "post": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "POST /v1/me/access",
+        "description": "Rôle : agent\n\nEntrée : { current_password?, new_login?, new_password? }\n\nSortie : { login, self_change_used: true } (un seul changement personnel ; obligatoire à la première connexion)\n\nErreurs : 409 SELF_CHANGE_USED, 400 mot de passe trop faible",
+        "operationId": "post_v1_me_access",
+        "x-role": "agent",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "gzs_pwSet",
+          "gzs_self"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ login, self_change_used: true } (un seul changement personnel ; obligatoire à la première connexion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "{ current_password?, new_login?, new_password? }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/access-requests": {
+      "post": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "POST /v1/me/access-requests",
+        "description": "Rôle : agent\n\nEntrée : { reason }\n\nSortie : 201 { request, to } (adressée au supérieur direct)\n\nErreurs : 409 demande déjà en attente",
+        "operationId": "post_v1_me_access_requests",
+        "x-role": "agent",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "gzs_req"
+        ],
+        "responses": {
+          "201": {
+            "description": "201 { request, to } (adressée au supérieur direct)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "{ reason }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/access-requests/{id}/decision": {
+      "post": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "POST /v1/access-requests/{id}/decision",
+        "description": "Rôle : admin:staff ou agent:grade\n\nEntrée : { approve, explanation? }\n\nSortie : { request, temp_password? } (accord : accès réinitialisé, provisoire affiché une fois)\n\nErreurs : 400 explication requise pour un refus, 403 pas le supérieur",
+        "operationId": "post_v1_access_requests_By_id_decision",
+        "x-role": "admin:staff ou agent:grade",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "gzs_reqOk",
+          "gzs_reqNo"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ request, temp_password? } (accord : accès réinitialisé, provisoire affiché une fois)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "{ approve, explanation? }",
           "content": {
             "application/json": {
               "schema": {

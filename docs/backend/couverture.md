@@ -2,10 +2,10 @@
 
 Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. Ne pas modifier à la main.
 
-- Routes du contrat : **254** (30 idempotentes 🔁, 15 en double validation 🔐).
-- Routes par public : 111 Client et Pilote, 62 Agent, 81 Admin.
-- Actions `data-a` trouvées dans la maquette : **428**.
-- Servies par au moins une route : **287** · locales, sans serveur seulement : **141** · **non couvertes : 0**.
+- Routes du contrat : **265** (30 idempotentes 🔁, 15 en double validation 🔐).
+- Routes par public : 119 Client et Pilote, 62 Agent, 84 Admin.
+- Actions `data-a` trouvées dans la maquette : **484**.
+- Servies par au moins une route : **305** · locales, sans serveur seulement : **179** · **non couvertes : 0**.
 
 ## client-v3.js
 
@@ -462,6 +462,43 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `k_staffAgency` | `PATCH /admin/v1/staff/{id}` |
 | `k_staffProfile` | `PATCH /admin/v1/staff/{id}` |
 
+## gz-posts.js
+
+| Action | Route ou traitement |
+|---|---|
+| `k_page` | `GET /agent/v1/dashboard`<br>`GET /admin/v1/dashboard`<br>locale, sans serveur (navigation et feuilles) |
+| `k_qCallback` | locale, sans serveur (navigation et feuilles) |
+| `k_qChk` | locale, sans serveur (navigation et feuilles) |
+| `k_qClient` | locale, sans serveur (navigation et feuilles) |
+| `k_qClose` | locale, sans serveur (navigation et feuilles) |
+| `k_qCrash` | locale, sans serveur (navigation et feuilles) |
+| `k_qDisc` | locale, sans serveur (navigation et feuilles) |
+| `k_qExpiry` | locale, sans serveur (navigation et feuilles) |
+| `k_qFlag` | locale, sans serveur (navigation et feuilles) |
+| `k_qGoal` | locale, sans serveur (navigation et feuilles) |
+| `k_qHandover` | locale, sans serveur (navigation et feuilles) |
+| `k_qHot` | locale, sans serveur (navigation et feuilles) |
+| `k_qIdle` | locale, sans serveur (navigation et feuilles) |
+| `k_qInspect` | locale, sans serveur (navigation et feuilles) |
+| `k_qKit` | locale, sans serveur (navigation et feuilles) |
+| `k_qLost` | locale, sans serveur (navigation et feuilles) |
+| `k_qPerf` | locale, sans serveur (navigation et feuilles) |
+| `k_qPhoto` | locale, sans serveur (navigation et feuilles) |
+| `k_qPickup` | locale, sans serveur (navigation et feuilles) |
+| `k_qPlan` | locale, sans serveur (navigation et feuilles) |
+| `k_qQuiz` | locale, sans serveur (navigation et feuilles) |
+| `k_qRefund` | locale, sans serveur (navigation et feuilles) |
+| `k_qRepair` | locale, sans serveur (navigation et feuilles) |
+| `k_qReply` | locale, sans serveur (navigation et feuilles) |
+| `k_qReport` | locale, sans serveur (navigation et feuilles) |
+| `k_qReprint` | locale, sans serveur (navigation et feuilles) |
+| `k_qReview` | locale, sans serveur (navigation et feuilles) |
+| `k_qSet` | locale, sans serveur (navigation et feuilles) |
+| `k_qShift` | locale, sans serveur (navigation et feuilles) |
+| `k_qSuspend` | locale, sans serveur (navigation et feuilles) |
+| `k_qTask` | locale, sans serveur (navigation et feuilles) |
+| `k_qVcheck` | locale, sans serveur (navigation et feuilles) |
+
 ## gz-roles.js
 
 | Action | Route ou traitement |
@@ -471,6 +508,39 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `k_open` | `GET /admin/v1/missions/{id}`<br>locale, sans serveur (navigation et feuilles) |
 | `k_page` | `GET /agent/v1/dashboard`<br>`GET /admin/v1/dashboard`<br>locale, sans serveur (navigation et feuilles) |
 | `k_receipt` | `GET /agent/v1/receipts/{kind}/{id}`<br>locale, sans serveur (navigation et feuilles) |
+
+## gz-staffctl.js
+
+| Action | Route ou traitement |
+|---|---|
+| `gzs_act` | `POST /admin/v1/agencies/{id}/act-as` |
+| `gzs_agCancel` | locale, sans serveur (navigation et feuilles) |
+| `gzs_agClose` | `PATCH /admin/v1/agencies/{id}` |
+| `gzs_agEdit` | locale, sans serveur (navigation et feuilles) |
+| `gzs_agSave` | `POST /admin/v1/agencies`<br>`PATCH /admin/v1/agencies/{id}` |
+| `gzs_copy` | locale, sans serveur (navigation et feuilles) |
+| `gzs_create` | `POST /v1/staff` |
+| `gzs_form` | locale, sans serveur (navigation et feuilles) |
+| `gzs_fset` | locale, sans serveur (navigation et feuilles) |
+| `gzs_leave` | `DELETE /admin/v1/agencies/{id}/act-as` |
+| `gzs_onceClose` | locale, sans serveur (navigation et feuilles) |
+| `gzs_post` | `PATCH /v1/staff/{id}` |
+| `gzs_pwSet` | `POST /v1/me/access` |
+| `gzs_remove` | `DELETE /v1/staff/{id}` |
+| `gzs_req` | `POST /v1/me/access-requests` |
+| `gzs_reqNo` | `POST /v1/access-requests/{id}/decision` |
+| `gzs_reqOk` | `POST /v1/access-requests/{id}/decision` |
+| `gzs_reset` | `POST /v1/staff/{id}/access-reset` |
+| `gzs_sel` | locale, sans serveur (navigation et feuilles) |
+| `gzs_self` | `POST /v1/me/access` |
+| `gzs_slot` | `PATCH /v1/staff/{id}` |
+| `gzs_task` | `PUT /v1/staff/{id}/tasks/{page}` |
+| `gzs_taskAdd` | `PUT /v1/staff/{id}/tasks/{page}` |
+| `gzs_team` | `PATCH /v1/staff/{id}` |
+| `gzs_toggle` | `PATCH /v1/staff/{id}` |
+| `k_login1` | `POST /agent/v1/auth/login`<br>`POST /admin/v1/auth/login` |
+| `k_newAgency` | `POST /admin/v1/agencies` |
+| `k_page` | `GET /agent/v1/dashboard`<br>`GET /admin/v1/dashboard`<br>locale, sans serveur (navigation et feuilles) |
 
 ## index.html
 

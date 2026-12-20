@@ -1,1 +1,146 @@
-/* GOZEN · gz-staffctl */
+/* GOZEN · Postes, comptes et hiérarchie (js/gz-staffctl.js). Préfixe gzs. Tablette et PC : cibles de 44 px au moins.
+   Une rangée par personne : grille sur grand écran, carte empilée sous 1024 px. Maquette · données simulées. */
+
+/* bandeau « mode agence » : fixe sous la barre du haut, couleur du directeur */
+.gzs-act{flex:none;display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 16px;background:var(--gzr,#8C1D2C);color:#fff;font-size:13.5px;position:relative;z-index:21}
+.gzs-act .grow{min-width:0}
+.gzs-act .grow > span{opacity:.82}
+.gzs-act .btn{background:#fff;color:var(--gzr,#8C1D2C);min-height:36px;font-weight:600;white-space:nowrap}
+.gzs-act .btn:hover{background:#F6EEF0}
+@media (max-width:720px){.gzs-act .grow > span{display:none}}
+
+/* barre de recherche et filtres */
+.gzs-bar .cx-search.inline{flex:1 1 260px;max-width:420px}
+.gzs-bar .input{min-height:44px}
+.gzs-bar .tiny{color:var(--tx-3)}
+
+/* formulaire */
+.gzs-formp{margin-bottom:16px}
+.gzs-form{display:flex;flex-direction:column;gap:14px}
+.gzs-f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.gzs-form .field,.gzs-detail .field{margin:0}
+.gzs-form .input,.gzs-detail .input,.gzs-me .input,.gzs-first .input,.gzs-req .input{min-height:44px}
+.gzs-lbl{display:block;font-size:13px;font-weight:600;color:var(--tx);margin-bottom:6px}
+.gzs-fixed{margin:0;min-height:44px;display:flex;align-items:center;color:var(--tx-2);font-size:14px}
+.gzs-seg{display:flex;flex-wrap:wrap;gap:8px}
+.gzs-seg button{min-height:48px;padding:8px 14px;border:1px solid var(--line-3);border-radius:10px;background:var(--panel);display:inline-flex;align-items:center;gap:9px;text-align:left;color:var(--tx);transition:border-color .15s,background .15s}
+.gzs-seg button span{display:flex;flex-direction:column;line-height:1.2}
+.gzs-seg button b{font-size:13.5px;font-weight:600}
+.gzs-seg button small{font-size:11.5px;color:var(--tx-3)}
+.gzs-seg button i{width:9px;height:9px;border-radius:50%;background:var(--gzr);flex:none}
+.gzs-seg button:hover{border-color:var(--tx-3)}
+.gzs-seg button[aria-pressed=true]{border-color:var(--gzr,var(--accent));background:var(--accent-bg);box-shadow:inset 0 0 0 1px var(--gzr,var(--accent))}
+.gzs-note{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--tx-2);background:var(--panel-2);border-radius:10px;padding:10px 12px;line-height:1.45}
+.gzs-note.bad{color:var(--bad);background:var(--bad-50)}
+.gzs-note svg{flex:none;margin-top:1px}
+.gzs-form .cx-actions .btn,.gzs-detail .cx-actions .btn,.gzs-me .btn,.gzs-first .btn,.gzs-agact .btn,.gzs-req .btn,.gzs-inl .btn,.gzs-danger .btn{min-height:44px}
+
+/* rangement : agence › direction › équipes › membres */
+.gzs-split{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.gzs-split.has-sel{grid-template-columns:minmax(0,1.55fr) minmax(360px,1fr)}
+.gzs-list{display:flex;flex-direction:column;gap:16px;min-width:0}
+.gzs-ag{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-card,var(--sh));overflow:hidden}
+.gzs-ag-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.gzs-ag-h b{font-size:15px}
+.gzs-ag-h .tiny{color:var(--tx-3)}
+.gzs-ag-h .cx-link{margin-left:auto;min-height:44px;padding:0 4px}
+.gzs-grp-h{display:flex;gap:8px;align-items:baseline;padding:12px 16px 6px;font-size:12.5px}
+.gzs-grp-h b{color:var(--tx)}
+.gzs-grp-h span{color:var(--tx-3)}
+.gzs-team{border-top:1px solid var(--line-2)}
+.gzs-team-m{margin-left:30px;border-left:2px solid var(--line)}
+.gzs-team-e{margin:0 0 10px 46px;font-size:12.5px;color:var(--tx-3)}
+.gzs-row{display:grid;grid-template-columns:minmax(190px,1.4fr) minmax(150px,1.1fr) .7fr .8fr 1fr auto;gap:12px;align-items:center;padding:8px 16px;border-top:1px solid var(--line-2);position:relative}
+.gzs-row::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--gzr);opacity:0;transition:opacity .15s}
+.gzs-row.is-on{background:var(--hover)}
+.gzs-row.is-on::before{opacity:1}
+.gzs-who{display:flex;align-items:center;gap:10px;min-height:44px;text-align:left;min-width:0;color:var(--tx)}
+.gzs-who .grow{display:flex;flex-direction:column;min-width:0}
+.gzs-who b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gzs-who .num{font-size:12px;color:var(--tx-3)}
+.gzs-c{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:13px;min-width:0}
+.gzs-c small{font-size:11px;color:var(--tx-3)}
+.gzs-post b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gzs-a{display:flex;gap:6px;justify-content:flex-end}
+.gzs-a .btn{min-height:40px}
+.gzs-split.has-sel .gzs-row{grid-template-columns:minmax(170px,1.4fr) minmax(130px,1fr) .9fr auto}
+.gzs-split.has-sel .gzs-row > .gzs-c:nth-of-type(2),.gzs-split.has-sel .gzs-row > .gzs-c:nth-of-type(4){display:none}
+
+/* fiche de la personne */
+.gzs-detail{position:sticky;top:60px;padding:16px;display:flex;flex-direction:column;gap:12px;border-top:3px solid var(--gzr)}
+.gzs-d-h{display:flex;gap:12px;align-items:flex-start}
+.gzs-d-h .grow{display:flex;flex-direction:column;gap:2px;min-width:0}
+.gzs-d-h b{font-size:16px}
+.gzs-d-h .grow > span{font-size:13px;color:var(--tx-2);overflow-wrap:anywhere}
+.gzs-d-h .cx-ib{width:44px;height:44px}
+.gzs-why{background:var(--panel-2);border-radius:10px;padding:10px 12px}
+.gzs-h3{margin:6px 0 0;font-size:14px;font-weight:650;display:flex;gap:8px;align-items:baseline}
+.gzs-h3 .tiny{font-weight:400;color:var(--tx-3)}
+.gzs-inl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.gzs-inl .input{flex:1 1 200px;min-height:44px}
+.gzs-tsec{display:flex;flex-direction:column;border:1px solid var(--line-2);border-radius:10px;overflow:hidden}
+.gzs-tsec-h{font-size:12px;color:var(--tx-3);padding:8px 12px;background:var(--panel-2)}
+.gzs-task{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 12px;border-top:1px solid var(--line-2)}
+.gzs-task .grow{display:flex;flex-direction:column;min-width:0}
+.gzs-task b{font-size:13.5px;font-weight:600}
+.gzs-task .grow span{font-size:12px;color:var(--tx-3)}
+.gzs-task.is-ro{opacity:.6}
+.gzs-danger{display:flex;gap:12px;align-items:center;border:1px solid var(--bad-50,#F7DADD);border-radius:10px;padding:10px 12px;margin-top:4px}
+.gzs-danger .grow{display:flex;flex-direction:column;font-size:12.5px;color:var(--tx-2)}
+.gzs-danger b{font-size:13.5px;color:var(--tx)}
+
+/* demandes de changement d'accès */
+.gzs-reqp{margin-bottom:16px}
+.gzs-req{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line-2)}
+.gzs-req:first-child{border-top:0;padding-top:0}
+.gzs-req .grow{display:flex;flex-direction:column;gap:4px;min-width:0}
+.gzs-req .grow > span:not(.gzs-inl){font-size:12.5px;color:var(--tx-3)}
+.gzs-req q{font-size:13.5px;color:var(--tx);quotes:"« " " »"}
+.gzs-req .gzs-inl{margin-top:4px}
+
+/* mon accès */
+.gzs-me{margin-bottom:16px}
+.gzs-me .cx-pb{display:flex;flex-direction:column;gap:12px}
+.gzs-used{display:flex;gap:10px;align-items:flex-start;background:var(--champ-bg);border-radius:10px;padding:12px}
+.gzs-used > span{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--tx-2)}
+.gzs-used b{color:var(--tx);font-size:14px}
+.gzs-first{max-width:520px}
+.gzs-first .cx-pb{display:flex;flex-direction:column;gap:12px}
+
+/* agences */
+.gzs-agact{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+
+/* mot de passe provisoire, affiché une seule fois */
+.gzs-once{max-width:480px;padding:24px;display:flex;flex-direction:column;gap:12px}
+.gzs-once-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--accent-bg);color:var(--accent)}
+.gzs-once h2{margin:0;font-size:19px}
+.gzs-once p{margin:0;font-size:13.5px;color:var(--tx-2);line-height:1.5}
+.gzs-cred{margin:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.gzs-cred div{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-top:1px solid var(--line-2)}
+.gzs-cred div:first-child{border-top:0}
+.gzs-cred dt{font-size:12.5px;color:var(--tx-3)}
+.gzs-cred dd{margin:0;font-weight:600;font-size:14px;overflow-wrap:anywhere;text-align:right}
+.gzs-cred .pw{background:var(--panel-2);align-items:center}
+.gzs-cred .pw dd{font-size:20px;letter-spacing:.04em;color:var(--accent)}
+.gzs-once-n{display:flex;gap:8px;align-items:center;font-size:12.5px!important}
+.gzs-once .btn{min-height:44px}
+
+/* tablette : chaque rangée devient une carte, la fiche passe sous la liste */
+@media (max-width:1199px){
+  .gzs-split.has-sel{grid-template-columns:minmax(0,1fr)}
+  .gzs-detail{position:static}
+  .gzs-split.has-sel .gzs-row{grid-template-columns:minmax(190px,1.4fr) minmax(150px,1.1fr) .7fr .8fr 1fr auto}
+  .gzs-split.has-sel .gzs-row > .gzs-c{display:flex}
+}
+@media (max-width:1100px){
+  .gzs-row,.gzs-split.has-sel .gzs-row{grid-template-columns:1fr 1fr;gap:8px 12px;padding:12px 16px}
+  .gzs-who,.gzs-a{grid-column:1 / -1}
+  .gzs-a{justify-content:flex-start}
+  .gzs-a .btn{min-height:44px;flex:1 1 0}
+  .gzs-team-m{margin-left:14px}
+}
+@media (max-width:620px){
+  .gzs-f2{grid-template-columns:minmax(0,1fr)}
+  .gzs-seg button{flex:1 1 calc(50% - 8px)}
+}
+@media (prefers-reduced-motion:reduce){.gzs-row::before,.gzs-seg button{transition:none}}

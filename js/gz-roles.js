@@ -6,6 +6,7 @@
    Maquette · données simulées. */
 
 /* ---------- 1. les types de comptes ---------- */
+/* pages : liste de base. js/gz-posts.js la remplace au chargement par toutes les pages du menu du poste (GZ_MENU). */
 const GZR_TYPES = {
   dir: { n: 'Directeur d’agence', nf: 'Directrice d’agence', c: '#8C1D2C', d: 'Pilote son agence : chiffres, équipe, validations et bilan.', ic: 'building',
     pages: ['a_home', 'a_team', 'a_rights', 'a_dossiers', 'a_disputes', 'a_tickets', 'a_cash', 'a_map', 'a_ops', 'a_motos', 'a_fiche', 'a_guide', 'a_wallet'] },

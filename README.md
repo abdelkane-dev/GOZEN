@@ -207,6 +207,8 @@ Code SMS et code PIN : **`2580`** partout. Mot de passe Agent et Admin : **`Goze
 
 Six types de comptes d’agence, chacun avec son accueil, sa couleur et **seulement les pages de son domaine** : Directeur d’agence, Chef d’équipe, Guichet et caisse, Dossiers pilotes, Terrain et flotte, Support client. Le salaire des agents est versé sur leur **compte personnel** (banque ou mobile money), plus de portefeuille dans la plateforme. Le décor de fête est **désactivé par défaut** (Admin › Réglages › Fêtes pour l’activer).
 
+**Hiérarchie** : Admin › Directeur d’agence › Chef d’équipe › membres. Chacun voit et gère seulement les personnes sous lui (Équipe › Postes et comptes ; Admin › Personnes › Agents et postes) : créer un poste (mot de passe provisoire montré une seule fois), suspendre, changer de poste ou d’équipe, donner ou retirer des tâches, toujours avec un motif journalisé. Chaque personne change son identifiant et son mot de passe **une seule fois** ; ensuite, demande motivée à son supérieur. L’Admin peut « Agir dans cette agence » (bandeau rouge, actions à son nom) et créer, modifier, fermer une agence. Console utilisable sur tablette (menu en rail d’icônes, cibles de 44 px).
+
 <details>
 <summary><b>Parcours de connexion</b></summary>
 

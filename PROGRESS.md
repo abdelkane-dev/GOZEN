@@ -171,3 +171,9 @@ Reste à faire :
 - [x] Six types de comptes d'agence, chacun son domaine (`js/gz-roles.js`).
 - [x] Argent Admin, panneaux « en ligne », « Mon salaire » vers compte personnel (`js/gz-money.js`).
 - [x] Pages Admin rangées sans doublons (`js/gz-pages.js`).
+
+## 20/12/2026 — Bloc 8 : postes d'agence, hiérarchie, Admin, tablette
+- [x] 6 métiers complets avec menus propres (`js/gz-posts.js`, 29 pages).
+- [x] Postes et comptes, hiérarchie, identifiant changé une fois, demandes au supérieur, tâches par personne (`js/gz-staffctl.js`).
+- [x] Admin : Agents et postes, « Agir dans cette agence », création d'agences.
+- [x] Tablette et PC, défauts de carte corrigés (`css/gz-tablet.css`).

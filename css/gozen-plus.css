@@ -264,7 +264,7 @@
 .gzp-way-c { justify-content: center; font-size: 16px; }
 .gzp-heard-2 .i { width: 18px; height: 18px; }
 /* Bloc 6 : onglets de rubrique (Agent et Admin) */
-.cx .gzp-sectabs { position: sticky; top: 0; z-index: 5; margin: -6px 0 18px; padding: 0; background: var(--bg); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+.cx .gzp-sectabs { position: sticky; top: 0; z-index: 20; box-shadow: 0 -40px 0 var(--bg); margin: -6px 0 18px; padding: 0; background: var(--bg); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
 .cx .gzp-sectabs::-webkit-scrollbar { display: none; }
 .cx .gzp-sectabs button { flex: none; white-space: nowrap; min-height: 44px; padding: 10px 14px; font-size: 14px; color: var(--tx-2); border-bottom: 3px solid transparent; }
 .cx .gzp-sectabs button:hover { color: var(--tx); }

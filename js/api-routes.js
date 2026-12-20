@@ -1,5 +1,5 @@
 /* GOZEN : registre des routes de l'API (FICHIER GÉNÉRÉ, ne pas modifier à la main).
-   Source : docs/backend/api.md · Générateur : node tools/build-api.mjs · 254 routes.
+   Source : docs/backend/api.md · Générateur : node tools/build-api.mjs · 265 routes.
    Entrée : [méthode, chemin, rôle, drapeaux (1 = Idempotency-Key obligatoire, 2 = double validation), actions data-a servies]. */
 'use strict';
 const API_ROUTES = Object.freeze([["GET","/v1/config","public",0,"festHide"],
@@ -188,7 +188,18 @@ const API_ROUTES = Object.freeze([["GET","/v1/config","public",0,"festHide"],
 ["GET","/admin/v1/approvals","admin",0,""],
 ["POST","/admin/v1/approvals/{id}/decision","admin",1,"k_apDo k_trSign"],
 ["GET","/admin/v1/agencies","admin",0,"k_agTab"],
-["POST","/admin/v1/agencies","admin:staff",0,"k_newAgency"],
+["POST","/admin/v1/agencies","admin:staff",0,"k_newAgency gzs_agSave"],
+["PATCH","/admin/v1/agencies/{id}","admin:staff",0,"gzs_agSave gzs_agClose"],
+["POST","/admin/v1/agencies/{id}/act-as","admin:ops",0,"gzs_act"],
+["DELETE","/admin/v1/agencies/{id}/act-as","admin:ops",0,"gzs_leave"],
+["POST","/v1/staff","admin:staff ou agent:grade",0,"gzs_create"],
+["PATCH","/v1/staff/{id}","admin:staff ou agent:grade",0,"gzs_toggle gzs_slot gzs_post gzs_team"],
+["POST","/v1/staff/{id}/access-reset","admin:staff ou agent:grade",0,"gzs_reset"],
+["DELETE","/v1/staff/{id}","admin:staff ou agent:grade",0,"gzs_remove"],
+["PUT","/v1/staff/{id}/tasks/{page}","admin:staff ou agent:grade",0,"gzs_task gzs_taskAdd"],
+["POST","/v1/me/access","agent",0,"gzs_pwSet gzs_self"],
+["POST","/v1/me/access-requests","agent",0,"gzs_req"],
+["POST","/v1/access-requests/{id}/decision","admin:staff ou agent:grade",0,"gzs_reqOk gzs_reqNo"],
 ["GET","/admin/v1/posts","admin:staff",0,"k_postOpen"],
 ["POST","/admin/v1/posts","admin:staff",0,"k_postSave"],
 ["PATCH","/admin/v1/posts/{id}","admin:staff",0,"k_postSave k_postToggle"],
