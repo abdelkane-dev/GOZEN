@@ -74,7 +74,7 @@ Première partie : chaque écran et les routes qu'il lit à l'ouverture. Seconde
 
 <!-- actions:debut -->
 
-_Bloc généré par `node tools/build-api.mjs` : 387 actions, 0 non couverte(s)._
+_Bloc généré par `node tools/build-api.mjs` : 390 actions, 0 non couverte(s)._
 
 ### client-v3.js ·
 
@@ -471,6 +471,17 @@ _Bloc généré par `node tools/build-api.mjs` : 387 actions, 0 non couverte(s).
 | `storeLink` | locale, sans serveur (studio de présentation) |
 | `view` | locale, sans serveur (studio de présentation) |
 
+### partner-v3.js ·
+
+| Action `data-a` | Route appelée |
+|---|---|
+| `p_go` | locale, sans serveur (navigation et feuilles) |
+| `p_goSwitch` | locale, sans serveur (thème, apparence, sons) |
+| `p_quickAccept` | `POST /v1/pilot/missions/{id}/accept` 🔁 |
+| `p_say` | locale, sans serveur (thème, apparence, sons) |
+| `p_sheet` | locale, sans serveur (navigation et feuilles) |
+| `p_voice` | locale, sans serveur (thème, apparence, sons) |
+
 ### partner.js · Pilote
 
 | Action `data-a` | Route appelée |
@@ -519,7 +530,7 @@ _Bloc généré par `node tools/build-api.mjs` : 387 actions, 0 non couverte(s).
 | `p_key` | `POST /v1/auth/otp/verify`<br>`POST /v1/auth/pin/verify` |
 | `p_locOk` | `POST /v1/pilot/location-consent` |
 | `p_logout` | `POST /v1/auth/logout` |
-| `p_online` | `PATCH /v1/pilot/status` |
+| `p_online` | `PATCH /v1/pilot/status`<br>locale, sans serveur (thème, apparence, sons) |
 | `p_pack` | `GET /v1/zen/packs`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `p_pause` | `POST /v1/pilot/pause` |
 | `p_payNow` | `GET /v1/pilot/payouts`<br>locale, sans serveur (navigation et feuilles) |

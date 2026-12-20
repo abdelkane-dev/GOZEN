@@ -1,0 +1,121 @@
+/* GOZEN Pilote — refonte façon MOUV. Sombre par défaut, fort contraste, tout se fait d'un pouce.
+   Vert = c'est bon / accepter / en ligne, rouge = refuser ou alerte grave, orange = attention (Zen bas, nouvelle course).
+   Réutilise les composants v3 du Client (.v3-say, .v3-more, .v3-info, .v3-dot…) avec les mêmes jetons. */
+.gzapp.gz-partner{
+  --v3-ok:#1F9D5C;--v3-ok-ink:#fff;--v3-warn:#B86E00;--v3-bad:#C9243A;--v3-info:#2F6FBA;--v3-brand:#9E1B32;--v3-brand-2:#C8283F;--v3-r:18px;--v3-tap:48px;
+  --paper:#FFFFFF;--ink:#1B2230;--muted:#5E6675;--line:#E1DACF;--hover:#F1EDE6;
+}
+.gzapp.gz-partner[data-theme=dark]{
+  --paper:#18202C;--ink:#F7F3EC;--muted:#B8C1CF;--line:#34425A;--hover:#222C3B;
+  --v3-ok:#3DDC84;--v3-ok-ink:#06210F;--v3-warn:#FFB224;--v3-bad:#FF5B66;--v3-info:#7DB4F5;
+}
+.gzapp.gz-partner[data-theme=dark] .v3-phome{background:#0D1219}
+.gzapp.gz-partner[data-theme=dark] img[src$="assets/logo.svg"]{content:url(../assets/logo-white.svg)}
+
+.v3-phome{padding:0 16px;color:var(--ink)}
+.v3-phome .v3-top{display:flex;align-items:center;gap:12px;padding:10px 0 12px}
+.v3-phome .v3-top .grow{flex:1}
+
+/* interrupteur géant : deux touches pour changer */
+.v3-go{display:flex;align-items:center;gap:16px;width:100%;min-height:96px;padding:12px 18px 12px 12px;border-radius:26px;border:2px solid var(--line);background:var(--paper);color:var(--ink);text-align:left;cursor:pointer;transition:background .2s ease,border-color .2s ease}
+.v3-go-knob{display:grid;place-items:center;width:72px;height:72px;border-radius:22px;background:var(--hover);color:var(--muted);flex:none;transition:transform .2s ease}
+.v3-go-knob .i{width:34px;height:34px}
+.v3-go-t{display:flex;flex-direction:column;gap:4px}
+.v3-go-t b{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-size:30px;font-weight:800;letter-spacing:-.01em;line-height:1}
+.v3-go-t small{font-size:15px;color:var(--muted)}
+.v3-go.on{background:var(--v3-ok);border-color:var(--v3-ok);color:var(--v3-ok-ink)}
+.v3-go.on .v3-go-knob{background:rgba(255,255,255,.28);color:var(--v3-ok-ink)}
+.v3-go.on .v3-go-t small{color:var(--v3-ok-ink);opacity:.85}
+.v3-go.armed{border-color:var(--v3-warn);box-shadow:0 0 0 4px color-mix(in srgb,var(--v3-warn) 35%,transparent)}
+.v3-go.armed .v3-go-knob{transform:translateX(6px)}
+.v3-go.armed .v3-go-t small{color:inherit;font-weight:700;opacity:1}
+
+.v3-today{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0 0;padding:14px 16px;border-radius:var(--v3-r);border:1.5px solid var(--line);background:var(--paper);color:var(--ink);text-align:left;cursor:pointer}
+.v3-today .grow{flex:1;display:flex;flex-direction:column;gap:2px}
+.v3-today small{font-size:14px;color:var(--muted)}
+.v3-today b{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-size:34px;font-weight:800;line-height:1.05}
+.v3-today b span{font-size:14px;margin-left:5px;color:var(--muted)}
+.v3-today-s{font-size:14px;color:var(--muted)}
+.v3-today-k{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.v3-today-k span{display:inline-flex;align-items:center;gap:5px;font-size:14px;color:var(--muted)}
+.v3-today-k b{font-family:inherit;font-size:16px;color:var(--ink)}
+.v3-today-k .warn,.v3-today-k .warn b{color:var(--v3-warn)}
+
+.v3-alert{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0 0;padding:12px 14px;border-radius:16px;border:1.5px solid;color:var(--ink);text-align:left;background:var(--paper)}
+.v3-alert>.i{width:26px;height:26px;flex:none}
+.v3-alert .grow{flex:1;display:flex;flex-direction:column;gap:2px}
+.v3-alert b{font-size:16px}.v3-alert small{font-size:14px;color:var(--muted)}
+.v3-alert.warn{border-color:var(--v3-warn);background:color-mix(in srgb,var(--v3-warn) 12%,var(--paper))}
+.v3-alert.warn>.i{color:var(--v3-warn)}
+.v3-alert.bad{border-color:var(--v3-bad);background:color-mix(in srgb,var(--v3-bad) 12%,var(--paper));cursor:pointer}
+.v3-alert.bad>.i{color:var(--v3-bad)}
+.v3-alert-b{min-height:var(--v3-tap);padding:0 16px;border-radius:14px;border:0;background:var(--ink);color:var(--paper);font:700 15px 'Instrument Sans',system-ui,sans-serif;cursor:pointer;flex:none}
+
+/* carte de nouvelle course */
+.v3-inc{margin:14px 0 0;padding:16px;border-radius:24px;border:2px solid var(--v3-warn);background:var(--paper);color:var(--ink)}
+.v3-inc.urgent{border-color:var(--v3-bad)}
+.v3-inc-h{display:flex;align-items:center;gap:10px}
+.v3-pill{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:0 12px;border-radius:999px;font-weight:700;font-size:15px}
+.v3-pill.warn{background:color-mix(in srgb,var(--v3-warn) 18%,transparent);color:var(--v3-warn)}
+.v3-inc-svc{flex:1;display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--muted)}
+.v3-say.sm{min-height:var(--v3-tap);width:var(--v3-tap);padding:0;justify-content:center}
+.v3-inc-amt{display:flex;align-items:flex-end;gap:10px;margin:14px 0 10px}
+.v3-inc-amt b{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-size:60px;font-weight:800;line-height:.9;letter-spacing:-.02em}
+.v3-inc-amt span{display:flex;flex-direction:column;font-weight:800;font-size:18px;color:var(--muted);line-height:1.1}
+.v3-inc-amt small{font-weight:600;font-size:14px}
+.v3-inc-k{display:grid;gap:10px;padding:12px 0;border-top:1.5px dashed var(--line);border-bottom:1.5px dashed var(--line)}
+.v3-inc-k>div{display:flex;align-items:center;gap:12px}
+.v3-inc-k>div>span:last-child{display:flex;flex-direction:column}
+.v3-inc-k b{font-size:22px;font-weight:800}
+.v3-inc-k small{font-size:14px;color:var(--muted)}
+.v3-ab{width:14px;height:14px;border-radius:50%;flex:none}
+.v3-ab.a{background:var(--v3-ok)}.v3-ab.b{background:var(--v3-bad)}
+.v3-inc-pay{display:flex;align-items:center;gap:10px;margin:12px 0 14px;font-size:15px}
+.v3-inc-pay .grow{flex:1}
+.v3-inc-pay .pay-logo.cash{background:var(--v3-ok);color:var(--v3-ok-ink);border-radius:9px}
+.v3-inc-zen{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--muted)}
+.v3-inc-acts{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
+.v3-no,.v3-yes{display:flex;align-items:center;justify-content:center;gap:8px;min-height:68px;border-radius:20px;font:800 19px 'Instrument Sans',system-ui,sans-serif;cursor:pointer}
+.v3-no{border:2px solid var(--v3-bad);background:transparent;color:var(--v3-bad)}
+.v3-yes{border:0;background:var(--v3-ok);color:var(--v3-ok-ink)}
+.v3-no .i,.v3-yes .i{width:24px;height:24px}
+
+.v3-empty{display:flex;flex-direction:column;align-items:center;gap:8px;margin:18px 0 0;padding:28px 18px;border-radius:22px;border:1.5px dashed var(--line);text-align:center;color:var(--muted)}
+.v3-empty .i{width:40px;height:40px;color:var(--muted)}
+.v3-empty b{font-size:19px;color:var(--ink)}
+.v3-empty span{font-size:15px;line-height:1.45;max-width:30ch}
+.v3-phome .pv-live{margin-top:14px}
+.gzapp.gz-partner .v3-tabdot{position:absolute;top:2px;right:-4px;width:10px;height:10px;border-radius:50%;background:var(--v3-ok)}
+.gzapp.gz-partner .v3-tabs .gz-tab-ic{position:relative}
+.gzapp.gz-partner .v3-tabs button{min-height:56px}
+.gzapp.gz-partner .v3-tabs .gz-tab-l{font-size:13px;font-weight:700}
+
+/* course : gros bouton vert unique, encaissement */
+.gzapp.gz-partner .gz-exec .btn.red,.gzapp.gz-partner .gz-exec .btn.gz-btn.red{min-height:64px;border-radius:18px;border:0;background:var(--v3-ok);color:var(--v3-ok-ink);font-weight:800;font-size:18px}
+.v3-cash{display:flex;align-items:center;gap:14px;margin:0 0 12px;padding:14px 16px;border-radius:18px;border:2px solid var(--v3-warn);background:color-mix(in srgb,var(--v3-warn) 14%,var(--paper));color:var(--ink)}
+.v3-cash>.i{width:34px;height:34px;color:var(--v3-warn);flex:none}
+.v3-cash .grow{display:flex;flex-direction:column}
+.v3-cash small{font-size:15px;font-weight:700}
+.v3-cash b{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-size:34px;font-weight:800;line-height:1.05}
+.v3-cash b span{font-size:15px;color:var(--muted)}
+.v3-cash.ok{border-color:var(--v3-ok);background:color-mix(in srgb,var(--v3-ok) 14%,var(--paper))}
+.v3-cash.ok>.i{color:var(--v3-ok)}
+.v3-xsay{display:flex;justify-content:flex-end;margin:0 0 8px}
+
+/* argent : bloc Zen */
+.v3-zen{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:14px;border-radius:var(--v3-r);border:1.5px solid var(--line);background:var(--paper);color:var(--ink)}
+.v3-zen-ic{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:color-mix(in srgb,#E5C98F 22%,transparent);color:#C9A24F;flex:none}
+.v3-zen .grow{flex:1;display:flex;flex-direction:column;gap:2px}
+.v3-zen small,.v3-zen .grow>span{font-size:14px;color:var(--muted)}
+.v3-zen b{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-size:26px;font-weight:800}
+.v3-zen.low{border-color:var(--v3-warn)}
+.gzapp.gz-partner .v3-info{display:flex;gap:12px;align-items:flex-start;margin:0 0 12px;padding:14px 16px;border-radius:16px;font-size:15px;line-height:1.45;color:var(--ink)}
+.gzapp.gz-partner .v3-info.ok{background:color-mix(in srgb,var(--v3-ok) 14%,var(--paper));border:1.5px solid color-mix(in srgb,var(--v3-ok) 55%,transparent)}
+.gzapp.gz-partner .v3-info>.i{color:var(--v3-ok);flex:none}
+
+.gzapp.gz-partner :is(.v3-go,.v3-today,.v3-yes,.v3-no,.v3-alert-b,.v3-say,.v3-more):focus-visible{outline:3px solid var(--v3-info);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.v3-go,.v3-go-knob{transition:none}}
+.gzapp.gz-partner .v3-today .grow>b{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-size:34px;font-weight:800;line-height:1.05}
+.gzapp.gz-partner .v3-zen{margin:14px 0}
+.gzapp.gz-partner .v3-cash .grow>b{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-size:34px;font-weight:800;line-height:1.05}
+.gzapp.gz-partner .v3-cash .grow>small{font-size:15px;font-weight:700}

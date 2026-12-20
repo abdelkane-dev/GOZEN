@@ -323,3 +323,11 @@ Format : une entrée par décision, datée, avec la raison.
 - **Voix** : statut lu à voix haute (synthèse vocale du téléphone, français), bouton « Écouter » sur les écrans clés.
 - Code : `js/client-v3.js` et `css/client-v3.css` remplacent certains écrans sans réécrire `client.js`. Parcours : 5 étapes pour un trajet, 6 pour un colis.
 - À faire au moment de l'Admin : compter les commissions des courses en espèces dans le modèle de revenus unique.
+
+## 20/12/2026 — Refonte Pilote façon MOUV (2e espace livré)
+- **Sombre par défaut** (migration unique `ui.partner.v3`), **3 onglets** : Route, Argent (revenus + Zen), Moi.
+- **Interrupteur En ligne géant, deux touches pour changer** (la 1re l'arme pendant 4 s) : évite de passer hors ligne par erreur dans la poche ou sur la moto.
+- **Carte « Nouvelle course »** : montant pour le pilote en très gros, distance jusqu'au départ, trajet, mode de paiement, coût en Zen ; Accepter (vert, plus large) et Refuser (rouge). Lue à voix haute.
+- **Course** : un seul gros bouton vert par étape, encadré « Encaissez en espèces » pour les courses payées en espèces, bouton « J'ai encaissé · Terminer ».
+- **Espèces côté argent** : non retirables (déjà dans la poche du pilote, `payoutAvailable` les exclut), commission affichée comme payée en Zen.
+- Code : `js/partner-v3.js` et `css/partner-v3.css` habillent `partner.js` sans le réécrire.

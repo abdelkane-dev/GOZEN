@@ -4,8 +4,8 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 
 - Routes du contrat : **243** (30 idempotentes 🔁, 9 en double validation 🔐).
 - Routes par public : 108 Client et Pilote, 62 Agent, 73 Admin.
-- Actions `data-a` trouvées dans la maquette : **387**.
-- Servies par au moins une route : **267** · locales, sans serveur seulement : **120** · **non couvertes : 0**.
+- Actions `data-a` trouvées dans la maquette : **390**.
+- Servies par au moins une route : **267** · locales, sans serveur seulement : **123** · **non couvertes : 0**.
 
 ## client-v3.js
 
@@ -402,6 +402,17 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `storeLink` | locale, sans serveur (studio de présentation) |
 | `view` | locale, sans serveur (studio de présentation) |
 
+## partner-v3.js
+
+| Action | Route ou traitement |
+|---|---|
+| `p_go` | locale, sans serveur (navigation et feuilles) |
+| `p_goSwitch` | locale, sans serveur (thème, apparence, sons) |
+| `p_quickAccept` | `POST /v1/pilot/missions/{id}/accept` 🔁 |
+| `p_say` | locale, sans serveur (thème, apparence, sons) |
+| `p_sheet` | locale, sans serveur (navigation et feuilles) |
+| `p_voice` | locale, sans serveur (thème, apparence, sons) |
+
 ## partner.js
 
 | Action | Route ou traitement |
@@ -450,7 +461,7 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `p_key` | `POST /v1/auth/otp/verify`<br>`POST /v1/auth/pin/verify` |
 | `p_locOk` | `POST /v1/pilot/location-consent` |
 | `p_logout` | `POST /v1/auth/logout` |
-| `p_online` | `PATCH /v1/pilot/status` |
+| `p_online` | `PATCH /v1/pilot/status`<br>locale, sans serveur (thème, apparence, sons) |
 | `p_pack` | `GET /v1/zen/packs`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `p_pause` | `POST /v1/pilot/pause` |
 | `p_payNow` | `GET /v1/pilot/payouts`<br>locale, sans serveur (navigation et feuilles) |

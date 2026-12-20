@@ -273,7 +273,7 @@ function restoreMission(mid, pid) {
 /* Retrait : le montant disponible est le net des 30 derniers jours moins les retraits déjà demandés. */
 function payoutAvailable(p) {
   const since = now() - 30 * 86400000;
-  return Math.max(0, p.earn.filter(e => e.ts > since).reduce((s, e) => s + e.net - (e.withheld || 0), 0) - S.payouts.filter(x => x.partnerId === p.id && x.ts > since).reduce((s, x) => s + x.amount, 0));
+  return Math.max(0, p.earn.filter(e => e.ts > since && !e.cash).reduce((s, e) => s + e.net - (e.withheld || 0), 0) /* espèces : déjà dans la poche du pilote */ - S.payouts.filter(x => x.partnerId === p.id && x.ts > since).reduce((s, x) => s + x.amount, 0));
 }
 function requestPayout(pid, amount, method) {
   const p = byId(S.partners, pid);
