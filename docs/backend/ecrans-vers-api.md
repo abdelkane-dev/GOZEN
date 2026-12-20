@@ -74,7 +74,7 @@ Première partie : chaque écran et les routes qu'il lit à l'ouverture. Seconde
 
 <!-- actions:debut -->
 
-_Bloc généré par `node tools/build-api.mjs` : 423 actions, 0 non couverte(s)._
+_Bloc généré par `node tools/build-api.mjs` : 428 actions, 0 non couverte(s)._
 
 ### client-v3.js ·
 
@@ -465,6 +465,7 @@ _Bloc généré par `node tools/build-api.mjs` : 423 actions, 0 non couverte(s).
 |---|---|
 | `c_adClose` | `POST /v1/ads/{id}/dismiss` |
 | `c_adOpen` | `GET /v1/ads?slot=client\|partner` |
+| `c_back` | locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `c_board` | locale, sans serveur (thème, apparence, sons) |
 | `c_claim` | `POST /client/v1/goals/{id}/claim` |
 | `c_go` | `GET /v1/me`<br>locale, sans serveur (navigation et feuilles) |
@@ -472,6 +473,13 @@ _Bloc généré par `node tools/build-api.mjs` : 423 actions, 0 non couverte(s).
 | `c_gzpBack` | locale, sans serveur (thème, apparence, sons) |
 | `c_hist` | locale, sans serveur (thème, apparence, sons) |
 | `c_histTab` | locale, sans serveur (thème, apparence, sons) |
+| `c_mapClose` | locale, sans serveur (navigation et feuilles) |
+| `c_mapOpen` | locale, sans serveur (navigation et feuilles) |
+| `c_mapSel` | locale, sans serveur (navigation et feuilles) |
+| `c_mic` | locale, sans serveur (thème, apparence, sons) |
+| `c_micOk` | locale, sans serveur (navigation et feuilles) |
+| `c_micWrite` | locale, sans serveur (navigation et feuilles) |
+| `c_pick` | locale, sans serveur (thème, apparence, sons) |
 | `c_say` | locale, sans serveur (thème, apparence, sons) |
 | `k_adApprove` | `POST /admin/v1/ads/{id}/review` 🔐 |
 | `k_adPause` | `POST /admin/v1/ads/{id}/review` 🔐 |

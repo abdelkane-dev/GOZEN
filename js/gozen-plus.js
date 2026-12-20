@@ -704,3 +704,78 @@ NAV_PLAN.admin[0][1].splice(1, 0, 'd_auto');
 /* Pilote : autour de lui, les autres pilotes en ligne (gris) et les clients (point vert), positions simulées */
 function pAround(p) { return S.partners.filter(x => x.id !== p.id && x.online && x.status === 'active' && x.pos).slice(0, 14).map(x => ({ id: x.id, x: x.pos.x, y: x.pos.y, color: '#8A919C', label: x.name })); }
 function pClients(p) { return S.clients.slice(0, 12).map((c, i) => { const z = ZONES[c.zone] || ZONES.aci; const h = gzpHashStr(c.id); return { id: c.id, x: z.x + (h % 30) - 15, y: z.y + ((h >> 4) % 24) - 12, label: 'Client GOZEN' }; }); }
+
+/* ===== « Où allez-vous ? » : écrire, dire le lieu ou le choisir sur la carte =====
+   Le départ par défaut est « Ma position actuelle ». Les mots changent selon la mission :
+   une course (Départ / Arrivée) ou un colis (Récupérer à / Livrer à). Dictée simulée. */
+const pickPerson = d => !!(d && SERVICES[d.service] && SERVICES[d.service].person);
+const pickLbl = d => pickPerson(d)
+  ? { a: 'Départ', b: 'Arrivée', t2: 'D’où partez-vous ?', t3: 'Où allez-vous ?', empty: 'Où allez-vous ?' }
+  : { a: 'Récupérer à', b: 'Livrer à', t2: 'Où récupérer le colis ?', t3: 'Où livrer le colis ?', empty: 'Où livrer ?' };
+const pickServed = d => Object.keys(ZONES).filter(k => S.settings.served[k] && !(d.step === 3 && k === d.from));
+/* cadrage : le départ, le lieu choisi et les quartiers les plus proches, pour voir plusieurs choix */
+const pickNear = (ref, sel) => [ref, sel, ...Object.keys(ZONES).filter(k => S.settings.served[k] && k !== ref).sort((a, b) => routeKm(ref, a) - routeKm(ref, b)).slice(0, 4)].filter(Boolean).map(k => ZONES[k]);
+const pickMe = () => ({ x: ZONES.aci.x + 6, y: ZONES.aci.y + 4, label: 'Vous êtes ici (position simulée)' });
+function pickMapView(d) {
+  const st = d.step; const key = st === 2 ? 'from' : 'to'; const ref = st === 2 ? 'aci' : d.from;
+  const sel = ZONES[C().mapSel] && pickServed(d).includes(C().mapSel) ? C().mapSel : '';
+  const near = pickServed(d).filter(k => k !== ref).sort((a, b) => routeKm(ref, a) - routeKm(ref, b)).slice(0, 5);
+  const map = mapSVG({ key: 'pick', theme: cTheme(), me: pickMe(), labels: false, aspect: 390 / 360, pxWidth: 390, noZoomUI: true,
+    places: pickServed(d).map(k => ({ id: k, x: ZONES[k].x, y: ZONES[k].y, label: ZONES[k].name, action: 'c_mapSel', sel: k === sel, dot: k !== sel && !near.includes(k) })),
+    focus: pickNear(ref, sel) });
+  const card = sel
+    ? `<div class="gzp-mapcard-row"><span class="gzp-mapcard-ic" aria-hidden="true">${ic('pin')}</span><span class="grow"><small>Lieu choisi</small><b>${esc(zoneName(sel))}</b><small class="num">${sel === ref ? 'Ici' : km(routeKm(ref, sel)) + (ref === 'aci' ? ' de vous' : ' depuis le départ')}</small></span>
+        <button class="v4-ib" data-a="c_say" data-v="${esc(zoneName(sel))}" aria-label="Écouter le nom du lieu">${ic('speaker', 'sm')}</button></div>
+       <button class="btn gz-btn v4-cta block gzp-mapok" data-a="c_pick" data-k="${key}" data-v="${sel}">${ic('check', 'sm')} Valider ce lieu</button>`
+    : `<p class="gzp-mapcard-hint">${ic('pin', 'sm')}<span>Touchez un quartier sur la carte</span></p>`;
+  return `<div class="gzp-pickmap mapbox">${map}</div><div class="gzp-mapcard" aria-live="polite">${card}</div>`;
+}
+const v4PickBase = v4Pick;
+v4Pick = function (d) {
+  const L = pickLbl(d); const st = d.step; const onMap = !!C().pickMap;
+  let h = v4PickBase(d)
+    .replace(`<h1>${STEP_TITLE[st]}</h1>`, `<h1>${st === 2 ? L.t2 : L.t3}</h1>`)
+    .replace('<small>Départ</small>', `<small>${L.a}</small>`)
+    .replace('<small>Arrivée</small>', `<small>${L.b}</small>`)
+    .replace('<b>Où allez-vous ?</b>', `<b>${L.empty}</b>`)
+    .split('<b>Ma position</b>').join('<b>Ma position actuelle</b>')
+    .replace('placeholder="Rechercher un point de départ"', `placeholder="${pickPerson(d) ? 'Rechercher un point de départ' : 'Rechercher un quartier'}"`)
+    .replace(/<button class="v4-ib" data-a="c_mic"[^>]*>[\s\S]*?<\/button>/, '');
+  const ways = `<div class="gzp-ways" role="group" aria-label="Choisir le lieu autrement">
+    <button class="gzp-way" data-a="c_mic"><span class="gzp-way-ic" aria-hidden="true">${ic('mic')}</span><b>Dire le lieu</b></button>
+    ${onMap ? `<button class="gzp-way on" data-a="c_mapClose"><span class="gzp-way-ic" aria-hidden="true">${ic('list')}</span><b>Voir la liste</b></button>`
+      : `<button class="gzp-way" data-a="c_mapOpen"><span class="gzp-way-ic" aria-hidden="true">${ic('map')}</span><b>Sur la carte</b></button>`}</div>`;
+  h = h.replace('<div class="v4-places">', ways + '<div class="v4-places">');
+  if (onMap) h = h.replace(/<div class="v4-places">[\s\S]*?<\/div>/, pickMapView(d));
+  return h;
+};
+const cSheetPick = cSheet;
+cSheet = function (t) {
+  if (t.type === 'micok' && ZONES[t.v]) return sheetWrap(`<div class="gzp-heard" aria-hidden="true">${ic('mic', 'lg')}</div>
+    <p class="gz-sub c">J’ai compris</p><h2 class="gz-h2 c gzp-heard-name">${esc(zoneName(t.v))}</h2><p class="gz-sub c">C’est bien ça ?</p>
+    <button class="btn gz-btn v4-cta block" data-a="c_micOk">${ic('check', 'sm')} Oui, c’est ça</button>
+    <div class="gzp-heard-2"><button class="gzp-way gzp-way-c" data-a="c_mic">${ic('refresh', 'sm')} Redire</button><button class="gzp-way gzp-way-c" data-a="c_micWrite">${ic('pen', 'sm')} Écrire</button></div>
+    <p class="gz-fine c">Maquette : la dictée est simulée, aucun micro n’est utilisé.</p>`, 'c_closeSheet');
+  return cSheetPick(t);
+};
+const pickBase = A.c_pick; const backPick = A.c_back;
+Object.assign(A, {
+  c_mic: () => {
+    const dr0 = C().draft;
+    if (C().screen !== 'order' || !dr0 || (dr0.step !== 2 && dr0.step !== 3)) { A.c_start({ svc: 'moto' }); C().draft.step = 3; }
+    C().sheet = { type: 'mic' }; commit();
+    setTimeout(() => {
+      if (C().sheet?.type !== 'mic') return; const dr = C().draft; if (!dr) return;
+      const opts = pickServed(dr).filter(k => k !== 'aci'); const v = opts[Math.floor(Math.random() * opts.length)] || 'centre';
+      C().sheet = { type: 'micok', v, k: dr.step === 2 ? 'from' : 'to' }; commit();
+      if (gzVoiceOn()) gzSay(`J’ai compris : ${zoneName(v)}. C’est bien ça ?`);
+    }, 1600);
+  },
+  c_micOk: () => { const sh = C().sheet; C().sheet = null; if (!sh || sh.type !== 'micok') return commit(); A.c_pick({ k: sh.k, v: sh.v }); if (gzVoiceOn()) gzSay(zoneName(sh.v) + '. C’est noté.'); },
+  c_micWrite: () => { C().sheet = null; C().pickMap = false; commit(); setTimeout(() => document.querySelector('.v4-pick .v4-input')?.focus(), 60); },
+  c_mapOpen: () => { C().pickMap = true; C().mapSel = ''; commit(); },
+  c_mapClose: () => { C().pickMap = false; C().mapSel = ''; commit(); },
+  c_mapSel: d => { if (!ZONES[d.id]) return; C().mapSel = d.id; commit(); if (gzVoiceOn()) gzSay(zoneName(d.id)); },
+  c_pick: d => { C().pickMap = false; C().mapSel = ''; pickBase(d); },
+  c_back: d => { if (C().pickMap) { C().pickMap = false; C().mapSel = ''; return commit(); } backPick(d); },
+});

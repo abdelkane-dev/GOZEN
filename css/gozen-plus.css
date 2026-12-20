@@ -231,3 +231,35 @@
 @media (prefers-reduced-motion: reduce) { .gl-me::before { animation: none; } }
 .gl-person { width: 12px; height: 12px; border-radius: 50%; background: #1F8A4C; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
 .gzp-digest { margin: 0; font-size: 15px; line-height: 1.5; font-weight: 600; }
+/* « Où allez-vous ? » : dire le lieu, choisir sur la carte */
+.gzp-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 10px; }
+.gzp-way { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; border: 1px solid var(--k-line); border-radius: 16px; background: var(--k-raise); color: var(--k-ink); font: 700 15px/1.2 'Instrument Sans', system-ui, sans-serif; text-align: left; cursor: pointer; transition: transform .15s ease; }
+.gzp-way:active { transform: scale(.97); }
+.gzp-way.on { border-color: var(--k-ink); }
+.gzp-way-ic { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--k-ink); color: var(--k-bg, #fff); }
+.gzp-way-ic .i { width: 20px; height: 20px; }
+.gzp-way:focus-visible, .gl-place:focus-visible { outline: 2px solid var(--k-ink); outline-offset: 2px; }
+.gzp-pickmap { position: relative; border-radius: 18px; overflow: hidden; aspect-ratio: 390 / 360; }
+.gzp-mapcard { margin: 10px 0 4px; padding: 12px; border-radius: 18px; background: var(--k-raise); }
+.gzp-mapcard-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.gzp-mapcard-row b { display: block; font: 700 19px/1.2 'Bricolage Grotesque', system-ui, sans-serif; }
+.gzp-mapcard-row small { display: block; color: var(--k-mut); font-size: 13px; }
+.gzp-mapcard-ic { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; background: #E5484D; color: #fff; }
+.gzp-mapcard-hint { display: flex; align-items: center; gap: 8px; margin: 0; min-height: 44px; color: var(--k-mut); font-weight: 600; }
+.gzp-mapok { min-height: 54px; font-size: 17px; }
+.gl-place { display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 10px 4px 6px; border-radius: 999px; background: #fff; color: #14171A; font: 700 12px/1 'Instrument Sans', system-ui, sans-serif; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.18); cursor: pointer; }
+.gl-place > span { position: relative; }
+.gl-place::after { content: ''; position: absolute; inset: -6px; }
+.gl-place i { width: 10px; height: 10px; border-radius: 50%; background: #E5484D; flex: none; }
+.gl-place.on { background: #14171A; color: #fff; z-index: 3; font-size: 14px; min-height: 40px; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+.gl-place.on i { background: #fff; box-shadow: 0 0 0 3px #E5484D; }
+.gzp-heard { display: grid; place-items: center; width: 72px; height: 72px; margin: 4px auto 8px; border-radius: 50%; background: #1F8A4C; color: #fff; }
+.gzp-heard-name { font-size: 28px; margin: 2px 0; }
+.gzp-heard-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+@media (prefers-reduced-motion: reduce) { .gzp-way { transition: none; } }
+.gl-place.dot { min-height: 0; padding: 0; background: transparent; box-shadow: none; }
+.gl-place.dot span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.gl-place.dot i { width: 14px; height: 14px; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.gl-place.dot::after { inset: -15px; }
+.gzp-way-c { justify-content: center; font-size: 16px; }
+.gzp-heard-2 .i { width: 18px; height: 18px; }

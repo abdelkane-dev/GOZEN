@@ -412,3 +412,8 @@ Format : une entrée par décision, datée, avec la raison.
 - **Paie des agents** : le robot prépare la liste et le total le jour de paie (20 par défaut) ; le versement reste validé par l'Admin avec la biométrie (argent sensible : jamais versé seul).
 - **Résumé du jour** : chaque soir (20 h par défaut) : courses, gagné, dépensé, reste, gestes du robot ; visible aussi en direct sur la page Automatisation.
 - **Interrupteurs** : ne sont plus bloqués par l'anti double-touche (gardé pour les boutons de paiement).
+
+### 20/12/2026 — « Où allez-vous ? » : écrire, dire ou choisir sur la carte
+- Le départ par défaut est « Ma position actuelle ». Les mots suivent la mission : course (Départ / Arrivée, « Où allez-vous ? ») ou colis (Récupérer à / Livrer à, « Où récupérer / livrer le colis ? »).
+- Deux gros boutons sous la recherche : « Dire le lieu » (dictée simulée, puis « J’ai compris : X. C’est bien ça ? » avec Oui / Redire / Écrire, lu à voix haute) et « Sur la carte » (quartiers touchables, nom affiché pour les plus proches, carte « Lieu choisi » + « Valider ce lieu »). Raison : utilisable sans savoir lire, sans retaper.
+- Le micro en double dans la barre de recherche est retiré (une seule façon par action).

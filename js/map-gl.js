@@ -336,11 +336,12 @@ const GZGL = (() => {
   function agencyEl(name) { const el = document.createElement('div'); el.className = 'gl-agency'; el.title = name; el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'Agence ' + name); el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 5l8 5.5V19H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 19v-5h4v5" fill="none" stroke="currentColor" stroke-width="2"/></svg>'; return el; }
   /* « moi » (point bleu) et personnes autour (clients vus par un pilote) */
   function drawPeople(e) {
-    const o = e.o; const sig = JSON.stringify([o.me ? [Math.round(o.me.x), Math.round(o.me.y), o.me.kind] : 0, (o.people || []).map(q => [q.id, Math.round(q.x), Math.round(q.y)])]);
+    const o = e.o; const sig = JSON.stringify([o.me ? [Math.round(o.me.x), Math.round(o.me.y), o.me.kind] : 0, (o.people || []).map(q => [q.id, Math.round(q.x), Math.round(q.y)]), (o.places || []).map(q => [q.id, q.sel ? 1 : 0, q.dot ? 1 : 0, q.label])]);
     if (sig === e.peopleSig) return; e.peopleSig = sig;
     for (const mk of e.people || []) mk.remove(); e.people = [];
     const put = (el, p) => e.people.push(new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(LL(p)).addTo(e.map));
     for (const q of o.people || []) { const el = document.createElement('div'); el.className = 'gl-person'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', q.label || 'Client'); el.title = q.label || 'Client'; put(el, q); }
+    for (const q of o.places || []) { const el = document.createElement('div'); el.className = 'gl-place' + (q.sel ? ' on' : '') + (q.dot ? ' dot' : ''); el.dataset.a = q.action || 'noop'; el.dataset.id = q.id; el.setAttribute('role', 'button'); el.tabIndex = 0; el.setAttribute('aria-label', 'Choisir ' + q.label); el.innerHTML = '<i></i><span></span>'; el.querySelector('span').textContent = q.label; el.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); el.click(); } }); put(el, q); if (q.sel) el.style.zIndex = 6; }
     if (o.me) { const el = document.createElement('div'); el.className = 'gl-me'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', o.me.label || 'Ma position'); el.title = o.me.label || 'Ma position'; el.innerHTML = '<i></i>'; put(el, o.me); el.parentNode && (el.style.zIndex = 7); }
   }
   function drawStatic(e) {

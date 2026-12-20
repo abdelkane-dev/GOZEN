@@ -156,3 +156,7 @@ Reste à faire :
 ## 20/12/2026 — Automatisation faite
 - Admin › Automatisation : 4 règles (attribution des courses, retraits, relance des recharges, Zen bas), journal, travail évité. Aperçu : docs/refonte/apercu-automatisation.png.
 - Fait aussi : paie des agents préparée, résumé du soir. Piste suivante : attribution automatique des litiges simples.
+
+## 20/12/2026 — Choix du lieu (client)
+- [x] « Ma position actuelle » par défaut, libellés selon course ou colis.
+- [x] Dictée simulée avec confirmation, choix sur la carte (`c_mapOpen`, `c_mapSel`, `c_mapClose`, `c_micOk`, `c_micWrite`).

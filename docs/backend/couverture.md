@@ -4,8 +4,8 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 
 - Routes du contrat : **254** (30 idempotentes 🔁, 15 en double validation 🔐).
 - Routes par public : 111 Client et Pilote, 62 Agent, 81 Admin.
-- Actions `data-a` trouvées dans la maquette : **423**.
-- Servies par au moins une route : **287** · locales, sans serveur seulement : **136** · **non couvertes : 0**.
+- Actions `data-a` trouvées dans la maquette : **428**.
+- Servies par au moins une route : **287** · locales, sans serveur seulement : **141** · **non couvertes : 0**.
 
 ## client-v3.js
 
@@ -396,6 +396,7 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 |---|---|
 | `c_adClose` | `POST /v1/ads/{id}/dismiss` |
 | `c_adOpen` | `GET /v1/ads?slot=client\|partner` |
+| `c_back` | locale, sans serveur (saisie d'un formulaire avant envoi) |
 | `c_board` | locale, sans serveur (thème, apparence, sons) |
 | `c_claim` | `POST /client/v1/goals/{id}/claim` |
 | `c_go` | `GET /v1/me`<br>locale, sans serveur (navigation et feuilles) |
@@ -403,6 +404,13 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `c_gzpBack` | locale, sans serveur (thème, apparence, sons) |
 | `c_hist` | locale, sans serveur (thème, apparence, sons) |
 | `c_histTab` | locale, sans serveur (thème, apparence, sons) |
+| `c_mapClose` | locale, sans serveur (navigation et feuilles) |
+| `c_mapOpen` | locale, sans serveur (navigation et feuilles) |
+| `c_mapSel` | locale, sans serveur (navigation et feuilles) |
+| `c_mic` | locale, sans serveur (thème, apparence, sons) |
+| `c_micOk` | locale, sans serveur (navigation et feuilles) |
+| `c_micWrite` | locale, sans serveur (navigation et feuilles) |
+| `c_pick` | locale, sans serveur (thème, apparence, sons) |
 | `c_say` | locale, sans serveur (thème, apparence, sons) |
 | `k_adApprove` | `POST /admin/v1/ads/{id}/review` 🔐 |
 | `k_adPause` | `POST /admin/v1/ads/{id}/review` 🔐 |
