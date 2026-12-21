@@ -1,5 +1,5 @@
 /* GOZEN : registre des routes de l'API (FICHIER GÉNÉRÉ, ne pas modifier à la main).
-   Source : docs/backend/api.md · Générateur : node tools/build-api.mjs · 270 routes.
+   Source : docs/backend/api.md · Générateur : node tools/build-api.mjs · 272 routes.
    Entrée : [méthode, chemin, rôle, drapeaux (1 = Idempotency-Key obligatoire, 2 = double validation), actions data-a servies]. */
 'use strict';
 const API_ROUTES = Object.freeze([["GET","/v1/config","public",0,"festHide"],
@@ -255,7 +255,9 @@ const API_ROUTES = Object.freeze([["GET","/v1/config","public",0,"festHide"],
 ["PATCH","/admin/v1/zones/{id}","admin:ops",0,"k_zone"],
 ["PUT","/admin/v1/pricing/night","admin:pricing",2,"k_nightOn k_nightForce k_nightRisk k_nightSave"],
 ["PUT","/admin/v1/leaderboard/prizes","admin:ops",2,"k_boardTop k_boardSave"],
-["GET","/admin/v1/finance/pnl?period=day\\|week\\|month\\|year","admin:finance",2,"k_finPer"],
+["GET","/admin/v1/finance/pnl?period=day\\|week\\|month\\|year","admin:finance",2,"k_finPer k_finOff"],
+["GET","/admin/v1/finance/ledger?period=day\\|week\\|month\\|year&offset=n","admin:finance",2,"k_finCsv"],
+["PUT","/admin/v1/treasury/payout-mode","admin:treasury",2,"k_payMode"],
 ["GET","/v1/ads?slot=client\\|partner","client, partner",0,"c_adOpen p_adOpen"],
 ["POST","/v1/ads/{id}/dismiss","client, partner",0,"c_adClose p_adClose"],
 ["POST","/admin/v1/ads/{id}/review","admin:ads",2,"k_adApprove k_adReject k_adPause"],

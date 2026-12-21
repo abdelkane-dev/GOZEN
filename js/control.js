@@ -148,7 +148,7 @@ function csvDownload(name, rows) {
   setTimeout(() => URL.revokeObjectURL(url), 4000); return rows.length;
 }
 const csvStamp = () => new Date().toISOString().slice(0, 10);
-const mfcT = n => n >= 1e6 ? `<span title="${fcfa(n)}">${mfc(n)}</span>` : fcfa(n); /* montant compact, valeur exacte en infobulle */
+const mfcT = n => fcfa(n); /* Bloc 12 : montants toujours exacts, jamais arrondis en « M » */
 const mfc = n => n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace('.', ',')} M <small>FCFA</small>` : fcfa(n);
 const kc = (l, v, o = {}) => `<div class="cx-kpi${o.tone ? ' t-' + o.tone : ''}${o.ico ? ' has-ic' : ''}">${o.ico ? `<span class="cx-kpi-ic" aria-hidden="true">${ic(o.ico)}</span>` : ''}<div class="cx-kpi-l"><span>${l}</span></div><div class="cx-kpi-v num">${typeof v === 'number' ? `<span data-count="${Math.round(v)}">${fmt(v)}</span>` : v}</div><div class="cx-kpi-f">${o.d ? `<span class="cx-delta ${String(o.d).startsWith('−') ? (o.goodDown ? 'up' : 'down') : 'up'}">${o.d}</span>` : ''}${o.sub ? `<span class="cx-kpi-s">${o.sub}</span>` : ''}${o.spark ? spark(o.spark, o.sparkTone || 'accent') : ''}</div></div>`;
 const kpis = cells => `<div class="cx-kpis" style="--n:${cells.length}">${cells.join('')}</div>`;
@@ -201,13 +201,8 @@ R.control = function () {
     <div class="cx-crumb"><span>${space === 'admin' ? 'Administration' : esc(agencyName(k.role === 'admin' ? 'AG-ACI' : k.agency))}</span>${ic('chev', 'sm')}<b>${label}</b></div>
     ${globalSearch()}
     <div class="cx-top-r">
-      <span class="cx-live" title="Flux simulé"><i></i>Temps réel</span>
-      <div class="cx-clock"><b class="num" data-clock>${bkoTime()}</b><span>Bamako · GMT</span></div>
-      <button class="cx-ib" data-a="k_theme" aria-label="${isDark() ? 'Passer en thème clair' : 'Passer en thème sombre'}" title="${isDark() ? 'Thème clair' : 'Thème sombre'}">${ic(isDark() ? 'sun' : 'moon')}</button>
       <button class="cx-ib" data-a="k_bell" aria-label="Notifications" aria-expanded="${!!k.bell}">${ic('bell')}${bellCount() ? `<i class="cx-badge num">${bellCount()}</i>` : ''}</button>
       <div class="cx-me"><div class="avatar sm">${initials(me.name)}</div><div class="t"><b>${esc(me.name)}</b><span>${esc(me.role)}</span></div></div>
-      <button class="cx-ib" data-a="k_lock" aria-label="Verrouiller la session" title="Verrouiller">${ic('lock')}</button>
-      <button class="cx-ib" data-a="k_logout" aria-label="Se déconnecter" title="Se déconnecter">${ic('logout')}</button>
     </div>${k.bell ? bellPop() : ''}</header>`;
   const pageKey = k.locked ? 'locked' : blocked ? 'blocked' : page; const enter = CX_LAST_PAGE !== pageKey; CX_LAST_PAGE = pageKey;
   let main;
@@ -653,10 +648,10 @@ PAGES.d_home = () => {
   const agN = S.agencies.length;
   return `<div class="cx-hello"><div><h1>Tableau de bord</h1><p>${dayLong()} · toutes agences · Bamako</p></div></div>` +
     kpis([kc('Missions du jour', today.length + EH.ridesNow, { ico: 'navi', d: EH.dRides, spark: days, sparkTone: 'accent' }),
-      kc('Courses payées (30 j)', String((EH.volume / 1e6).toFixed(1)).replace('.', ',') + ' M FCFA', { ico: 'wallet', d: EH.dVolume }),
+      kc('Courses payées (30 j)', fcfa(EH.volume), { ico: 'wallet', d: EH.dVolume }),
       kc('Pilotes actifs', fmt(EH.pilots), { ico: 'moto', d: EH.dPilots }),
       kc('Clients actifs ce mois', fmt(EH.clients + S.clients.length), { ico: 'users', d: EH.dClients }),
-      kc('Commission prise en Zen (30 j)', mfc(EH.zen30), { ico: 'chart', sub: `${agN} agences · annulées : ${canc}` })]) +
+      kc('Commission prise en Zen (30 j)', fcfa(EH.zen30), { ico: 'chart', sub: `${agN} agences · annulées : ${canc}` })]) +
   `<div class="cx-grid g-home">
     <section class="cx-panel cx-mapcard"><div class="cx-ph"><h2>Flotte en temps réel</h2><div class="cx-ph-r"><span class="cx-live"><i></i>${live.length} trajets actifs</span><button class="cx-link" data-a="k_page" data-p="d_fleet">Voir tout</button></div></div>
       <div class="cx-mapbox cx-home-map">${mapSVG({ key: 'home', noZoomUI: true, theme: dk ? 'dark' : 'light', fleet: fleetMarkers(), routes: live, agencies: true, pad: [24, 24, 52, 24] })}
@@ -820,7 +815,7 @@ PAGES.d_analytics = () => {
   const agL = rp.ag === 'all' ? 'Toutes les agences' : agencyName(rp.ag);
   const filters = `<select class="input sm" aria-label="Agence" data-bind="ui.control.rep.ag"><option value="all">Toutes les agences</option>${S.agencies.map(a => `<option value="${a.id}" ${rp.ag === a.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>${kPeriodSeg('rep', rp.per, [['7', '7 j'], ['30', '30 j'], ['90', '90 j']])}<button class="btn light sm" data-a="k_exportReport">${ic('doc', 'sm')}Exporter (CSV)</button>`;
   return head('Analytics', `${esc(agL)} · ${kPerLabel(rp.per, rp)}. Tendances, performance des agences et des pilotes`, filters + demoNote) +
-    kpis([kc('Chiffre d’affaires', mFmt(R.caTotal) + '<small> FCFA</small>', { ico: 'cash', d: '+11 %', spark: R.ca, sparkTone: 'accent' }), kc('Missions', fmt(R.missions), { ico: 'navi', sub: 'sur la période', spark: serie(hashStr(rp.ag) + 3, 12, 50), sparkTone: 'ok' }), kc('Taux de conversion', R.conv + ' %', { d: '+3 pts', spark: serie(41, 12, 60, .08), sparkTone: 'ok' }), kc('Taux d’annulation', String(R.cancel.toFixed(1)).replace('.', ',') + ' %', { d: '−0,6 pt', goodDown: true, spark: serie(42, 12, 6, .15, -.02), sparkTone: 'bad' }), kc('Clients fidélisés (3+ commandes)', R.loyal + ' %', { d: '+5 pts', spark: serie(43, 12, 30, .1), sparkTone: 'champ' }), kc('Note moyenne pilotes', R.rating ? String(R.rating.toFixed(1)).replace('.', ',') + ' / 5' : '—', { spark: serie(44, 12, 4.6, .02, 0), sparkTone: 'accent' })]) +
+    kpis([kc('Chiffre d’affaires', fcfa(Math.round(R.caTotal * 1e6)), { ico: 'cash', d: '+11 %', spark: R.ca, sparkTone: 'accent' }), kc('Missions', fmt(R.missions), { ico: 'navi', sub: 'sur la période', spark: serie(hashStr(rp.ag) + 3, 12, 50), sparkTone: 'ok' }), kc('Taux de conversion', R.conv + ' %', { d: '+3 pts', spark: serie(41, 12, 60, .08), sparkTone: 'ok' }), kc('Taux d’annulation', String(R.cancel.toFixed(1)).replace('.', ',') + ' %', { d: '−0,6 pt', goodDown: true, spark: serie(42, 12, 6, .15, -.02), sparkTone: 'bad' }), kc('Clients fidélisés (3+ commandes)', R.loyal + ' %', { d: '+5 pts', spark: serie(43, 12, 30, .1), sparkTone: 'champ' }), kc('Note moyenne pilotes', R.rating ? String(R.rating.toFixed(1)).replace('.', ',') + ' / 5' : '—', { spark: serie(44, 12, 4.6, .02, 0), sparkTone: 'accent' })]) +
     `<div class="cx-grid g-21">${panel('Chiffre d’affaires (millions FCFA)', barChart(R.ca, R.labels, { w: 600, h: 220, label: 'Chiffre d’affaires sur la période', fmt: mFmt }), { right: `<span class="muted small">${kPerLabel(rp.per, rp)}</span>` })}
   ${panel('Activité par quartier', [...R.zones].sort((a, b) => b.v - a.v).map(z => `<div class="cx-hbar"><div class="row between small"><span>${z.l}</span><b class="num">${fmt(z.v)}</b></div><div class="cx-bar sm"><i style="width:${Math.min(100, z.v / Math.max(...R.zones.map(x => x.v), 1) * 100)}%"></i></div></div>`).join(''), { right: '<span class="muted small">commandes</span>' })}</div>
   <div class="cx-grid g-2" style="margin-top:16px">${panel('Performance des agences', `<table class="tbl"><thead><tr><th>Agence</th><th class="r">Ventes Zen (30 j)</th><th class="r">Activations</th></tr></thead><tbody>${R.ags.map(a => `<tr><td>${esc(a.name)}</td><td class="r">${fcfa(a.sales)}</td><td class="r">${a.activations}</td></tr>`).join('')}</tbody></table>`, { flush: true })}

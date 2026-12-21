@@ -48,7 +48,7 @@ function gzmChart(per) {
 
 function gzmFinPanel() {
   const per = GZP_PER[K().finPer] ? K().finPer : 'month'; const P = GZP_PER[per];
-  const cur = gzpFinSum(0, P.n), prev = gzpFinSum(P.n, P.n); const diff = cur.net - prev.net; const G = cur.gains, L = cur.loss;
+  const off = Math.max(0, K().finOff | 0); const RG = gzbRange(per, off); const LG = gzbLedger(RG); const cur = LG.tot; const PR = gzbRange(per, off + 1); const prev = gzpFinSum(PR.fromAgo, PR.n); const G = cur.gains, L = cur.loss;
   const com = S.settings.commission || .1;
   const mk = (lbl, why, v, neg, max) => `<li><div class="gzm-row"><span class="gzm-rl"><b>${lbl}</b><small>${why}</small></span><b class="num ${neg ? 'out' : 'in'}">${neg ? '−' : '+'}${fcfa(v)}</b></div><i class="gzm-bar ${neg ? 'p' : 'g'}" aria-hidden="true" style="--w:${max ? Math.max(2, Math.round(v * 100 / max)) : 0}%"></i></li>`;
   const gains = [['Commission sur chaque course', `GOZEN garde ${Math.round(com * 100)} F sur 100 F du prix : ${fmt(Math.round(1300 * com))} F sur une course de 1 300 F`, G.com], ['Frais express', `${fmt(S.settings.urgentFee || 500)} F payés par le client pour une livraison prioritaire`, G.express], ['Publicités sponsorisées', 'Annonces locales validées par l’Admin, payées par jour', G.ads || 0]];
@@ -57,13 +57,13 @@ function gzmFinPanel() {
   const gMax = Math.max(...gains.map(x => x[2]), 1), lMax = Math.max(...loss.map(x => x[2]), 1);
   const u = v => cur.rides ? Math.round(v / cur.rides) : 0;
   const seg = Object.entries({ day: 'Jour', week: 'Semaine', month: 'Mois', year: 'Année' }).map(([k, l]) => `<button role="radio" aria-checked="${per === k}" aria-pressed="${per === k}" data-a="k_finPer" data-v="${k}">${l}</button>`).join('');
-  return `<section class="cx-panel gzm-fin"><div class="gzm-fin-h"><div><h2>Gains et pertes de GOZEN</h2><p>${P.l} · ${gzmPl(cur.rides, 'course ou livraison', 'courses et livraisons')}</p></div><div class="seg sm" role="radiogroup" aria-label="Période">${seg}</div></div>
+  return `<section class="cx-panel gzm-fin"><div class="gzm-fin-h"><div><h2>Gains et pertes de GOZEN</h2><p>${RG.partial ? 'Période en cours, arrêtée à ' + hhmm(now()) + ' · ' : ''}${gzmPl(cur.rides, 'course ou livraison', 'courses et livraisons')}</p></div><div class="seg sm" role="radiogroup" aria-label="Période">${seg}</div></div>${gzbNavHTML(RG)}
     <div class="gzm-kpis">
       <div class="gzm-k"><span class="gzm-k-l"><i class="dot c"></i>Argent payé par les clients</span><b class="num">${fcfa(cur.volume)}</b><small>Le pilote en garde la plus grande partie</small></div>
       <div class="gzm-k"><span class="gzm-k-l"><i class="dot g"></i>Ce que GOZEN a gagné</span><b class="num in">${fcfa(cur.g)}</b><small>Commissions, frais express et publicités</small></div>
-      <div class="gzm-k res ${cur.net >= 0 ? 'ok' : 'bad'}"><span class="gzm-k-l"><i class="dot r"></i>Ce qu’il reste après dépenses</span><b class="num">${cur.net < 0 ? '−' : ''}${fcfa(Math.abs(cur.net))}</b><small>${fcfa(Math.abs(diff))} de ${diff >= 0 ? 'plus' : 'moins'} que ${P.prev}</small></div>
+      <div class="gzm-k res ${cur.net >= 0 ? 'ok' : 'bad'}"><span class="gzm-k-l"><i class="dot r"></i>Ce qu’il reste après dépenses</span><b class="num">${cur.net < 0 ? '−' : ''}${fcfa(Math.abs(cur.net))}</b><small>${esc(PR.label)} : ${gzbSigned(prev.net)}</small></div>
     </div>
-    ${gzmChart(per)}
+    ${gzbLedgerHTML(RG, LG)}
     <div class="gzm-cols">
       <div class="gzm-col"><div class="gzm-col-h"><h3>Ce que GOZEN gagne</h3><b class="num in">+${fcfa(cur.g)}</b></div><ul>${gains.map(x => mk(x[0], x[1], x[2], 0, gMax)).join('')}</ul></div>
       <div class="gzm-col"><div class="gzm-col-h"><h3>Ce que GOZEN dépense</h3><b class="num out">−${fcfa(cur.p)}</b></div><ul>${loss.map(x => mk(x[0], x[1], x[2], 1, lMax)).join('')}</ul></div>
@@ -118,7 +118,7 @@ const gzmPills = (online, busy, tail) => `<div class="gzm-pills" role="status"><
    ====================================================================== */
 const gzmMonthName = d => d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
 function gzmPayroll(email) {
-  const x = (S.staff || []).find(s => s.email === email); const amount = TR_SALARY[x && x.profile] || 130000; const acct = gzmAcct(email); const T = trState(); const d0 = new Date(now());
+  const x = (S.staff || []).find(s => s.email === email); const amount = trAmount(x); const acct = gzmAcct(email); const T = trState(); const d0 = new Date(now());
   const hist = [];
   for (const [key, p] of Object.entries(T.pay)) if (key.endsWith(':' + email)) { const [y, m] = key.split(':')[0].split('-').map(Number); hist.push({ ts: p.ts, month: gzmMonthName(new Date(y, m - 1, 1)), amount: p.amount, acct: p.acct || acct.label }); }
   for (let i = 1; i <= 3; i++) { const d = new Date(d0.getFullYear(), d0.getMonth() - i, 28, 10, 0); const key = d.toISOString().slice(0, 7); if (!hist.some(r => r.month === gzmMonthName(new Date(d.getFullYear(), d.getMonth(), 1)))) hist.push({ ts: +d, month: gzmMonthName(new Date(d.getFullYear(), d.getMonth(), 1)), amount, acct: acct.label, seed: key }); }
@@ -166,18 +166,18 @@ Object.assign(A, { k_awWithdraw: () => { toast('control', 'Il n’y a plus de re
 Object.assign(A, {
   k_trPay: d => {
     if (K().role !== 'admin') { denyAccess('Paie des agents'); commit(); return; }
-    const x = (S.staff || []).find(s => s.email === d.e); if (!x) return; const a = TR_SALARY[x.profile] || 130000; const nm = ACCOUNTS[x.email]?.name || x.email; const ac = gzmAcct(x.email);
+    const x = (S.staff || []).find(s => s.email === d.e); if (!x) return; const a = trAmount(x); const nm = ACCOUNTS[x.email]?.name || x.email; const ac = gzmAcct(x.email);
     requireBio('control', `Verser ${fcfa(a)} à ${nm} · ${ac.label}`, () => {
       trState().pay[trMonth() + ':' + x.email] = { ts: now(), amount: a, acct: ac.label };
-      trLog('Paie ' + nm, 'Compte personnel de l’agent', 'Revenus GOZEN', a); audit(`Paie versée sur le compte personnel : ${fcfa(a)}`, nm); commit(); toast('control', `${fcfa(a)} versés sur le compte personnel de ${nm}`);
+      trLog('Paie ' + nm + (trPrime(x) ? ' (dont ' + fcfa(trPrime(x)) + ' de primes)' : '') + ' · ' + gzbModeL(), 'Compte personnel de l’agent', 'Revenus GOZEN', a); audit(`Paie versée sur le compte personnel : ${fcfa(a)}`, nm); commit(); toast('control', `${fcfa(a)} versés sur le compte personnel de ${nm}`);
     });
   },
   k_trPayAll: () => {
     if (K().role !== 'admin') { denyAccess('Paie des agents'); commit(); return; }
-    const T = trState(); const list = (S.staff || []).filter(x => x.active && !T.pay[trMonth() + ':' + x.email]); const tot = list.reduce((s, x) => s + (TR_SALARY[x.profile] || 130000), 0);
+    const T = trState(); const list = (S.staff || []).filter(x => x.active && !T.pay[trMonth() + ':' + x.email]); const tot = list.reduce((s, x) => s + (trAmount(x)), 0);
     requireBio('control', `Verser la paie à ${gzmPl(list.length, 'agent', 'agents')} · ${fcfa(tot)}`, () => {
-      for (const x of list) T.pay[trMonth() + ':' + x.email] = { ts: now(), amount: TR_SALARY[x.profile] || 130000, acct: gzmAcct(x.email).label };
-      trLog(`Paie de ${trMonthName()} · ${gzmPl(list.length, 'agent', 'agents')}`, 'Comptes personnels des agents', 'Revenus GOZEN', tot); audit(`Paie versée sur les comptes personnels de ${gzmPl(list.length, 'agent', 'agents')} : ${fcfa(tot)}`, 'Trésorerie'); commit(); toast('control', `Paie versée : ${fcfa(tot)}`);
+      for (const x of list) T.pay[trMonth() + ':' + x.email] = { ts: now(), amount: trAmount(x), acct: gzmAcct(x.email).label };
+      trLog(`Paie de ${trMonthName()} · ${gzmPl(list.length, 'agent', 'agents')}, primes comprises · ${gzbModeL()}`, 'Comptes personnels des agents', 'Revenus GOZEN', tot); audit(`Paie versée sur les comptes personnels de ${gzmPl(list.length, 'agent', 'agents')} : ${fcfa(tot)}`, 'Trésorerie'); commit(); toast('control', `Paie versée : ${fcfa(tot)}`);
     });
   },
 });

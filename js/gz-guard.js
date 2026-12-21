@@ -139,7 +139,7 @@ const GZG2_POLICY = {
   /* navigation, affichage, filtres, feuilles : sans condition sensible */
   ...Object.fromEntries(['k_page', 'k_nav', 'k_navFold', 'k_bell', 'k_theme', 'k_close', 'k_f', 'k_tkf', 'k_dst', 'k_utab', 'k_agTab', 'k_deskTab', 'k_gTab', 'k_gGo',
     'k_print', 'k_toast', 'k_zoom', 'k_mxBack', 'k_mxChip', 'k_mxFit', 'k_mxFollow', 'k_mxFs', 'k_mxFsTog', 'k_perOpen', 'k_perPick', 'k_perApply', 'k_repPer',
-    'k_finPer', 'k_qSet', 'k_qChk', 'k_qPhoto', 'k_lock', 'k_unlock', 'k_logout', 'k_space', 'k_fs', 'k_auF', 'k_keys', 'k_vKind', 'k_vPrio', 'k_pack', 'k_obNew',
+    'k_finPer', 'k_finOff', 'k_finCsv', 'k_qSet', 'k_qChk', 'k_qPhoto', 'k_lock', 'k_unlock', 'k_logout', 'k_space', 'k_fs', 'k_auF', 'k_keys', 'k_vKind', 'k_vPrio', 'k_pack', 'k_obNew',
     'k_qrOpen', 'k_qrDemo', 'k_tBack', 'k_tNext', 'g_issue', 'g_zPack', 'g_zMethod', 'g_zStep', 'g_zNew', 'gzr_acct', 'gzs_form', 'gzs_fset', 'gzs_onceClose',
     'gzs_copy', 'gzs_leave', 'gzs_view', 'gzs_lay', 'gzs_fold', 'gzs_zoom', 'gzs_sort', 'gzs_agCancel', 'rl_type', 'k_festPrev'].map(n => [n, GZG2_NAV])),
   /* connexion : hors session uniquement (ou écran verrouillé) */
@@ -222,7 +222,7 @@ const GZG2_POLICY = {
   k_boardSave: { sp: GZG2_AD, p: ['d_board'] }, k_boardTop: { sp: GZG2_AD, p: ['d_board'] },
   k_festApply: { sp: GZG2_AD, p: ['d_fest'] }, k_festAsk: { sp: GZG2_AD, p: ['d_fest'] }, k_festForce: { sp: GZG2_AD, p: ['d_fest'] }, k_festLvl: { sp: GZG2_AD, p: ['d_fest'] },
   k_festMode: { sp: GZG2_AD, p: ['d_fest'] }, k_festReset: { sp: GZG2_AD, p: ['d_fest'] },
-  k_trPay: { sp: GZG2_AD, p: ['d_treasury'] }, k_trPayAll: { sp: GZG2_AD, p: ['d_treasury'] }, k_trSign: { sp: GZG2_AD, p: ['d_treasury'] }, k_trWithdraw: { sp: GZG2_AD, p: ['d_treasury'] },
+  k_trPay: { sp: GZG2_AD, p: ['d_treasury'] }, k_trPayAll: { sp: GZG2_AD, p: ['d_treasury'] }, k_trSign: { sp: GZG2_AD, p: ['d_treasury'] }, k_trWithdraw: { sp: GZG2_AD, p: ['d_treasury'] }, k_payMode: { sp: GZG2_AD, p: ['d_treasury'] },
   ld_run: { sp: GZG2_AD, p: ['d_load'] }, ld_size: { sp: GZG2_AD, p: ['d_load'] },
   sh_check: { sp: GZG2_AD, p: ['d_shield'] }, sh_decide: { sp: GZG2_AD, p: ['d_shield'] }, sh_live: { sp: GZG2_AD, p: ['d_shield'] }, sh_n: { sp: GZG2_AD, p: ['d_shield'] }, sh_sim: { sp: GZG2_AD, p: ['d_shield'] },
   /* ----- droits : le responsable ne touche qu'aux personnes qu'il gère ----- */

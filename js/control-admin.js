@@ -38,8 +38,9 @@ function admTodo() {
     { k: 'disp', ic: 'scale', n: disp.length, l: 'Litiges à arbitrer', s: esc2 ? `${esc2} escaladé${esc2 > 1 ? 's' : ''} par une agence` : 'Instruire et décider', b: 'Instruire', a: disp.length ? 'k_open' : 'k_page', t: 'dispute', id: disp[0]?.id, p: 'd_disputes', tone: disp.length ? 'warn' : '' },
     { k: 'pay', ic: 'send', n: po.length, l: 'Retraits pilotes à payer', s: po.length ? fcfa(poSum) + ' via LigdiCash' : 'Aucun retrait en attente', b: 'Payer', a: 'k_page', p: 'd_finance', tone: po.length ? 'warn' : '' },
     { k: 'paie', ic: 'wallet', n: F.unpaid || 0, l: 'Agents à payer', s: F.due ? fcfa(F.due) + ' restant ce mois' : 'Paie du mois versée', b: 'Verser', a: 'k_page', p: 'd_treasury', tone: F.due ? 'champ' : '' },
-    { k: 'rch', ic: 'bolt', n: rch.length, l: 'Recharges de Zen en attente', s: rch.length ? 'À encaisser en agence' : 'Toutes encaissées', b: 'Relancer', a: 'k_admNudge', tone: rch.length ? 'info' : '' },
-    { k: 'tk', ic: 'help', n: tk.length + dos.length, l: 'Réclamations et dossiers', s: `${tk.length} réclamation${tk.length > 1 ? 's' : ''} · ${dos.length} dossier${dos.length > 1 ? 's' : ''} pilote`, b: 'Ouvrir', a: 'k_page', p: tk.length ? 'd_tickets' : 'd_users', tone: tk.length ? 'warn' : '' },
+    /* Bloc 12 : les recharges de Zen s'encaissent au guichet de l'agence : l'Admin ne les relance pas, il suit les chiffres de chaque agence */
+    /* les dossiers pilotes se valident en agence ; l'Admin ne reprend que les réclamations qu'aucune agence n'a prises */
+    { k: 'tk', ic: 'help', n: tk.length, l: 'Réclamations sans agent', s: 'Aucune agence ne les a prises en charge', b: 'Ouvrir', a: 'k_page', p: 'd_tickets', tone: tk.length ? 'warn' : '' },
   ];
 }
 const admBtnAttrs = x => `data-a="${x.a}"${x.p ? ` data-p="${x.p}"` : ''}${x.t ? ` data-t="${x.t}"` : ''}${x.id ? ` data-id="${x.id}"` : ''}${x.v ? ` data-v="${x.v}"` : ''}${x.e ? ` data-e="${x.e}"` : ''}${x.f ? ` data-f="${x.f}"` : ''}${x.k ? ` data-k="${x.k}"` : ''}`;

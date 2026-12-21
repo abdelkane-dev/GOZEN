@@ -196,3 +196,11 @@ Reste à faire :
 - [x] Mon profil : compte bancaire vérifié, notifications de paie, bulletins
 - [x] Menu de gauche dépliable (rubriques → pages), session et poste rappelés en bas du menu
 - [x] Liste « À faire maintenant » alignée (colonnes fixes)
+
+## Bloc 12 (21/12/2026)
+- [x] Livre de comptes Admin par jour, semaine, mois, année (chiffres exacts, export CSV)
+- [x] Primes automatiques des agents ajoutées à la paie et au journal
+- [x] Mode de versement de la paie (fournisseur ou compte entreprise)
+- [ ] À confirmer avec le fournisseur de paiement : versement direct vers un compte bancaire (version réelle)
+- [x] Admin : l'encaissement et les dossiers restent aux agences
+- [x] Barre du haut aérée (Agence et Admin)

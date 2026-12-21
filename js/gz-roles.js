@@ -225,6 +225,8 @@ function gzrAcctHTML(I) {
       ${I.kind === 'agent' && canAccess('a_posts') ? act('data-a="k_page" data-p="a_posts"', 'users', 'Postes et comptes de mon équipe') : ''}
       ${I.kind === 'admin' && canAccess('d_people') ? act('data-a="k_page" data-p="d_people"', 'users', 'Agents et postes') : ''}
       ${I.kind === 'act' ? act('data-a="gzs_leave"', 'back', 'Revenir à l’administration') : ''}
+      ${act('data-a="k_theme"', isDark() ? 'sun' : 'moon', isDark() ? 'Thème clair' : 'Thème sombre', '<small>touche T</small>')}
+      ${act('data-a="k_fs"', k.fs ? 'fsOff' : 'fsOn', k.fs ? 'Quitter le plein écran' : 'Plein écran')}
       ${act('data-a="k_lock"', 'lock', 'Verrouiller la session')}
       ${act('data-a="k_logout"', 'logout', 'Se déconnecter', '<small>deux appuis</small>')}
     </nav>

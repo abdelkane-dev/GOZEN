@@ -11713,7 +11713,8 @@
         "x-idempotent": false,
         "x-dual-approval": true,
         "x-actions": [
-          "k_finPer"
+          "k_finPer",
+          "k_finOff"
         ],
         "responses": {
           "200": {
@@ -11731,6 +11732,102 @@
           },
           "default": {
             "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/admin/v1/finance/ledger": {
+      "servers": [
+        {
+          "url": "https://admin-api.gozen.ml",
+          "description": "GOZEN Admin, appareils enrôlés seulement (domaine à confirmer)"
+        }
+      ],
+      "get": {
+        "tags": [
+          "GOZEN Admin : tarifs, promotions, zones, notifications et décor"
+        ],
+        "summary": "GET /admin/v1/finance/ledger",
+        "description": "Rôle : admin:finance\n\nSortie : { period, from, to, rows:[{ date, rides, volume, earned, spent, net }], total } (livre de comptes, export CSV)\n\nErreurs : 422 période inconnue\n\nDouble validation au-delà du seuil (202 + approval_id).",
+        "operationId": "get_admin_v1_finance_ledger",
+        "x-role": "admin:finance",
+        "x-idempotent": false,
+        "x-dual-approval": true,
+        "x-actions": [
+          "k_finCsv"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ period, from, to, rows:[{ date, rides, volume, earned, spent, net }], total } (livre de comptes, export CSV)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "202": {
+            "$ref": "#/components/responses/ApprovalPending"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/admin/v1/treasury/payout-mode": {
+      "servers": [
+        {
+          "url": "https://admin-api.gozen.ml",
+          "description": "GOZEN Admin, appareils enrôlés seulement (domaine à confirmer)"
+        }
+      ],
+      "put": {
+        "tags": [
+          "GOZEN Admin : tarifs, promotions, zones, notifications et décor"
+        ],
+        "summary": "PUT /admin/v1/treasury/payout-mode",
+        "description": "Rôle : admin:treasury\n\nEntrée : { mode: \"provider\"\\|\"bank\" } + X-Step-Up\n\nSortie : { mode } (paie versée par le fournisseur de paiement, ou depuis le compte bancaire de l’entreprise)\n\nErreurs : 403 niveau insuffisant\n\nDouble validation au-delà du seuil (202 + approval_id).",
+        "operationId": "put_admin_v1_treasury_payout_mode",
+        "x-role": "admin:treasury",
+        "x-idempotent": false,
+        "x-dual-approval": true,
+        "x-actions": [
+          "k_payMode"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ mode } (paie versée par le fournisseur de paiement, ou depuis le compte bancaire de l’entreprise)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "202": {
+            "$ref": "#/components/responses/ApprovalPending"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StepUp"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "{ mode: \"provider\"\\|\"bank\" } + X-Step-Up",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
           }
         }
       }

@@ -2,10 +2,10 @@
 
 Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. Ne pas modifier à la main.
 
-- Routes du contrat : **270** (35 idempotentes 🔁, 15 en double validation 🔐).
-- Routes par public : 110 Client et Pilote, 71 Agent, 89 Admin.
-- Actions `data-a` trouvées dans la maquette : **493**.
-- Servies par au moins une route : **306** · locales, sans serveur seulement : **187** · **non couvertes : 0**.
+- Routes du contrat : **272** (35 idempotentes 🔁, 17 en double validation 🔐).
+- Routes par public : 110 Client et Pilote, 71 Agent, 91 Admin.
+- Actions `data-a` trouvées dans la maquette : **496**.
+- Servies par au moins une route : **309** · locales, sans serveur seulement : **187** · **non couvertes : 0**.
 
 ## client-v3.js
 
@@ -177,7 +177,6 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `k_open` | `GET /admin/v1/missions/{id}`<br>locale, sans serveur (navigation et feuilles) |
 | `k_page` | `GET /agent/v1/dashboard`<br>`GET /admin/v1/dashboard`<br>locale, sans serveur (navigation et feuilles) |
 | `k_receipt` | `GET /agent/v1/receipts/{kind}/{id}`<br>locale, sans serveur (navigation et feuilles) |
-| `k_theme` | locale, sans serveur (thème, apparence, sons) |
 | `k_vOpen` | locale, sans serveur (navigation et feuilles) |
 | `k_vReceipt` | `GET /agent/v1/visits/{id}/receipt` |
 | `k_vTake` | `POST /agent/v1/visits/{id}/take` |
@@ -438,6 +437,14 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `p_hist` | `GET /v1/pilot/wallet`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
 | `p_histTab` | locale, sans serveur (thème, apparence, sons) |
 
+## gz-books.js
+
+| Action | Route ou traitement |
+|---|---|
+| `k_finCsv` | `GET /admin/v1/finance/ledger?period=day\|week\|month\|year&offset=n` 🔐 |
+| `k_finOff` | `GET /admin/v1/finance/pnl?period=day\|week\|month\|year` 🔐 |
+| `k_payMode` | `PUT /admin/v1/treasury/payout-mode` 🔐 |
+
 ## gz-guard.js
 
 | Action | Route ou traitement |
@@ -553,11 +560,13 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `gzs_leave` | `DELETE /admin/v1/agencies/{id}/act-as` |
 | `k_apptDone` | `POST /agent/v1/appointments/{id}/done` |
 | `k_fill` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_fs` | locale, sans serveur (thème, apparence, sons) |
 | `k_lock` | locale, sans serveur (verrouillage local) |
 | `k_logout` | `POST /agent/v1/auth/logout`<br>`POST /admin/v1/auth/logout` |
 | `k_open` | `GET /admin/v1/missions/{id}`<br>locale, sans serveur (navigation et feuilles) |
 | `k_page` | `GET /agent/v1/dashboard`<br>`GET /admin/v1/dashboard`<br>locale, sans serveur (navigation et feuilles) |
 | `k_receipt` | `GET /agent/v1/receipts/{kind}/{id}`<br>locale, sans serveur (navigation et feuilles) |
+| `k_theme` | locale, sans serveur (thème, apparence, sons) |
 
 ## gz-staffctl.js
 

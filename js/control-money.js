@@ -11,6 +11,10 @@
 const TR_SEUIL = 500000;        // au-delà : deuxième signature obligatoire
 const TR_PLAFOND = 5000000;     // plafond de sortie par jour
 const TR_SALARY = { lead: 175000, cash: 140000, onboard: 140000, ops: 150000, support: 130000 };
+/* paie d'un agent = salaire de base + primes automatiques du mois (calculées dans gz-books.js) */
+let trPrime = () => 0;
+const trBase = x => TR_SALARY[x && x.profile] || 130000;
+const trAmount = x => trBase(x) + trPrime(x);
 
 function trState() {
   if (!S.treasury) {
@@ -38,7 +42,7 @@ function trFigures() {
   const avail = 6120000 + com + zenSales + recovered - outs - paid;
   const penalties = S.partners.reduce((s, p) => s + debtLeft(p.id), 0);
   const staff = (S.staff || []).filter(x => x.active);
-  const due = staff.filter(x => !T.pay[trMonth() + ':' + x.email]).reduce((s, x) => s + (TR_SALARY[x.profile] || 130000), 0);
+  const due = staff.filter(x => !T.pay[trMonth() + ':' + x.email]).reduce((s, x) => s + (trAmount(x)), 0);
   const today = T.out.filter(o => o.ts > now() - 86400000 && o.status !== 'rejected').reduce((s, o) => s + o.amount, 0) + Object.values(T.pay).filter(x => x.ts > now() - 86400000).reduce((s, x) => s + x.amount, 0);
   return { held, avail, penalties, due, staff, today };
 }
@@ -54,9 +58,9 @@ function trHero(acc, F) {
   const outM = T.journal.filter(j => j.ts >= +m0).reduce((t, j) => t + j.amount, 0) + T.out.filter(o => !o.seed && o.ts >= +m0 && o.status === 'done').reduce((t, o) => t + o.amount, 0);
   const inM = S.tx.filter(x => x.ts >= +m0 && ['zen_buy', 'order_pay', 'debt_pay'].includes(x.type)).reduce((t, x) => t + (x.fcfa || 0), 0);
   return `<section class="cx-panel cx-tr-hero"><div class="cx-tr-hero-main"><span class="cx-tr-eyebrow">Total sous gestion · 4 comptes séparés</span><b class="cx-tr-total num" title="${fcfa(tot)}">${fcfa(tot)}</b>
-    <div class="cx-tr-split" role="img" aria-label="Répartition : ${acc.map(a => a[1] + ' ' + trPctL(a[2], acc) + ' %').join(', ')}">${acc.map((a, n) => `<i class="trs${n}" style="width:${trPct(a[2], acc)}%"></i>`).join('')}</div>
-    <div class="cx-tr-legend">${acc.map((a, n) => `<span><i class="cx-tr-dot trs${n}"></i>${a[1]} <b class="num">${trPctL(a[2], acc)} %</b></span>`).join('')}</div></div>
-    <div class="cx-tr-hero-side"><div><span>Entrées du mois</span><b class="num cx-pos">+${mfcT(inM)}</b></div><div><span>Sorties du mois</span><b class="num">−${mfcT(outM)}</b></div><div><span>Paie restant à verser</span><b class="num">${mfcT(F.due)}</b></div></div></section>`;
+    <div class="cx-tr-split" role="img" aria-label="Répartition : ${acc.map(a => a[1] + ' ' + fcfa(Math.max(0, a[2]))).join(', ')}">${acc.map((a, n) => `<i class="trs${n}" style="width:${trPct(a[2], acc)}%"></i>`).join('')}</div>
+    <div class="cx-tr-legend">${acc.map((a, n) => `<span><i class="cx-tr-dot trs${n}"></i>${a[1]}</span>`).join('')}</div></div>
+    <div class="cx-tr-hero-side"><div><span>Entrées du mois</span><b class="num cx-pos">+${fcfa(inM)}</b></div><div><span>Sorties du mois</span><b class="num">−${fcfa(outM)}</b></div><div><span>Paie restant à verser</span><b class="num">${fcfa(F.due)}</b></div></div></section>`;
 }
 PAGES.d_treasury = () => {
   const T = trState(); const F = trFigures(); const f = K().trForm || (K().trForm = { amount: '1000000', bank: 'BK-1', note: '' });
@@ -67,9 +71,9 @@ PAGES.d_treasury = () => {
   const amt = Math.round(Number(String(f.amount).replace(/\s/g, '')) || 0);
   return head('Trésorerie et comptabilité', 'Quatre comptes séparés, chaque sortie signée et journalisée', demoNote) +
     trHero(accounts, F) +
-    `<div class="cx-tr-acc">${accounts.map(([i, l, v, s, t], n) => `<div class="cx-tr-card${t ? ' t-' + t : ''}"><div class="cx-tr-top"><span class="cx-kpi-ic">${ic(i)}</span><span class="cx-tr-pc num"><i class="cx-tr-dot trs${n}"></i>${trPctL(v, accounts)} %</span></div><span class="cx-tr-l">${l}</span><b class="num">${fcfa(v)}</b><p>${s}</p></div>`).join('')}</div>
+    `<div class="cx-tr-acc">${accounts.map(([i, l, v, s, t], n) => `<div class="cx-tr-card${t ? ' t-' + t : ''}"><div class="cx-tr-top"><span class="cx-kpi-ic">${ic(i)}</span><span class="cx-tr-pc"><i class="cx-tr-dot trs${n}"></i></span></div><span class="cx-tr-l">${l}</span><b class="num">${fcfa(v)}</b><p>${s}</p></div>`).join('')}</div>
     <div class="cx-grid g-21"><div class="cx-col">
-    ${panel('Paie du mois · ' + trMonthName(), `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Agent</th><th>Agence</th><th>Poste</th><th class="r">Montant</th><th>Statut</th><th></th></tr></thead><tbody>${F.staff.map(x => { const p = T.pay[trMonth() + ':' + x.email]; const a = TR_SALARY[x.profile] || 130000; return `<tr><td><b>${esc(x.name)}</b></td><td>${esc(agencyName(x.agency))}</td><td>${esc(x.post || "")}</td><td class="r num">${fcfa(a)}</td><td>${p ? `<span class="chip ok">Payé ${dmy(p.ts)}</span>` : '<span class="chip warn">À payer</span>'}</td><td class="r">${p ? '' : `<button class="btn light sm" data-a="k_trPay" data-e="${esc(x.email)}">Payer</button>`}</td></tr>`; }).join('')}</tbody></table></div>
+    ${panel('Paie du mois · ' + trMonthName(), `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Agent</th><th>Agence</th><th>Poste</th><th class="r">Montant</th><th>Statut</th><th></th></tr></thead><tbody>${F.staff.map(x => { const p = T.pay[trMonth() + ':' + x.email]; const a = trAmount(x); return `<tr><td><b>${esc(x.name)}</b></td><td>${esc(agencyName(x.agency))}</td><td>${esc(x.post || "")}</td><td class="r num">${fcfa(a)}${trPrime(x) ? `<small class="muted" style="display:block">dont ${fcfa(trPrime(x))} de primes</small>` : ""}</td><td>${p ? `<span class="chip ok">Payé ${dmy(p.ts)}</span>` : '<span class="chip warn">À payer</span>'}</td><td class="r">${p ? '' : `<button class="btn light sm" data-a="k_trPay" data-e="${esc(x.email)}">Payer</button>`}</td></tr>`; }).join('')}</tbody></table></div>
       <div class="cx-tr-foot"><span>Reste à verser : <b class="num">${fcfa(F.due)}</b></span>${F.due ? `<button class="btn primary sm" data-a="k_trPayAll">${ic('send', 'sm')}Payer tous les agents</button>` : ''}</div>`, { flush: true })}
     ${panel('Mouvements · journal comptable', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Écriture</th><th>Du compte → vers</th><th class="r">Montant</th><th>Par</th></tr></thead><tbody>${T.journal.slice(0, 12).map(j => `<tr><td class="num nw">${dmy(j.ts)}</td><td><div class="row" style="gap:10px;flex-wrap:nowrap"><span class="cx-mv-ic">${ic('refresh', 'sm')}</span><b>${esc(j.label)}</b></div></td><td class="small"><span class="nw">${esc(j.credit)}</span> → <span class="nw">${esc(j.debit)}</span></td><td class="r num"><b>${fcfa(j.amount)}</b></td><td class="nw">${esc(j.by)}</td></tr>`).join('') || emptyRow(5, 'Aucune écriture.')}</tbody></table></div><p class="cx-note pad">Écritures en partie double : chaque montant sort d’un compte et entre dans un autre. Aucune écriture ne peut être modifiée ou supprimée.</p>`, { flush: true })}
     </div><div class="cx-col">
@@ -108,7 +112,7 @@ PAGES.a_wallet = () => {
 Object.assign(A, {
   k_trPay: d => {
     if (K().role !== 'admin') { denyAccess('Paie des agents'); commit(); return; }
-    const x = (S.staff || []).find(s => s.email === d.e); if (!x) return; const a = TR_SALARY[x.profile] || 130000; const nm = ACCOUNTS[x.email]?.name || x.email;
+    const x = (S.staff || []).find(s => s.email === d.e); if (!x) return; const a = trAmount(x); const nm = ACCOUNTS[x.email]?.name || x.email;
     requireBio('control', `Payer ${fcfa(a)} à ${nm}`, () => {
       trState().pay[trMonth() + ':' + x.email] = { ts: now(), amount: a };
       agentWallet(x.email).moves.unshift({ id: seq('AW'), ts: now(), kind: 'in', label: 'Paie de ' + trMonthName() + ' · GOZEN', amount: a });
@@ -117,9 +121,9 @@ Object.assign(A, {
   },
   k_trPayAll: () => {
     if (K().role !== 'admin') { denyAccess('Paie des agents'); commit(); return; }
-    const T = trState(); const list = (S.staff || []).filter(x => x.active && !T.pay[trMonth() + ':' + x.email]); const tot = list.reduce((s, x) => s + (TR_SALARY[x.profile] || 130000), 0);
+    const T = trState(); const list = (S.staff || []).filter(x => x.active && !T.pay[trMonth() + ':' + x.email]); const tot = list.reduce((s, x) => s + (trAmount(x)), 0);
     requireBio('control', `Payer ${list.length} agents · ${fcfa(tot)}`, () => {
-      for (const x of list) { const a = TR_SALARY[x.profile] || 130000; T.pay[trMonth() + ':' + x.email] = { ts: now(), amount: a }; agentWallet(x.email).moves.unshift({ id: seq('AW'), ts: now(), kind: 'in', label: 'Paie de ' + trMonthName() + ' · GOZEN', amount: a }); }
+      for (const x of list) { const a = trAmount(x); T.pay[trMonth() + ':' + x.email] = { ts: now(), amount: a }; agentWallet(x.email).moves.unshift({ id: seq('AW'), ts: now(), kind: 'in', label: 'Paie de ' + trMonthName() + ' · GOZEN', amount: a }); }
       trLog(`Paie de ${trMonthName()} · ${list.length} agents`, 'Portefeuilles agents', 'Revenus GOZEN', tot); audit(`Paie versée à ${list.length} agents : ${fcfa(tot)}`, 'Trésorerie'); commit(); toast('control', `Paie versée : ${fcfa(tot)}`);
     });
   },

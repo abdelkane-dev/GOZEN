@@ -267,7 +267,7 @@ A.k_fs = () => {
     let h = rc0();
     if (!k.authed) return h;
     const fsBtn = `<button class="cx-ib" data-a="k_fs" aria-pressed="${!!k.fs}" aria-label="${k.fs ? 'Quitter le plein écran' : 'Plein écran'}" title="${k.fs ? 'Quitter le plein écran' : 'Plein écran (masque le menu)'}">${ic(k.fs ? 'fsOff' : 'fsOn')}</button>`;
-    h = h.replace('<button class="cx-ib" data-a="k_theme"', fsBtn + '<button class="cx-ib" data-a="k_theme"');
+    /* plein écran et thème : rangés dans la carte « Mon compte » (barre du haut allégée) */ void fsBtn;
     h = h.replace('<div class="cx" data-space=', `<div class="cx" data-fs="${k.fs ? 'on' : 'off'}" data-space=`);
     const v = !k.locked && gfMine();
     if (v && k.page !== 'a_flow') {

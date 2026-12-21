@@ -74,7 +74,7 @@ Première partie : chaque écran et les routes qu'il lit à l'ouverture. Seconde
 
 <!-- actions:debut -->
 
-_Bloc généré par `node tools/build-api.mjs` : 493 actions, 0 non couverte(s)._
+_Bloc généré par `node tools/build-api.mjs` : 496 actions, 0 non couverte(s)._
 
 ### client-v3.js ·
 
@@ -246,7 +246,6 @@ _Bloc généré par `node tools/build-api.mjs` : 493 actions, 0 non couverte(s).
 | `k_open` | `GET /admin/v1/missions/{id}`<br>locale, sans serveur (navigation et feuilles) |
 | `k_page` | `GET /agent/v1/dashboard`<br>`GET /admin/v1/dashboard`<br>locale, sans serveur (navigation et feuilles) |
 | `k_receipt` | `GET /agent/v1/receipts/{kind}/{id}`<br>locale, sans serveur (navigation et feuilles) |
-| `k_theme` | locale, sans serveur (thème, apparence, sons) |
 | `k_vOpen` | locale, sans serveur (navigation et feuilles) |
 | `k_vReceipt` | `GET /agent/v1/visits/{id}/receipt` |
 | `k_vTake` | `POST /agent/v1/visits/{id}/take` |
@@ -507,6 +506,14 @@ _Bloc généré par `node tools/build-api.mjs` : 493 actions, 0 non couverte(s).
 | `p_hist` | `GET /v1/pilot/wallet`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
 | `p_histTab` | locale, sans serveur (thème, apparence, sons) |
 
+### gz-books.js ·
+
+| Action `data-a` | Route appelée |
+|---|---|
+| `k_finCsv` | `GET /admin/v1/finance/ledger?period=day\|week\|month\|year&offset=n` 🔐 |
+| `k_finOff` | `GET /admin/v1/finance/pnl?period=day\|week\|month\|year` 🔐 |
+| `k_payMode` | `PUT /admin/v1/treasury/payout-mode` 🔐 |
+
 ### gz-guard.js ·
 
 | Action `data-a` | Route appelée |
@@ -622,11 +629,13 @@ _Bloc généré par `node tools/build-api.mjs` : 493 actions, 0 non couverte(s).
 | `gzs_leave` | `DELETE /admin/v1/agencies/{id}/act-as` |
 | `k_apptDone` | `POST /agent/v1/appointments/{id}/done` |
 | `k_fill` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_fs` | locale, sans serveur (thème, apparence, sons) |
 | `k_lock` | locale, sans serveur (verrouillage local) |
 | `k_logout` | `POST /agent/v1/auth/logout`<br>`POST /admin/v1/auth/logout` |
 | `k_open` | `GET /admin/v1/missions/{id}`<br>locale, sans serveur (navigation et feuilles) |
 | `k_page` | `GET /agent/v1/dashboard`<br>`GET /admin/v1/dashboard`<br>locale, sans serveur (navigation et feuilles) |
 | `k_receipt` | `GET /agent/v1/receipts/{kind}/{id}`<br>locale, sans serveur (navigation et feuilles) |
+| `k_theme` | locale, sans serveur (thème, apparence, sons) |
 
 ### gz-staffctl.js ·
 

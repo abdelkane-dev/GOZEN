@@ -132,3 +132,27 @@
 .cx .gzm-sl-r.is-net{margin-top:6px;padding-top:10px;border-top:1px solid var(--line);color:var(--tx);font-weight:600}
 .cx .gzm-sl-r.is-net b{font-family:var(--f-display);font-size:16px;font-weight:650}
 @media (max-width:1100px){.cx .gzm-prof{grid-template-columns:minmax(0,1fr)}}
+
+/* Bloc 12 : livre de comptes, primes, mode de versement */
+.cx.cx .gzb-nav { display: flex; align-items: center; gap: 8px; margin: -4px 0 16px; }
+.cx.cx .gzb-nav b { font-family: var(--f-display); font-size: 15px; font-weight: 600; min-width: 0; }
+.cx.cx .gzb-nav .gzb-next svg { transform: scaleX(-1); }
+.cx.cx .gzb-nav .cx-ib[disabled] { opacity: .35; pointer-events: none; }
+.cx.cx .gzb-led { margin: 20px 0; }
+.cx.cx .gzb-led-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.cx.cx .gzb-led-h h3 { font-size: 14px; font-weight: 600; }
+.cx.cx .gzb-led .tbl-wrap { max-height: 420px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+.cx.cx .gzb-tbl thead th { position: sticky; top: 0; background: var(--panel); z-index: 1; }
+.cx.cx .gzb-tbl td.in { color: var(--ok, #1E7A4E); }
+.cx.cx .gzb-tbl td.out { color: var(--bad, #B42318); }
+.cx.cx .gzb-tbl tfoot td { font-weight: 600; border-top: 1px solid var(--line); background: var(--sunk); position: sticky; bottom: 0; }
+.cx.cx .gzb-pay { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; margin-bottom: 16px; }
+.cx.cx .gzb-pay > * { margin: 0; }
+.cx.cx .gzb-pl { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 300px; max-width: 420px; }
+.cx.cx .gzb-pl li { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; }
+.cx.cx .gzb-pl small { display: block; color: var(--tx-3); font-size: 11.5px; }
+.cx.cx .gzb-pl b { white-space: nowrap; font-weight: 550; }
+.cx.cx .gzb-lead { color: var(--tx-3); margin: 0 0 12px; padding: 0 16px; }
+.cx.cx .gzb-pay .seg + .gzb-lead { padding: 0; margin-top: 12px; }
+.cx.cx .gzb-warn { display: flex; gap: 8px; font-size: 12.5px; color: var(--tx-2); background: var(--sunk); border-radius: 8px; padding: 10px 12px; margin: 0; }
+@media (max-width: 1100px) { .cx.cx .gzb-pay { grid-template-columns: 1fr; } }
