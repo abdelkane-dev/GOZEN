@@ -290,13 +290,14 @@ const GZQ_SHIFT = {
   dir: [['Lire le bilan de la veille', 'Regarder les validations importantes', 'Vérifier les objectifs du mois', 'Point avec les chefs d’équipe'], ['Envoyer le rapport du jour', 'Vérifier la caisse de l’agence', 'Écrire les consignes pour demain']],
 };
 const gzqDayKey = () => new Date().toISOString().slice(0, 10);
+const gzcStrip = items => `<div class="gzc-strip" role="list">${items.map(([l, v, t, lf]) => `<span role="listitem"${t ? ` class="t-${t}"` : ''}>${lf ? l + ' ' : ''}<b class="num">${v}</b>${lf ? '' : ' ' + l}</span>`).join('')}</div>`;
 gzqPage('a_shift', 'clock', 'Début et fin de poste', () => {
   const k = K(); const t = k.role === 'admin' ? 'dir' : gzrType(k.email); const L = GZQ_SHIFT[t] || GZQ_SHIFT.cash;
   const ko = `sh-${k.email}-${gzqDayKey()}-o`, kc2 = `sh-${k.email}-${gzqDayKey()}-c`;
   const mine = gzqIn(gzqS().shifts).filter(x => x.who === gzqMe()).slice(0, 6);
   const opened = mine.find(x => x.kind === 'open' && gzqToday(x.ts)); const closed = mine.find(x => x.kind === 'close' && gzqToday(x.ts));
-  return head('Début et fin de poste', 'Les gestes de chaque prise et fin de service, de jour comme de nuit') +
-    kpis([kc('Prise de poste', opened ? hhmm(opened.ts) : 'À faire', { ico: 'clock', tone: opened ? 'ok' : 'warn' }), kc('Fin de poste', closed ? hhmm(closed.ts) : 'Plus tard', { ico: 'check', tone: closed ? 'ok' : '' }), kc('Points de début', `${gzqChkCount(ko, L[0].length)}<small> / ${L[0].length}</small>`, { ico: 'list' }), kc('Points de fin', `${gzqChkCount(kc2, L[1].length)}<small> / ${L[1].length}</small>`, { ico: 'list' })]) +
+  return head('Début et fin de poste', 'Les gestes de chaque prise et fin de service') +
+    gzcStrip([['Prise de poste', opened ? hhmm(opened.ts) : 'à faire', opened ? 'ok' : 'warn', 1], ['Fin de poste', closed ? hhmm(closed.ts) : 'plus tard', closed ? 'ok' : '', 1]]) +
     `<div class="gzq-grid g2">${panel('Je commence mon poste', gzqChecks(ko, L[0]) + `<div class="gzq-acts gzq-foot">${gzqB(opened ? 'Prise de poste enregistrée' : 'Enregistrer ma prise de poste', 'k_qShift', { v: 'open' }, opened ? 'light' : 'primary', 'check')}</div>`)}
       ${panel('Je termine mon poste', gzqChecks(kc2, L[1]) + `<div class="gzq-form">${gzqText('shNote', 'Passation pour l’équipe suivante', 'Ce qui reste à faire, ce qu’il faut surveiller')}</div><div class="gzq-acts gzq-foot">${gzqB('Enregistrer ma fin de poste', 'k_qShift', { v: 'close' }, 'dark', 'logout')}</div>`)}</div>` +
     panel('Mes derniers postes', mine.map(x => gzqRow(x.kind === 'open' ? 'clock' : 'check', x.n === x.total ? 'ok' : 'warn', x.kind === 'open' ? 'Prise de poste' : 'Fin de poste', `${gzqWhen(x.ts)} · ${x.n} points sur ${x.total}`)).join('') || gzqEmpty('clock', 'Aucun poste enregistré', 'Cochez les points puis enregistrez votre prise de poste.'), { flush: true, cls: 'gzq-mt' });
@@ -502,9 +503,9 @@ gzqPage('a_idle', 'phone', 'Pilotes à appeler', () => {
 /* ======================= Support client ======================= */
 gzqPage('a_callbacks', 'phone', 'Rappels à faire', () => {
   const L = gzqIn(gzqS().callbacks); const todo = L.filter(x => x.status === 'todo').sort((a, b) => a.due - b.due); const late = todo.filter(x => x.due < now());
-  return head('Rappels à faire', 'Chaque client ou pilote qui attend un rappel, avec son heure limite') +
-    kpis([kc('En retard', late.length, { ico: 'alert', tone: late.length ? 'bad' : '' }), kc('À faire', todo.length, { ico: 'phone' }), kc('Faits', L.filter(x => x.status === 'done').length, { ico: 'check', tone: 'ok' })]) +
-    `<div class="gzq-grid g21"><div class="cx-col">${panel('À rappeler', todo.map(x => gzqRow('phone', x.due < now() ? 'bad' : 'info', `${esc(x.who)} · ${esc(x.kind)} · <span class="num">${esc(x.phone)}</span>`, `${esc(x.why)} · ${x.due < now() ? 'en retard, prévu à ' + hhmm(x.due) : 'avant ' + hhmm(x.due)}${x.tries ? ' · ' + x.tries + ' essai' + (x.tries > 1 ? 's' : '') : ''}`, gzqB('Appeler', 'k_qCallback', { v: 'call', id: x.id }, 'dark', 'phone') + gzqB('Rappel fait', 'k_qCallback', { v: 'done', id: x.id }, 'primary', 'check') + gzqB('Pas de réponse', 'k_qCallback', { v: 'noans', id: x.id }))).join('') || gzqEmpty('check', 'Aucun rappel en attente', 'Ajoutez un rappel quand vous promettez de rappeler quelqu’un.'), { flush: true })}</div>
+  return head('Rappels à faire', 'Clients et pilotes qui attendent un rappel') +
+    gzcStrip([['en retard', late.length, late.length ? 'bad' : ''], ['à faire', todo.length], ['faits', L.filter(x => x.status === 'done').length, 'ok']]) +
+    `<div class="gzq-grid g21"><div class="cx-col">${panel('À rappeler', todo.map(x => gzqRow('phone', x.due < now() ? 'bad' : 'info', `${esc(x.who)} · ${esc(x.kind)} · <span class="num">${esc(x.phone)}</span>`, `${esc(x.why)} · ${x.due < now() ? 'en retard, prévu à ' + hhmm(x.due) : 'avant ' + hhmm(x.due)}${x.tries ? ' · ' + x.tries + ' essai' + (x.tries > 1 ? 's' : '') : ''}`, gzqB('Appeler', 'k_qCallback', { v: 'call', id: x.id }, 'dark', 'phone') + gzqB('Rappel fait', 'k_qCallback', { v: 'done', id: x.id }, 'light', 'check') + gzqB('Pas de réponse', 'k_qCallback', { v: 'noans', id: x.id }))).join('') || gzqEmpty('check', 'Aucun rappel en attente', 'Ajoutez un rappel quand vous promettez de rappeler quelqu’un.'), { flush: true })}</div>
     <div class="cx-col">${panel('Nouveau rappel', gzqForm(gzqInput('cbw', 'Nom', 'Client ou pilote') + gzqInput('cbp', 'Téléphone', '+223', true) + gzqSeg('cbk', 'C’est un…', [['Client', 'Client'], ['Pilote', 'Pilote']]) + gzqInput('cby', 'Motif', 'Ex. suivi de remboursement') + gzqSeg('cbd', 'À rappeler', [['30', 'Dans 30 min'], ['60', 'Dans 1 h'], ['120', 'Dans 2 h'], ['1440', 'Demain']]), gzqB('Ajouter le rappel', 'k_qCallback', { v: 'new' }, 'primary', 'plus')))}</div></div>`;
 });
 
@@ -554,9 +555,9 @@ gzqPage('a_teamtasks', 'list', 'Tâches de l’équipe', () => {
   const L = gzqIn(gzqS().tasks).filter(x => mails.has(x.who)); const todo = L.filter(x => x.status === 'todo').sort((a, b) => a.due - b.due);
   const nm = em => (S.staff || []).find(x => x.email === em)?.name || em;
   const load = staff.map(s => ({ s, n: todo.filter(x => x.who === s.email).length }));
-  return head('Tâches de l’équipe', `${gzqTeamSub()} : donner une tâche, suivre ce qui est fait et ce qui est en retard`) +
-    kpis([kc('En cours', todo.length, { ico: 'list' }), kc('En retard', todo.filter(x => x.due < now()).length, { ico: 'alert', tone: todo.some(x => x.due < now()) ? 'bad' : '' }), kc('Faites aujourd’hui', L.filter(x => x.status === 'done' && gzqToday(x.doneTs || 0)).length, { ico: 'check', tone: 'ok' })]) +
-    `<div class="gzq-grid g21"><div class="cx-col">${panel('Tâches en cours', todo.map(x => gzqRow('list', x.due < now() ? 'bad' : 'info', esc(x.t), `${esc(nm(x.who))} · ${gzrName(gzrType(x.who), x.who)} · ${x.due < now() ? 'en retard' : 'avant ' + (gzqToday(x.due) ? hhmm(x.due) : dmy(x.due))} · donnée par ${esc(x.by)}${x.nudged ? ' · relancée' : ''}`, gzqB('Faite', 'k_qTask', { v: 'done', id: x.id }, 'primary', 'check') + gzqB('Relancer', 'k_qTask', { v: 'nudge', id: x.id }))).join('') || gzqEmpty('check', 'Aucune tâche en cours', 'Donnez une tâche à un membre de l’équipe.'), { flush: true })}</div>
+  return head('Tâches de l’équipe', gzqTeamSub()) +
+    gzcStrip([['en retard', todo.filter(x => x.due < now()).length, todo.some(x => x.due < now()) ? 'bad' : ''], ['en cours', todo.length], ['faites aujourd’hui', L.filter(x => x.status === 'done' && gzqToday(x.doneTs || 0)).length, 'ok']]) +
+    `<div class="gzq-grid g21"><div class="cx-col">${panel('Tâches en cours', todo.map(x => gzqRow('list', x.due < now() ? 'bad' : 'info', esc(x.t), `${esc(nm(x.who))} · ${x.due < now() ? 'en retard' : 'avant ' + (gzqToday(x.due) ? hhmm(x.due) : dmy(x.due))} · donnée par ${esc(x.by)}${x.nudged ? ' · relancée' : ''}`, gzqB('Faite', 'k_qTask', { v: 'done', id: x.id }, 'light', 'check') + gzqB('Relancer', 'k_qTask', { v: 'nudge', id: x.id }))).join('') || gzqEmpty('check', 'Aucune tâche en cours', 'Donnez une tâche à un membre de l’équipe.'), { flush: true })}</div>
     <div class="cx-col">${panel('Nouvelle tâche', staff.length ? gzqForm(gzqInput('tt', 'Tâche', 'Ex. rappeler la cliente du colis RT-203') + gzqSelect('tw', 'Pour', staff.map(s => [s.email, `${s.name} · ${gzrName(gzrType(s.email), s.email)}`])) + gzqSeg('td', 'Pour quand', [['60', 'Dans 1 h'], ['240', 'Dans 4 h'], ['1440', 'Demain']]), gzqB('Donner la tâche', 'k_qTask', { v: 'new' }, 'primary', 'send')) : gzqEmpty('users', 'Aucun membre dans l’équipe', 'Les membres rattachés à vous apparaissent ici.'))}
       ${panel('Charge de chaque membre', load.map(({ s, n }) => `<div class="gzq-load" style="--gzr:${GZR_TYPES[gzrType(s.email)].c}"><span class="gzr-tag">${esc(s.name)}</span>${gzqBar(n, 4, n > 2 ? 'warn' : '')}<b class="num">${n}</b></div>`).join('') || gzqEmpty('users', 'Aucun membre', ''))}</div></div>`;
 });
@@ -574,19 +575,35 @@ gzqPage('a_planning', 'calendar', 'Planning H24', () => {
   const who = gzqVal('plWho', staff[0] && staff[0].email);
   const days = gzqDays(); const vis = key => (plan[key] || []).filter(em => mails.has(em));
   const empty = days.reduce((s, [d]) => s + GZQ_SLOTS.filter(([sl]) => !vis(d + sl).length).length, 0);
-  const nm = em => staff.find(x => x.email === em)?.name.split(' ')[0] || '—';
-  return head('Planning H24', `${gzqTeamSub()} : qui travaille le matin, l’après-midi et la nuit, sur sept jours`) +
-    kpis([kc('Créneaux sans personne', empty, { ico: 'alert', tone: empty ? 'bad' : 'ok' }), kc('Personnes au planning', staff.length, { ico: 'users' }), kc('Créneaux de ' + nm(who), days.reduce((s, [d]) => s + GZQ_SLOTS.filter(([sl]) => vis(d + sl).includes(who)).length, 0), { ico: 'clock' })]) +
-    panel('Choisir la personne à placer', `<div class="gzq-seg wrap" role="group" aria-label="Personne à placer">${staff.map(s => `<button data-a="k_qSet" data-k="plWho" data-v="${esc(s.email)}" aria-pressed="${who === s.email}" style="--gzr:${GZR_TYPES[gzrType(s.email)].c}"><i class="gzq-dot" aria-hidden="true"></i>${esc(s.name)}</button>`).join('')}</div><p class="cx-note">Touchez un créneau pour y ajouter ou en retirer cette personne.</p>`) +
-    `<div class="gzq-plan-wrap"><div class="gzq-plan" role="grid" aria-label="Planning de la semaine"><div class="gzq-plan-c h"></div>${days.map(([, l]) => `<div class="gzq-plan-c h">${esc(l)}</div>`).join('')}
-      ${GZQ_SLOTS.map(([s, l, hrs]) => `<div class="gzq-plan-c h s"><b>${l}</b><span>${hrs}</span></div>${days.map(([d, dl]) => { const L = vis(d + s); return `<button class="gzq-plan-c${L.length ? '' : ' is-empty'}${L.includes(who) ? ' is-me' : ''}" data-a="k_qPlan" data-d="${d}" data-s="${s}" aria-label="${l}, ${esc(dl)}">${L.map(em => `<span style="--gzr:${GZR_TYPES[gzrType(em)].c}">${esc(nm(em))}</span>`).join('') || '<em>Personne</em>'}</button>`; }).join('')}`).join('')}</div></div>` +
-    `<div class="gzq-acts gzq-foot">${gzqB('Envoyer le planning à l’équipe', 'k_qPlan', { v: 'send' }, 'primary', 'send')}</div>`;
+  const total = days.length * GZQ_SLOTS.length;
+  const full = em => staff.find(x => x.email === em)?.name || '—';
+  const nm = em => full(em).split(' ')[0];
+  const ini = em => full(em).split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  const col = em => GZR_TYPES[gzrType(em)].c;
+  const cnt = em => days.reduce((s, [d]) => s + GZQ_SLOTS.filter(([sl]) => vis(d + sl).includes(em)).length, 0);
+  const dt = d => new Date(d + 'T12:00:00');
+  const mo = d => dt(d).toLocaleDateString('fr-FR', { month: 'short' });
+  const d0 = days[0][0], d6 = days[days.length - 1][0];
+  const week = mo(d0) === mo(d6) ? `${dt(d0).getDate()} – ${dt(d6).getDate()} ${mo(d6)}` : `${dt(d0).getDate()} ${mo(d0)} – ${dt(d6).getDate()} ${mo(d6)}`;
+  const av = em => `<i class="gzc-av" aria-hidden="true">${esc(ini(em))}</i>`;
+  return head('Planning H24', gzqTeamSub()) +
+    `<section class="gzc-cal" aria-label="Planning de la semaine">
+      <div class="gzc-bar"><div class="gzc-bar-l"><h2 class="gzc-week num">${esc(week)}</h2>
+        <div class="gzc-strip" role="list"><span role="listitem" class="${empty ? 't-bad' : 't-ok'}"><b class="num">${empty}</b> à pourvoir</span><span role="listitem"><b class="num">${total - empty}/${total}</b> créneaux couverts</span><span role="listitem"><b class="num">${staff.length}</b> personnes</span></div></div>
+        ${gzqB('Envoyer le planning', 'k_qPlan', { v: 'send' }, 'primary', 'send')}</div>
+      <div class="gzc-people"><span class="gzc-people-l" id="gzc-pl">Placer</span><div class="gzc-pick" role="group" aria-labelledby="gzc-pl">${staff.map(s => `<button data-a="k_qSet" data-k="plWho" data-v="${esc(s.email)}" aria-pressed="${who === s.email}" style="--gzr:${col(s.email)}" title="${esc(s.name)} · ${esc(gzrName(gzrType(s.email), s.email))}">${av(s.email)}<span>${esc(nm(s.email))}</span><b class="num" aria-label="${cnt(s.email)} créneaux">${cnt(s.email)}</b></button>`).join('')}</div></div>
+      <div class="gzc-scroll"><div class="gzc-grid" role="grid" aria-label="Planning de la semaine ${esc(week)}">
+        <div class="gzc-corner" role="columnheader"><span class="gzc-sr">Créneau</span></div>${days.map(([d], i) => `<div class="gzc-day${i === 0 ? ' is-today' : ''}" role="columnheader"><span>${esc(dt(d).toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', ''))}</span><b class="num"${i === 0 ? ' aria-label="Aujourd’hui"' : ''}>${dt(d).getDate()}</b></div>`).join('')}
+        ${GZQ_SLOTS.map(([s, l, hrs]) => `<div class="gzc-slot" role="rowheader"><b>${l}</b><span class="num">${hrs}</span></div>${days.map(([d, dl], i) => { const L = vis(d + s); return `<button class="gzc-cell${i === 0 ? ' is-today' : ''}${L.length ? '' : ' is-empty'}${L.includes(who) ? ' is-me' : ''}" data-a="k_qPlan" data-d="${d}" data-s="${s}" aria-label="${l}, ${esc(dl)} : ${L.length ? esc(L.map(nm).join(', ')) : 'à pourvoir'}. ${L.includes(who) ? 'Retirer' : 'Ajouter'} ${esc(nm(who))}">${L.map(em => `<span class="gzc-ev${em === who ? ' is-sel' : ''}" style="--gzr:${col(em)}">${av(em)}<span>${esc(nm(em))}</span></span>`).join('') || '<em>À pourvoir</em>'}</button>`; }).join('')}`).join('')}
+      </div></div>
+      <p class="gzc-hint">Touchez un créneau pour ajouter ou retirer ${esc(nm(who))}.</p>
+    </section>`;
 });
 
 gzqPage('a_handover', 'doc', 'Passation de service', () => {
   const names = gzqTeamNames(); const L = gzqIn(gzqS().handover).filter(x => names.has(x.by)); const me = gzqMe();
-  return head('Passation de service', `${gzqTeamSub()} : ce que l’équipe qui part transmet à celle qui arrive, de jour comme de nuit`) +
-    `<div class="gzq-grid g21"><div class="cx-col"><div class="gzq-stack">${L.map(x => `<article class="gzq-card${x.prio === 'Importante' ? ' is-warn' : ''}"><div class="gzq-card-h"><b>${esc(x.by)} · équipe du ${esc(x.slot.toLowerCase())}</b>${gzqChip(x.prio, x.prio === 'Importante' ? 'warn' : 'off')}</div><p>${esc(x.txt)}</p><p class="tiny">${gzqWhen(x.ts)} · lu par ${x.read.length ? esc(x.read.join(', ')) : 'personne'}</p>${x.read.includes(me) ? '' : `<div class="gzq-acts">${gzqB('Marquer comme lu', 'k_qHandover', { v: 'read', id: x.id }, 'light', 'check')}</div>`}</article>`).join('') || gzqEmpty('doc', 'Aucune passation', 'Écrivez la première note pour l’équipe suivante.')}</div></div>
+  return head('Passation de service', `${gzqTeamSub()} : ce que l’équipe qui part transmet à celle qui arrive`) +
+    `<div class="gzq-grid g21"><div class="cx-col"><div class="gzq-stack gzc-feed">${L.map(x => `<article class="gzq-card${x.prio === 'Importante' ? ' is-warn' : ''}"><div class="gzq-card-h"><b>${esc(x.by)} · équipe du ${esc(x.slot.toLowerCase())}</b>${x.prio === 'Importante' ? gzqChip('Importante', 'warn') : ''}</div><p>${esc(x.txt)}</p><p class="tiny">${gzqWhen(x.ts)} · lu par ${x.read.length ? esc(x.read.join(', ')) : 'personne'}</p>${x.read.includes(me) ? '' : `<div class="gzq-acts">${gzqB('Marquer comme lu', 'k_qHandover', { v: 'read', id: x.id }, 'light', 'check')}</div>`}</article>`).join('') || gzqEmpty('doc', 'Aucune passation', 'Écrivez la première note pour l’équipe suivante.')}</div></div>
     <div class="cx-col">${panel('Écrire une passation', gzqForm(gzqSeg('hs', 'Mon équipe', GZQ_SLOTS.map(([, l]) => [l, l])) + gzqSeg('hp', 'Importance', [['Normale', 'Normale'], ['Importante', 'Importante']]) + gzqText('ht', 'À transmettre', 'Caisse, colis, motos, clients à rappeler…'), gzqB('Publier la passation', 'k_qHandover', { v: 'add' }, 'primary', 'send')))}</div></div>`;
 });
 
@@ -606,7 +623,7 @@ gzqPage('a_approve', 'check', 'À valider', () => {
   const g = gzqS(); const ref = gzqIn(g.refunds).filter(gzqNeedsMe); const disc = gzqIn(g.discounts).filter(x => x.status === 'pending'); const sus = gzqIn(g.flags).filter(x => x.status === 'suspend_req');
   const diffs = (S.cashClosures || []).filter(x => inScope(x.agency) && x.diff && !g.closeSeen[x.id]).slice(0, 4); const big = gzqCanBig();
   return head('À valider', big ? 'Les décisions qui demandent votre accord de directeur' : 'Remboursements, remises et suspensions demandés par l’équipe') +
-    kpis([kc('Remboursements', ref.length, { ico: 'refresh', tone: ref.length ? 'warn' : '' }), kc('Remises', disc.length, { ico: 'tag' }), kc('Suspensions', sus.length, { ico: 'ban' }), kc('Écarts de caisse', diffs.length, { ico: 'alert', tone: diffs.length ? 'bad' : '' })]) +
+    
     `<div class="gzq-grid g2">${panel('Remboursements', ref.map(x => { const over = x.amount > 5000; const canMe = big || !over; return `<article class="gzq-card"><div class="gzq-card-h"><b>${esc(gzqCname(x.client))}</b><b class="num gzq-amt">${fcfa(x.amount)}</b></div><p>${esc(x.why)} · course <span class="num">${esc(x.ref)}</span> · ${esc(x.how || 'Espèces au guichet')}</p><p class="tiny">Proposé par ${esc(x.by)} ${when(x.ts)}${over && !big ? ' · au-delà de 5 000 FCFA : accord du directeur' : ''}</p>
       <div class="gzq-acts">${canMe ? gzqB('Valider', 'k_qRefund', { v: 'approve', id: x.id }, 'primary', 'check') : gzqB('Transmettre au directeur', 'k_qRefund', { v: 'up', id: x.id }, 'dark', 'send')}${gzqB('Refuser', 'k_qRefund', { v: 'refuse', id: x.id })}</div></article>`; }).join('') || gzqEmpty('check', 'Rien à valider', 'Les remboursements proposés par le support arrivent ici.'))}
       ${panel('Remises et gestes', disc.map(x => gzqRow('tag', 'warn', esc(x.what), `<span class="num">${fcfa(x.amount)}</span> · demandé par ${esc(x.by)} ${when(x.ts)}`, gzqB('Accepter', 'k_qDisc', { v: 'ok', id: x.id }, 'primary', 'check') + gzqB('Refuser', 'k_qDisc', { v: 'no', id: x.id }))).join('') || gzqEmpty('check', 'Aucune remise demandée', 'Les remises demandées par l’équipe arrivent ici.'), { flush: true })}

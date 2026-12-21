@@ -873,8 +873,11 @@ for (const key of Object.keys(NAV_TABS)) delete NAV_TABS[key]; /* anciens onglet
     if (cur) {
       /* bandeau « Actions principales » : pas de bouton qui répète un onglet de la même rubrique */
       const ids = new Set(cur[2].map(x => x[0]));
-      h = h.replace(/<div class="adm-act-b">([\s\S]*?)<\/div><\/div>/, (m, inner) => `<div class="adm-act-b">${inner.replace(/<button class="btn[^"]*" data-a="k_page" data-p="([a-z_]+)"[^>]*>[\s\S]*?<\/button>/g, (b, id) => ids.has(id) ? '' : b)}</div></div>`);
+      h = h.replace(/<div class="adm-act-b">([\s\S]*?)<\/div><\/div>/, (m, inner) => `<div class="adm-act-b">${inner.replace(/<button class="btn[^"]*" data-a="k_page" data-p="([a-z_]+)"[^>]*>[\s\S]*?<\/button>/g, () => '')}</div></div>`);
       const tab = cur[2].find(x => x[0] === page); h = h.replace(/<div class="cx-crumb">[\s\S]*?<\/b><\/div>/, `<div class="cx-crumb"><span>${cur[0]}</span>${ic('chev', 'sm')}<b>${tab ? tab[1] : cur[0]}</b></div>`); }
+    /* Bloc 10 : les liens vers une autre page doublent le menu ; un bandeau sans action réelle disparaît */
+    h = h.replace(/<div class="adm-act-b">([\s\S]*?)<\/div><\/div>/, (m, inner) => `<div class="adm-act-b">${inner.replace(/<button class="btn[^"]*" data-a="k_page" data-p="[a-z_]+"[^>]*>[\s\S]*?<\/button>/g, '')}</div></div>`)
+      .replace(/<div class="adm-act" role="region" aria-label="Actions principales">(?:(?!<div class="adm-act")[\s\S])*?<div class="adm-act-b">\s*<\/div><\/div>/, '');
     return h;
   };
 }

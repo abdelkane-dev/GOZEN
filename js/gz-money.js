@@ -60,11 +60,11 @@ function gzmFinPanel() {
     <div class="gzm-kpis">
       <div class="gzm-k"><span class="gzm-k-l"><i class="dot c"></i>Argent payé par les clients</span><b class="num">${fcfa(cur.volume)}</b><small>Le pilote en garde la plus grande partie</small></div>
       <div class="gzm-k"><span class="gzm-k-l"><i class="dot g"></i>Ce que GOZEN a gagné</span><b class="num in">${fcfa(cur.g)}</b><small>Commissions, frais express et publicités</small></div>
-      <div class="gzm-k res ${cur.net >= 0 ? 'ok' : 'bad'}"><span class="gzm-k-l"><i class="dot r"></i>Ce qu’il reste après dépenses</span><b class="num">${cur.net < 0 ? '−' : ''}${fcfa(Math.abs(cur.net))}</b><small>${fcfa(Math.abs(diff))} de ${diff >= 0 ? 'plus' : 'moins'} que ${P.prev}<br>Après ${fcfa(cur.p).replace(/ /g, '\u00a0')} de dépenses</small></div>
+      <div class="gzm-k res ${cur.net >= 0 ? 'ok' : 'bad'}"><span class="gzm-k-l"><i class="dot r"></i>Ce qu’il reste après dépenses</span><b class="num">${cur.net < 0 ? '−' : ''}${fcfa(Math.abs(cur.net))}</b><small>${fcfa(Math.abs(diff))} de ${diff >= 0 ? 'plus' : 'moins'} que ${P.prev}</small></div>
     </div>
     ${gzmChart(per)}
     <div class="gzm-cols">
-      <div class="gzm-col"><div class="gzm-col-h"><h3>Ce que GOZEN gagne</h3><b class="num in">+${fcfa(cur.g)}</b></div><ul>${gains.map(x => mk(x[0], x[1], x[2], 0, gMax)).join('')}</ul><div class="gzm-eq"><div><span>Gagné</span><b class="num in">+${fcfa(cur.g)}</b></div><div><span>Dépensé</span><b class="num out">−${fcfa(cur.p)}</b></div><div class="t"><span>Il reste à GOZEN</span><b class="num ${cur.net >= 0 ? 'in' : 'out'}">${cur.net < 0 ? '−' : ''}${fcfa(Math.abs(cur.net))}</b></div></div></div>
+      <div class="gzm-col"><div class="gzm-col-h"><h3>Ce que GOZEN gagne</h3><b class="num in">+${fcfa(cur.g)}</b></div><ul>${gains.map(x => mk(x[0], x[1], x[2], 0, gMax)).join('')}</ul></div>
       <div class="gzm-col"><div class="gzm-col-h"><h3>Ce que GOZEN dépense</h3><b class="num out">−${fcfa(cur.p)}</b></div><ul>${loss.map(x => mk(x[0], x[1], x[2], 1, lMax)).join('')}</ul></div>
     </div>
     <div class="gzm-unit"><b>Sur une course moyenne de ${fmt(u(cur.volume))} F</b><span>le pilote garde <b class="num">${fmt(u(cur.volume - cur.g + G.express))} F</b></span><span>GOZEN gagne <b class="num in">${fmt(u(cur.g))} F</b></span><span>GOZEN dépense <b class="num out">${fmt(u(cur.p))} F</b></span><span>il reste <b class="num">${fmt(u(cur.net))} F</b></span></div>

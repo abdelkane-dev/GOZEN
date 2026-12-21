@@ -77,28 +77,16 @@ const gzrMine = () => K().role === 'admin' ? null : gzrType(K().email);
 })();
 
 /* ---------- 3. petits outils de rendu ---------- */
-function gzrBadge(t) {
-  const k = K(); const st = gzrStaff(k.email) || {}; const T = GZR_TYPES[t];
-  if (typeof gzsActing === 'function' && gzsActing()) {
-    const lv = typeof ADM_LEVELS !== 'undefined' ? ADM_LEVELS[admLevel(k.email)]?.n : '';
-    return `<section class="gzr-badge is-act" aria-label="Mon rôle ici">
-    <span class="gzr-badge-ic" aria-hidden="true">${ic('shield')}</span>
-    <div class="gzr-badge-t"><b>Admin dans ${esc(agencyName(k.asAgency).replace(/^Agence /, ''))}</b><span>Vous voyez l’agence comme son directeur. Chaque action est journalisée à votre nom.</span></div>
-    <div class="gzr-badge-w"><b>${esc((ACCOUNTS[k.email] || {}).name || '')}</b><span>${esc(lv || 'Administration')}</span></div>
-  </section>`;
-  }
-  return `<section class="gzr-badge" aria-label="Mon poste">
-    <span class="gzr-badge-ic" aria-hidden="true">${ic(T.ic)}</span>
-    <div class="gzr-badge-t"><b>${gzrName(t, k.email)}</b><span>${esc(T.d)}</span></div>
-    <div class="gzr-badge-w"><b>${esc(st.name || currentActor().name)}</b><span>${esc(agencyName(k.agency))}${k.shift ? ' · en poste depuis ' + hhmm(k.shift.ts) : ''}</span></div>
-  </section>`;
-}
+/* Badge de poste retiré de l’accueil : le rôle, le nom et l’agence sont déjà dans l’espace de travail (menu)
+   et sur l’avatar (barre du haut) ; le mode agence de l’admin a son propre bandeau (gz-staffctl). */
+const gzrBadge = () => '';
 /* « À faire maintenant » : même présentation que l’accueil existant, tuiles propres au type */
 function gzrTodo(items) {
-  const L = items.filter(x => canAccess(x.p)); if (!L.length) return '';
-  const tot = L.filter(x => x.n).length;
-  return `<section class="adm-todo gzp-agtodo gzr-todo" aria-labelledby="gzr-todo-h"><div class="adm-todo-h"><h2 id="gzr-todo-h">À faire maintenant</h2><span class="adm-todo-n">${tot ? `${tot} sujet${tot > 1 ? 's' : ''} en attente` : 'Tout est à jour'}</span></div>
-    <div class="adm-todo-g" style="--n:${L.length}">${L.map(x => `<article class="adm-td${x.n ? ' is-on t-' + x.tone : ''}"><div class="adm-td-top"><span class="adm-td-ic" aria-hidden="true">${ic(x.ic, 'sm')}</span><b class="num">${x.show ?? x.n}</b></div><span class="adm-td-l">${x.l}</span><span class="adm-td-s">${esc(x.s)}</span><button class="btn ${x.n ? 'primary' : 'light'} sm" data-a="k_page" data-p="${x.p}">${x.b}${ic('chev', 'sm')}</button></article>`).join('')}</div></section>`;
+  /* seulement les sujets ouverts (n > 0) ; sinon une seule ligne « Tout est à jour » */
+  const L = items.filter(x => canAccess(x.p) && x.n > 0);
+  if (!L.length) return `<p class="gzr-ok">${ic('check', 'sm')}Tout est à jour</p>`;
+  return `<section class="adm-todo gzp-agtodo gzr-todo" aria-labelledby="gzr-todo-h"><div class="adm-todo-h"><h2 id="gzr-todo-h">À faire maintenant</h2><span class="adm-todo-n">${L.length} sujet${L.length > 1 ? 's' : ''} en attente</span></div>
+    <div class="adm-todo-g" style="--n:${L.length}">${L.map(x => `<article class="adm-td is-on t-${x.tone}"><div class="adm-td-top"><span class="adm-td-ic" aria-hidden="true">${ic(x.ic, 'sm')}</span><b class="num">${x.show ?? x.n}</b></div><span class="adm-td-l">${x.l}</span><span class="adm-td-s">${esc(x.s)}</span><button class="btn primary sm" data-a="k_page" data-p="${x.p}">${x.b}${ic('chev', 'sm')}</button></article>`).join('')}</div></section>`;
 }
 const gzrMap = (h, ag) => `<div class="cx-mapbox" style="height:${h}px">${mapSVG({ theme: isDark() ? 'dark' : 'light', fleet: fleetMarkers(null, K().agency), focus: [ZONES[ag.zone]], aspect: 1.55, pxWidth: 520, agencies: true })}</div>`;
 const gzrLive = () => S.missions.filter(m => (ACTIVE.includes(m.status) || m.status === 'open') && (m.partnerId ? inScope(byId(S.partners, m.partnerId)?.agency) : m.from === byId(S.agencies, K().agency)?.zone));
@@ -115,7 +103,7 @@ const GZR_HOME = {
     const esc2 = S.disputes.filter(d => d.status === 'escalated' && inScope(d.agency)).length;
     const team = (S.staff || []).filter(x => x.agency === ag.id);
     const closes = (S.cashClosures || []).filter(x => x.agency === ag.id).slice(0, 3);
-    return head(gzrHello(), `${esc(ag.name)} · ${dayLong()}`) + gzrBadge('dir') +
+    return head(gzrHello(), `${esc(ag.name)} · ${dayLong()}`) +
       gzrTodo([
         { ic: 'idcard', n: n.a_dossiers, l: 'Dossiers pilotes à valider', s: n.a_dossiers ? 'Nouveaux pilotes en attente d’activation' : 'Tous traités', b: 'Valider', p: 'a_dossiers', tone: 'warn' },
         { ic: 'scale', n: n.a_disputes, l: 'Litiges ouverts', s: n.a_disputes ? 'Vérifier les décisions de l’équipe' : 'Aucun litige', b: 'Voir', p: 'a_disputes', tone: 'warn' },
@@ -134,29 +122,24 @@ const GZR_HOME = {
   cash() {
     const k = K(); const ag = byId(S.agencies, k.agency); const n = secCounts(); const c = cashDay(k.agency); const open = !!(k.shift && k.shift.counted != null);
     const rows = queueRows().filter(r => ['Accueil', 'Transmis', 'Recharge Zen', 'Colis déposé'].includes(r.t));
-    return head(gzrHello(), `${esc(ag.name)} · ${dayLong()}`, `${demoNote}<button class="btn primary sm" data-a="k_page" data-p="a_zen">${ic('wallet', 'sm')}Vendre des Zen</button>`) + gzrBadge('cash') +
+    return head(gzrHello(), `${esc(ag.name)} · ${dayLong()}`, `${demoNote}<button class="btn primary sm" data-a="k_page" data-p="a_zen">${ic('wallet', 'sm')}Vendre des Zen</button>`) +
       gzrTodo([
         { ic: 'users', n: n.a_desk, l: 'Clients qui attendent', s: n.a_desk ? 'Recevez le premier de la file' : 'Personne n’attend', b: 'Recevoir', p: 'a_desk', tone: 'bad' },
         { ic: 'bolt', n: n.a_zen, l: 'Recharges de Zen à encaisser', s: n.a_zen ? 'Le pilote paie au guichet' : 'Toutes encaissées', b: 'Encaisser', p: 'a_zen', tone: 'info' },
-        { ic: 'cash', n: open ? 0 : 1, show: open ? '✓' : '!', l: 'Ma caisse', s: open ? 'Ouverte et comptée' : 'Comptez la caisse avant d’encaisser', b: open ? 'Voir' : 'Ouvrir', p: 'a_cash', tone: 'champ' },
       ]) +
       kpis([kc('Espèces attendues', fcfa(c.expected), { ico: 'scale', tone: 'champ', sub: 'dans le tiroir' }), kc('Encaissé en espèces', fcfa(c.cashIn), { ico: 'register', tone: 'ok' }), kc('Mobile Money', fcfa(c.mm), { ico: 'phone', sub: 'Orange et Moov' }), kc('Remboursé', fcfa(c.out), { ico: 'refresh', tone: c.out ? 'bad' : '' })]) +
-      `<div class="cx-grid g-21"><div class="cx-col">${panel('Ma file d’attente', queueTable(rows), { flush: true, right: `<span class="chip off num">${rows.length} en attente</span>` })}</div>
-      <div class="cx-col">${panel('Ma caisse', `<div class="kv"><span>Fond de caisse</span><b class="num">${fcfa(c.float)}</b></div><div class="kv"><span>Entrées</span><b class="num cx-pos">+${fcfa(c.cashIn + c.mm)}</b></div><div class="kv"><span>Sorties</span><b class="num ${c.out ? 'cx-neg' : ''}">${c.out ? '−' : ''}${fcfa(c.out)}</b></div><div class="kv"><span>État</span><b>${c.closed ? 'Clôturée à ' + hhmm(c.closed.ts) : open ? 'Ouverte à ' + hhmm(k.shift.ts) : 'Pas encore comptée'}</b></div>`, { right: `<button class="cx-link" data-a="k_page" data-p="a_cash">${c.closed ? 'Voir' : 'Clôturer'}</button>` })}
+      `<div class="cx-grid g-21"><div class="cx-col">${panel('Ma file d’attente', queueTable(rows), { flush: true })}</div>
+      <div class="cx-col">${panel('Ma caisse', `<div class="kv"><span>Fond de caisse</span><b class="num">${fcfa(c.float)}</b></div><div class="kv"><span>État</span><b>${c.closed ? 'Clôturée à ' + hhmm(c.closed.ts) : open ? 'Ouverte à ' + hhmm(k.shift.ts) : 'Pas encore comptée'}</b></div>`, { right: `<button class="cx-link" data-a="k_page" data-p="a_cash">${c.closed ? 'Voir' : 'Clôturer'}</button>` })}
         ${panel('Mes dernières opérations', timeline(gzrMine30()) || cxEmpty('receipt', 'Aucune opération aujourd’hui', 'Vos ventes et encaissements s’affichent ici, à votre nom.'))}</div></div>`;
   },
   onboard() {
-    const k = K(); const ag = byId(S.agencies, k.agency); const n = secCounts();
+    const k = K(); const ag = byId(S.agencies, k.agency);
     const pend = S.partners.filter(p => p.status === 'pending' && inScope(p.agency)).sort((a, b) => a.joined - b.joined);
     const all = S.partners.filter(p => inScope(p.agency));
     const docs = all.reduce((s, p) => s + Object.values(p.docs).filter(x => x === 'pending').length, 0);
     const renew = all.reduce((s, p) => s + Object.values(p.docs).filter(x => x === 'renew').length, 0);
     const appts = S.appts.filter(a => inScope(a.agency) && isToday(a.ts)).sort((a, b) => a.ts - b.ts);
-    return head(gzrHello(), `${esc(ag.name)} · ${dayLong()}`, `${demoNote}<button class="btn primary sm" data-a="k_page" data-p="a_onboard">${ic('userplus', 'sm')}Inscrire un pilote</button>`) + gzrBadge('onboard') +
-      gzrTodo([
-        { ic: 'idcard', n: n.a_dossiers, l: 'Dossiers à vérifier', s: n.a_dossiers ? 'Pièces et photos à contrôler' : 'Tous vérifiés', b: 'Vérifier', p: 'a_dossiers', tone: 'warn' },
-        { ic: 'calendar', n: appts.filter(a => a.status === 'planned').length, l: 'Rendez-vous du jour', s: appts.length ? 'Pilotes attendus à l’agence' : 'Aucun rendez-vous', b: 'Planifier', p: 'a_onboard', tone: 'info' },
-      ]) +
+    return head(gzrHello(), `${esc(ag.name)} · ${dayLong()}`, `${demoNote}<button class="btn primary sm" data-a="k_page" data-p="a_onboard">${ic('userplus', 'sm')}Inscrire un pilote</button>`) +
       kpis([kc('Dossiers à traiter', pend.length, { ico: 'idcard', tone: pend.length ? 'warn' : '' }), kc('Pièces en attente', docs, { ico: 'doc' }), kc('Pièces à renouveler', renew, { ico: 'refresh', tone: renew ? 'warn' : '' }), kc('Activés sur 30 jours', ag.activations || 0, { ico: 'check', tone: 'ok' })]) +
       `<div class="cx-grid g-21"><div class="cx-col">${panel('Dossiers en attente', pend.map(p => { const v = Object.values(p.docs).filter(s => s === 'valid').length; return gzrRow('idcard', 'info', esc(p.name), `<span class="num">${p.id}</span> · ${v} pièces sur 6 validées · ${when(p.joined)}`, `<button class="btn xs dark" data-a="k_open" data-t="dossier" data-id="${p.id}">Vérifier</button>`); }).join('') || cxEmpty('check', 'Aucun dossier en attente', 'Les nouvelles inscriptions arrivent ici, depuis le guichet ou GOZEN Pilote.'), { right: `<button class="cx-link" data-a="k_page" data-p="a_dossiers">Tous les dossiers</button>` })}</div>
       <div class="cx-col">${panel('Agenda du jour', appts.length ? `<div class="cx-agenda">${appts.map(a => `<div class="cx-ag-i ${a.status}"><b class="num">${hhmm(a.ts)}</b><i></i><div class="grow"><b>${esc(a.who)}</b><span>${esc(a.kind)}</span></div>${a.status === 'planned' ? `<button class="btn xs light" data-a="k_apptDone" data-id="${a.id}">Marquer reçu</button>` : `<span class="chip ${a.status === 'done' ? 'ok' : 'bad'}">${a.status === 'done' ? 'Reçu' : 'Absent'}</span>`}</div>`).join('')}</div>` : cxEmpty('clock', 'Aucun rendez-vous aujourd’hui', 'Planifiez une vérification depuis « Inscrire un pilote ».'))}
@@ -167,27 +150,23 @@ const GZR_HOME = {
     const freeP = S.partners.filter(p => inScope(p.agency) && p.status === 'active' && p.online && !activeOf(p.id));
     const motos = S.motos.filter(m => inScope(m.agency)); const inc = S.tickets.filter(t => t.type === 'incident' && t.status !== 'closed' && ticketInScope(t));
     const rent = S.rentals.filter(r => r.status === 'pending' && inScope(byId(S.partners, r.partnerId)?.agency));
-    return head(gzrHello(), `${esc(ag.name)} · ${dayLong()}`, `<span class="cx-live"><i></i>${live.length} courses suivies</span>`) + gzrBadge('ops') +
+    return head(gzrHello(), `${esc(ag.name)} · ${dayLong()}`) +
       gzrTodo([
         { ic: 'clock', n: live.filter(m => !m.partnerId).length, l: 'Courses sans pilote', s: live.some(m => !m.partnerId) ? 'À affecter à la main' : 'Toutes ont un pilote', b: 'Affecter', p: 'a_ops', tone: 'warn' },
         { ic: 'alert', n: inc.length, l: 'Incidents signalés', s: inc.length ? 'Rappeler le pilote' : 'Aucun incident', b: 'Traiter', p: 'a_ops', tone: 'bad' },
         { ic: 'moto', n: rent.length, l: 'Locations de moto', s: rent.length ? 'Contrat à signer' : 'Aucune demande', b: 'Traiter', p: 'a_motos', tone: 'info' },
       ]) +
-      kpis([kc('Courses suivies', live.length, { ico: 'navi', sub: 'ouvertes et en cours' }), kc('Pilotes libres', freeP.length, { ico: 'moto', tone: 'ok', sub: 'en ligne, sans course' }), kc('Motos disponibles', `${motos.filter(m => m.status === 'available').length}<small> / ${motos.length}</small>`, { ico: 'moto', sub: motos.filter(m => m.status === 'maintenance').length + ' en maintenance' }), kc('Incidents ouverts', inc.length, { ico: 'alert', tone: inc.length ? 'bad' : '' })]) +
+      kpis([kc('Courses suivies', live.length, { ico: 'navi', sub: 'ouvertes et en cours' }), kc('Pilotes libres', freeP.length, { ico: 'moto', tone: 'ok', sub: 'en ligne, sans course' }), kc('Motos disponibles', `${motos.filter(m => m.status === 'available').length}<small> / ${motos.length}</small>`, { ico: 'moto', sub: motos.filter(m => m.status === 'maintenance').length + ' en maintenance' })]) +
       `<div class="cx-grid g-21"><div class="cx-col">${panel('Carte de mon secteur', gzrMap(340, ag), { flush: true, right: `<button class="cx-link" data-a="k_page" data-p="a_map">Plein écran</button>` })}</div>
       <div class="cx-col">${panel('Courses en cours', live.slice(0, 6).map(m => gzrRow('navi', m.partnerId ? 'ok' : 'warn', `<span class="num">${m.id}</span> · ${SERVICES[m.service].short}`, `${routeTxt(m.from, m.to)} · ${m.partnerId ? esc(byId(S.partners, m.partnerId)?.name || '') : 'sans pilote'}`, `<button class="btn xs ${m.partnerId ? 'light' : 'dark'}" data-a="k_open" data-t="mission" data-id="${m.id}">${m.partnerId ? 'Suivre' : 'Affecter'}</button>`)).join('') || cxEmpty('navi', 'Aucune course en cours', 'Les courses de vos pilotes s’affichent ici en direct.'), { right: `<button class="cx-link" data-a="k_page" data-p="a_ops">Toutes</button>` })}</div></div>`;
   },
   support() {
-    const k = K(); const ag = byId(S.agencies, k.agency); const n = secCounts();
+    const k = K(); const ag = byId(S.agencies, k.agency);
     const disp = S.disputes.filter(d => ['open', 'review', 'escalated'].includes(d.status) && inScope(d.agency)).sort((a, b) => a.ts - b.ts);
     const tks = S.tickets.filter(t => t.status !== 'closed' && t.type !== 'incident' && ticketInScope(t)).sort((a, b) => a.ts - b.ts);
     const amount = disp.filter(d => d.status !== 'escalated').reduce((s, d) => s + (d.amount || 0), 0);
     const st = { open: ['Nouveau', 'warn'], review: ['En instruction', 'info'], escalated: ['Escaladé', 'bad'] };
-    return head(gzrHello(), `${esc(ag.name)} · ${dayLong()}`) + gzrBadge('support') +
-      gzrTodo([
-        { ic: 'scale', n: n.a_disputes, l: 'Litiges à traiter', s: n.a_disputes ? 'Écouter les deux côtés, puis décider' : 'Aucun litige', b: 'Traiter', p: 'a_disputes', tone: 'warn' },
-        { ic: 'help', n: n.a_tickets, l: 'Réclamations', s: n.a_tickets ? 'Répondre sous 30 minutes' : 'Aucune réclamation', b: 'Répondre', p: 'a_tickets', tone: 'bad' },
-      ]) +
+    return head(gzrHello(), `${esc(ag.name)} · ${dayLong()}`) +
       kpis([kc('Litiges ouverts', disp.length, { ico: 'scale', tone: disp.length ? 'warn' : '' }), kc('Montant contesté', fcfa(amount), { ico: 'cash' }), kc('Réclamations ouvertes', tks.length, { ico: 'help', tone: tks.length ? 'bad' : '' }), kc('Première réponse', '28 min', { ico: 'clock', sub: 'objectif 30 min' })]) +
       `<div class="cx-grid g-12"><div class="cx-col">${panel('Litiges à instruire', disp.map(d => { const c = byId(S.clients, d.clientId), p = byId(S.partners, d.partnerId); const s = st[d.status] || ['', 'off']; return gzrRow(DISPUTE_KIND[d.kind]?.[1] || 'scale', s[1], `<span class="num">${d.id}</span> · ${esc(DISPUTE_KIND[d.kind]?.[0] || 'Litige')}`, `${esc(c?.name || '—')} contre ${esc(p?.name || '—')} · ${fcfa(d.amount || 0)} · ${s[0]}`, `<button class="btn xs dark" data-a="k_open" data-t="dispute" data-id="${d.id}">Instruire</button>`); }).join('') || cxEmpty('check', 'Aucun litige ouvert', 'Les litiges des clients et des pilotes de votre agence arrivent ici.'), { right: `<button class="cx-link" data-a="k_page" data-p="a_disputes">Tous</button>` })}</div>
       <div class="cx-col">${panel('Réclamations à traiter', tks.map(t => gzrRow('help', t.status === 'open' ? 'bad' : 'warn', esc(t.subject), `${esc(t.who)} (${t.from === 'client' ? 'client' : 'pilote'}) · ${t.status === 'open' ? 'à prendre en charge' : 'en cours, ' + esc(t.agent || '')}`, `<button class="btn xs light" data-a="k_page" data-p="a_tickets">Répondre</button>`)).join('') || cxEmpty('check', 'Aucune réclamation ouverte', 'Les réclamations arrivent ici avec leur délai de réponse.'), { right: `<button class="cx-link" data-a="k_page" data-p="a_tickets">Toutes</button>` })}</div></div>`;
@@ -198,10 +177,7 @@ const GZR_HOME = {
   PAGES.a_home = function () {
     const h = gzrHome0.apply(this, arguments); const t = gzrMine();
     if (!t || !canAccess('a_home')) return h;
-    if (!GZR_HOME[t]) { /* chef d’équipe : l’accueil polyvalent existant, avec son badge de poste */
-      const i = h.indexOf('<header class="cx-head">'); const j = i < 0 ? -1 : h.indexOf('</header>', i);
-      return j < 0 ? gzrBadge(t) + h : h.slice(0, j + 9) + gzrBadge(t) + h.slice(j + 9);
-    }
+    if (!GZR_HOME[t]) return h; /* chef d’équipe : l’accueil polyvalent existant */
     const tabs = h.startsWith('<nav class="cx-tabs') ? h.slice(0, h.indexOf('</nav>') + 6) : '';
     return tabs + GZR_HOME[t]();
   };

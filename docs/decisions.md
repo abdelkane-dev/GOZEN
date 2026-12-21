@@ -446,3 +446,18 @@ Format : une entrée par décision, datée, avec la raison.
 - **Identité du compte** façon grandes entreprises : bloc d'espace (« GOZEN Agence · ACI 2000 », « Siège · Super-administration »), badge et anneau de couleur du rôle, carte de compte (matricule, supérieur direct, session).
 - **Garde central** (`js/gz-guard.js`) : chaque action revérifie au moment du geste espace, poste, niveau, agence et cible ; refus par défaut des actions console inconnues ; refus journalisés, alerte au-delà de 3 en 5 min. Séparation des tâches des remboursements (support propose, chef/directeur valide, guichet verse, jamais la même personne). Isolement Client/Pilote.
 - **Correctifs d'audit** : échappement des noms saisis partout et toast en texte brut ; mot de passe de connexion jamais enregistré ; provisoire lié à son auteur, 60 s à l'écran, valable 72 h ; 3 essais puis 5 min ; tâches remises à zéro au changement de poste ; agence fermée coupe les sessions ; déblocage réservé à l'Admin ; routes d'API du personnel déplacées vers `/agent/v1` et `/admin/v1` avec `X-Step-Up`.
+
+## 21/12/2026 — Bloc 10 : finition premium Agence + Admin
+- Nouveau design system `css/gz-pro.css` (chargé en dernier), sur le modèle de shadcn/ui, Linear, Vercel et Stripe :
+  - neutres froids, bordures fines, quasi aucune ombre ;
+  - couleur bordeaux réservée à l'action ;
+  - chiffres alignés.
+  Raison : le porteur jugeait la console « enfantine ».
+- Désencombrement :
+  - « À faire maintenant » devient une liste (seulement ce qui attend vraiment) ;
+  - chiffres clés sur une seule bande ;
+  - les boutons qui doublaient le menu (« Actions principales ») sont retirés ;
+  - une seule mention « Maquette » (barre du haut) ;
+  - graphiques et tuiles en double retirés.
+- Planning H24 refait en vrai calendrier de semaine (`css/gz-pro-cal.css`). Aucune nouvelle action.
+- Identité par type de compte : liseré, onglet actif et anneau d'avatar à la couleur du poste (`--gzr`).

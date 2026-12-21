@@ -537,7 +537,7 @@ function gzsRow(st, g) {
     <span class="gzs-c"><small>Créneau</small>${gzsSlot(st.slot)[0]}</span>
     <span class="gzs-c"><small>État</small><span class="chip ${sc}">${sl}</span></span>
     <span class="gzs-c"><small>Dernière connexion</small>${gzsLast(st)}</span>
-    <span class="gzs-a"><button class="btn ${st.active ? 'light' : 'primary'} sm" data-a="gzs_toggle" data-e="${esc(st.email)}">${st.active ? 'Suspendre' : 'Réactiver'}</button><button class="btn ${on ? 'dark' : 'light'} sm" data-a="gzs_sel" data-e="${esc(st.email)}">${on ? 'Fermer' : 'Gérer'}</button></span></div>`;
+    <span class="gzs-a"><button class="btn ${st.active ? 'light' : 'primary'} sm" data-a="gzs_toggle" data-e="${esc(st.email)}">${st.active ? 'Suspendre' : 'Réactiver'}</button></span></div>`;
 }
 /* rangement : Directeur › Chefs d'équipe › Membres, par agence */
 function gzsTree(list, g, sc) {
@@ -754,9 +754,7 @@ PAGES.d_people = () => {
   const q = String(g.q || '').toLowerCase().trim(); const fa = g.fa && (g.fa === 'all' || byId(S.agencies, g.fa)) ? g.fa : 'all'; const ft = g.ft || 'all'; const fs = g.fs || 'all'; const v = g.view || 'tree';
   const all = S.staff || [];
   const list = all.filter(x => (fa === 'all' || x.agency === fa) && (v === 'tree' || ((ft === 'all' || gzsT(x.email) === ft) && (fs === 'all' || gzsStateKey(x) === fs))) && gzsMatch(x, q));
-  const pend = (S.gzsReq || []).filter(r => r.status === 'pending').length;
-  return gzsTabs('d_people') + head('Agents et postes', 'Toutes les agences : directeurs, chefs d’équipe et membres. Vous gérez chaque personne et chaque poste.', `<button class="btn light sm" data-a="k_newAgency">${ic('building', 'sm')}Nouvelle agence</button><button class="btn primary sm" data-a="gzs_form">${ic('plus', 'sm')}Créer un poste</button>`) +
-    kpis([kc('Comptes d’agence', all.length, { ico: 'users', sub: S.agencies.length + ' agences' }), kc('Actifs', all.filter(x => x.active && !x.locked).length, { ico: 'check', tone: 'ok' }), kc('Suspendus ou verrouillés', all.filter(x => !x.active || x.locked).length, { ico: 'lock', tone: all.some(x => !x.active || x.locked) ? 'warn' : '' }), kc('Demandes d’accès', pend, { ico: 'shield', tone: pend ? 'warn' : '', sub: 'en attente' })]) +
+  return gzsTabs('d_people') + head('Agents et postes', 'Toutes les agences : directeurs, chefs d’équipe et membres. Vous gérez chaque personne et chaque poste.', `<button class="btn primary sm" data-a="gzs_form">${ic('plus', 'sm')}Créer un poste</button>`) +
     `<div class="cx-toolbar gzs-bar">${gzsViewBar(g, true)}<div class="cx-search inline">${ic('search', 'sm')}<input class="input" placeholder="Nom, matricule, identifiant ou poste" aria-label="Chercher une personne" data-bind="ui.control.gzs.q" data-live value="${esc(g.q || '')}"></div>
       <select class="input sm" aria-label="Agence" data-bind="ui.control.gzs.fa"><option value="all">Toutes les agences</option>${S.agencies.map(a => `<option value="${a.id}" ${fa === a.id ? 'selected' : ''}>${esc(a.name)}${a.closed ? ' (fermée)' : ''}</option>`).join('')}</select>
       ${v === 'tree' ? '' : `<select class="input sm" aria-label="Type de poste" data-bind="ui.control.gzs.ft"><option value="all">Tous les types</option>${GZR_ORDER.map(t => `<option value="${t}" ${ft === t ? 'selected' : ''}>${GZR_TYPES[t].n}</option>`).join('')}</select>
@@ -818,7 +816,7 @@ function gzsAgFormHTML() {
     <div class="cx-actions"><button class="btn primary" data-a="gzs_agSave">${edit ? 'Enregistrer l’agence' : ic('plus', 'sm') + 'Créer l’agence'}</button><button class="btn light" data-a="gzs_agCancel">Annuler</button></div></div>`, { cls: 'gzs-formp' });
 }
 Object.assign(A, {
-  k_newAgency: () => { if (!gzsAdmOk()) { denyAccess('Création d’agence'); return commit(); } const g = G(); g.ag = { dmode: 'new', h24: 'no', zone: 'kalaban' }; g.agOpen = true; g.agErr = ''; K().agTab = 'agencies'; commit(); gzsFocus('gzs-a-name'); },
+  k_newAgency: () => { if (!gzsAdmOk()) { denyAccess('Création d’agence'); return commit(); } const g = G(); g.ag = { dmode: 'new', h24: 'no', zone: 'kalaban' }; g.agOpen = true; g.agErr = ''; K().agTab = 'agencies'; K().page = 'd_agencies'; commit(); gzsFocus('gzs-a-name'); },
   gzs_agEdit: d => { const a = byId(S.agencies, d.ag); if (!a || !gzsAdmOk()) { audit('Tentative refusée : modification d’une agence', String(d.ag || '').slice(0, 20)); denyAccess('Modification d’agence'); return commit(); } const g = G(); g.ag = { edit: a.id, name: a.name, zone: a.zone, address: a.address || '', hours: a.h24 ? '' : a.hours, h24: a.h24 ? 'yes' : 'no' }; g.agOpen = true; g.agErr = ''; commit(); gzsFocus('gzs-a-name'); },
   gzs_agCancel: () => { const g = G(); g.agOpen = false; g.agErr = ''; commit(); },
   gzs_agSave: () => {

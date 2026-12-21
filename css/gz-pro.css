@@ -1,0 +1,200 @@
+/* GOZEN Pro : finition premium de la console Agence + Admin (Bloc 10).
+   Références : shadcn/ui dashboard, Linear, Vercel Geist, Stripe Dashboard.
+   Principes : neutres froids, bordures fines, aucune ombre lourde, couleur réservée à l'action,
+   chiffres alignés, densité maîtrisée. Chargé en dernier ; ne touche que la console (.cx). */
+
+/* ---------- 1. Jetons ---------- */
+.cx.cx {
+  --bg: #F7F7F8; --panel: #FFFFFF; --panel-2: #FAFAFB; --hover: #F4F4F6; --sunk: #F1F1F4;
+  --line: #E8E8EC; --line-2: #F0F0F3; --line-3: #DCDCE2;
+  --tx: #111318; --tx-2: #5D6270; --tx-3: #8C909C;
+  --accent: #941F32; --accent-2: #B0263C; --accent-bg: rgba(148, 31, 50, .06);
+  --red: #941F32; --red-deep: #7A1828; --red-tint: #F8ECEE;
+  --ok: #18794E; --ok-bg: #EDF7F1; --warn: #9A5B05; --warn-bg: #FBF3E6; --bad: #B42335; --bad-bg: #FCEEF0;
+  --info: #2F5DA8; --info-bg: #EEF3FB; --off: #6B7080; --off-bg: #F1F1F4;
+  --sh: 0 1px 2px rgba(17, 19, 24, .04); --sh-card: 0 1px 2px rgba(17, 19, 24, .04);
+  --sh-pop: 0 16px 40px -12px rgba(17, 19, 24, .22), 0 0 0 1px rgba(17, 19, 24, .06);
+  --ch-grid: #EFEFF2; --ch-axis: #E4E4E9; --ch-accent: #941F32; --ch-soft: #F1DDE1; --ch-track: #F0F0F3;
+  --pro-r: 12px; --pro-r-sm: 8px;
+  font-size: 13.5px; letter-spacing: -.003em;
+}
+.cx.cx[data-theme=dark] {
+  --bg: #0D0E12; --panel: #141519; --panel-2: #17191E; --hover: #1C1E24; --sunk: #101115;
+  --line: rgba(255, 255, 255, .08); --line-2: rgba(255, 255, 255, .05); --line-3: rgba(255, 255, 255, .13);
+  --tx: #ECEDF0; --tx-2: #A1A5B0; --tx-3: #727684;
+  --accent: #E3566A; --accent-2: #EE6B7D; --accent-bg: rgba(227, 86, 106, .12);
+  --red: #E3566A; --red-tint: rgba(227, 86, 106, .14);
+  --ok: #43C08A; --ok-bg: rgba(67, 192, 138, .12); --warn: #E0A84A; --warn-bg: rgba(224, 168, 74, .12);
+  --bad: #F06A78; --bad-bg: rgba(240, 106, 120, .12); --info: #7FA7E0; --info-bg: rgba(127, 167, 224, .12);
+  --off: #8C909C; --off-bg: rgba(255, 255, 255, .06);
+  --sh: none; --sh-card: none; --sh-pop: 0 20px 50px -12px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .08);
+  --ch-grid: rgba(255, 255, 255, .06); --ch-axis: rgba(255, 255, 255, .1); --ch-accent: #E3566A; --ch-soft: rgba(227, 86, 106, .25);
+}
+.cx .num, .cx .cx-kpi-v, .cx td.r, .cx th.r { font-variant-numeric: tabular-nums; }
+
+/* ---------- 2. Menu latéral ---------- */
+.cx.cx { --nav: #3A0F18; --nav-2: rgba(255, 255, 255, .07); --nav-tx: rgba(255, 255, 255, .72); --nav-tx-2: rgba(255, 255, 255, .45); }
+.cx.cx[data-space=admin], .cx.cx[data-gzr=admin] { --nav: #0F1626; }
+.cx.cx[data-theme=dark] { --nav: #101115; }
+.cx.cx .cx-side { background: var(--nav); }
+.cx.cx[data-theme=dark] .cx-side { border-right: 1px solid var(--line); }
+@media (pointer: fine) and (min-width: 1241px) {
+  .cx.cx .cx-nav .cx-navi { height: 34px; min-height: 0; font-size: 13.5px; gap: 10px; padding: 0 10px; border-radius: 7px; color: var(--nav-tx); font-weight: 500; }
+  .cx.cx .cx-navg { margin-top: 2px; }
+  .cx.cx .cx-nav { gap: 1px; }
+}
+.cx.cx .cx-navi svg { opacity: .7; }
+.cx.cx .cx-navi:hover { background: rgba(255, 255, 255, .05); color: #fff; }
+.cx.cx .cx-navi[aria-current=page], .cx.cx .cx-navi.on, .cx.cx .cx-navi.is-on {
+  background: rgba(255, 255, 255, .09); color: #fff; box-shadow: inset 2px 0 0 var(--gzr, #fff);
+}
+.cx.cx .cx-navi[aria-current=page] svg { opacity: 1; }
+.cx.cx .cx-navi .cnt { min-width: 20px; height: 18px; padding: 0 6px; border-radius: 9px; font-size: 11px; font-weight: 600;
+  background: rgba(255, 255, 255, .12); color: #fff; box-shadow: none; display: inline-grid; place-items: center; }
+/* doublons du pied de menu : le badge maquette reste dans la barre du haut, le crédit Aken reste */
+.cx.cx .cx-side-foot .cx-demo, .cx.cx .cx-side-foot .cx-sess { display: none; }
+.cx.cx .cx-side-foot { color: var(--nav-tx-2); font-size: 11.5px; }
+
+/* ---------- 3. Barre du haut ---------- */
+.cx.cx .cx-top { height: 52px; background: var(--panel); border-bottom: 1px solid var(--line); box-shadow: inset 0 2px 0 var(--gzr, transparent); }
+.cx.cx[data-space=admin] .cx-top, .cx.cx[data-space=agency] .cx-top { border-bottom: 1px solid var(--line); }
+.cx.cx .cx-crumb { font-size: 13px; color: var(--tx-3); }
+.cx.cx .cx-crumb b { color: var(--tx); font-weight: 550; }
+.cx.cx .cx-search { height: 32px; border-radius: 8px; background: var(--sunk); border: 1px solid transparent; font-size: 13px; }
+.cx.cx .cx-search:focus-within { background: var(--panel); border-color: var(--line-3); }
+.cx.cx .cx-top .avatar { box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.5px var(--gzr, var(--line-3)); }
+
+/* ---------- 4. En-tête de page et onglets ---------- */
+.cx.cx .cx-hello h1, .cx.cx .cx-head h1, .cx.cx .cx-page > h1 { font-size: 21px; font-weight: 650; letter-spacing: -.02em; line-height: 1.25; }
+.cx.cx .cx-hello p, .cx.cx .cx-head p { font-size: 13px; color: var(--tx-2); max-width: 72ch; }
+.cx.cx .cx-hello, .cx.cx .cx-head { margin-bottom: 16px; }
+.cx.cx .cx-page .cx-demo { display: none; }
+.cx.cx .gzp-sectabs { gap: 2px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
+.cx.cx .gzp-sectabs button, .cx.cx .gzp-sectabs a { font-size: 13.5px; font-weight: 500; color: var(--tx-2); padding: 0 10px; height: 40px; border-radius: 0; }
+.cx.cx .gzp-sectabs [aria-current=page], .cx.cx .gzp-sectabs .on, .cx.cx .gzp-sectabs [aria-selected=true] { color: var(--tx); box-shadow: inset 0 -2px 0 var(--gzr, var(--accent)); }
+.cx.cx .gzp-sectabs .cnt, .cx.cx .gzp-sectabs .chip { height: 18px; min-width: 18px; font-size: 11px; padding: 0 5px; background: var(--sunk); color: var(--tx-2); border-radius: 9px; }
+
+/* ---------- 5. Panneaux ---------- */
+.cx.cx .cx-panel, .cx.cx .cx-card, .cx.cx .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--pro-r); box-shadow: var(--sh-card); }
+.cx.cx .cx-ph { padding: 14px 16px 10px; min-height: 0; }
+.cx.cx .cx-ph h2, .cx.cx .cx-panel h2 { font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+.cx.cx .cx-link { font-size: 12.5px; font-weight: 500; color: var(--tx-2); }
+.cx.cx .cx-link:hover { color: var(--tx); text-decoration: underline; text-underline-offset: 3px; }
+.cx.cx .cx-grid { gap: 14px; }
+
+/* ---------- 6. Chiffres clés : une seule bande façon Stripe ---------- */
+.cx.cx .cx-kpis { gap: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--pro-r); box-shadow: var(--sh-card); overflow: hidden; margin-bottom: 16px; }
+.cx.cx .cx-kpi { background: transparent; border: 0; border-radius: 0; box-shadow: none; padding: 14px 18px 16px; min-height: 0; }
+.cx.cx .cx-kpi + .cx-kpi { box-shadow: inset 1px 0 0 var(--line-2); }
+.cx.cx .cx-kpi::before, .cx.cx .cx-kpi::after { display: none; }
+.cx.cx .cx-kpi .cx-kpi-ic, .cx.cx .cx-bk-ic { display: none; }
+.cx.cx .cx-kpi.has-ic { padding-left: 18px; }
+.cx.cx .cx-kpi-l { font-size: 12.5px; font-weight: 500; color: var(--tx-2); }
+.cx.cx .cx-kpi-v { font-family: var(--f-display); font-size: 24px; font-weight: 600; letter-spacing: -.025em; color: var(--tx); margin-top: 6px; line-height: 1.15; }
+.cx.cx .cx-kpi-v small { font-size: 12px; font-weight: 500; color: var(--tx-3); letter-spacing: 0; }
+.cx.cx .cx-kpi-s { font-size: 12px; color: var(--tx-3); }
+.cx.cx .cx-delta { background: transparent; border: 1px solid currentColor; border-radius: 5px; padding: 0 5px; font-size: 11px; font-weight: 600; line-height: 17px; opacity: .9; }
+.cx.cx .cx-kpi.t-bad .cx-kpi-v, .cx.cx .cx-kpi.t-warn .cx-kpi-v { color: var(--tx); }
+.cx.cx .cx-kpi.t-bad .cx-kpi-l::before, .cx.cx .cx-kpi.t-warn .cx-kpi-l::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: var(--bad); }
+.cx.cx .cx-kpi.t-warn .cx-kpi-l::before { background: var(--warn); }
+
+/* ---------- 7. « À faire maintenant » : une boîte de réception, pas des cartes ---------- */
+.cx.cx .adm-todo { background: var(--panel); border: 1px solid var(--line); border-radius: var(--pro-r); padding: 0; margin-bottom: 16px; overflow: hidden; box-shadow: var(--sh-card); }
+.cx.cx .adm-todo-h { padding: 12px 16px; margin: 0; border-bottom: 1px solid var(--line-2); display: flex; align-items: baseline; gap: 10px; }
+.cx.cx .adm-todo-h h2 { font-size: 14px; font-weight: 600; }
+.cx.cx .adm-todo-n { font-size: 12.5px; color: var(--tx-3); }
+.cx.cx .adm-todo-g { display: block !important; grid-template-columns: none !important; }
+.cx.cx .adm-td { display: grid !important; grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1.3fr) 56px auto; align-items: center; gap: 12px;
+  min-height: 48px; padding: 6px 16px; background: none !important; border: 0; border-radius: 0; box-shadow: none !important; }
+.cx.cx .adm-td + .adm-td { border-top: 1px solid var(--line-2); }
+.cx.cx .adm-td:hover { background: var(--hover) !important; }
+.cx.cx .adm-td::before, .cx.cx .adm-td::after { display: none; }
+.cx.cx .adm-td-top { display: contents; }
+.cx.cx .adm-td-ic { grid-column: 1; grid-row: 1; width: 28px; height: 28px; border-radius: 7px; background: var(--sunk) !important; color: var(--tx-2) !important; display: grid; place-items: center; }
+.cx.cx .adm-td-top b { grid-column: 4; grid-row: 1; justify-self: end; font-family: var(--f-display); font-size: 15px; font-weight: 600; color: var(--tx); }
+.cx.cx .adm-td-l { grid-column: 2; grid-row: 1; font-size: 13.5px; font-weight: 550; color: var(--tx); margin: 0; }
+.cx.cx .adm-td-s { grid-column: 3; grid-row: 1; font-size: 12.5px; color: var(--tx-3); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cx.cx .adm-td .btn { grid-column: 5; grid-row: 1; margin: 0; }
+.cx.cx .adm-td.t-bad .adm-td-ic, .cx.cx .adm-td.t-warn .adm-td-ic { color: var(--bad) !important; background: var(--bad-bg) !important; }
+@media (max-width: 860px) {
+  .cx.cx .adm-td { grid-template-columns: 28px minmax(0, 1fr) auto; }
+  .cx.cx .adm-td-s { display: none; }
+  .cx.cx .adm-td-top b { grid-column: 3; }
+  .cx.cx .adm-td .btn { grid-column: 2 / 4; grid-row: 2; justify-self: start; }
+}
+
+/* bandeau d'action contextuelle : une ligne sobre */
+.cx.cx .adm-act { background: var(--panel); border: 1px solid var(--line); border-radius: var(--pro-r); box-shadow: none; padding: 10px 12px 10px 16px; gap: 12px; margin-bottom: 16px; }
+.cx.cx .adm-act-k { display: none; }
+.cx.cx .adm-act-s { font-size: 13px; font-weight: 500; color: var(--tx); }
+
+/* ---------- 8. Boutons ---------- */
+.cx.cx .btn { height: 34px; padding: 0 12px; border-radius: var(--pro-r-sm); font-size: 13px; font-weight: 550; box-shadow: none; gap: 6px; letter-spacing: -.005em; max-width: 320px; }
+.cx.cx .btn.sm { height: 30px; padding: 0 10px; font-size: 12.5px; border-radius: 7px; }
+.cx.cx .btn.primary { background: var(--accent); color: #fff; border: 1px solid transparent; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 1px 1px rgba(17, 19, 24, .08); }
+.cx.cx .btn.primary:hover { background: var(--accent-2); }
+.cx.cx[data-theme=dark] .btn.primary { color: #fff; }
+.cx.cx .btn.light, .cx.cx .btn.ghost, .cx.cx .btn.secondary { background: var(--panel); color: var(--tx); border: 1px solid var(--line-3); }
+.cx.cx .btn.light:hover, .cx.cx .btn.secondary:hover { background: var(--hover); }
+.cx.cx .btn.dark { background: var(--tx); color: var(--panel); border: 1px solid transparent; }
+.cx.cx .btn svg { width: 15px; height: 15px; opacity: .85; }
+@media (pointer: coarse) { .cx.cx .btn, .cx.cx .btn.sm { min-height: 44px; } }
+
+/* ---------- 9. Pastilles d'état ---------- */
+.cx.cx .chip { height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 500; gap: 6px; background: var(--off-bg); color: var(--tx-2); border: 0; box-shadow: none; }
+.cx.cx .chip.ok { background: var(--ok-bg); color: var(--ok); }
+.cx.cx .chip.warn { background: var(--warn-bg); color: var(--warn); }
+.cx.cx .chip.bad { background: var(--bad-bg); color: var(--bad); }
+.cx.cx .chip.info { background: var(--info-bg); color: var(--info); }
+.cx.cx .cx-demo { height: 24px; border-radius: 6px; font-size: 12px; background: var(--sunk); color: var(--tx-2); border: 0; }
+.cx.cx .cx-pill { border-radius: 6px; font-size: 12px; background: var(--sunk); color: var(--tx-2); border: 0; }
+.cx.cx .cx-live { font-size: 12.5px; }
+
+/* ---------- 10. Tableaux et listes ---------- */
+.cx.cx .tbl { font-size: 13px; }
+.cx.cx .tbl th { height: 36px; font-size: 12px; font-weight: 500; color: var(--tx-3); text-transform: none; letter-spacing: 0; background: var(--panel-2); border-bottom: 1px solid var(--line); }
+.cx.cx .tbl td { height: 44px; border-bottom: 1px solid var(--line-2); padding-top: 8px; padding-bottom: 8px; }
+.cx.cx .tbl tbody tr:last-child td { border-bottom: 0; }
+.cx.cx .tbl tbody tr:hover td { background: var(--hover); }
+.cx.cx .cx-li, .cx.cx .cx-alert { border-radius: 0; }
+.cx.cx .cx-feed li { padding: 9px 0; }
+.cx.cx .cx-feed-ic { background: var(--sunk); color: var(--tx-2); border-radius: 7px; }
+.cx.cx .cx-feed b { font-size: 13px; font-weight: 550; }
+.cx.cx .cx-feed span, .cx.cx .cx-feed time { font-size: 12px; color: var(--tx-3); }
+
+/* ---------- 11. Formulaires ---------- */
+.cx.cx .input, .cx.cx select.input, .cx.cx textarea.input { height: 36px; border-radius: var(--pro-r-sm); border: 1px solid var(--line-3); background: var(--panel); font-size: 13.5px; box-shadow: 0 1px 1px rgba(17, 19, 24, .03); }
+.cx.cx textarea.input { height: auto; }
+.cx.cx .input.sm { height: 30px; font-size: 12.5px; }
+.cx.cx .input:focus, .cx.cx .input:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); outline: 0; }
+.cx.cx label, .cx.cx .lbl { font-size: 12.5px; font-weight: 500; color: var(--tx-2); }
+.cx.cx .cx-seg { background: var(--sunk); border-radius: var(--pro-r-sm); padding: 2px; border: 0; }
+.cx.cx .cx-seg button { height: 28px; border-radius: 6px; font-size: 12.5px; font-weight: 500; color: var(--tx-2); }
+.cx.cx .cx-seg button[aria-pressed=true], .cx.cx .cx-seg .on { background: var(--panel); color: var(--tx); box-shadow: 0 1px 2px rgba(17, 19, 24, .08), 0 0 0 1px var(--line); }
+
+/* ---------- 12. Feuilles et modales ---------- */
+.cx.cx .cx-drawer, .cx.cx .cx-modal { border-radius: 14px; box-shadow: var(--sh-pop); border: 0; }
+.cx.cx .cx-drawer { border-radius: 14px 0 0 14px; }
+
+/* ---------- 13. Graphiques et carte ---------- */
+.cx.cx .cx-mapbox { border-radius: 10px; overflow: hidden; }
+.cx.cx .cx-legend { font-size: 12px; color: var(--tx-2); }
+.cx.cx .cx-bar { height: 6px; border-radius: 3px; background: var(--ch-track); }
+.cx.cx .cx-bar i { border-radius: 3px; background: var(--tx); opacity: .75; }
+.cx.cx .cx-donut text { font-family: var(--f-display); }
+
+/* ---------- 14. Bandeau « client en cours » : discret ---------- */
+.cx.cx .gf-bar { background: var(--accent-bg) !important; color: var(--tx) !important; border-bottom: 1px solid var(--line); box-shadow: inset 3px 0 0 var(--accent); }
+
+/* lignes à faire : action secondaire, la couleur reste pour la page */
+.cx.cx .adm-td .btn.primary, .cx.cx .adm-td .btn { background: var(--panel); color: var(--tx); border: 1px solid var(--line-3); box-shadow: none; }
+.cx.cx .adm-td .btn:hover { background: var(--hover); }
+.cx.cx .adm-td > *, .cx.cx .adm-td-top > * { align-self: center !important; margin-top: 0 !important; margin-bottom: 0 !important; }
+.cx.cx .gzp-sectabs button { box-shadow: none; }
+.cx.cx .gf-bar { min-height: 44px; padding: 6px 16px; font-size: 13px; }
+.cx.cx .gf-bar .btn { height: 30px; }
+.cx.cx .gf-bar > b { background: var(--panel); color: var(--accent); border: 1px solid var(--line); border-radius: 6px; padding: 0 7px; }
+
+/* ---------- 15. Mouvement ---------- */
+.cx.cx .btn, .cx.cx .cx-navi, .cx.cx .adm-td, .cx.cx .tbl td { transition: background-color .12s ease, color .12s ease, border-color .12s ease; }
+@media (prefers-reduced-motion: reduce) { .cx.cx * { transition: none !important; animation: none !important; } }

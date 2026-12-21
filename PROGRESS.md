@@ -183,3 +183,9 @@ Reste à faire :
 - [x] Organigramme (Arbre, Liste, Par agence), « + » sur l'arbre, identité de rôle et carte de compte.
 - [x] Garde central de sécurité (257 règles), 30 tests d'attaque refusés, correctifs de l'audit.
 - [ ] Côté serveur (production) : refaire tous ces contrôles dans l'API (voir docs/backend/api.md section 16).
+
+## Bloc 10 (21/12/2026) — finition premium Agence + Admin
+- [x] Design system pro (gz-pro.css), clair et sombre
+- [x] Désencombrement : doublons, actions rapides de remplissage, tuiles et graphiques en double
+- [x] Planning H24 en vrai calendrier
+- [x] Pages métier, organigramme, Argent, identité de compte affinés

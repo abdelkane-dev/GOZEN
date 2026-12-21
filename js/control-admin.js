@@ -44,7 +44,7 @@ function admTodo() {
 }
 const admBtnAttrs = x => `data-a="${x.a}"${x.p ? ` data-p="${x.p}"` : ''}${x.t ? ` data-t="${x.t}"` : ''}${x.id ? ` data-id="${x.id}"` : ''}${x.v ? ` data-v="${x.v}"` : ''}${x.e ? ` data-e="${x.e}"` : ''}${x.f ? ` data-f="${x.f}"` : ''}${x.k ? ` data-k="${x.k}"` : ''}`;
 function admTodoHTML() {
-  const L = admTodo(); const tot = L.filter(x => x.n).length;
+  const L = admTodo().filter(x => x.n); const tot = L.length; /* Bloc 10 : seulement ce qui attend vraiment */
   return `<section class="adm-todo" aria-labelledby="adm-todo-h"><div class="adm-todo-h"><h2 id="adm-todo-h">À faire maintenant</h2><span class="adm-todo-n">${tot ? `${tot} sujet${tot > 1 ? 's' : ''} en attente` : 'Tout est à jour'}</span></div>
     <div class="adm-todo-g">${L.map(x => `<article class="adm-td${x.n ? ' is-on t-' + (x.tone || 'off') : ''}"><div class="adm-td-top"><span class="adm-td-ic" aria-hidden="true">${ic(x.ic, 'sm')}</span><b class="num">${x.show ?? x.n}</b></div><span class="adm-td-l">${x.l}</span><span class="adm-td-s">${esc(x.s)}</span><button class="btn ${x.n ? 'primary' : 'light'} sm" ${admBtnAttrs(x)}${x.a === 'k_admNudge' && !x.n ? ' disabled' : ''}>${x.b}${ic('chev', 'sm')}</button></article>`).join('')}</div></section>`;
 }
@@ -77,7 +77,7 @@ function admActs(page) {
   };
   const m = M[page]; if (!m) return '';
   const list = m[1].filter(Boolean); if (!list.some(x => x.pri)) list[0].pri = 1;
-  return `<div class="adm-act" role="region" aria-label="Actions principales"><div class="adm-act-t"><span class="adm-act-k">Actions principales</span><span class="adm-act-s">${esc(m[0])}</span></div><div class="adm-act-b">${list.map(x => `<button class="btn ${x.pri ? 'primary' : 'light'} sm" ${admBtnAttrs(x)}>${ic(x.i, 'sm')}${esc(x.l)}</button>`).join('')}</div></div>`;
+  return `<div class="adm-act" role="region" aria-label="Actions principales"><div class="adm-act-t"><span class="adm-act-s">${esc(m[0])}</span></div><div class="adm-act-b">${list.map(x => `<button class="btn ${x.pri ? 'primary' : 'light'} sm" ${admBtnAttrs(x)}>${ic(x.i, 'sm')}${esc(x.l)}</button>`).join('')}</div></div>`;
 }
 function admPricingNow() { return JSON.parse(JSON.stringify({ tariffs: S.settings.tariffs, commission: S.settings.commission * 100, dcashIn: dcashRate('in') * 100, dcashOut: dcashRate('out') * 100, zenBase: S.settings.zenBase, zenPerKm: S.settings.zenPerKm, packs: S.settings.packs, rentDay: S.settings.rentDay, rentWeek: S.settings.rentWeek })); }
 
@@ -159,7 +159,7 @@ const admRecipients = to => [...(to !== 'clients' ? S.partners.filter(p => p.sta
     };
   }
   const home0 = PAGES.d_home;
-  PAGES.d_home = () => { const h = home0(); if (K().role !== 'admin') return h; const i = h.indexOf('<div class="cx-bigkpis">'); return i < 0 ? admTodoHTML() + h : h.slice(0, i) + admTodoHTML() + h.slice(i); };
+  PAGES.d_home = () => { const h = home0(); if (K().role !== 'admin') return h; const i = h.indexOf('<div class="cx-kpis'); return i < 0 ? admTodoHTML() + h : h.slice(0, i) + admTodoHTML() + h.slice(i); };
   const rc0 = R.control;
   R.control = function () { if (S.ui.control.authed && S.ui.control.role === 'admin') admSeed(); return rc0(); };
 }

@@ -281,3 +281,68 @@ button.gzo-main:hover{background:var(--hover)}
   .gzs-once-t{animation-duration:60s!important}
   .gzs-once-bar{display:none}
 }
+
+/* ===== Finition : organigramme façon Figma / Rippling, liste dense ===== */
+.gzs-act{min-height:40px;background:color-mix(in srgb,var(--gzr,#8C1D2C) 8%,var(--panel));color:var(--tx);border-bottom:1px solid color-mix(in srgb,var(--gzr,#8C1D2C) 25%,var(--line));box-shadow:inset 3px 0 0 var(--gzr,#8C1D2C);font-size:13px}
+.gzs-act svg{color:var(--gzr,#8C1D2C)}
+.gzs-act .grow > span{opacity:1;color:var(--tx-2)}
+.gzs-act .btn{min-height:32px;background:var(--panel);color:var(--tx);border:1px solid var(--line-3)}
+.gzs-act .btn:hover{background:var(--hover)}
+.gzs-act.is-ro{background:var(--panel-2);box-shadow:inset 3px 0 0 var(--tx-3)} .gzs-act.is-ro .btn{color:var(--tx)}
+.gzs-views,.gzo-seg{border-radius:9px;padding:3px}
+.gzs-views button,.gzo-seg button{min-height:30px;padding:0 12px;border-radius:7px;font-weight:550}
+.gzo{border-radius:10px;box-shadow:none}
+.gzo-tools{padding:8px 10px}
+.gzo-zoom,.gzo-all{border-radius:8px}
+.gzo-zoom button{min-width:32px;min-height:32px;border-radius:6px}
+.gzo-all{min-height:32px;padding:0 12px}
+.gzo-scroll{background-image:radial-gradient(color-mix(in srgb,var(--line-3) 70%,transparent) 1px,transparent 1.2px)}
+.gzo{--gzo-line:color-mix(in srgb,var(--line-3) 85%,transparent);--gzo-w:216px}
+.gzo-node{min-height:56px;border-radius:10px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.gzo-node::before{left:-1px;top:-1px;bottom:-1px;width:3px;border-radius:10px 0 0 10px}
+.gzo-main{gap:10px;padding:8px 6px 8px 12px;border-radius:10px}
+.gzo-t b{font-size:13px;font-weight:600}
+.gzo-t > span{font-size:12px}
+.gzo-t small{font-size:11.5px;color:var(--tx-2)}
+.gzo-av{box-shadow:none}
+.gzo-av::after{width:9px;height:9px}
+.gzo-tile{width:32px;height:32px;border-radius:8px;background:transparent;border:1px solid var(--line);color:var(--tx-3)}
+.gzo-tile.is-brand{border-color:transparent}
+.gzo-root{border-color:var(--line-3)}
+/* « + » discret, rond et contour */
+.gzo-add{width:26px;height:26px;align-self:center;margin-right:8px;border:1px solid var(--line-3);border-radius:50%;color:var(--tx-3);background:var(--panel)}
+.gzo-add svg{width:13px;height:13px}
+.gzo-add:hover{background:var(--panel);border-color:var(--tx-3);color:var(--tx)}
+.gzo-add::before{content:"";position:absolute;inset:-9px}
+.gzo-add{position:relative}
+.gzo-node.is-on{border-color:var(--tx-3);box-shadow:0 0 0 3px color-mix(in srgb,var(--gzr) 18%,transparent)}
+.gzo-node.is-hit{border-color:var(--warn);background:var(--panel);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 22%,transparent)}
+.gzo-fold{height:22px;font-size:11.5px;font-weight:600;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.gzo[data-lay=chart] .gzo-ul::before,.gzo[data-lay=chart] .gzo-ul > .gzo-li::before,.gzo[data-lay=chart] .gzo-ul > .gzo-li::after{border-width:1px}
+/* liste : vrai tableau dense, lignes de 44 px */
+.gzs-tblw{border-radius:10px;box-shadow:none;padding:0}
+.gzs-tbl th{height:36px;font-size:12px;font-weight:500;color:var(--tx-2);text-transform:none;letter-spacing:0;background:var(--panel-2)}
+.gzs-tbl th button{min-height:36px}
+.gzs-tbl td{height:44px;padding-top:4px;padding-bottom:4px;font-size:13px;font-variant-numeric:tabular-nums}
+.gzs-tbl .gzs-who{min-height:36px}
+.gzs-tbl .avatar{width:26px;height:26px;font-size:11px}
+/* rangement par agence et fiche */
+.gzs-ag{border-radius:10px;box-shadow:none}
+.gzs-ag-h .cx-li-ic{background:transparent;border:1px solid var(--line);color:var(--tx-3)}
+.gzs-row{min-height:48px;padding:4px 16px}
+.gzs-row .gzs-c small{font-size:11.5px;color:var(--tx-2)}
+.gzs-detail{border-top:0;box-shadow:inset 0 2px 0 var(--gzr);border-radius:10px}
+.gzs-seg button{min-height:40px;border-radius:8px}
+.gzs-seg button[aria-pressed=true]{background:var(--panel);border-color:var(--tx-3);box-shadow:inset 0 0 0 1px var(--tx-3)}
+.gzs-task{min-height:44px}
+.gzs-once-ic{border-radius:10px;background:transparent;border:1px solid var(--line);color:var(--tx-2)}
+.gzs-cred .pw dd{font-variant-numeric:tabular-nums;color:var(--tx)}
+.gzs-once-bar i{background:var(--tx-2)}
+/* agences : libellés en casse normale */
+.cx .gzs-agact .btn{min-height:32px}
+.cx [class*="acts-h"],.cx .adm-acts-k,.cx .adm-act-h{text-transform:none;letter-spacing:0}
+@media (pointer:fine){
+  .gzs-form .cx-actions .btn,.gzs-detail .cx-actions .btn,.gzs-me .btn,.gzs-first .btn,.gzs-agact .btn,.gzs-req .btn,.gzs-inl .btn,.gzs-danger .btn,.gzs-once .btn,.gzs-under .btn{min-height:34px}
+  .gzs-form .input,.gzs-detail .input,.gzs-me .input,.gzs-first .input,.gzs-req .input,.gzs-inl .input,.gzs-bar .input{min-height:36px}
+}
+@media (pointer:coarse){.gzo-zoom button,.gzs-views button,.gzo-seg button,.gzo-all{min-height:44px}.gzo-add{width:32px;height:32px}}

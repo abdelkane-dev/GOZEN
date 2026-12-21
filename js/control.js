@@ -651,27 +651,20 @@ PAGES.d_home = () => {
   const wVals = [...Array(7)].map((_, i) => ecoD(now() - (6 - i) * 86400000)); // modèle économique commun
   const recent = feed.slice(0, 6);
   const agN = S.agencies.length;
-  return `<div class="cx-hello"><div><h1>Tableau de bord</h1><p>${dayLong()} · toutes agences · Bamako</p></div><div class="cx-head-r">${demoNote}<button class="btn light sm" data-a="k_page" data-p="d_missions">${ic('list', 'sm')}Missions</button><button class="btn primary sm" data-a="k_page" data-p="d_fleet">${ic('map', 'sm')}Carte de flotte</button></div></div>` +
-    `<div class="cx-bigkpis">${[
-      ['users', 'Clients actifs ce mois', EH.clients + S.clients.length, EH.dClients],
-      ['moto', 'Pilotes actifs', EH.pilots, EH.dPilots],
-      ['building', 'Agences', agN, `${agN} ouvertes`],
-      ['wallet', 'Courses payées (30 j)', String((EH.volume / 1e6).toFixed(1)).replace('.', ',') + ' M', EH.dVolume, 'FCFA'],
-    ].map(([i, l, v, d, u], n) => `<div class="cx-bk" style="--i:${n}"><span class="cx-bk-ic" aria-hidden="true">${ic(i)}</span><div class="cx-bk-m"><b class="num">${typeof v === 'number' ? `<span data-count="${Math.round(v)}">${fmt(v)}</span>` : v}${u ? ` <small>${u}</small>` : ''}</b><span>${l}</span>${d.startsWith('+') ? `<em class="cx-delta up">${d}</em>` : `<em class="cx-bk-s">${d}</em>`}</div></div>`).join('')}</div>` +
+  return `<div class="cx-hello"><div><h1>Tableau de bord</h1><p>${dayLong()} · toutes agences · Bamako</p></div></div>` +
     kpis([kc('Missions du jour', today.length + EH.ridesNow, { ico: 'navi', d: EH.dRides, spark: days, sparkTone: 'accent' }),
-      kc('Missions terminées', done, { ico: 'check', sub: 'les autres sont en route ou annulées', spark: ecoSpark('rides'), sparkTone: 'ok' }),
-      kc('Missions annulées', canc, { ico: 'x', goodDown: true, sub: 'environ 4 sur 100', spark: ecoSpark('canc'), sparkTone: 'bad' }),
-      kc('Recharges de Zen', mfc(zenSold + EH.zenNow), { ico: 'bolt', spark: ecoSpark('zen'), sparkTone: 'champ' }),
-      kc('Commission prise en Zen (30 j)', mfc(EH.zen30), { ico: 'chart', sub: 'toutes agences' })]) +
+      kc('Courses payées (30 j)', String((EH.volume / 1e6).toFixed(1)).replace('.', ',') + ' M FCFA', { ico: 'wallet', d: EH.dVolume }),
+      kc('Pilotes actifs', fmt(EH.pilots), { ico: 'moto', d: EH.dPilots }),
+      kc('Clients actifs ce mois', fmt(EH.clients + S.clients.length), { ico: 'users', d: EH.dClients }),
+      kc('Commission prise en Zen (30 j)', mfc(EH.zen30), { ico: 'chart', sub: `${agN} agences · annulées : ${canc}` })]) +
   `<div class="cx-grid g-home">
     <section class="cx-panel cx-mapcard"><div class="cx-ph"><h2>Flotte en temps réel</h2><div class="cx-ph-r"><span class="cx-live"><i></i>${live.length} trajets actifs</span><button class="cx-link" data-a="k_page" data-p="d_fleet">Voir tout</button></div></div>
       <div class="cx-mapbox cx-home-map">${mapSVG({ key: 'home', noZoomUI: true, theme: dk ? 'dark' : 'light', fleet: fleetMarkers(), routes: live, agencies: true, pad: [24, 24, 52, 24] })}
       <div class="cx-legend cx-map-leg">${['mission', 'free', 'off', 'alert'].map(s => `<span><i style="background:${col[s]}"></i>${FLEET_LBL[s]} <b class="num">${fc[s]}</b></span>`).join('')}</div></div></section>
     ${panel('Activité récente', `<ol class="cx-feed">${recent.map(r => `<li class="t-${r.tone}"><span class="cx-feed-ic">${ic(r.tone === 'bad' ? 'alert' : r.tone === 'champ' ? 'shield' : r.tone === 'ok' ? 'moto' : 'box', 'sm')}</span><div class="grow"><b>${esc(r.t)}</b><span>${esc(r.s)}</span></div><time class="num">${when(r.ts).replace('il y a ', '')}</time></li>`).join('')}</ol>`, { right: `<button class="cx-link" data-a="k_page" data-p="d_security">Voir tout</button>`, cls: 'cx-feedp' })}
-    ${panel('Graphique d’activité', `<div class="cx-actv"><b class="num">${fmt(wVals.reduce((a, b) => a + b, 0))}</b><span>commandes sur 7 jours</span><em class="cx-delta up">+9,4 %</em></div>` + areaChart(wVals, wLbl, { label: 'Commandes des 7 derniers jours', h: 196, w: 420 }), { right: '<span class="cx-pill">7 jours</span>' })}
+    ${panel('Répartition des services', `<div class="cx-donut">${donut(svcSplit, { center: '100 %', sub: 'des commandes', size: 132, thick: 14 })}<div class="grow">${legendHTML(svcSplit.map(p => ({ ...p, show: p.v + ' %' })))}</div></div>`)}
   </div>
-  <div class="cx-grid g-3" style="margin-top:16px">${panel('Commandes par jour', areaChart(days, lbl, { label: 'Commandes par jour', h: 190, vals2: prev }) + '<div class="cx-legend"><span><i style="background:var(--ch-accent)"></i>14 derniers jours</span><span><i class="dash"></i>Période précédente</span></div>', { cls: 'span2', right: '<span class="muted small">Toutes agences</span>' })}
-  ${panel('Répartition des services', `<div class="cx-donut">${donut(svcSplit, { center: '100 %', sub: 'des commandes', size: 132, thick: 14 })}<div class="grow">${legendHTML(svcSplit.map(p => ({ ...p, show: p.v + ' %' })))}</div></div>`)}</div>
+  <div class="cx-grid" style="margin-top:16px">${panel('Commandes par jour', areaChart(days, lbl, { label: 'Commandes par jour', h: 190, vals2: prev }) + '<div class="cx-legend"><span><i style="background:var(--ch-accent)"></i>14 derniers jours</span><span><i class="dash"></i>Période précédente</span></div>', { right: '<span class="muted small">Toutes agences</span>' })}</div>
   <div class="cx-grid g-21" style="margin-top:16px">${panel('Agences', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Agence</th><th>Responsable</th><th class="r">Ventes de Zen (30 j)</th><th class="r">Activations</th><th>Tendance</th><th>Performance</th></tr></thead><tbody>${S.agencies.map(a => `<tr><td><b>${esc(a.name)}</b></td><td>${esc(a.manager)}</td><td class="r">${fcfa(a.sales)}</td><td class="r">${a.activations}</td><td>${spark(serie(hashStr(a.id), 12, 50), 'accent', 70, 22)}</td><td><div class="cx-bar sm"><i style="width:${Math.round(a.sales / 20000)}%"></i></div></td></tr>`).join('')}</tbody></table></div>`, { flush: true })}
   ${panel('Alertes', [...S.sec.alerts.slice(0, 2).map(a => [a.level === 'bad' ? 'bad' : 'warn', 'Sécurité', a.text, a.ts]), ...FLEET_ALERTS.slice(0, 2).map(([, h, b, t]) => [t, h, b, now() - 6 * 60000])].map(([t, h, b, ts]) => `<div class="cx-alert"><i class="cx-sev ${t}"></i><div class="grow"><b>${esc(h)}</b><span>${esc(b)}</span></div><span class="tiny muted">${when(ts)}</span></div>`).join(''), { right: `<button class="cx-link" data-a="k_page" data-p="d_security">Tout voir</button>` })}</div>`;
 };
