@@ -126,3 +126,63 @@ Object.assign(A, {
 });
 /* changer de type de période revient à la période en cours */
 { const fp = A.k_finPer; A.k_finPer = d => { K().finOff = 0; fp(d); }; }
+
+/* ---------- 4. pointage des heures : géré par l'agence, résumé pour l'Admin ----------
+   Horaire prévu : 8 h à 17 h avec 1 h de pause, du lundi au samedi. Retard : arrivée plus de 10 minutes après l'heure.
+   L'arrivée du jour vient de la vraie « prise de poste » de l'agent ; les jours passés sont simulés (stables).
+   La directrice ou le chef valide les heures du mois ; l'Admin ne fait que voir le résumé, qui sert à la prime d'assiduité. */
+const GZB_START = 8 * 60, GZB_END = 17 * 60, GZB_LATE = 10, GZB_PAUSE = 60;
+const gzbHm = m => `${String(Math.floor(m / 60)).padStart(2, '0')} h ${String(m % 60).padStart(2, '0')}`;
+const gzbBooks = () => (S.books || (S.books = { clockOk: {} }));
+function gzbClockDays(x, month) {
+  month = month || trMonth(); const [y, m] = month.split('-').map(Number); const t = gzbD0(now()); const days = [];
+  const real = typeof gzqS === 'function' ? (gzqS().shifts || []) : [];
+  for (let d = new Date(y, m - 1, 1); d.getMonth() === m - 1 && +d <= +t; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+    const key = d.toISOString().slice(0, 10); const l = gzbDm(d, { weekday: 'short', day: 'numeric' }).replace('.', '');
+    if (d.getDay() === 0) { days.push({ key, l, off: true }); continue; }
+    const today = +d === +t;
+    if (today) {
+      const o = real.filter(s => s.who === x.name && s.kind === 'open' && +gzbD0(s.ts) === +t).pop(); const c = real.find(s => s.who === x.name && s.kind === 'close' && +gzbD0(s.ts) === +t);
+      if (!o) { days.push({ key, l, today: true, none: true }); continue; }
+      const inn = new Date(o.ts).getHours() * 60 + new Date(o.ts).getMinutes(); const out = c ? new Date(c.ts).getHours() * 60 + new Date(c.ts).getMinutes() : null;
+      days.push({ key, l, today: true, inn, out, late: Math.max(0, inn - GZB_START - GZB_LATE) ? inn - GZB_START : 0, min: out != null ? Math.max(0, out - inn - GZB_PAUSE) : 0 }); continue;
+    }
+    const h = gzbHash(x.email + key);
+    if (h % 37 === 0) { days.push({ key, l, absent: true }); continue; }
+    const late = h % 100 < 7 ? 11 + h % 25 : 0; const inn = late ? GZB_START + late : GZB_START - 12 + (h >> 3) % 20; const out = GZB_END + (h >> 6) % 30;
+    days.push({ key, l, inn, out, late, min: out - inn - GZB_PAUSE });
+  }
+  return days;
+}
+function gzbClock(x, month) {
+  const days = gzbClockDays(x, month); const work = days.filter(d => !d.off && !d.none);
+  return { days, min: work.reduce((s, d) => s + (d.min || 0), 0), worked: work.filter(d => !d.absent).length, late: work.filter(d => d.late).length, lateMin: work.reduce((s, d) => s + (d.late || 0), 0), absent: work.filter(d => d.absent).length };
+}
+const gzbHours = min => `${fmt(Math.floor(min / 60))} h${min % 60 ? ' ' + String(min % 60).padStart(2, '0') : ''}`;
+const gzbClockOk = (ag, month) => gzbBooks().clockOk[(month || trMonth()) + ':' + ag];
+/* la prime d'assiduité suit le pointage : aucune absence et au plus 2 retards dans le mois */
+{
+  const b0 = gzbBonus;
+  gzbBonus = function (x, month) {
+    const B = b0(x, month); if (!B.lines.length) return B;
+    const C = gzbClock(x, month); const ok = C.absent === 0 && C.late <= 2; const i = B.lines.length - 1;
+    B.lines[i] = { l: `Pointage : ${gzbHours(C.min)}, ${C.late} retard${C.late > 1 ? 's' : ''}, ${C.absent} absence${C.absent > 1 ? 's' : ''}`, why: `${fmt(GZB_PRESENCE)} F si aucune absence et au plus 2 retards`, amt: ok ? GZB_PRESENCE : 0 };
+    B.total = B.lines.reduce((s, l) => s + l.amt, 0); B.clock = C; return B;
+  };
+}
+/* Admin : on voit si chaque agence a validé les heures du mois (lecture seule) */
+{
+  const p0 = gzbPrimesHTML;
+  gzbPrimesHTML = function () {
+    const ags = [...new Set((S.staff || []).filter(x => x.active).map(x => x.agency))];
+    const st = ags.map(a => { const v = gzbClockOk(a); return `<span class="chip ${v ? 'ok' : 'warn'}">${esc(agencyName(a))} : ${v ? 'heures validées le ' + dmy(v.ts) : 'heures à valider par l’agence'}</span>`; }).join(' ');
+    return p0().replace('<div class="tbl-wrap">', `<p class="gzb-lead gzb-chips">${st}</p><div class="tbl-wrap">`);
+  };
+}
+A.k_clockOk = () => {
+  const k = K(); if (k.role === 'admin' || !canAccess('a_clock')) { denyAccess('Pointage de l’équipe'); commit(); return; }
+  const ag = k.agency; if (gzbClockOk(ag)) return;
+  gzbBooks().clockOk[trMonth() + ':' + ag] = { ts: now(), by: currentActor().name };
+  audit(`Heures de ${trMonthName()} validées`, agencyName(ag)); commit(); toast('control', 'Heures du mois validées et transmises pour la paie');
+};
+A.k_clockSel = d => { K().clockSel = (S.staff || []).some(x => x.email === d.e) && K().clockSel !== d.e ? d.e : ''; commit(); };

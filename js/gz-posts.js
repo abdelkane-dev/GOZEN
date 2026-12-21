@@ -18,7 +18,7 @@ const GZ_MENU = {
     ['Accueil', 'grid', [['a_home', 'Vue du jour'], ['a_brief', 'Bilan de l’agence']]],
     ['Validations', 'check', [['a_approve', 'À valider'], ['a_cash', 'Caisse de l’agence']]],
     ['Activité', 'map', [['a_tickets', 'Réclamations'], ['a_disputes', 'Litiges'], ['a_ops', 'Courses en cours'], ['a_map', 'Carte en direct'], ['a_dossiers', 'Dossiers pilotes'], ['a_motos', 'Motos']]],
-    ['Équipe', 'users', [['a_planning', 'Planning H24'], ['a_perf', 'Performance'], ['a_posts', 'Postes et comptes'], ['a_team', 'Droits de l’équipe']]],
+    ['Équipe', 'users', [['a_planning', 'Planning H24'], ['a_perf', 'Performance'], ['a_clock', 'Pointage'], ['a_posts', 'Postes et comptes'], ['a_team', 'Droits de l’équipe']]],
     ['Objectifs et rapports', 'chart', [['a_goals', 'Objectifs du mois'], ['a_reports', 'Rapports à envoyer']]],
     ['Mon compte', 'user', [['a_wallet', 'Mon profil'], ['a_shift', 'Début et fin de poste'], ['a_fiche', 'Chercher une personne'], ['a_guide', 'Que faire si…'], ['a_rights', 'Mes droits']]],
   ],
@@ -27,7 +27,7 @@ const GZ_MENU = {
     ['Validations', 'check', [['a_approve', 'À valider'], ['a_refunds', 'Remboursements à verser'], ['a_cash', 'Caisse du jour']]],
     ['Guichet et pilotes', 'idcard', [['a_flow', 'File du guichet'], ['a_zen', 'Vendre des Zen'], ['a_desk', 'Clients et commandes'], ['a_dossiers', 'Dossiers pilotes'], ['a_vcheck', 'Contrôle du véhicule']]],
     ['Terrain et support', 'map', [['a_tickets', 'Réclamations'], ['a_ops', 'Courses en cours'], ['a_map', 'Carte en direct'], ['a_disputes', 'Litiges'], ['a_crash', 'Accidents et constats']]],
-    ['Équipe', 'users', [['a_planning', 'Planning H24'], ['a_perf', 'Performance'], ['a_posts', 'Postes et comptes'], ['a_team', 'Droits de l’équipe']]],
+    ['Équipe', 'users', [['a_planning', 'Planning H24'], ['a_perf', 'Performance'], ['a_clock', 'Pointage'], ['a_posts', 'Postes et comptes'], ['a_team', 'Droits de l’équipe']]],
     ['Mon compte', 'user', [['a_wallet', 'Mon profil'], ['a_shift', 'Début et fin de poste'], ['a_fiche', 'Chercher une personne'], ['a_guide', 'Que faire si…'], ['a_rights', 'Mes droits']]],
   ],
   cash: [
@@ -944,3 +944,24 @@ Object.assign(A, {
     if (d.v === 'send') { x.status = 'sent'; x.ts = now(); x.by = gzqMe(); return gzqOk('Rapport envoyé à l’administration', 'Rapport envoyé', x.kind); }
   },
 });
+
+/* Bloc 12 : pointage des heures de l'équipe. L'agence le gère et valide le mois ; l'Admin ne voit que le résumé. */
+gzqPage('a_clock', 'clock', 'Pointage', () => {
+  const staff = gzqStaffAg(true); const sel = K().clockSel; const ok = gzbClockOk(K().agency);
+  const today = c => { const d = c.days.find(x => x.today); return !d ? 'Repos' : d.none ? '<span class="chip warn">Pas encore pointé</span>' : `Arrivé à ${gzbHm(d.inn)}${d.late ? ` <span class="chip warn">${d.late} min de retard</span>` : ''}${d.out != null ? ' · parti à ' + gzbHm(d.out) : ''}`; };
+  const rows = staff.map(x => { const C = gzbClock(x); const open = sel === x.email; return `<tr><td><button class="gzb-who" data-a="k_clockSel" data-e="${esc(x.email)}" aria-expanded="${open}"><b>${esc(x.name)}</b><small>${esc(x.post || '')}</small></button></td><td>${today(C)}</td><td class="r num">${gzbHours(C.min)}</td><td class="r num">${C.worked}</td><td class="r num">${C.late}</td><td class="r num">${C.absent}</td></tr>${open ? `<tr class="gzb-det"><td colspan="6"><div class="gzb-days">${C.days.map(d => `<span class="${d.off ? 'off' : d.absent ? 'abs' : d.late ? 'late' : d.none ? 'none' : ''}"><b>${esc(d.l)}</b>${d.off ? 'Repos' : d.absent ? 'Absent' : d.none ? 'À pointer' : '<i>' + gzbHm(d.inn) + '</i><i>' + (d.out != null ? gzbHm(d.out) : 'en poste') + '</i>'}</span>`).join('')}</div></td></tr>` : ''}`; }).join('');
+  return head('Pointage', `${gzqTeamSub()} · ${trMonthName()} · horaire prévu de 8 h à 17 h, du lundi au samedi`) +
+    panel('', `<div class="tbl-wrap"><table class="tbl gzb-tbl"><thead><tr><th>Membre</th><th>Aujourd’hui</th><th class="r">Heures du mois</th><th class="r">Jours</th><th class="r">Retards</th><th class="r">Absences</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="gzq-acts gzq-foot">${ok ? `<span class="chip ok">Heures du mois validées le ${dmy(ok.ts)} par ${esc(ok.by)}</span>` : gzqB('Valider les heures du mois', 'k_clockOk', {}, 'primary', 'check')}</div>
+      <p class="tiny gzb-lead">L’arrivée du jour vient de la prise de poste de chaque agent. Les jours passés sont simulés pour la maquette. Une fois validées, les heures servent à la prime d’assiduité.</p>`, { flush: true });
+});
+/* chacun voit ses propres heures du mois sur « Début et fin de poste » */
+{
+  const sh0 = PAGES.a_shift;
+  PAGES.a_shift = function () {
+    const h = sh0.apply(this, arguments); const x = gzrStaff(K().email); if (!x) return h; const C = gzbClock(x);
+    const box = panel('Mes heures de ' + trMonthName(), `<div class="gzb-mine"><div><span>Heures</span><b class="num">${gzbHours(C.min)}</b></div><div><span>Jours travaillés</span><b class="num">${C.worked}</b></div><div><span>Retards</span><b class="num">${C.late}</b></div><div><span>Absences</span><b class="num">${C.absent}</b></div></div><p class="tiny gzb-lead">Votre responsable valide les heures en fin de mois. Jours passés simulés pour la maquette.</p>`);
+    const i = h.lastIndexOf('</div>'); return i > 0 ? h.slice(0, i) + box + h.slice(i) : h + box;
+  };
+  PAGES.a_shift.gzpSec = sh0.gzpSec;
+}

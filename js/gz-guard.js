@@ -139,7 +139,7 @@ const GZG2_POLICY = {
   /* navigation, affichage, filtres, feuilles : sans condition sensible */
   ...Object.fromEntries(['k_page', 'k_nav', 'k_navFold', 'k_bell', 'k_theme', 'k_close', 'k_f', 'k_tkf', 'k_dst', 'k_utab', 'k_agTab', 'k_deskTab', 'k_gTab', 'k_gGo',
     'k_print', 'k_toast', 'k_zoom', 'k_mxBack', 'k_mxChip', 'k_mxFit', 'k_mxFollow', 'k_mxFs', 'k_mxFsTog', 'k_perOpen', 'k_perPick', 'k_perApply', 'k_repPer',
-    'k_finPer', 'k_finOff', 'k_finCsv', 'k_qSet', 'k_qChk', 'k_qPhoto', 'k_lock', 'k_unlock', 'k_logout', 'k_space', 'k_fs', 'k_auF', 'k_keys', 'k_vKind', 'k_vPrio', 'k_pack', 'k_obNew',
+    'k_finPer', 'k_clockSel', 'k_finOff', 'k_finCsv', 'k_qSet', 'k_qChk', 'k_qPhoto', 'k_lock', 'k_unlock', 'k_logout', 'k_space', 'k_fs', 'k_auF', 'k_keys', 'k_vKind', 'k_vPrio', 'k_pack', 'k_obNew',
     'k_qrOpen', 'k_qrDemo', 'k_tBack', 'k_tNext', 'g_issue', 'g_zPack', 'g_zMethod', 'g_zStep', 'g_zNew', 'gzr_acct', 'gzs_form', 'gzs_fset', 'gzs_onceClose',
     'gzs_copy', 'gzs_leave', 'gzs_view', 'gzs_lay', 'gzs_fold', 'gzs_zoom', 'gzs_sort', 'gzs_agCancel', 'rl_type', 'k_festPrev'].map(n => [n, GZG2_NAV])),
   /* connexion : hors session uniquement (ou écran verrouillé) */
@@ -260,6 +260,7 @@ const GZG2_POLICY = {
   k_qTask: { sp: GZG2_AG, p: ['a_teamtasks'], min: 2, tg: gzg2TaskT },
   k_qPlan: { sp: GZG2_AG, p: ['a_planning'], min: 2, tg: gzg2PlanT },
   k_qHandover: { sp: GZG2_AG, p: ['a_handover'], tg: gzg2TgGzq },
+  k_clockOk: { sp: GZG2_AG, p: ['a_clock'], min: 2 },
   k_qPerf: { sp: GZG2_AG, p: ['a_perf'], min: 2, tg: (d, a) => gzg2Manage(a, d.e) ? null : 'personne hors de votre équipe' },
   k_qDisc: { sp: GZG2_AG, p: ['a_approve'], t: ['chef', 'dir'], tg: gzg2TgGzq },
   k_qClose: { sp: GZG2_AG, p: ['a_approve', 'a_cash'], t: ['chef', 'dir'], tg: d => gzg2Rec(S.cashClosures, d.id) },

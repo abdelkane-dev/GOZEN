@@ -204,3 +204,4 @@ Reste à faire :
 - [ ] À confirmer avec le fournisseur de paiement : versement direct vers un compte bancaire (version réelle)
 - [x] Admin : l'encaissement et les dossiers restent aux agences
 - [x] Barre du haut aérée (Agence et Admin)
+- [x] Pointage des heures : validé par l'agence (directrice, chef), résumé en lecture seule pour l'Admin, lié à la prime d'assiduité

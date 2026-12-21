@@ -2,10 +2,10 @@
 
 Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. Ne pas modifier à la main.
 
-- Routes du contrat : **272** (35 idempotentes 🔁, 17 en double validation 🔐).
-- Routes par public : 110 Client et Pilote, 71 Agent, 91 Admin.
-- Actions `data-a` trouvées dans la maquette : **496**.
-- Servies par au moins une route : **309** · locales, sans serveur seulement : **187** · **non couvertes : 0**.
+- Routes du contrat : **274** (36 idempotentes 🔁, 19 en double validation 🔐).
+- Routes par public : 110 Client et Pilote, 73 Agent, 91 Admin.
+- Actions `data-a` trouvées dans la maquette : **498**.
+- Servies par au moins une route : **311** · locales, sans serveur seulement : **187** · **non couvertes : 0**.
 
 ## client-v3.js
 
@@ -441,6 +441,8 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 
 | Action | Route ou traitement |
 |---|---|
+| `k_clockOk` | `POST /agent/v1/team/timesheet/validate` 🔁 🔐 |
+| `k_clockSel` | `GET /agent/v1/team/timesheet?month=2026-12` 🔐 |
 | `k_finCsv` | `GET /admin/v1/finance/ledger?period=day\|week\|month\|year&offset=n` 🔐 |
 | `k_finOff` | `GET /admin/v1/finance/pnl?period=day\|week\|month\|year` 🔐 |
 | `k_payMode` | `PUT /admin/v1/treasury/payout-mode` 🔐 |
@@ -519,6 +521,7 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 
 | Action | Route ou traitement |
 |---|---|
+| `k_clockSel` | `GET /agent/v1/team/timesheet?month=2026-12` 🔐 |
 | `k_page` | `GET /agent/v1/dashboard`<br>`GET /admin/v1/dashboard`<br>locale, sans serveur (navigation et feuilles) |
 | `k_qCallback` | locale, sans serveur (navigation et feuilles) |
 | `k_qChk` | locale, sans serveur (navigation et feuilles) |

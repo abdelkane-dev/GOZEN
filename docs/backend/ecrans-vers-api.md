@@ -74,7 +74,7 @@ Première partie : chaque écran et les routes qu'il lit à l'ouverture. Seconde
 
 <!-- actions:debut -->
 
-_Bloc généré par `node tools/build-api.mjs` : 496 actions, 0 non couverte(s)._
+_Bloc généré par `node tools/build-api.mjs` : 498 actions, 0 non couverte(s)._
 
 ### client-v3.js ·
 
@@ -510,6 +510,8 @@ _Bloc généré par `node tools/build-api.mjs` : 496 actions, 0 non couverte(s).
 
 | Action `data-a` | Route appelée |
 |---|---|
+| `k_clockOk` | `POST /agent/v1/team/timesheet/validate` 🔁 🔐 |
+| `k_clockSel` | `GET /agent/v1/team/timesheet?month=2026-12` 🔐 |
 | `k_finCsv` | `GET /admin/v1/finance/ledger?period=day\|week\|month\|year&offset=n` 🔐 |
 | `k_finOff` | `GET /admin/v1/finance/pnl?period=day\|week\|month\|year` 🔐 |
 | `k_payMode` | `PUT /admin/v1/treasury/payout-mode` 🔐 |
@@ -588,6 +590,7 @@ _Bloc généré par `node tools/build-api.mjs` : 496 actions, 0 non couverte(s).
 
 | Action `data-a` | Route appelée |
 |---|---|
+| `k_clockSel` | `GET /agent/v1/team/timesheet?month=2026-12` 🔐 |
 | `k_page` | `GET /agent/v1/dashboard`<br>`GET /admin/v1/dashboard`<br>locale, sans serveur (navigation et feuilles) |
 | `k_qCallback` | locale, sans serveur (navigation et feuilles) |
 | `k_qChk` | locale, sans serveur (navigation et feuilles) |

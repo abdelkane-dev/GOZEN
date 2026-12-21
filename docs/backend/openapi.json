@@ -11832,6 +11832,102 @@
         }
       }
     },
+    "/agent/v1/team/timesheet": {
+      "servers": [
+        {
+          "url": "https://agent-api.gozen.ml",
+          "description": "GOZEN Agent (domaine à confirmer)"
+        }
+      ],
+      "get": {
+        "tags": [
+          "GOZEN Admin : tarifs, promotions, zones, notifications et décor"
+        ],
+        "summary": "GET /agent/v1/team/timesheet",
+        "description": "Rôle : agent:team\n\nSortie : { month, staff:[{ staff_id, minutes, days, late, absent, today:{ in, out } }], validated } (pointage de l’équipe, détail par jour)\n\nErreurs : 403 hors équipe\n\nDouble validation au-delà du seuil (202 + approval_id).",
+        "operationId": "get_agent_v1_team_timesheet",
+        "x-role": "agent:team",
+        "x-idempotent": false,
+        "x-dual-approval": true,
+        "x-actions": [
+          "k_clockSel"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ month, staff:[{ staff_id, minutes, days, late, absent, today:{ in, out } }], validated } (pointage de l’équipe, détail par jour)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "202": {
+            "$ref": "#/components/responses/ApprovalPending"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/agent/v1/team/timesheet/validate": {
+      "servers": [
+        {
+          "url": "https://agent-api.gozen.ml",
+          "description": "GOZEN Agent (domaine à confirmer)"
+        }
+      ],
+      "post": {
+        "tags": [
+          "GOZEN Admin : tarifs, promotions, zones, notifications et décor"
+        ],
+        "summary": "POST /agent/v1/team/timesheet/validate",
+        "description": "Rôle : agent:team (chef, directeur)\n\nEntrée : { month }\n\nSortie : { validated_at, by } (heures du mois transmises pour la paie)\n\nErreurs : 409 déjà validé\n\nIdempotente : en-tête Idempotency-Key obligatoire.\n\nDouble validation au-delà du seuil (202 + approval_id).",
+        "operationId": "post_agent_v1_team_timesheet_validate",
+        "x-role": "agent:team (chef, directeur)",
+        "x-idempotent": true,
+        "x-dual-approval": true,
+        "x-actions": [
+          "k_clockOk"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ validated_at, by } (heures du mois transmises pour la paie)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "202": {
+            "$ref": "#/components/responses/ApprovalPending"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "{ month }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/ads": {
       "get": {
         "tags": [

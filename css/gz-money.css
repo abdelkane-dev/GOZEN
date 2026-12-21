@@ -156,3 +156,21 @@
 .cx.cx .gzb-pay .seg + .gzb-lead { padding: 0; margin-top: 12px; }
 .cx.cx .gzb-warn { display: flex; gap: 8px; font-size: 12.5px; color: var(--tx-2); background: var(--sunk); border-radius: 8px; padding: 10px 12px; margin: 0; }
 @media (max-width: 1100px) { .cx.cx .gzb-pay { grid-template-columns: 1fr; } }
+/* pointage */
+.cx.cx .gzb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cx.cx .gzb-who { all: unset; cursor: pointer; display: block; }
+.cx.cx .gzb-who small { display: block; color: var(--tx-3); font-size: 12px; }
+.cx.cx .gzb-who:focus-visible { outline: 2px solid var(--gzr, #941F32); outline-offset: 2px; border-radius: 4px; }
+.cx.cx .gzb-det td { background: var(--sunk); }
+.cx.cx .gzb-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+.cx.cx .gzb-days span { display: grid; gap: 2px; font-size: 12px; padding: 6px 8px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line-2); font-variant-numeric: tabular-nums; }
+.cx.cx .gzb-days span b { font-weight: 600; font-size: 11.5px; color: var(--tx-2); }
+.cx.cx .gzb-days span i { font-style: normal; white-space: nowrap; }
+.cx.cx .gzb-days span i + i::before { content: '→ '; color: var(--tx-3); }
+.cx.cx .gzb-days .off { color: var(--tx-3); background: transparent; }
+.cx.cx .gzb-days .late { border-color: #E3B341; }
+.cx.cx .gzb-days .abs { border-color: #D9534F; color: #B42318; }
+.cx.cx .gzb-days .none { border-style: dashed; }
+.cx.cx .gzb-mine { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 4px 0 8px; }
+.cx.cx .gzb-mine span { display: block; font-size: 12.5px; color: var(--tx-3); }
+.cx.cx .gzb-mine b { font-family: var(--f-display); font-size: 20px; font-weight: 600; }
