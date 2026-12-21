@@ -21,7 +21,7 @@ const GZ_MANIFEST = {
   "js/partner.js": "2438abef9b9be199ece779e99b341714861bb076abbffab599e1c34e0d9a3cb3",
   "js/partner-v3.js": "ade42bbdc67907551b22bca2656853b186efb1a13393418785446059b10a76c8",
   "js/visit-review.js": "43ab481bc2d1ea3f6db78dbdc928a8007004004830f4f3da2e4bb25f6915e13c",
-  "js/control.js": "5d3614f908bdec88b6861863c14067dc9602759fb3333c79b93c73897dbe3dea",
+  "js/control.js": "2f2de605f1e6e28275bba2143808f3b2bbdb536a9be897f12b1f5d9af41ebd63",
   "js/control-tools.js": "5306808c8b1bd5a5bde47afff5adb8f729902d0db5b80b800d198d25364cb55b",
   "js/control-money.js": "9de04b83b03cfb947de47cfba621c0158d704ebe5490daa1bda6a977209ad06f",
   "js/control-map.js": "7be67adb844fa6489e9bed72f8859532abb740cc5be10b328770d36b4852caa1",

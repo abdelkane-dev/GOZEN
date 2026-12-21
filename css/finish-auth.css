@@ -80,9 +80,10 @@
   .cx-login-box h2{margin-top:18px}
 }
 @media (max-width:560px){
-  .cx-login-art{padding:16px 18px 56px}
+  .cx-login-art{padding:max(22px,env(safe-area-inset-top)) 20px 60px}
+  .cx-login-kick{display:none}
   .cx-login-top b{font-size:16px}
-  .cx-login-copy{margin-top:18px}
+  .cx-login-copy{margin-top:26px}
   .cx-login-copy h1{font-size:26px;line-height:1.1}
   .cx-login-copy p{font-size:13px}
   .cx-login-form{padding:0 12px 24px}

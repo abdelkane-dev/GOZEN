@@ -205,3 +205,10 @@ Reste à faire :
 - [x] Admin : l'encaissement et les dossiers restent aux agences
 - [x] Barre du haut aérée (Agence et Admin)
 - [x] Pointage des heures : validé par l'agence (directrice, chef), résumé en lecture seule pour l'Admin, lié à la prime d'assiduité
+
+## Contrat, devis et téléphones (21/12/2026)
+- [x] Devis : remise 10 % premier projet, net 3 147 525 FCFA, délai 2 mois au plus
+- [x] Contrat : signature au nom du client pour GOZEN en formation, reprise par la société une fois créée, prix et délai écrits
+- [x] Téléphones (iPhone 13, iPhone SE, Pixel 7) : aucun débordement, défilement au doigt vérifié sur Client, Pilote, Agence
+- [ ] Plus tard : une adresse par application (l'agent ne voit que l'app Agent, etc.), sans page d'accueil commune
+

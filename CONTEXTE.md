@@ -27,7 +27,9 @@
 - Les montants suivants sont des exemples : commission, prix au kilomètre, salaires, plafonds de trésorerie (5 M par jour, double signature au-delà de 500 000).
 
 ## Règles pour les documents remis au client
-- Jamais de délai de projet écrit.
+- Délai écrit dans le contrat et le devis (demandé le 21/12/2026) : 2 mois au plus à partir de l'acompte et de la remise des accès ; examen des stores en plus.
+- Prix : 3 497 250 FCFA, remise de 10 % pour un premier projet, net 3 147 525 FCFA (944 250 / 1 259 025 / 944 250).
+- La société GOZEN n'est pas encore créée : le client signe en son nom et pour le compte de la société en formation (OHADA) ; tout appartient à la société dès qu'elle reprend le contrat ; il en est le propriétaire.
 - Signature et cachet Aken.
 - Français simple.
 

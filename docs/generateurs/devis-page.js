@@ -9,56 +9,58 @@ const img = (p) => "data:image/png;base64," + fs.readFileSync(path.join(__dirnam
 
 const postes = [
   ["Cadrage, maquette et design", [
-    ["Atelier de cadrage, cahier des charges", 41250],
-    ["Identité visuelle GOZEN", 63750],
-    ["Maquette interactive des 4 applications", 134750],
-    ["Contrat d'API (241 routes)", 48250],
-    ["Design adaptatif Android, iPhone et PC", 56750],
+    ["Atelier de cadrage, cahier des charges", 48250],
+    ["Identité visuelle GOZEN", 74500],
+    ["Maquette interactive des 4 applications", 157750],
+    ["Contrat d'API (241 routes)", 56250],
+    ["Design adaptatif Android, iPhone et PC", 66500],
   ]],
   ["Serveur, cartographie et temps réel", [
-    ["Serveur, base de données, sauvegardes", 93250],
-    ["Comptes, connexion SMS et biométrie", 121750],
-    ["Cartographie : itinéraires, zones, prix", 187500],
-    ["Suivi des pilotes en temps réel", 174750],
-    ["Paiement LigdiCash et séquestre", 116750],
-    ["Notifications push et SMS", 46250],
-    ["Sécurité, chiffrement, journal d'audit", 61500],
+    ["Serveur, base de données, sauvegardes", 109250],
+    ["Comptes, connexion SMS et biométrie", 142500],
+    ["Cartographie : itinéraires, zones, prix", 219500],
+    ["Suivi des pilotes en temps réel", 204500],
+    ["Paiement LigdiCash et séquestre", 136750],
+    ["Notifications push et SMS", 54250],
+    ["Sécurité, chiffrement, journal d'audit", 72000],
   ]],
   ["Application Client", [
-    ["Commande : course, colis, achats", 199500],
-    ["Suivi du pilote sur la carte", 131500],
-    ["Paiement, Zen et fidélité", 96750],
-    ["Code de réception, avis, support", 71250],
-    ["Profil, historique, réglages", 52500],
+    ["Commande : course, colis, achats", 233500],
+    ["Suivi du pilote sur la carte", 154000],
+    ["Paiement et fidélité", 113250],
+    ["Code de réception, avis, support", 83500],
+    ["Profil, historique, réglages", 61500],
   ]],
   ["Application Pilote", [
-    ["Inscription et dossier", 62750],
-    ["Missions autour de soi", 136500],
-    ["Navigation et GPS en direct", 150250],
-    ["Preuves de mission", 66250],
-    ["Portefeuille, revenus, retraits", 108750],
+    ["Inscription et dossier", 73500],
+    ["Missions autour de soi", 159750],
+    ["Navigation et GPS en direct", 175750],
+    ["Preuves de mission", 77500],
+    ["Portefeuille, revenus, retraits", 127250],
   ]],
   ["Application Agent et console Admin", [
-    ["Guichet, vente de Zen, caisse", 143000],
-    ["Dossiers et litiges", 98750],
-    ["Carte de la flotte, droits par grade", 82500],
-    ["Console Admin : agences, finances, tarifs", 181000],
+    ["Guichet, vente de Zen, caisse", 167250],
+    ["Dossiers et litiges", 115500],
+    ["Carte de la flotte, droits par grade", 96500],
+    ["Console Admin : agences, finances, tarifs", 211750],
   ]],
   ["Tests, stores et suivi", [
-    ["Tests Android, iPhone et PC", 77250],
-    ["Conformité et référencement des stores", 57750],
-    ["Publication Google Play et App Store", 41500],
-    ["Formation des agents et de l'équipe", 31250],
-    ["Maintenance 30 jours", 52750],
+    ["Tests Android, iPhone et PC", 90500],
+    ["Conformité et référencement des stores", 67500],
+    ["Publication Google Play et App Store", 48500],
+    ["Formation des agents et de l'équipe", 36500],
+    ["Maintenance 30 jours", 61750],
   ]],
 ];
 
 const sum = (l) => l.reduce((a, x) => a + x[1], 0);
 const total = postes.reduce((a, p) => a + sum(p[1]), 0);
-const TOTAL = 2988250;
+const TOTAL = 3497250;
+const REMISE = 349725, NET = TOTAL - REMISE;
+if (NET !== 3147525) throw new Error("Net");
 if (total !== TOTAL) throw new Error("Total " + total);
-const pay = [["À la signature", "30 %", 896475], ["Version test", "40 %", 1195300], ["Mise en ligne", "30 %", 896475]];
-if (pay.reduce((a, p) => a + p[2], 0) !== TOTAL) throw new Error("Échéancier");
+const pay = [["À la signature", "30 %", 944250], ["Version test", "40 %", 1259025], ["Mise en ligne", "30 %", 944250]];
+if (pay.reduce((a, p) => a + p[2], 0) !== NET) throw new Error("Échéancier");
 
 const CACHET = `<svg class="cachet" viewBox="0 0 120 120" aria-label="Cachet Aken"><defs><path id="ring" d="M60,60 m-43,0 a43,43 0 1,1 86,0 a43,43 0 1,1 -86,0"/></defs>
 <g fill="none" stroke="#F06A1A"><circle cx="60" cy="60" r="56" stroke-width="2.4"/><circle cx="60" cy="60" r="34" stroke-width="1.2"/></g>
@@ -98,10 +100,11 @@ body{font-family:Inter,Arial,sans-serif;color:#1d1a17;font-size:8.1pt;width:210m
 .lbl{color:#F06A1A;font-weight:700;font-size:7pt}
 h2{color:#F06A1A;font-size:10pt;font-weight:800;margin:2.5mm 0 1.5mm}
 table{width:100%;border-collapse:collapse}
-.pr td{padding:.75mm 1.5mm;border-bottom:.2mm solid #ece7e2}
+.pr td{padding:.6mm 1.5mm;border-bottom:.2mm solid #ece7e2}
 .pr td:first-child{width:6mm;color:#8a8079}.pr td:last-child{text-align:right;white-space:nowrap}
 .pr tr.cat td{background:#fdf1e8;font-weight:700;color:#1d1a17;border-bottom:none}
 .pr tr.cat td:first-child{color:#F06A1A}
+.pr.sub{margin-top:1.5mm}.pr.sub td{font-weight:600}.pr tr.rem td{color:#F06A1A}
 .total{background:#1d1a17;color:#fff;border-radius:2mm;display:flex;justify-content:space-between;align-items:center;padding:3mm 4mm;margin-top:2.5mm}
 .total b{color:#F06A1A;font-size:15pt;font-weight:800}
 .ti td{padding:.85mm 1.5mm;border-bottom:.2mm solid #ece7e2}.ti td:last-child{text-align:right;font-weight:600;white-space:nowrap}
@@ -119,10 +122,11 @@ footer{position:absolute;left:12mm;right:12mm;bottom:7mm;display:flex;justify-co
 <div class="top"><img src="${img("logo.png")}" alt="Aken"><div class="title"><h1>Devis <span>GOZEN</span></h1><p>N° AKN-2026-12-002 · Valable 30 jours</p></div></div>
 <div class="cols"><div>
 <div class="box"><div class="lbl">De</div><b>Abdoul Karim Traoré</b> · Aken, Bamako, Mali<br>akenkdev@gmail.com · +223 93 78 99 16</div>
-<div class="box grey"><div class="lbl">Pour</div><b>GOZEN, représentée par ____________________</b><br>[Adresse] · [Téléphone]</div>
+<div class="box grey"><div class="lbl">Pour</div><b>____________________, pour GOZEN</b> (société en cours de constitution)<br>[Adresse] · [Téléphone]</div>
 <h2>Prestation</h2>
 <table class="pr">${rows}</table>
-<div class="total"><span>Total</span><b>${f(TOTAL)} FCFA</b></div>
+<table class="pr sub"><tr><td></td><td>Total des prestations</td><td>${f(TOTAL)} FCFA</td></tr><tr class="rem"><td></td><td>Remise premier projet (10 %)</td><td>− ${f(REMISE)} FCFA</td></tr></table>
+<div class="total"><span>Net à payer</span><b>${f(NET)} FCFA</b></div>
 </div><div>
 <h2 style="margin-top:0">Hébergement et services (à votre charge)</h2>
 <table class="ti">${tiers}</table>
@@ -131,6 +135,8 @@ footer{position:absolute;left:12mm;right:12mm;bottom:7mm;display:flex;justify-co
 <div class="pay">${pay.map((p) => `<div>${p[0]}<br>${p[1]}<b>${f(p[2])} FCFA</b></div>`).join("")}</div>
 <h2>Conditions</h2>
 <ul>
+<li><b>Délai : 2 mois au plus</b> à partir de l'acompte et de la remise des accès ; version test en semaine 6 (examen par Google et Apple en plus).</li>
+<li>Signé par le client en son nom pour GOZEN en cours de création : tout appartient à la société dès son immatriculation.</li>
 <li>Périmètre : 4 applications (Client, Pilote, Agent et la console Admin incluse), celui de la maquette ; toute fonction nouvelle fera l'objet d'un avenant.</li>
 <li>Une seule application par profil, qui s'adapte toute seule à l'écran : téléphone, tablette et PC (version web).</li>
 <li>Sur Android elle prend le style Android, sur iPhone le style iPhone (menus, boutons, gestes).</li>

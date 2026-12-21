@@ -240,7 +240,7 @@ function bellPop() {
 
 /* sur téléphone, les tableaux deviennent des cartes : chaque cellule reçoit le titre de sa colonne */
 function tableLabels(html) {
-  if (!html.includes('class="tbl"')) return html;
+  if (!/class="tbl[ "]/.test(html)) return html;
   const t = document.createElement('template'); t.innerHTML = html;
   for (const tb of t.content.querySelectorAll('table.tbl')) {
     const hs = [...tb.querySelectorAll('thead th')].map(th => th.textContent.trim());

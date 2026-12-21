@@ -219,3 +219,9 @@
 @media (pointer: coarse) { .cx.cx .gzn-subi { min-height: 44px; } .cx.cx .gzn-fold { width: 40px; height: 40px; top: 0; } }
 @media (min-width: 861px) and (max-width: 1240px) { .cx.cx .gzn-fold, .cx.cx .gzn-sub { display: none; } }
 @media (prefers-reduced-motion: reduce) { .cx.cx .gzn-fold svg { transition: none; } }
+
+/* Téléphone et tablette : la rangée d'onglets collée en haut couvre toute la largeur et la marge au-dessus,
+   pour que le contenu qui défile ne passe jamais en transparence. */
+@media (max-width:1024px){
+  .cx.cx .cx-main:not(.is-bleed) .gzp-sectabs { top: -16px; border-top: 16px solid var(--bg); margin: -22px -14px 18px; padding: 0 14px; box-shadow: none; -webkit-mask-image: none; mask-image: none; }
+}
