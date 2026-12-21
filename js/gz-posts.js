@@ -73,15 +73,19 @@ const gzqVal = (k, def = '') => { const v = gzqF()[k]; return v === undefined ||
 const gzqWhen = ts => `${dmy(ts)} à ${hhmm(ts)}`;
 const gzqIn = arr => (arr || []).filter(x => inScope(x.ag));
 const gzqGet = (arr, id) => (arr || []).find(x => x.id === id);
-/* équipe visible : le directeur voit toute son agence, chefs compris ; le chef d’équipe seulement les membres qu’il encadre */
+/* équipe gérée (H2) : l’Admin et le directeur voient leur agence, le chef d’équipe seulement les membres qu’il encadre,
+   un membre ne gère personne. La règle vient de gzsCanManage (js/gz-staffctl.js) quand elle est chargée. */
 function gzqStaffAg(withMe = false) {
   const k = K(); const all = (S.staff || []).filter(x => x.agency === gzqAg() && x.active !== false);
-  if (k.role === 'admin' || gzrType(k.email) !== 'chef') return all;
-  const hasField = (S.staff || []).some(x => x.chef !== undefined);
-  const team = hasField ? all.filter(x => x.chef === k.email) : all.filter(x => agtGrade(x.email) !== 'dir' && x.email !== k.email);
-  const me = all.find(x => x.email === k.email);
+  const me = all.find(x => x.email === k.email); let team;
+  if (k.role === 'admin') team = all;
+  else if (typeof gzsCanManage === 'function') team = all.filter(x => gzsCanManage(k.email, x.email));
+  else { const t = gzrType(k.email); team = t === 'dir' ? all.filter(x => x.email !== k.email && agtGrade(x.email) !== 'dir') : t === 'chef' ? all.filter(x => x.chef === k.email) : []; }
   return withMe && me ? [me, ...team.filter(x => x.email !== k.email)] : team;
 }
+/* garde de type pour les actions sensibles (doublé par la table centrale de js/gz-guard.js) */
+const gzqType = () => K().role === 'admin' ? (K().asAgency ? 'dir' : 'admin') : gzrType(K().email);
+function gzqNeed(types, what) { if (types.includes(gzqType())) return true; audit('Action refusée : ' + what, gzqType()); commit(); toast('control', 'Action non autorisée pour votre poste', 'bad'); return false; }
 const gzqTeamMails = () => new Set(gzqStaffAg(true).map(x => x.email));
 const gzqTeamNames = () => new Set(gzqStaffAg(true).map(x => x.name));
 const gzqPilots = () => S.partners.filter(p => inScope(p.agency));
@@ -346,7 +350,7 @@ gzqPage('a_refunds', 'refresh', 'Remboursements à verser', () => {
   const L = gzqIn(gzqS().refunds); const todo = L.filter(x => x.status === 'todo'); const paid = L.filter(x => x.status === 'paid');
   return head('Remboursements à verser', 'Validés par le chef d’équipe ou le directeur : le client les reçoit au guichet ou par Mobile Money') +
     kpis([kc('À verser', todo.length, { ico: 'refresh', tone: todo.length ? 'warn' : '' }), kc('Montant à verser', fcfa(todo.reduce((s, x) => s + x.amount, 0)), { ico: 'cash' }), kc('Versés aujourd’hui', fcfa(paid.filter(x => gzqToday(x.paidTs)).reduce((s, x) => s + x.amount, 0)), { ico: 'check', tone: 'ok' }), kc('En attente de validation', L.filter(x => x.status === 'proposed' || x.status === 'dir').length, { ico: 'clock' })]) +
-    `<div class="gzq-grid g3">${todo.map(x => `<article class="gzq-card"><div class="gzq-card-h"><b>${esc(gzqCname(x.client))}</b><b class="num gzq-amt">${fcfa(x.amount)}</b></div><p>${esc(x.why)} · course <span class="num">${esc(x.ref)}</span></p><p class="tiny">Proposé par ${esc(x.by)} · validé par ${esc(x.ok || '—')}</p><div class="gzq-acts">${gzqB('Verser en espèces', 'k_qRefund', { v: 'pay', id: x.id }, 'primary', 'cash')}${gzqB('Verser par Orange Money', 'k_qRefund', { v: 'paymm', id: x.id }, 'light', 'phone')}</div></article>`).join('') || gzqEmpty('check', 'Aucun remboursement à verser', 'Les remboursements validés par le chef arrivent ici.')}</div>` +
+    `<div class="gzq-grid g3">${todo.map(x => `<article class="gzq-card"><div class="gzq-card-h"><b>${esc(gzqCname(x.client))}</b><b class="num gzq-amt">${fcfa(x.amount)}</b></div><p>${esc(x.why)} · course <span class="num">${esc(x.ref)}</span></p><p class="tiny">Proposé par ${esc(x.by)} · validé par ${esc(x.ok || '—')}</p>${gzqType() === 'cash' ? `<div class="gzq-acts">${gzqB('Verser en espèces', 'k_qRefund', { v: 'pay', id: x.id }, 'primary', 'cash')}${gzqB('Verser par Orange Money', 'k_qRefund', { v: 'paymm', id: x.id }, 'light', 'phone')}</div>` : '<p class="tiny">Versement réservé au guichet.</p>'}</article>`).join('') || gzqEmpty('check', 'Aucun remboursement à verser', 'Les remboursements validés par le chef arrivent ici.')}</div>` +
     panel('Historique', L.filter(x => x.status !== 'todo').slice(0, 8).map(x => gzqRow('refresh', GZQ_REF_ST[x.status][1], `${esc(gzqCname(x.client))} · <span class="num">${fcfa(x.amount)}</span>`, `${esc(x.why)} · ${GZQ_REF_ST[x.status][0]}${x.paidBy ? ' par ' + esc(x.paidBy) + ' ' + when(x.paidTs) : ''}`)).join('') || gzqEmpty('refresh', 'Aucun historique', 'Les remboursements traités s’affichent ici.'), { flush: true, cls: 'gzq-mt' });
 });
 
@@ -507,7 +511,7 @@ gzqPage('a_callbacks', 'phone', 'Rappels à faire', () => {
 gzqPage('a_offers', 'gift', 'Remboursements à proposer', () => {
   const L = gzqIn(gzqS().refunds).slice(0, 10);
   return head('Remboursements à proposer', 'Le support propose, le chef d’équipe valide (le directeur au-delà de 5 000 FCFA), le guichet verse') +
-    `<div class="gzq-grid g12"><div class="cx-col">${panel('Proposer un remboursement', gzqForm(gzqSelect('oc', 'Client', S.clients.slice(0, 40).map(c => [c.id, `${c.name} · ${c.phone || ''}`])) + gzqInput('oa', 'Montant (FCFA)', 'Ex. 1500', true) + gzqSelect('ow', 'Motif', [['Course annulée après paiement', 'Course annulée après paiement'], ['Retard important', 'Retard important'], ['Colis abîmé', 'Colis abîmé'], ['Double paiement', 'Double paiement'], ['Prix différent de celui affiché', 'Prix différent de celui affiché']]) + gzqInput('or', 'Course concernée', 'Ex. GZ-1024') + gzqSeg('oh', 'Versement', [['Espèces au guichet', 'Espèces au guichet'], ['Orange Money', 'Orange Money']]), gzqB('Envoyer au chef pour validation', 'k_qRefund', { v: 'propose' }, 'primary', 'send')))}
+    `<div class="gzq-grid g12"><div class="cx-col">${panel('Proposer un remboursement', gzqForm(gzqSelect('oc', 'Client', S.clients.slice(0, 40).map(c => [c.id, `${c.name} · ${c.phone || ''}`])) + gzqInput('oa', 'Montant (FCFA)', 'Ex. 1500', true) + gzqSelect('ow', 'Motif', [['Course annulée après paiement', 'Course annulée après paiement'], ['Retard important', 'Retard important'], ['Colis abîmé', 'Colis abîmé'], ['Double paiement', 'Double paiement'], ['Prix différent de celui affiché', 'Prix différent de celui affiché']]) + gzqInput('or', 'Course concernée', 'Ex. GZ-1024') + gzqSeg('oh', 'Versement', [['Espèces au guichet', 'Espèces au guichet'], ['Orange Money', 'Orange Money']]), gzqType() === 'support' ? gzqB('Envoyer au chef pour validation', 'k_qRefund', { v: 'propose' }, 'primary', 'send') : '<p class="tiny">Proposition réservée au support client : vous suivez les décisions ci-contre.</p>'))}
       ${panel('Règles', `<ul class="gzq-tips"><li>Jusqu’à 5 000 FCFA : validation du chef d’équipe.</li><li>Au-delà : validation du directeur d’agence.</li><li>Toujours noter la course concernée.</li></ul>`)}</div>
     <div class="cx-col">${panel('Suivi des propositions', L.map(x => gzqRow('refresh', GZQ_REF_ST[x.status][1], `${esc(gzqCname(x.client))} · <span class="num">${fcfa(x.amount)}</span>`, `${esc(x.why)} · ${GZQ_REF_ST[x.status][0]}${x.no ? ' · ' + esc(x.no) : ''}`)).join('') || gzqEmpty('gift', 'Aucune proposition', 'Vos propositions et leur décision s’affichent ici.'), { flush: true })}</div></div>`;
 });
@@ -714,6 +718,7 @@ Object.assign(A, {
   k_qRefund: d => {
     const g = gzqS(); const f = gzqF();
     if (d.v === 'propose') {
+      if (!gzqNeed(['support'], 'proposition de remboursement')) return;
       const amount = parseInt(String(f.oa || '').replace(/\D/g, ''), 10) || 0; if (amount < 100 || amount > 100000) return gzqNo('Montant entre 100 et 100 000 FCFA.');
       const ref = String(f.or || '').trim().toUpperCase(); if (!ref) return gzqNo('Indiquez la course concernée.');
       const cl = gzqVal('oc', S.clients[0] && S.clients[0].id);
@@ -722,6 +727,11 @@ Object.assign(A, {
       return gzqOk(`Proposition de ${fcfa(amount)} envoyée au chef d’équipe`, 'Remboursement proposé', `${x.id} · ${fcfa(amount)}`);
     }
     const x = gzqGet(gzqIn(g.refunds), d.id); if (!x) return gzqNo('Remboursement introuvable dans votre agence.');
+    const me = gzqMe();
+    if ((d.v === 'approve' || d.v === 'refuse') && (!gzqNeed(['chef', 'dir'], 'validation de remboursement') || (x.by === me && (gzqNo('Le valideur doit être différent de la personne qui a proposé.'), true)))) return;
+    if (d.v === 'approve' && gzqType() === 'chef' && x.amount > 5000) return gzqNo('Au-delà de 5 000 FCFA, seul le directeur valide.');
+    if (d.v === 'up' && !gzqNeed(['chef'], 'transmission de remboursement')) return;
+    if ((d.v === 'pay' || d.v === 'paymm') && (!gzqNeed(['cash'], 'versement de remboursement') || ((x.by === me || x.ok === me) && (gzqNo('Le versement doit être fait par une autre personne que le proposeur et le valideur.'), true)))) return;
     if (d.v === 'approve') { if (!gzqNeedsMe(x)) return gzqNo('Cette décision ne vous revient pas.'); if (x.amount > 5000 && !gzqCanBig()) return gzqNo('Au-delà de 5 000 FCFA, seul le directeur valide.'); x.status = 'todo'; x.ok = gzqMe(); return gzqOk(`Validé : ${fcfa(x.amount)} à verser au guichet`, 'Remboursement validé', `${x.id} · ${fcfa(x.amount)}`); }
     if (d.v === 'up') { if (x.status !== 'proposed') return; x.status = 'dir'; return gzqOk('Transmis au directeur d’agence', 'Remboursement transmis au directeur', x.id); }
     if (d.v === 'refuse') { if (!gzqNeedsMe(x)) return gzqNo('Cette décision ne vous revient pas.'); x.status = 'refused'; x.no = 'Refusé par ' + gzqMe(); return gzqOk('Remboursement refusé', 'Remboursement refusé', x.id, 'info'); }
@@ -774,6 +784,7 @@ Object.assign(A, {
   },
   k_qSuspend: d => {
     const g = gzqS();
+    if (!gzqNeed(['onboard', 'chef', 'dir'], 'suspension de pilote')) return;
     if (d.v === 'do') {
       const act = gzqPilots().filter(p => p.status === 'active'); const p = gzqSelP('sp', act); if (!p) return gzqNo('Choisissez un pilote.');
       const why = (GZQ_SUSP_WHY.find(x => x[0] === gzqVal('sw', 'docs')) || GZQ_SUSP_WHY[0])[1]; const days = Number(gzqVal('sd', '1')) || 0;
@@ -855,6 +866,7 @@ Object.assign(A, {
     if (d.v === 'close') { x.status = 'closed'; return gzqOk('Avis clos', 'Note basse traitée', x.mission); }
   },
   k_qFlag: d => {
+    if (!gzqNeed(['support', 'chef', 'dir'], 'traitement d’un signalement')) return;
     const g = gzqS(); const x = gzqGet(gzqIn(g.flags), d.id); if (!x) return gzqNo('Signalement introuvable.'); const p = gzqP(x.pid); const nm = p ? p.name : x.pid;
     if (d.v === 'call') return gzqOk(`Appel simulé vers ${esc(nm)}`, 'Appel au pilote signalé', nm);
     if (d.v === 'warn') { x.status = 'warned'; notify('partner:' + x.pid, 'Avertissement GOZEN', 'Un client a signalé un problème : ' + x.why + '. Merci de respecter les règles GOZEN.', 'warn', 'sms'); return gzqOk('Avertissement écrit envoyé au pilote', 'Avertissement au pilote', nm); }
@@ -872,6 +884,7 @@ Object.assign(A, {
     g.replyUse[d.k] = (g.replyUse[d.k] || 0) + 1; commit(); toast('control', 'Message copié : collez-le dans la réponse');
   },
   k_qTask: d => {
+    if (!gzqNeed(['chef', 'dir', 'admin'], 'tâches d’équipe')) return;
     const g = gzqS(); const f = gzqF(); const mails = gzqTeamMails();
     if (d.v === 'new') { const t = String(f.tt || '').trim(); const staff = gzqStaffAg(); const who = gzqVal('tw', staff[0] && staff[0].email); if (!t || !who) return gzqNo('Écrivez la tâche et choisissez la personne.'); if (!staff.some(s => s.email === who)) return gzqNo('Cette personne ne fait pas partie de votre équipe.'); g.tasks.unshift({ id: seq('TC'), ag: gzqAg(), t, who, due: now() + (Number(gzqVal('td', '60')) || 60) * 60000, status: 'todo', by: gzqMe(), ts: now() }); f.tt = ''; return gzqOk('Tâche donnée', 'Tâche donnée', `${t} · ${who}`); }
     const x = gzqGet(gzqIn(g.tasks), d.id); if (!x || !mails.has(x.who)) return gzqNo('Tâche hors de votre équipe.');
@@ -879,6 +892,7 @@ Object.assign(A, {
     if (d.v === 'nudge') { x.nudged = now(); return gzqOk('Relance envoyée', 'Relance de tâche', x.t, 'info'); }
   },
   k_qPlan: d => {
+    if (!gzqNeed(['chef', 'dir', 'admin'], 'planning d’équipe')) return;
     const ag = gzqAg(); const plan = gzqPlanOf(ag); const staff = gzqStaffAg(true);
     if (d.v === 'send') return gzqOk('Planning envoyé à l’équipe', 'Planning de la semaine envoyé', agencyName(ag));
     const who = gzqVal('plWho', staff[0] && staff[0].email); if (!who || !staff.some(s => s.email === who)) return gzqNo('Choisissez un membre de votre équipe.');
@@ -891,16 +905,18 @@ Object.assign(A, {
     if (d.v === 'add') { const txt = String(f.ht || '').trim(); if (txt.length < 5) return gzqNo('Écrivez ce qu’il faut transmettre.'); g.handover.unshift({ id: seq('PS'), ag: gzqAg(), by: gzqMe(), slot: gzqVal('hs', 'Matin'), ts: now(), txt, prio: gzqVal('hp', 'Normale'), read: [] }); f.ht = ''; return gzqOk('Passation publiée', 'Passation de service publiée', gzqVal('hs', 'Matin')); }
     const x = gzqGet(gzqIn(g.handover), d.id); if (!x) return; if (!x.read.includes(gzqMe())) x.read.push(gzqMe()); commit();
   },
-  k_qPerf: d => { const s = gzqStaffAg().find(x => x.email === d.e); if (!s) return gzqNo('Cette personne ne fait pas partie de votre équipe.'); const g = gzqS(); g.kudos[d.e] = (g.kudos[d.e] || 0) + 1; gzqOk(`Félicitations envoyées à ${esc(s.name)}`, 'Félicitations à un membre de l’équipe', s.name); },
+  k_qPerf: d => { if (!gzqNeed(['chef', 'dir', 'admin'], 'félicitations d’équipe')) return; const s = gzqStaffAg().find(x => x.email === d.e); if (!s) return gzqNo('Cette personne ne fait pas partie de votre équipe.'); const g = gzqS(); g.kudos[d.e] = (g.kudos[d.e] || 0) + 1; gzqOk(`Félicitations envoyées à ${esc(s.name)}`, 'Félicitations à un membre de l’équipe', s.name); },
   k_qDisc: d => { const t = K().role === 'admin' ? 'dir' : gzrType(K().email); if (t !== 'chef' && t !== 'dir') return gzqNo('Seuls le chef d’équipe et le directeur valident une remise.'); const g = gzqS(); const x = gzqGet(gzqIn(g.discounts), d.id); if (!x || x.status !== 'pending') return; x.status = d.v === 'ok' ? 'approved' : 'refused'; x.dec = gzqMe(); gzqOk(d.v === 'ok' ? 'Remise acceptée' : 'Remise refusée', d.v === 'ok' ? 'Remise acceptée' : 'Remise refusée', x.what, d.v === 'ok' ? 'ok' : 'info'); },
   k_qClose: d => { const g = gzqS(); const x = (S.cashClosures || []).find(y => y.id === d.id && inScope(y.agency)); if (!x) return; g.closeSeen[x.id] = now(); gzqOk('Écart noté comme vu et expliqué', 'Écart de caisse vu', x.id); },
   k_qGoal: d => {
+    if (!gzqNeed(['dir'], 'objectifs d’agence')) return;
     const g = gzqS(); const ag = gzqAg(); const G = g.goals[ag] || (g.goals[ag] = {});
     if (d.v === 'share') return gzqOk('Objectifs partagés avec l’équipe', 'Objectifs du mois partagés', agencyName(ag));
     const def = GZQ_GOALS.find(x => x[0] === d.k); if (!def) return; const cur = G[d.k] || def[2]; const step = Math.max(1, Math.round(def[2] / 10));
     G[d.k] = Math.max(step, cur + (d.v === 'up' ? step : -step)); gzqOk('Objectif mis à jour', 'Objectif modifié : ' + def[1], String(G[d.k]));
   },
   k_qReport: d => {
+    if (!gzqNeed(['dir'], 'rapport d’agence')) return;
     const g = gzqS(); const x = gzqGet(gzqIn(g.reports), d.id); if (!x) return;
     if (d.v === 'prep') { const c = typeof cashDay === 'function' ? cashDay(gzqAg()) : { cashIn: 0, mm: 0, out: 0 }; x.lines = [['Encaissé', fcfa(c.cashIn + c.mm)], ['Remboursé', fcfa(c.out)], ['Accidents ouverts', String(gzqIn(g.crashes).filter(y => y.status === 'open').length)], ['Pilotes actifs', String(gzqPilots().filter(p => p.status === 'active').length)]]; x.status = 'ready'; x.ts = now(); x.by = gzqMe(); return gzqOk('Rapport prêt : relisez-le puis envoyez', 'Rapport préparé', x.kind); }
     if (d.v === 'send') { x.status = 'sent'; x.ts = now(); x.by = gzqMe(); return gzqOk('Rapport envoyé à l’administration', 'Rapport envoyé', x.kind); }

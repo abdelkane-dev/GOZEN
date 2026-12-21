@@ -74,7 +74,7 @@ Première partie : chaque écran et les routes qu'il lit à l'ouverture. Seconde
 
 <!-- actions:debut -->
 
-_Bloc généré par `node tools/build-api.mjs` : 484 actions, 0 non couverte(s)._
+_Bloc généré par `node tools/build-api.mjs` : 492 actions, 0 non couverte(s)._
 
 ### client-v3.js ·
 
@@ -287,7 +287,7 @@ _Bloc généré par `node tools/build-api.mjs` : 484 actions, 0 non couverte(s).
 | Action `data-a` | Route appelée |
 |---|---|
 | `rl_sel` | locale, sans serveur (thème, apparence, sons) |
-| `rl_tog` | `PUT /v1/rights/{type}/{id}/{perm}` |
+| `rl_tog` | `PUT /agent/v1/rights/{type}/{id}/{perm}`<br>`PUT /admin/v1/rights/{type}/{id}/{perm}` |
 | `rl_type` | locale, sans serveur (thème, apparence, sons) |
 
 ### control-tools.js · Agent et Admin (outils)
@@ -506,6 +506,16 @@ _Bloc généré par `node tools/build-api.mjs` : 484 actions, 0 non couverte(s).
 | `p_hist` | `GET /v1/pilot/wallet`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
 | `p_histTab` | locale, sans serveur (thème, apparence, sons) |
 
+### gz-guard.js ·
+
+| Action `data-a` | Route appelée |
+|---|---|
+| `c_readOne` | `POST /v1/notifications/{id}/read` |
+| `c_sheet` | locale, sans serveur (navigation et feuilles) |
+| `p_rent` | `POST /v1/pilot/rentals` |
+| `p_rentCancel` | `POST /v1/pilot/rentals/{id}/cancel` |
+| `p_sheet` | locale, sans serveur (navigation et feuilles) |
+
 ### gz-money.js ·
 
 | Action `data-a` | Route appelée |
@@ -514,6 +524,41 @@ _Bloc généré par `node tools/build-api.mjs` : 484 actions, 0 non couverte(s).
 | `k_finPer` | `GET /admin/v1/finance/pnl?period=day\|week\|month\|year` 🔐 |
 | `k_trPay` | `POST /admin/v1/treasury/payroll` 🔁 🔐 |
 | `k_trPayAll` | `POST /admin/v1/treasury/payroll` 🔁 🔐 |
+
+### gz-onboard.js ·
+
+| Action `data-a` | Route appelée |
+|---|---|
+| `bioCancel` | locale, sans serveur (écran de biométrie) |
+| `bioFace` | `POST /v1/auth/webauthn/options`<br>`POST /v1/auth/webauthn/assert` |
+| `bioMode` | locale, sans serveur (écran de biométrie) |
+| `bioPinBack` | locale, sans serveur (écran de biométrie) |
+| `bioPinOk` | `POST /v1/auth/pin/verify` |
+| `bioPinOpen` | locale, sans serveur (écran de biométrie) |
+| `c_auGo` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_auSet` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_auStart` | `POST /v1/auth/otp`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_auTerm` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_bioSetup` | `POST /v1/auth/webauthn/register` |
+| `c_demoLogin` | locale, sans serveur (thème, apparence, sons) |
+| `c_enter` | `POST /v1/auth/signup` |
+| `c_say` | locale, sans serveur (thème, apparence, sons) |
+| `c_sendOtp` | `POST /v1/auth/otp` |
+| `c_sheet` | locale, sans serveur (navigation et feuilles) |
+| `c_socialOff` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_suNext` | `POST /v1/auth/signup` |
+| `c_toast` | locale, sans serveur (navigation et feuilles) |
+| `c_unlockBio` | `POST /v1/auth/webauthn/options`<br>`POST /v1/auth/webauthn/assert` |
+| `p_auSet` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_auStart` | `POST /v1/auth/otp`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_bioSetup` | `POST /v1/auth/webauthn/register` |
+| `p_demoLogin` | locale, sans serveur (thème, apparence, sons) |
+| `p_say` | locale, sans serveur (thème, apparence, sons) |
+| `p_sendOtp` | `POST /v1/auth/otp` |
+| `p_social` | `POST /v1/auth/social` |
+| `p_socialOff` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_soon` | locale, sans serveur (messages d'information et copie dans le presse-papiers) |
+| `p_unlockBio` | `POST /v1/auth/webauthn/options`<br>`POST /v1/auth/webauthn/assert` |
 
 ### gz-pages.js ·
 
@@ -572,8 +617,12 @@ _Bloc généré par `node tools/build-api.mjs` : 484 actions, 0 non couverte(s).
 
 | Action `data-a` | Route appelée |
 |---|---|
+| `gzr_acct` | locale, sans serveur (navigation et feuilles) |
+| `gzs_leave` | `DELETE /admin/v1/agencies/{id}/act-as` |
 | `k_apptDone` | `POST /agent/v1/appointments/{id}/done` |
 | `k_fill` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_lock` | locale, sans serveur (verrouillage local) |
+| `k_logout` | `POST /agent/v1/auth/logout`<br>`POST /admin/v1/auth/logout` |
 | `k_open` | `GET /admin/v1/missions/{id}`<br>locale, sans serveur (navigation et feuilles) |
 | `k_page` | `GET /agent/v1/dashboard`<br>`GET /admin/v1/dashboard`<br>locale, sans serveur (navigation et feuilles) |
 | `k_receipt` | `GET /agent/v1/receipts/{kind}/{id}`<br>locale, sans serveur (navigation et feuilles) |
@@ -588,25 +637,32 @@ _Bloc généré par `node tools/build-api.mjs` : 484 actions, 0 non couverte(s).
 | `gzs_agEdit` | locale, sans serveur (navigation et feuilles) |
 | `gzs_agSave` | `POST /admin/v1/agencies`<br>`PATCH /admin/v1/agencies/{id}` |
 | `gzs_copy` | locale, sans serveur (navigation et feuilles) |
-| `gzs_create` | `POST /v1/staff` |
+| `gzs_create` | `POST /agent/v1/staff` 🔁<br>`POST /admin/v1/staff` 🔁 |
+| `gzs_fold` | locale, sans serveur (navigation et feuilles) |
 | `gzs_form` | locale, sans serveur (navigation et feuilles) |
 | `gzs_fset` | locale, sans serveur (navigation et feuilles) |
+| `gzs_lay` | locale, sans serveur (navigation et feuilles) |
 | `gzs_leave` | `DELETE /admin/v1/agencies/{id}/act-as` |
 | `gzs_onceClose` | locale, sans serveur (navigation et feuilles) |
-| `gzs_post` | `PATCH /v1/staff/{id}` |
-| `gzs_pwSet` | `POST /v1/me/access` |
-| `gzs_remove` | `DELETE /v1/staff/{id}` |
-| `gzs_req` | `POST /v1/me/access-requests` |
-| `gzs_reqNo` | `POST /v1/access-requests/{id}/decision` |
-| `gzs_reqOk` | `POST /v1/access-requests/{id}/decision` |
-| `gzs_reset` | `POST /v1/staff/{id}/access-reset` |
+| `gzs_orgAdd` | locale, sans serveur (navigation et feuilles) |
+| `gzs_post` | `PATCH /agent/v1/staff/{id}`<br>`PATCH /admin/v1/staff/{id}` |
+| `gzs_pwSet` | `POST /agent/v1/me/access` |
+| `gzs_remove` | `DELETE /agent/v1/staff/{id}`<br>`DELETE /admin/v1/staff/{id}` |
+| `gzs_req` | `POST /agent/v1/me/access-requests` 🔁 |
+| `gzs_reqNo` | `POST /agent/v1/access-requests/{id}/decision`<br>`POST /admin/v1/access-requests/{id}/decision` |
+| `gzs_reqOk` | `POST /agent/v1/access-requests/{id}/decision`<br>`POST /admin/v1/access-requests/{id}/decision` |
+| `gzs_reset` | `POST /agent/v1/staff/{id}/access-reset` 🔁<br>`POST /admin/v1/staff/{id}/access-reset` 🔁 |
 | `gzs_sel` | locale, sans serveur (navigation et feuilles) |
-| `gzs_self` | `POST /v1/me/access` |
-| `gzs_slot` | `PATCH /v1/staff/{id}` |
-| `gzs_task` | `PUT /v1/staff/{id}/tasks/{page}` |
-| `gzs_taskAdd` | `PUT /v1/staff/{id}/tasks/{page}` |
-| `gzs_team` | `PATCH /v1/staff/{id}` |
-| `gzs_toggle` | `PATCH /v1/staff/{id}` |
+| `gzs_self` | `POST /agent/v1/me/access` |
+| `gzs_slot` | `PATCH /agent/v1/staff/{id}`<br>`PATCH /admin/v1/staff/{id}` |
+| `gzs_sort` | locale, sans serveur (navigation et feuilles) |
+| `gzs_task` | `PUT /agent/v1/staff/{id}/tasks/{page}`<br>`PUT /admin/v1/staff/{id}/tasks/{page}` |
+| `gzs_taskAdd` | `PUT /agent/v1/staff/{id}/tasks/{page}`<br>`PUT /admin/v1/staff/{id}/tasks/{page}` |
+| `gzs_team` | `PATCH /agent/v1/staff/{id}`<br>`PATCH /admin/v1/staff/{id}` |
+| `gzs_toggle` | `PATCH /agent/v1/staff/{id}`<br>`PATCH /admin/v1/staff/{id}` |
+| `gzs_unlock` | `PATCH /admin/v1/staff/{id}` |
+| `gzs_view` | locale, sans serveur (navigation et feuilles) |
+| `gzs_zoom` | locale, sans serveur (navigation et feuilles) |
 | `k_login1` | `POST /agent/v1/auth/login`<br>`POST /admin/v1/auth/login` |
 | `k_newAgency` | `POST /admin/v1/agencies` |
 | `k_page` | `GET /agent/v1/dashboard`<br>`GET /admin/v1/dashboard`<br>locale, sans serveur (navigation et feuilles) |

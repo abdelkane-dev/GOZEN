@@ -79,6 +79,14 @@ const gzrMine = () => K().role === 'admin' ? null : gzrType(K().email);
 /* ---------- 3. petits outils de rendu ---------- */
 function gzrBadge(t) {
   const k = K(); const st = gzrStaff(k.email) || {}; const T = GZR_TYPES[t];
+  if (typeof gzsActing === 'function' && gzsActing()) {
+    const lv = typeof ADM_LEVELS !== 'undefined' ? ADM_LEVELS[admLevel(k.email)]?.n : '';
+    return `<section class="gzr-badge is-act" aria-label="Mon rôle ici">
+    <span class="gzr-badge-ic" aria-hidden="true">${ic('shield')}</span>
+    <div class="gzr-badge-t"><b>Admin dans ${esc(agencyName(k.asAgency).replace(/^Agence /, ''))}</b><span>Vous voyez l’agence comme son directeur. Chaque action est journalisée à votre nom.</span></div>
+    <div class="gzr-badge-w"><b>${esc((ACCOUNTS[k.email] || {}).name || '')}</b><span>${esc(lv || 'Administration')}</span></div>
+  </section>`;
+  }
   return `<section class="gzr-badge" aria-label="Mon poste">
     <span class="gzr-badge-ic" aria-hidden="true">${ic(T.ic)}</span>
     <div class="gzr-badge-t"><b>${gzrName(t, k.email)}</b><span>${esc(T.d)}</span></div>
@@ -200,31 +208,90 @@ const GZR_HOME = {
   PAGES.a_home.gzpSec = true;
 }
 
-/* ---------- 5. identité discrète dans la coquille : couleur d’accent + libellé de rôle ---------- */
+/* ---------- 5. identité du compte connecté : espace de travail, rôle, couleur, carte de compte ----------
+   Comme les grandes consoles d'entreprise : en haut du menu, l'espace (agence ou siège) et le rôle ;
+   en haut à droite, l'avatar cerclé de la couleur du rôle ouvre la carte du compte. */
+const gzrActing = () => typeof gzsActing === 'function' && gzsActing();
+const gzrMono = name => String(name || '').replace(/^Agence\s+/i, '').split(/[\s-]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'G';
+/* qui est connecté, en un objet : utilisé par le menu, l'avatar, la carte et l'accueil */
+function gzrIdentity() {
+  const k = K(); const adm = k.role === 'admin'; const acting = gzrActing();
+  const lvl = adm && typeof ADM_LEVELS !== 'undefined' ? ADM_LEVELS[admLevel(k.email)] : null;
+  if (adm) {
+    const name = (ACCOUNTS[k.email] || {}).name || currentActor().name;
+    if (acting) { const ag = agencyName(k.asAgency); return { kind: 'act', name, color: GZR_TYPES.dir.c, ws: 'GOZEN Agence', place: ag.replace(/^Agence /, ''), role: 'Admin dans ' + ag.replace(/^Agence /, ''), sub: lvl ? lvl.n : 'Administration', mono: gzrMono(ag), id: '', email: k.email }; }
+    return { kind: 'admin', name, color: '#1F2A3D', ws: 'GOZEN Admin', place: 'Siège', role: lvl ? lvl.n : 'Administration', sub: lvl ? lvl.d : '', mono: '', id: '', email: k.email };
+  }
+  const st = gzrStaff(k.email) || {}; const t = gzrType(k.email); const ag = agencyName(st.agency || k.agency);
+  return { kind: 'agent', t, name: st.name || currentActor().name, color: GZR_TYPES[t].c, ws: 'GOZEN Agence', place: ag.replace(/^Agence /, ''), role: gzrName(t, k.email), sub: GZR_TYPES[t].d, mono: gzrMono(ag), id: st.id || '', login: st.login || '', email: k.email, st };
+}
+const gzrTile = I => I.kind === 'admin'
+  ? `<span class="gzr-tile is-hq" aria-hidden="true"><img src="assets/logo-mark-white.svg" width="20" height="15" alt=""></span>`
+  : `<span class="gzr-tile" aria-hidden="true">${esc(I.mono)}${I.kind === 'act' ? `<i class="gzr-tile-b">${ic('shield', 'sm')}</i>` : ''}</span>`;
+function gzrAcctHTML(I) {
+  const k = K(); const sess = k.shift ? `${esc(k.shift.postName || 'Poste')} · depuis ${hhmm(k.shift.ts)}` : I.kind === 'agent' ? 'Session sécurisée · 3 facteurs' : 'Appareil enrôlé · clé de sécurité';
+  const boss = I.kind === 'agent' && I.st && I.st.email && typeof gzsBossName === 'function' ? gzsBossName(I.st) : '';
+  const row = (l, v) => v ? `<div><dt>${l}</dt><dd>${v}</dd></div>` : '';
+  const act = (a, icn, l, extra = '') => `<button class="gzr-acct-a" ${a}>${ic(icn, 'sm')}<span>${l}</span>${extra}</button>`;
+  return `<button class="gzr-acct-scrim" data-a="gzr_acct" aria-label="Fermer la carte du compte" tabindex="-1"></button>
+  <section class="gzr-acct" id="gzr-acct" role="dialog" aria-label="Mon compte" style="--gzr:${I.color}">
+    <header class="gzr-acct-h"><span class="avatar gzr-acct-av">${initials(I.name)}</span><span class="gzr-acct-who"><b>${esc(I.name)}</b><span class="gzr-pill"><i aria-hidden="true"></i>${esc(I.role)}</span><small>${esc(I.email)}</small></span></header>
+    ${I.kind === 'act' ? `<p class="gzr-acct-act">${ic('shield', 'sm')}<span>Vous agissez comme Admin dans ${esc(I.place)}${k.asSince && typeof GZS_ACT_TTL !== 'undefined' ? `, jusqu’à ${hhmm(k.asSince + GZS_ACT_TTL)}` : ''}. Chaque action est à votre nom.</span></p>` : ''}
+    <dl class="gzr-acct-dl">
+      ${row('Espace', `${esc(I.ws)} · ${esc(I.place)}`)}
+      ${I.kind === 'act' ? row('Votre niveau', esc(I.sub)) : I.kind === 'admin' ? row('Niveau', `${esc(I.role)}${I.sub ? `<small>${esc(I.sub)}</small>` : ''}`) : ''}
+      ${row('Matricule', I.id ? `<span class="num">${esc(I.id)}</span>${I.login ? ' · ' + esc(I.login) : ''}` : '')}
+      ${row('Supérieur direct', esc(boss))}
+      ${row('Session', sess)}
+    </dl>
+    <nav class="gzr-acct-n" aria-label="Actions du compte">
+      ${I.kind === 'agent' && canAccess('a_rights') ? act('data-a="k_page" data-p="a_rights"', 'idcard', 'Changer d’identifiant ou de mot de passe') : ''}
+      ${I.kind === 'agent' && canAccess('a_posts') ? act('data-a="k_page" data-p="a_posts"', 'users', 'Postes et comptes de mon équipe') : ''}
+      ${I.kind === 'admin' && canAccess('d_people') ? act('data-a="k_page" data-p="d_people"', 'users', 'Agents et postes') : ''}
+      ${I.kind === 'act' ? act('data-a="gzs_leave"', 'back', 'Revenir à l’administration') : ''}
+      ${act('data-a="k_lock"', 'lock', 'Verrouiller la session')}
+      ${act('data-a="k_logout"', 'logout', 'Se déconnecter', '<small>deux appuis</small>')}
+    </nav>
+  </section>`;
+}
 {
   const gzrRc0 = R.control;
   R.control = function () {
     gzrStaffSync();
+    const k = K();
+    /* la carte se ferme d'elle-même quand on change de page, ouvre une feuille ou verrouille */
+    if (k.gzrAcct && (!k.authed || k.locked || k.sheet || k.bell || k.gzrAcct !== k.page)) k.gzrAcct = '';
     let h = gzrRc0.apply(this, arguments);
-    const k = K(); if (!k.authed || k.role === 'admin') return h;
-    const t = gzrType(k.email); const T = GZR_TYPES[t];
-    h = h.replace('<div class="cx" ', `<div class="cx" data-gzr="${t}" style="--gzr:${T.c}" `);
-    h = h.replace(/(<div class="cx-brand">[\s\S]*?<\/div>)/, `$1<div class="gzr-role" title="${esc(T.d)}"><i aria-hidden="true"></i><span class="t">${gzrName(t, k.email)}</span></div>`);
+    if (!k.authed) return h;
+    const I = gzrIdentity(); const open = !!k.gzrAcct;
+    h = h.replace('<div class="cx" ', `<div class="cx" data-gzr="${I.kind === 'agent' ? I.t : I.kind}"${I.kind === 'admin' ? '' : ` style="--gzr:${I.color}"`} `);
+    /* le mot du logo suit le compte connecté, pas le portail d'entrée */
+    h = h.replace(/<span class="cx-brand-t">(Agent|Admin)<\/span>/, `<span class="cx-brand-t">${I.kind === 'agent' ? 'Agence' : 'Admin'}</span>`);
+    const ws = `<button class="gzr-ws" data-a="gzr_acct" aria-haspopup="dialog" aria-expanded="${open}" aria-controls="gzr-acct" title="${esc(I.ws + ' · ' + I.place + ' · ' + I.role)}">${gzrTile(I)}<span class="gzr-ws-t"><b>${esc(I.place)}</b><span><i aria-hidden="true"></i>${esc(I.role)}</span></span>${ic('chev', 'sm')}</button>`;
+    h = h.replace(/(<div class="cx-brand">[\s\S]*?<\/div>)/, `$1${ws}`);
+    h = h.replace(/<div class="cx-me">([\s\S]*?)<\/div><\/div>/, (m, inner) => `<button class="cx-me gzr-me" data-a="gzr_acct" aria-haspopup="dialog" aria-expanded="${open}" aria-controls="gzr-acct" aria-label="Mon compte : ${esc(I.name)}, ${esc(I.role)}">${inner.replace(/<div /g, '<span ').replace(/<\/div>/g, '</span>')}</span></button>`);
+    if (open) { const j = h.indexOf('</header>', h.indexOf('<header class="cx-top"')); if (j > 0) h = h.slice(0, j) + gzrAcctHTML(I) + h.slice(j); }
     return h;
   };
 }
+A.gzr_acct = () => { const k = K(); if (!k.authed) return; k.gzrAcct = k.gzrAcct ? '' : k.page; k.bell = false; commit(); if (k.gzrAcct) setTimeout(() => document.querySelector('#gzr-acct .gzr-acct-a')?.focus(), 40); };
 
-/* ---------- 6. connexion : comptes de démo rangés par type ---------- */
+/* ---------- 6. connexion : comptes de démo rangés par type (comptes d'origine seulement) ----------
+   Jamais un compte créé dans la maquette : un tiers ne doit pas pouvoir remplir, donc verrouiller, un vrai compte. */
+const GZR_DEMO = () => new Set(STAFF_SEED.map(x => x[0]));
 {
   const gzrLogin0 = ctlLogin;
   ctlLogin = function () {
     let h = gzrLogin0.apply(this, arguments);
     if (K().portal === 'admin' || !h.includes('cx-demo-acc')) return h;
-    gzrStaffSync();
-    const groups = GZR_ORDER.map(t => [t, (S.staff || []).filter(x => gzrType(x.email) === t)]).filter(([, l]) => l.length);
+    gzrStaffSync(); const demo = GZR_DEMO();
+    const groups = GZR_ORDER.map(t => [t, (S.staff || []).filter(x => demo.has(x.email) && !x.gzs && gzrType(x.email) === t)]).filter(([, l]) => l.length);
     const list = `<details class="cx-demo-acc gzr-demo" open><summary class="cx-demo-h">${ic('info', 'sm')}Comptes de démonstration · un type de compte par ligne</summary>
       ${groups.map(([t, l]) => `<div class="gzr-dg" style="--gzr:${GZR_TYPES[t].c}"><div class="gzr-dg-h"><i aria-hidden="true"></i><b>${GZR_TYPES[t].n}</b><span>${GZR_TYPES[t].d}</span></div>
-        ${l.map(x => `<button data-a="k_fill" data-e="${x.email}"><span class="avatar sm">${initials(x.name)}</span><span class="grow"><b>${esc(x.name)} · ${x.id}</b><span>${x.email} · ${esc(agencyName(x.agency).replace('Agence ', ''))}${lgKnown(x.email) ? '' : ' · nouvel appareil'}</span></span>${ic('chev', 'sm')}</button>`).join('')}</div>`).join('')}</details>`;
+        ${l.map(x => `<button data-a="k_fill" data-e="${esc(x.email)}"><span class="avatar sm">${initials(x.name)}</span><span class="grow"><b>${esc(x.name)} · ${esc(x.id)}</b><span>${esc(x.email)} · ${esc(agencyName(x.agency).replace('Agence ', ''))}${lgKnown(x.email) ? '' : ' · nouvel appareil'}</span></span>${ic('chev', 'sm')}</button>`).join('')}</div>`).join('')}</details>`;
     return h.replace(/<details class="cx-demo-acc"[\s\S]*?<\/details>/, list);
   };
+  /* remplir le formulaire : seulement un compte de démonstration d'origine */
+  const fill0 = A.k_fill;
+  A.k_fill = d => { if (!GZR_DEMO().has(String(d.e || ''))) return; return fill0(d); };
 }

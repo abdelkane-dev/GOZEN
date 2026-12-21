@@ -127,7 +127,9 @@ function migrateGeo(s) {
   for (const m of s.missions || []) if (m.start) { const p = (s.partners || []).find(x => x.id === m.partnerId); m.start = p ? { ...p.pos } : { x: ZONES[m.from].x, y: ZONES[m.from].y }; }
   s.geo2 = true; return s;
 }
-function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { } }
+/* les secrets tapés (mots de passe) ne quittent jamais la mémoire de la page, même si un conteneur devenait énumérable */
+const SECRET_KEYS = new Set(['lgSecret', 'gzsSecret']);
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S, (k, v) => SECRET_KEYS.has(k) ? undefined : v)); } catch (e) { } }
 let renderQueued = false;
 function commit() { save(); if (!renderQueued) { renderQueued = true; requestAnimationFrame(() => { renderQueued = false; renderApps(); }); } }
 
@@ -154,7 +156,10 @@ function toast(app, msg, kind = 'ok') {
   const el = document.createElement('div');
   el.className = 'toast ' + kind;
   el.setAttribute('role', 'status');
-  el.innerHTML = ic(kind === 'bad' ? 'alert' : kind === 'info' ? 'info' : 'check') + `<div>${msg}</div>`;
+  /* le message est toujours du texte (noms d'agence, de personne… saisis par des utilisateurs) : jamais interprété comme du HTML */
+  el.innerHTML = ic(kind === 'bad' ? 'alert' : kind === 'info' ? 'info' : 'check') + '<div></div>';
+  /* messages déjà passés par esc() : on retrouve le texte lisible (posé en textContent, donc sans danger) */
+  el.lastChild.textContent = String(msg ?? '').replace(/&(amp|lt|gt|quot|#39);/g, (m, x) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[x]));
   wrap.appendChild(el);
   setTimeout(() => el.remove(), 3600);
 }
@@ -406,6 +411,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('input', e => {
   const el = e.target; if (!el.dataset.bind) return;
   setPath(S, el.dataset.bind, el.type === 'checkbox' ? el.checked : el.value);
+  if (el.dataset.secret !== undefined) return; /* mot de passe : rien à sauvegarder */
   if (el.dataset.live !== undefined) commit(); else save();
 });
 document.addEventListener('change', e => {

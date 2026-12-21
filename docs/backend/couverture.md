@@ -2,10 +2,10 @@
 
 Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. Ne pas modifier à la main.
 
-- Routes du contrat : **265** (30 idempotentes 🔁, 15 en double validation 🔐).
-- Routes par public : 119 Client et Pilote, 62 Agent, 84 Admin.
-- Actions `data-a` trouvées dans la maquette : **484**.
-- Servies par au moins une route : **305** · locales, sans serveur seulement : **179** · **non couvertes : 0**.
+- Routes du contrat : **270** (35 idempotentes 🔁, 15 en double validation 🔐).
+- Routes par public : 110 Client et Pilote, 71 Agent, 89 Admin.
+- Actions `data-a` trouvées dans la maquette : **492**.
+- Servies par au moins une route : **306** · locales, sans serveur seulement : **186** · **non couvertes : 0**.
 
 ## client-v3.js
 
@@ -218,7 +218,7 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | Action | Route ou traitement |
 |---|---|
 | `rl_sel` | locale, sans serveur (thème, apparence, sons) |
-| `rl_tog` | `PUT /v1/rights/{type}/{id}/{perm}` |
+| `rl_tog` | `PUT /agent/v1/rights/{type}/{id}/{perm}`<br>`PUT /admin/v1/rights/{type}/{id}/{perm}` |
 | `rl_type` | locale, sans serveur (thème, apparence, sons) |
 
 ## control-tools.js
@@ -437,6 +437,16 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `p_hist` | `GET /v1/pilot/wallet`<br>locale, sans serveur (onglets et filtres d'une liste déjà chargée) |
 | `p_histTab` | locale, sans serveur (thème, apparence, sons) |
 
+## gz-guard.js
+
+| Action | Route ou traitement |
+|---|---|
+| `c_readOne` | `POST /v1/notifications/{id}/read` |
+| `c_sheet` | locale, sans serveur (navigation et feuilles) |
+| `p_rent` | `POST /v1/pilot/rentals` |
+| `p_rentCancel` | `POST /v1/pilot/rentals/{id}/cancel` |
+| `p_sheet` | locale, sans serveur (navigation et feuilles) |
+
 ## gz-money.js
 
 | Action | Route ou traitement |
@@ -445,6 +455,41 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `k_finPer` | `GET /admin/v1/finance/pnl?period=day\|week\|month\|year` 🔐 |
 | `k_trPay` | `POST /admin/v1/treasury/payroll` 🔁 🔐 |
 | `k_trPayAll` | `POST /admin/v1/treasury/payroll` 🔁 🔐 |
+
+## gz-onboard.js
+
+| Action | Route ou traitement |
+|---|---|
+| `bioCancel` | locale, sans serveur (écran de biométrie) |
+| `bioFace` | `POST /v1/auth/webauthn/options`<br>`POST /v1/auth/webauthn/assert` |
+| `bioMode` | locale, sans serveur (écran de biométrie) |
+| `bioPinBack` | locale, sans serveur (écran de biométrie) |
+| `bioPinOk` | `POST /v1/auth/pin/verify` |
+| `bioPinOpen` | locale, sans serveur (écran de biométrie) |
+| `c_auGo` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_auSet` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_auStart` | `POST /v1/auth/otp`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_auTerm` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_bioSetup` | `POST /v1/auth/webauthn/register` |
+| `c_demoLogin` | locale, sans serveur (thème, apparence, sons) |
+| `c_enter` | `POST /v1/auth/signup` |
+| `c_say` | locale, sans serveur (thème, apparence, sons) |
+| `c_sendOtp` | `POST /v1/auth/otp` |
+| `c_sheet` | locale, sans serveur (navigation et feuilles) |
+| `c_socialOff` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `c_suNext` | `POST /v1/auth/signup` |
+| `c_toast` | locale, sans serveur (navigation et feuilles) |
+| `c_unlockBio` | `POST /v1/auth/webauthn/options`<br>`POST /v1/auth/webauthn/assert` |
+| `p_auSet` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_auStart` | `POST /v1/auth/otp`<br>locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_bioSetup` | `POST /v1/auth/webauthn/register` |
+| `p_demoLogin` | locale, sans serveur (thème, apparence, sons) |
+| `p_say` | locale, sans serveur (thème, apparence, sons) |
+| `p_sendOtp` | `POST /v1/auth/otp` |
+| `p_social` | `POST /v1/auth/social` |
+| `p_socialOff` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `p_soon` | locale, sans serveur (messages d'information et copie dans le presse-papiers) |
+| `p_unlockBio` | `POST /v1/auth/webauthn/options`<br>`POST /v1/auth/webauthn/assert` |
 
 ## gz-pages.js
 
@@ -503,8 +548,12 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 
 | Action | Route ou traitement |
 |---|---|
+| `gzr_acct` | locale, sans serveur (navigation et feuilles) |
+| `gzs_leave` | `DELETE /admin/v1/agencies/{id}/act-as` |
 | `k_apptDone` | `POST /agent/v1/appointments/{id}/done` |
 | `k_fill` | locale, sans serveur (saisie d'un formulaire avant envoi) |
+| `k_lock` | locale, sans serveur (verrouillage local) |
+| `k_logout` | `POST /agent/v1/auth/logout`<br>`POST /admin/v1/auth/logout` |
 | `k_open` | `GET /admin/v1/missions/{id}`<br>locale, sans serveur (navigation et feuilles) |
 | `k_page` | `GET /agent/v1/dashboard`<br>`GET /admin/v1/dashboard`<br>locale, sans serveur (navigation et feuilles) |
 | `k_receipt` | `GET /agent/v1/receipts/{kind}/{id}`<br>locale, sans serveur (navigation et feuilles) |
@@ -519,25 +568,32 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `gzs_agEdit` | locale, sans serveur (navigation et feuilles) |
 | `gzs_agSave` | `POST /admin/v1/agencies`<br>`PATCH /admin/v1/agencies/{id}` |
 | `gzs_copy` | locale, sans serveur (navigation et feuilles) |
-| `gzs_create` | `POST /v1/staff` |
+| `gzs_create` | `POST /agent/v1/staff` 🔁<br>`POST /admin/v1/staff` 🔁 |
+| `gzs_fold` | locale, sans serveur (navigation et feuilles) |
 | `gzs_form` | locale, sans serveur (navigation et feuilles) |
 | `gzs_fset` | locale, sans serveur (navigation et feuilles) |
+| `gzs_lay` | locale, sans serveur (navigation et feuilles) |
 | `gzs_leave` | `DELETE /admin/v1/agencies/{id}/act-as` |
 | `gzs_onceClose` | locale, sans serveur (navigation et feuilles) |
-| `gzs_post` | `PATCH /v1/staff/{id}` |
-| `gzs_pwSet` | `POST /v1/me/access` |
-| `gzs_remove` | `DELETE /v1/staff/{id}` |
-| `gzs_req` | `POST /v1/me/access-requests` |
-| `gzs_reqNo` | `POST /v1/access-requests/{id}/decision` |
-| `gzs_reqOk` | `POST /v1/access-requests/{id}/decision` |
-| `gzs_reset` | `POST /v1/staff/{id}/access-reset` |
+| `gzs_orgAdd` | locale, sans serveur (navigation et feuilles) |
+| `gzs_post` | `PATCH /agent/v1/staff/{id}`<br>`PATCH /admin/v1/staff/{id}` |
+| `gzs_pwSet` | `POST /agent/v1/me/access` |
+| `gzs_remove` | `DELETE /agent/v1/staff/{id}`<br>`DELETE /admin/v1/staff/{id}` |
+| `gzs_req` | `POST /agent/v1/me/access-requests` 🔁 |
+| `gzs_reqNo` | `POST /agent/v1/access-requests/{id}/decision`<br>`POST /admin/v1/access-requests/{id}/decision` |
+| `gzs_reqOk` | `POST /agent/v1/access-requests/{id}/decision`<br>`POST /admin/v1/access-requests/{id}/decision` |
+| `gzs_reset` | `POST /agent/v1/staff/{id}/access-reset` 🔁<br>`POST /admin/v1/staff/{id}/access-reset` 🔁 |
 | `gzs_sel` | locale, sans serveur (navigation et feuilles) |
-| `gzs_self` | `POST /v1/me/access` |
-| `gzs_slot` | `PATCH /v1/staff/{id}` |
-| `gzs_task` | `PUT /v1/staff/{id}/tasks/{page}` |
-| `gzs_taskAdd` | `PUT /v1/staff/{id}/tasks/{page}` |
-| `gzs_team` | `PATCH /v1/staff/{id}` |
-| `gzs_toggle` | `PATCH /v1/staff/{id}` |
+| `gzs_self` | `POST /agent/v1/me/access` |
+| `gzs_slot` | `PATCH /agent/v1/staff/{id}`<br>`PATCH /admin/v1/staff/{id}` |
+| `gzs_sort` | locale, sans serveur (navigation et feuilles) |
+| `gzs_task` | `PUT /agent/v1/staff/{id}/tasks/{page}`<br>`PUT /admin/v1/staff/{id}/tasks/{page}` |
+| `gzs_taskAdd` | `PUT /agent/v1/staff/{id}/tasks/{page}`<br>`PUT /admin/v1/staff/{id}/tasks/{page}` |
+| `gzs_team` | `PATCH /agent/v1/staff/{id}`<br>`PATCH /admin/v1/staff/{id}` |
+| `gzs_toggle` | `PATCH /agent/v1/staff/{id}`<br>`PATCH /admin/v1/staff/{id}` |
+| `gzs_unlock` | `PATCH /admin/v1/staff/{id}` |
+| `gzs_view` | locale, sans serveur (navigation et feuilles) |
+| `gzs_zoom` | locale, sans serveur (navigation et feuilles) |
 | `k_login1` | `POST /agent/v1/auth/login`<br>`POST /admin/v1/auth/login` |
 | `k_newAgency` | `POST /admin/v1/agencies` |
 | `k_page` | `GET /agent/v1/dashboard`<br>`GET /admin/v1/dashboard`<br>locale, sans serveur (navigation et feuilles) |
@@ -703,4 +759,4 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 
 Appelées au chargement d'un écran, par le système (webhooks, tâches) ou prévues pour la production :
 
-`POST /v1/auth/refresh` · `GET /v1/me/emergency-contacts` · `GET /v1/me/devices` · `GET /v1/me/security-log` · `GET /v1/me/stats` · `GET /v1/me/loyalty` · `GET /v1/missions/{id}/messages` · `GET /v1/track/{token}` · `GET /v1/payments/{id}` · `POST /v1/payments/{id}/retry` 🔁 · `POST /webhooks/ligdicash/payin` · `POST /webhooks/ligdicash/payout` · `POST /v1/pilot/missions/{id}/cancel` 🔁 · `POST /v1/pilot/positions` · `GET /v1/pilot/debts` · `GET /v1/pilot/profile` · `PUT /v1/me/push-token` · `GET /v1/tickets` · `GET /agent/v1/me/audit` · `GET /agent/v1/approvals` · `GET /agent/v1/zen/requests` · `GET /agent/v1/cash/today` · `GET /agent/v1/me/wallet` · `GET /agent/v1/appointments` · `GET /agent/v1/motos` · `GET /admin/v1/approvals` · `GET /admin/v1/staff` · `POST /admin/v1/staff` · `GET /admin/v1/staff/{id}/performance` · `GET /admin/v1/sessions` · `GET /admin/v1/security/alerts` · `GET /admin/v1/devices` · `POST /admin/v1/devices/{id}/decision` · `GET /admin/v1/roles` · `PUT /admin/v1/roles/{profile}` 🔐 · `GET /admin/v1/finance/summary` · `GET /admin/v1/payouts` · `GET /admin/v1/pilots/{id}/debts` · `POST /admin/v1/pilots/{id}/penalties` 🔁 · `GET /admin/v1/reconciliation/{date}` · `GET /admin/v1/treasury` · `GET /admin/v1/treasury/journal` · `GET /admin/v1/treasury/bank-accounts` · `POST /admin/v1/treasury/bank-accounts` 🔐 · `PUT /admin/v1/treasury/limits` 🔐 · `GET /admin/v1/promos` · `GET /admin/v1/automation` · `GET /admin/v1/notifications/campaigns` · `GET /admin/v1/settings` · `PATCH /admin/v1/settings` 🔐
+`POST /v1/auth/refresh` · `GET /v1/me/emergency-contacts` · `GET /v1/me/devices` · `GET /v1/me/security-log` · `GET /v1/me/stats` · `GET /v1/me/loyalty` · `GET /v1/missions/{id}/messages` · `GET /v1/track/{token}` · `GET /v1/payments/{id}` · `POST /v1/payments/{id}/retry` 🔁 · `POST /webhooks/ligdicash/payin` · `POST /webhooks/ligdicash/payout` · `POST /v1/pilot/missions/{id}/cancel` 🔁 · `POST /v1/pilot/positions` · `GET /v1/pilot/debts` · `GET /v1/pilot/profile` · `PUT /v1/me/push-token` · `GET /v1/tickets` · `GET /agent/v1/me/audit` · `GET /agent/v1/approvals` · `GET /agent/v1/zen/requests` · `GET /agent/v1/cash/today` · `GET /agent/v1/me/wallet` · `GET /agent/v1/appointments` · `GET /agent/v1/motos` · `GET /admin/v1/approvals` · `GET /admin/v1/staff` · `GET /admin/v1/staff/{id}/performance` · `GET /admin/v1/sessions` · `GET /admin/v1/security/alerts` · `GET /admin/v1/devices` · `POST /admin/v1/devices/{id}/decision` · `GET /admin/v1/roles` · `PUT /admin/v1/roles/{profile}` 🔐 · `GET /admin/v1/finance/summary` · `GET /admin/v1/payouts` · `GET /admin/v1/pilots/{id}/debts` · `POST /admin/v1/pilots/{id}/penalties` 🔁 · `GET /admin/v1/reconciliation/{date}` · `GET /admin/v1/treasury` · `GET /admin/v1/treasury/journal` · `GET /admin/v1/treasury/bank-accounts` · `POST /admin/v1/treasury/bank-accounts` 🔐 · `PUT /admin/v1/treasury/limits` 🔐 · `GET /admin/v1/promos` · `GET /admin/v1/automation` · `GET /admin/v1/notifications/campaigns` · `GET /admin/v1/settings` · `PATCH /admin/v1/settings` 🔐

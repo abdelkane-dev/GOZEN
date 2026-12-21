@@ -144,3 +144,140 @@
   .gzs-seg button{flex:1 1 calc(50% - 8px)}
 }
 @media (prefers-reduced-motion:reduce){.gzs-row::before,.gzs-seg button{transition:none}}
+
+/* ===== organigramme : arbre (organigramme ou plan), liste triable, rangement par agence ===== */
+.gzs-main{min-width:0;display:flex;flex-direction:column;gap:16px}
+.gzs-bar{flex-wrap:wrap}
+.gzs-views,.gzo-seg{display:inline-flex;flex:none;gap:2px;padding:2px;border-radius:12px;background:var(--sunk);border:1px solid var(--line-2)}
+.gzs-views button,.gzo-seg button{min-height:44px;padding:0 14px;border-radius:10px;font-size:13px;font-weight:600;color:var(--tx-2);white-space:nowrap}
+.gzs-views button[aria-pressed=true],.gzo-seg button[aria-pressed=true]{background:var(--panel);color:var(--tx);box-shadow:0 1px 2px rgba(16,24,40,.08),0 0 0 1px var(--line)}
+.gzs-views button:focus-visible,.gzo-seg button:focus-visible,.gzo-zoom button:focus-visible,.gzo-all:focus-visible,.gzo-main:focus-visible,.gzo-add:focus-visible,.gzo-fold:focus-visible,.gzs-tbl th button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.gzo{--gzo-line:var(--line-3);--gzo-w:228px;display:flex;flex-direction:column;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-card,var(--sh));overflow:hidden}
+.gzo-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.gzo-zoom{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:12px;border:1px solid var(--line-2)}
+.gzo-zoom button{min-width:44px;min-height:44px;display:grid;place-items:center;border-radius:10px;color:var(--tx-2);font-size:16px}
+.gzo-zoom button:hover:not(:disabled){background:var(--hover);color:var(--tx)}
+.gzo-zoom button:disabled{opacity:.35}
+.gzo-zoom .gzo-fit{padding:0 12px;font-size:13px;font-weight:600}
+.gzo-zoom > span{min-width:50px;text-align:center;font-size:12.5px;color:var(--tx-2)}
+.gzo-all{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line-2);font-size:13px;font-weight:600;color:var(--tx-2)}
+.gzo-all:hover{background:var(--hover);color:var(--tx)}
+.gzo-hits{margin-left:auto;font-size:12.5px;font-weight:600;color:var(--tx-2)}
+
+/* toile : grille de points, défilement dans les deux sens */
+.gzo-scroll{overflow:auto;overscroll-behavior:contain;background-color:var(--panel-2);background-image:radial-gradient(var(--line) 1px,transparent 1.2px);background-size:18px 18px}
+.gzo-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.gzo[data-lay=chart] .gzo-scroll{max-height:max(420px,calc(100dvh - 330px))}
+.gzo-tree{list-style:none;margin:0;padding:24px 24px 36px}
+.gzo-ul{list-style:none;margin:0}
+
+/* carte d'un nœud */
+.gzo-node{position:relative;display:flex;align-items:stretch;min-height:64px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 2px rgba(16,24,40,.06);transition:box-shadow .15s,border-color .15s,opacity .15s}
+.gzo-node::before{content:"";position:absolute;left:-1px;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--gzr)}
+.gzo-main{flex:1;display:flex;align-items:center;gap:11px;min-width:0;padding:10px 6px 10px 13px;border-radius:12px;text-align:left;color:var(--tx)}
+button.gzo-main:hover{background:var(--hover)}
+.gzo-t{display:flex;flex-direction:column;gap:1px;min-width:0;line-height:1.25}
+.gzo-t b{font-size:13.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gzo-t > span{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--tx-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gzo-t small{font-size:11.5px;color:var(--tx-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gzo-t em{font-style:normal;font-weight:600}
+.st.ok{color:var(--ok)} .st.warn{color:var(--warn)} .st.bad{color:var(--bad)} .st.off{color:var(--tx-3)}
+.gzo-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--gzr)}
+.gzo-you{font-style:normal;font-size:10.5px;font-weight:600;padding:1px 6px;margin-left:4px;border-radius:6px;background:var(--sunk);color:var(--tx-2);vertical-align:1px}
+.gzo-av{flex:none;position:relative;box-shadow:0 0 0 2px var(--panel),0 0 0 3.5px var(--gzr)}
+.gzo-av::after{content:"";position:absolute;right:-3px;bottom:-3px;width:10px;height:10px;border-radius:50%;border:2px solid var(--panel);background:var(--ok)}
+.gzo-av[data-st=off]::after{background:var(--tx-3)} .gzo-av[data-st=temp]::after{background:var(--warn)} .gzo-av[data-st=locked]::after{background:var(--bad)}
+.gzo-tile{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--sunk);color:var(--tx-2)}
+.gzo-tile.is-brand{background:var(--accent,#C8102E)}
+.gzo-root{border-color:var(--tx-3)}
+.gzo-root::before,.gzo-ag::before{display:none}
+.gzo-add{flex:none;width:44px;display:grid;place-items:center;border-left:1px solid var(--line-2);border-radius:0 12px 12px 0;color:var(--tx-2)}
+.gzo-add:hover{background:var(--accent-bg);color:var(--accent)}
+.gzo-node.is-on{border-color:var(--gzr);box-shadow:0 0 0 3px color-mix(in srgb,var(--gzr) 24%,transparent)}
+.gzo-node.is-hit{border-color:#D9A21B;background:color-mix(in srgb,#F5C542 16%,var(--panel));box-shadow:0 0 0 3px color-mix(in srgb,#F5C542 35%,transparent)}
+.gzo-node.is-dim{opacity:.42}
+/* pastille sous la carte : nombre de personnes en dessous, replie ou déplie la branche */
+.gzo-fold{position:relative;z-index:1;flex:none;display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 9px 0 5px;border-radius:999px;background:var(--panel);border:1px solid var(--gzo-line);font-size:11.5px;font-weight:650;color:var(--tx-2)}
+.gzo-fold::before{content:"";position:absolute;inset:-9px -6px}
+.gzo-fold:hover{color:var(--tx);border-color:var(--tx-3)}
+.gzo-fold svg{width:14px;height:14px;transform:rotate(90deg);transition:transform .15s}
+.gzo-fold[aria-expanded=false]{background:var(--tx);color:var(--panel);border-color:var(--tx)}
+.gzo-fold[aria-expanded=false] svg{transform:none}
+
+/* disposition « organigramme » : de haut en bas, liens en équerre */
+.gzo[data-lay=chart] .gzo-tree{zoom:var(--z,1);display:flex;justify-content:center;min-width:max-content}
+.gzo[data-lay=chart] .gzo-li{position:relative;display:flex;flex-direction:column;align-items:center;padding:22px 6px 0}
+.gzo[data-lay=chart] .gzo-tree > .gzo-li{padding-top:0}
+.gzo[data-lay=chart] .gzo-node{width:var(--gzo-w)}
+.gzo[data-lay=chart] .gzo-fold{margin-top:-10px}
+.gzo[data-lay=chart] .gzo-li:has(> .gzo-fold) > .gzo-node .gzo-main{padding-bottom:15px}
+.gzo[data-lay=chart] .gzo-ul{position:relative;display:flex;justify-content:center;padding:22px 0 0}
+.gzo[data-lay=chart] .gzo-ul::before{content:"";position:absolute;top:0;left:50%;height:22px;border-left:1.5px solid var(--gzo-line)}
+.gzo[data-lay=chart] .gzo-ul > .gzo-li::before,.gzo[data-lay=chart] .gzo-ul > .gzo-li::after{content:"";position:absolute;top:0;right:50%;width:50%;height:22px;border-top:1.5px solid var(--gzo-line)}
+.gzo[data-lay=chart] .gzo-ul > .gzo-li::after{right:auto;left:50%;border-left:1.5px solid var(--gzo-line)}
+.gzo[data-lay=chart] .gzo-ul > .gzo-li:first-child::before,.gzo[data-lay=chart] .gzo-ul > .gzo-li:last-child::after{border:0 none}
+.gzo[data-lay=chart] .gzo-ul > .gzo-li:last-child::before{border-right:1.5px solid var(--gzo-line);border-radius:0 10px 0 0}
+.gzo[data-lay=chart] .gzo-ul > .gzo-li:first-child::after{border-radius:10px 0 0 0}
+.gzo[data-lay=chart] .gzo-ul > .gzo-li:only-child::before{display:none}
+.gzo[data-lay=chart] .gzo-ul > .gzo-li:only-child::after{border:0 none;border-left:1.5px solid var(--gzo-line);border-radius:0}
+/* feuilles d'un même parent : empilées en colonne, pour garder l'arbre étroit */
+.gzo[data-lay=chart] .gzo-ul.is-stack{flex-direction:column;align-items:stretch;width:var(--gzo-w);padding-top:22px}
+.gzo[data-lay=chart] .gzo-ul.is-stack::before{height:11px}
+.gzo[data-lay=chart] .gzo-ul.is-stack::after{content:"";position:absolute;top:11px;left:14px;right:50%;height:11px;border-top:1.5px solid var(--gzo-line);border-left:1.5px solid var(--gzo-line);border-radius:10px 0 0 0}
+.gzo[data-lay=chart] .gzo-ul.is-stack > .gzo-li{align-items:stretch;padding:8px 0 0 28px}
+.gzo[data-lay=chart] .gzo-ul.is-stack > .gzo-li:first-child{padding-top:0}
+.gzo[data-lay=chart] .gzo-ul.is-stack > .gzo-li .gzo-node{width:auto}
+.gzo[data-lay=chart] .gzo-ul.is-stack > .gzo-li::before,.gzo[data-lay=chart] .gzo-ul.is-stack > .gzo-li:first-child::before,.gzo[data-lay=chart] .gzo-ul.is-stack > .gzo-li:last-child::before{display:block;top:0;bottom:0;left:14px;right:auto;width:0;height:auto;border:0 none;border-left:1.5px solid var(--gzo-line);border-radius:0}
+.gzo[data-lay=chart] .gzo-ul.is-stack > .gzo-li:last-child::before{bottom:auto;height:40px}
+.gzo[data-lay=chart] .gzo-ul.is-stack > .gzo-li:first-child:last-child::before{height:32px}
+.gzo[data-lay=chart] .gzo-ul.is-stack > .gzo-li::after,.gzo[data-lay=chart] .gzo-ul.is-stack > .gzo-li:first-child::after,.gzo[data-lay=chart] .gzo-ul.is-stack > .gzo-li:last-child::after{display:block;top:40px;left:14px;right:auto;width:14px;height:0;border:0 none;border-top:1.5px solid var(--gzo-line);border-radius:0}
+.gzo[data-lay=chart] .gzo-ul.is-stack > .gzo-li:first-child::after{top:32px}
+
+/* disposition « plan » : liste indentée, lisible sur tablette */
+.gzo[data-lay=plan] .gzo-tree{padding:16px 16px 24px}
+.gzo[data-lay=plan] .gzo-li{position:relative;display:grid;grid-template-columns:minmax(0,560px) auto;justify-content:start;align-items:center;column-gap:8px;padding-top:8px}
+.gzo[data-lay=plan] .gzo-tree > .gzo-li{padding-top:0}
+.gzo[data-lay=plan] .gzo-li > .gzo-ul{grid-column:1 / -1;position:relative;padding-left:30px}
+.gzo[data-lay=plan] .gzo-fold{height:32px;padding:0 11px 0 7px}
+.gzo[data-lay=plan] .gzo-ul > .gzo-li::before{content:"";position:absolute;left:-16px;top:0;bottom:0;border-left:1.5px solid var(--gzo-line)}
+.gzo[data-lay=plan] .gzo-ul > .gzo-li:last-child::before{bottom:auto;height:40px}
+.gzo[data-lay=plan] .gzo-ul > .gzo-li::after{content:"";position:absolute;left:-16px;top:40px;width:14px;border-top:1.5px solid var(--gzo-line)}
+
+/* liste triable */
+.gzs-tblw{overflow-x:auto}
+.gzs-tbl{min-width:760px}
+.gzs-tbl th{padding:0 8px}
+.gzs-tbl th button{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 4px;font:inherit;font-weight:600;color:inherit;white-space:nowrap}
+.gzs-sorti{display:inline-block;width:10px;color:var(--accent)}
+.gzs-tbl td{vertical-align:middle}
+.gzs-tbl tr.is-on td{background:var(--hover)}
+.gzs-tbl tr.is-on td:first-child{box-shadow:inset 3px 0 0 var(--gzr)}
+
+/* placement choisi dans l'arbre, rappelé dans le formulaire */
+.gzs-under{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border-radius:12px;background:color-mix(in srgb,var(--gzr) 8%,var(--panel));border:1px solid color-mix(in srgb,var(--gzr) 30%,var(--line));font-size:13.5px}
+.gzs-under .grow{min-width:0}
+.gzs-under .grow > span{color:var(--tx-2)}
+.gzs-under .btn{min-height:44px;white-space:nowrap}
+
+/* mot de passe provisoire : compte à rebours de 60 s, sans rendu à chaque seconde */
+@property --gzs-s{syntax:'<integer>';inherits:false;initial-value:0}
+.gzs-once-t{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--tx-2);--gzs-s:0;counter-reset:gzs var(--gzs-s);animation:gzs-count 60s linear var(--gzs-d,0s) forwards}
+.gzs-once-t b::after{content:counter(gzs)}
+@keyframes gzs-count{from{--gzs-s:60}to{--gzs-s:0}}
+.gzs-once-bar{display:block;height:4px;border-radius:4px;background:var(--line-2);overflow:hidden}
+.gzs-once-bar i{display:block;height:100%;background:var(--accent);transform-origin:left center;animation:gzs-bar 60s linear var(--gzs-d,0s) forwards}
+@keyframes gzs-bar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.gzs-once .gzs-note.bad{margin:0}
+.gzs-act.is-ro{background:#4F586A}
+.gzs-act.is-ro .btn{color:#4F586A}
+.gzs-danger .gzs-note,.gzs-detail .gzs-note .btn{flex:none}
+
+@media (max-width:1100px){
+  .gzo-hits{margin-left:0;flex-basis:100%}
+}
+@media (prefers-reduced-motion:reduce){
+  .gzo-node,.gzo-fold svg{transition:none}
+  .gzs-once-t{animation-duration:60s!important}
+  .gzs-once-bar{display:none}
+}

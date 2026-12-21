@@ -8550,16 +8550,22 @@
         ]
       }
     },
-    "/v1/staff": {
+    "/agent/v1/staff": {
+      "servers": [
+        {
+          "url": "https://agent-api.gozen.ml",
+          "description": "GOZEN Agent (domaine à confirmer)"
+        }
+      ],
       "post": {
         "tags": [
           "GOZEN Admin : agences, postes, agents et sécurité"
         ],
-        "summary": "POST /v1/staff",
-        "description": "Rôle : admin:staff ou agent:grade\n\nEntrée : { type, name, phone, slot, post_label, agency_id, chef_id? }\n\nSortie : 201 { staff, temp_password, must_change: true } (provisoire renvoyé une seule fois, jamais stocké en clair)\n\nErreurs : 403 GRANT_FORBIDDEN (type égal ou supérieur, autre agence), 409 poste déjà pris",
-        "operationId": "post_v1_staff",
-        "x-role": "admin:staff ou agent:grade",
-        "x-idempotent": false,
+        "summary": "POST /agent/v1/staff",
+        "description": "Rôle : agent:grade\n\nEntrée : en-tête X-Step-Up ; { type, name, phone, slot, post_label, chef_id? } (agence imposée par le jeton, jamais lue dans le corps)\n\nSortie : 201 { staff, temp_password, must_change: true } (provisoire renvoyé une seule fois, jamais stocké en clair)\n\nErreurs : 403 GRANT_FORBIDDEN (type égal ou supérieur), 404 chef hors périmètre, 409 poste déjà pris\n\nIdempotente : en-tête Idempotency-Key obligatoire.",
+        "operationId": "post_agent_v1_staff",
+        "x-role": "agent:grade",
+        "x-idempotent": true,
         "x-dual-approval": false,
         "x-actions": [
           "gzs_create"
@@ -8579,9 +8585,17 @@
             "$ref": "#/components/responses/Error"
           }
         },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/StepUp"
+          }
+        ],
         "requestBody": {
           "required": true,
-          "description": "{ type, name, phone, slot, post_label, agency_id, chef_id? }",
+          "description": "en-tête X-Step-Up ; { type, name, phone, slot, post_label, chef_id? } (agence imposée par le jeton, jamais lue dans le corps)",
           "content": {
             "application/json": {
               "schema": {
@@ -8592,15 +8606,21 @@
         }
       }
     },
-    "/v1/staff/{id}": {
+    "/agent/v1/staff/{id}": {
+      "servers": [
+        {
+          "url": "https://agent-api.gozen.ml",
+          "description": "GOZEN Agent (domaine à confirmer)"
+        }
+      ],
       "patch": {
         "tags": [
           "GOZEN Admin : agences, postes, agents et sécurité"
         ],
-        "summary": "PATCH /v1/staff/{id}",
-        "description": "Rôle : admin:staff ou agent:grade\n\nEntrée : { active?, slot?, post_label?, type?, agency_id?, chef_id?, reason }\n\nSortie : { staff } (suspension : sessions révoquées)\n\nErreurs : 403 hors hiérarchie, 400 REASON_REQUIRED",
-        "operationId": "patch_v1_staff_By_id",
-        "x-role": "admin:staff ou agent:grade",
+        "summary": "PATCH /agent/v1/staff/{id}",
+        "description": "Rôle : agent:grade\n\nEntrée : en-tête X-Step-Up ; { active?, slot?, post_label?, type?, chef_id?, reason }\n\nSortie : { staff } (suspension : jetons révoqués tout de suite)\n\nErreurs : 404 hors périmètre, 403 GRANT_FORBIDDEN, 400 REASON_REQUIRED",
+        "operationId": "patch_agent_v1_staff_By_id",
+        "x-role": "agent:grade",
         "x-idempotent": false,
         "x-dual-approval": false,
         "x-actions": [
@@ -8611,7 +8631,7 @@
         ],
         "responses": {
           "200": {
-            "description": "{ staff } (suspension : sessions révoquées)",
+            "description": "{ staff } (suspension : jetons révoqués tout de suite)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8632,11 +8652,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/StepUp"
           }
         ],
         "requestBody": {
           "required": true,
-          "description": "{ active?, slot?, post_label?, type?, agency_id?, chef_id?, reason }",
+          "description": "en-tête X-Step-Up ; { active?, slot?, post_label?, type?, chef_id?, reason }",
           "content": {
             "application/json": {
               "schema": {
@@ -8650,10 +8673,10 @@
         "tags": [
           "GOZEN Admin : agences, postes, agents et sécurité"
         ],
-        "summary": "DELETE /v1/staff/{id}",
-        "description": "Rôle : admin:staff ou agent:grade\n\nEntrée : { reason }\n\nSortie : 204 (compte fermé, historique gardé au journal)\n\nErreurs : 403 hors hiérarchie",
-        "operationId": "delete_v1_staff_By_id",
-        "x-role": "admin:staff ou agent:grade",
+        "summary": "DELETE /agent/v1/staff/{id}",
+        "description": "Rôle : agent:grade\n\nEntrée : en-tête X-Step-Up ; { reason }\n\nSortie : 204 (compte fermé, jetons révoqués, historique gardé au journal)\n\nErreurs : 404 hors périmètre",
+        "operationId": "delete_agent_v1_staff_By_id",
+        "x-role": "agent:grade",
         "x-idempotent": false,
         "x-dual-approval": false,
         "x-actions": [
@@ -8661,7 +8684,7 @@
         ],
         "responses": {
           "204": {
-            "description": "204 (compte fermé, historique gardé au journal)"
+            "description": "204 (compte fermé, jetons révoqués, historique gardé au journal)"
           },
           "default": {
             "$ref": "#/components/responses/Error"
@@ -8675,11 +8698,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/StepUp"
           }
         ],
         "requestBody": {
           "required": false,
-          "description": "{ reason }",
+          "description": "en-tête X-Step-Up ; { reason }",
           "content": {
             "application/json": {
               "schema": {
@@ -8690,23 +8716,29 @@
         }
       }
     },
-    "/v1/staff/{id}/access-reset": {
+    "/agent/v1/staff/{id}/access-reset": {
+      "servers": [
+        {
+          "url": "https://agent-api.gozen.ml",
+          "description": "GOZEN Agent (domaine à confirmer)"
+        }
+      ],
       "post": {
         "tags": [
           "GOZEN Admin : agences, postes, agents et sécurité"
         ],
-        "summary": "POST /v1/staff/{id}/access-reset",
-        "description": "Rôle : admin:staff ou agent:grade\n\nEntrée : { reason }\n\nSortie : { temp_password, must_change: true } (affiché une fois, déverrouille le compte)\n\nErreurs : 403 hors hiérarchie",
-        "operationId": "post_v1_staff_By_id_access_reset",
-        "x-role": "admin:staff ou agent:grade",
-        "x-idempotent": false,
+        "summary": "POST /agent/v1/staff/{id}/access-reset",
+        "description": "Rôle : agent:grade\n\nEntrée : en-tête X-Step-Up ; { reason }\n\nSortie : { temp_password, must_change: true } (affiché une fois, anciens jetons révoqués)\n\nErreurs : 404 hors périmètre\n\nIdempotente : en-tête Idempotency-Key obligatoire.",
+        "operationId": "post_agent_v1_staff_By_id_access_reset",
+        "x-role": "agent:grade",
+        "x-idempotent": true,
         "x-dual-approval": false,
         "x-actions": [
           "gzs_reset"
         ],
         "responses": {
           "200": {
-            "description": "{ temp_password, must_change: true } (affiché une fois, déverrouille le compte)",
+            "description": "{ temp_password, must_change: true } (affiché une fois, anciens jetons révoqués)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8727,11 +8759,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/StepUp"
           }
         ],
         "requestBody": {
           "required": true,
-          "description": "{ reason }",
+          "description": "en-tête X-Step-Up ; { reason }",
           "content": {
             "application/json": {
               "schema": {
@@ -8742,15 +8780,21 @@
         }
       }
     },
-    "/v1/staff/{id}/tasks/{page}": {
+    "/agent/v1/staff/{id}/tasks/{page}": {
+      "servers": [
+        {
+          "url": "https://agent-api.gozen.ml",
+          "description": "GOZEN Agent (domaine à confirmer)"
+        }
+      ],
       "put": {
         "tags": [
           "GOZEN Admin : agences, postes, agents et sécurité"
         ],
-        "summary": "PUT /v1/staff/{id}/tasks/{page}",
-        "description": "Rôle : admin:staff ou agent:grade\n\nEntrée : { on, reason }\n\nSortie : { tasks:{ add, del } }\n\nErreurs : 403 GRANT_FORBIDDEN (tâche non possédée)",
-        "operationId": "put_v1_staff_By_id_tasks_By_page",
-        "x-role": "admin:staff ou agent:grade",
+        "summary": "PUT /agent/v1/staff/{id}/tasks/{page}",
+        "description": "Rôle : agent:grade\n\nEntrée : { on, reason }\n\nSortie : { tasks:{ add, del } }\n\nErreurs : 403 GRANT_FORBIDDEN (tâche non possédée), 404 hors périmètre",
+        "operationId": "put_agent_v1_staff_By_id_tasks_By_page",
+        "x-role": "agent:grade",
         "x-idempotent": false,
         "x-dual-approval": false,
         "x-actions": [
@@ -8803,14 +8847,20 @@
         }
       }
     },
-    "/v1/me/access": {
+    "/agent/v1/me/access": {
+      "servers": [
+        {
+          "url": "https://agent-api.gozen.ml",
+          "description": "GOZEN Agent (domaine à confirmer)"
+        }
+      ],
       "post": {
         "tags": [
           "GOZEN Admin : agences, postes, agents et sécurité"
         ],
-        "summary": "POST /v1/me/access",
-        "description": "Rôle : agent\n\nEntrée : { current_password?, new_login?, new_password? }\n\nSortie : { login, self_change_used: true } (un seul changement personnel ; obligatoire à la première connexion)\n\nErreurs : 409 SELF_CHANGE_USED, 400 mot de passe trop faible",
-        "operationId": "post_v1_me_access",
+        "summary": "POST /agent/v1/me/access",
+        "description": "Rôle : agent\n\nEntrée : en-tête X-Step-Up ; { current_password, new_login?, new_password? }\n\nSortie : { login, self_change_used: true } (un seul changement personnel ; obligatoire à la première connexion ; autres jetons révoqués)\n\nErreurs : 409 SELF_CHANGE_USED, 400 mot de passe trop faible",
+        "operationId": "post_agent_v1_me_access",
         "x-role": "agent",
         "x-idempotent": false,
         "x-dual-approval": false,
@@ -8820,7 +8870,7 @@
         ],
         "responses": {
           "200": {
-            "description": "{ login, self_change_used: true } (un seul changement personnel ; obligatoire à la première connexion)",
+            "description": "{ login, self_change_used: true } (un seul changement personnel ; obligatoire à la première connexion ; autres jetons révoqués)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8833,9 +8883,14 @@
             "$ref": "#/components/responses/Error"
           }
         },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StepUp"
+          }
+        ],
         "requestBody": {
           "required": true,
-          "description": "{ current_password?, new_login?, new_password? }",
+          "description": "en-tête X-Step-Up ; { current_password, new_login?, new_password? }",
           "content": {
             "application/json": {
               "schema": {
@@ -8846,16 +8901,22 @@
         }
       }
     },
-    "/v1/me/access-requests": {
+    "/agent/v1/me/access-requests": {
+      "servers": [
+        {
+          "url": "https://agent-api.gozen.ml",
+          "description": "GOZEN Agent (domaine à confirmer)"
+        }
+      ],
       "post": {
         "tags": [
           "GOZEN Admin : agences, postes, agents et sécurité"
         ],
-        "summary": "POST /v1/me/access-requests",
-        "description": "Rôle : agent\n\nEntrée : { reason }\n\nSortie : 201 { request, to } (adressée au supérieur direct)\n\nErreurs : 409 demande déjà en attente",
-        "operationId": "post_v1_me_access_requests",
+        "summary": "POST /agent/v1/me/access-requests",
+        "description": "Rôle : agent\n\nEntrée : { reason }\n\nSortie : 201 { request, to } (adressée au supérieur direct)\n\nErreurs : 409 demande déjà en attente\n\nIdempotente : en-tête Idempotency-Key obligatoire.",
+        "operationId": "post_agent_v1_me_access_requests",
         "x-role": "agent",
-        "x-idempotent": false,
+        "x-idempotent": true,
         "x-dual-approval": false,
         "x-actions": [
           "gzs_req"
@@ -8875,6 +8936,11 @@
             "$ref": "#/components/responses/Error"
           }
         },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
         "requestBody": {
           "required": true,
           "description": "{ reason }",
@@ -8888,15 +8954,21 @@
         }
       }
     },
-    "/v1/access-requests/{id}/decision": {
+    "/agent/v1/access-requests/{id}/decision": {
+      "servers": [
+        {
+          "url": "https://agent-api.gozen.ml",
+          "description": "GOZEN Agent (domaine à confirmer)"
+        }
+      ],
       "post": {
         "tags": [
           "GOZEN Admin : agences, postes, agents et sécurité"
         ],
-        "summary": "POST /v1/access-requests/{id}/decision",
-        "description": "Rôle : admin:staff ou agent:grade\n\nEntrée : { approve, explanation? }\n\nSortie : { request, temp_password? } (accord : accès réinitialisé, provisoire affiché une fois)\n\nErreurs : 400 explication requise pour un refus, 403 pas le supérieur",
-        "operationId": "post_v1_access_requests_By_id_decision",
-        "x-role": "admin:staff ou agent:grade",
+        "summary": "POST /agent/v1/access-requests/{id}/decision",
+        "description": "Rôle : agent:grade\n\nEntrée : en-tête X-Step-Up ; { approve, explanation? }\n\nSortie : { request, temp_password? } (accord : accès réinitialisé, provisoire affiché une fois)\n\nErreurs : 400 explication requise pour un refus, 404 demande d'une personne hors périmètre",
+        "operationId": "post_agent_v1_access_requests_By_id_decision",
+        "x-role": "agent:grade",
         "x-idempotent": false,
         "x-dual-approval": false,
         "x-actions": [
@@ -8926,11 +8998,475 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/StepUp"
           }
         ],
         "requestBody": {
           "required": true,
-          "description": "{ approve, explanation? }",
+          "description": "en-tête X-Step-Up ; { approve, explanation? }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent/v1/rights/{type}/{id}/{perm}": {
+      "servers": [
+        {
+          "url": "https://agent-api.gozen.ml",
+          "description": "GOZEN Agent (domaine à confirmer)"
+        }
+      ],
+      "put": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "PUT /agent/v1/rights/{type}/{id}/{perm}",
+        "description": "Rôle : agent:grade\n\nEntrée : en-tête X-Step-Up ; { on, reason } (type : agent)\n\nSortie : { right, audit_id } (appliqué tout de suite, jetons de la personne rafraîchis)\n\nErreurs : 403 GRANT_FORBIDDEN (droit non possédé, soi-même), 404 hors périmètre",
+        "operationId": "put_agent_v1_rights_By_type_By_id_By_perm",
+        "x-role": "agent:grade",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "rl_tog"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ right, audit_id } (appliqué tout de suite, jetons de la personne rafraîchis)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "perm",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/StepUp"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "en-tête X-Step-Up ; { on, reason } (type : agent)",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/v1/staff/{id}/access-reset": {
+      "servers": [
+        {
+          "url": "https://admin-api.gozen.ml",
+          "description": "GOZEN Admin, appareils enrôlés seulement (domaine à confirmer)"
+        }
+      ],
+      "post": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "POST /admin/v1/staff/{id}/access-reset",
+        "description": "Rôle : admin:staff\n\nEntrée : en-tête X-Step-Up ; { reason }\n\nSortie : { temp_password, must_change: true } (affiché une fois, déverrouille le compte, anciens jetons révoqués)\n\nErreurs : 404\n\nIdempotente : en-tête Idempotency-Key obligatoire.",
+        "operationId": "post_admin_v1_staff_By_id_access_reset",
+        "x-role": "admin:staff",
+        "x-idempotent": true,
+        "x-dual-approval": false,
+        "x-actions": [
+          "gzs_reset"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ temp_password, must_change: true } (affiché une fois, déverrouille le compte, anciens jetons révoqués)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/StepUp"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "en-tête X-Step-Up ; { reason }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/v1/staff/{id}": {
+      "servers": [
+        {
+          "url": "https://admin-api.gozen.ml",
+          "description": "GOZEN Admin, appareils enrôlés seulement (domaine à confirmer)"
+        }
+      ],
+      "delete": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "DELETE /admin/v1/staff/{id}",
+        "description": "Rôle : admin:staff\n\nEntrée : en-tête X-Step-Up ; { reason }\n\nSortie : 204 (compte fermé, jetons révoqués, historique gardé au journal)\n\nErreurs : 404",
+        "operationId": "delete_admin_v1_staff_By_id",
+        "x-role": "admin:staff",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "gzs_remove"
+        ],
+        "responses": {
+          "204": {
+            "description": "204 (compte fermé, jetons révoqués, historique gardé au journal)"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/StepUp"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "description": "en-tête X-Step-Up ; { reason }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "PATCH /admin/v1/staff/{id}",
+        "description": "Rôle : admin:staff\n\nEntrée : en-tête X-Step-Up ; { agency_id?, profile?, active?, slot?, post_label?, type?, chef_id?, reason }\n\nSortie : { staff } (désactivation ou changement de poste : jetons révoqués tout de suite)\n\nErreurs : 400 REASON_REQUIRED",
+        "operationId": "patch_admin_v1_staff_By_id",
+        "x-role": "admin:staff",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "k_staffAgency",
+          "k_staffProfile",
+          "k_staffToggle",
+          "gzs_toggle",
+          "gzs_slot",
+          "gzs_post",
+          "gzs_team",
+          "gzs_unlock"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ staff } (désactivation ou changement de poste : jetons révoqués tout de suite)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/StepUp"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "en-tête X-Step-Up ; { agency_id?, profile?, active?, slot?, post_label?, type?, chef_id?, reason }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/v1/staff/{id}/tasks/{page}": {
+      "servers": [
+        {
+          "url": "https://admin-api.gozen.ml",
+          "description": "GOZEN Admin, appareils enrôlés seulement (domaine à confirmer)"
+        }
+      ],
+      "put": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "PUT /admin/v1/staff/{id}/tasks/{page}",
+        "description": "Rôle : admin:staff\n\nEntrée : { on, reason }\n\nSortie : { tasks:{ add, del } }\n\nErreurs : 404",
+        "operationId": "put_admin_v1_staff_By_id_tasks_By_page",
+        "x-role": "admin:staff",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "gzs_task",
+          "gzs_taskAdd"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ tasks:{ add, del } }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "{ on, reason }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/v1/access-requests/{id}/decision": {
+      "servers": [
+        {
+          "url": "https://admin-api.gozen.ml",
+          "description": "GOZEN Admin, appareils enrôlés seulement (domaine à confirmer)"
+        }
+      ],
+      "post": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "POST /admin/v1/access-requests/{id}/decision",
+        "description": "Rôle : admin:staff\n\nEntrée : en-tête X-Step-Up ; { approve, explanation? }\n\nSortie : { request, temp_password? }\n\nErreurs : 400 explication requise pour un refus",
+        "operationId": "post_admin_v1_access_requests_By_id_decision",
+        "x-role": "admin:staff",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "gzs_reqOk",
+          "gzs_reqNo"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ request, temp_password? }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/StepUp"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "en-tête X-Step-Up ; { approve, explanation? }",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/v1/rights/{type}/{id}/{perm}": {
+      "servers": [
+        {
+          "url": "https://admin-api.gozen.ml",
+          "description": "GOZEN Admin, appareils enrôlés seulement (domaine à confirmer)"
+        }
+      ],
+      "put": {
+        "tags": [
+          "GOZEN Admin : agences, postes, agents et sécurité"
+        ],
+        "summary": "PUT /admin/v1/rights/{type}/{id}/{perm}",
+        "description": "Rôle : admin:security\n\nEntrée : en-tête X-Step-Up ; { on, reason } (type : agent, admin, pilote, client)\n\nSortie : { right, audit_id } (appliqué tout de suite, jetons concernés rafraîchis)\n\nErreurs : 403 GRANT_FORBIDDEN (droit non possédé, soi-même)",
+        "operationId": "put_admin_v1_rights_By_type_By_id_By_perm",
+        "x-role": "admin:security",
+        "x-idempotent": false,
+        "x-dual-approval": false,
+        "x-actions": [
+          "rl_tog"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ right, audit_id } (appliqué tout de suite, jetons concernés rafraîchis)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "perm",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/StepUp"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "en-tête X-Step-Up ; { on, reason } (type : agent, admin, pilote, client)",
           "content": {
             "application/json": {
               "schema": {
@@ -9174,65 +9710,17 @@
           "GOZEN Admin : agences, postes, agents et sécurité"
         ],
         "summary": "POST /admin/v1/staff",
-        "description": "Rôle : admin:staff\n\nEntrée : { name, email, agency_id, profile }\n\nSortie : 201 { staff, invite_sent: true } (aucun mot de passe transmis ; lien à usage unique)\n\nErreurs : 409 adresse déjà prise",
+        "description": "Rôle : admin:staff\n\nEntrée : en-tête X-Step-Up ; { type, name, phone, email?, slot, post_label, agency_id, chef_id?, profile? }\n\nSortie : 201 { staff, temp_password, must_change: true } (provisoire renvoyé une seule fois, jamais stocké en clair)\n\nErreurs : 404 agence ou chef inconnu, 409 adresse ou poste déjà pris\n\nIdempotente : en-tête Idempotency-Key obligatoire.",
         "operationId": "post_admin_v1_staff",
         "x-role": "admin:staff",
-        "x-idempotent": false,
+        "x-idempotent": true,
         "x-dual-approval": false,
-        "x-actions": [],
+        "x-actions": [
+          "gzs_create"
+        ],
         "responses": {
           "201": {
-            "description": "201 { staff, invite_sent: true } (aucun mot de passe transmis ; lien à usage unique)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object"
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "description": "{ name, email, agency_id, profile }",
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/admin/v1/staff/{id}": {
-      "servers": [
-        {
-          "url": "https://admin-api.gozen.ml",
-          "description": "GOZEN Admin, appareils enrôlés seulement (domaine à confirmer)"
-        }
-      ],
-      "patch": {
-        "tags": [
-          "GOZEN Admin : agences, postes, agents et sécurité"
-        ],
-        "summary": "PATCH /admin/v1/staff/{id}",
-        "description": "Rôle : admin:staff\n\nEntrée : { agency_id?, profile?, active?, reason }\n\nSortie : { staff } (désactivation : sessions révoquées tout de suite)\n\nErreurs : 400 REASON_REQUIRED",
-        "operationId": "patch_admin_v1_staff_By_id",
-        "x-role": "admin:staff",
-        "x-idempotent": false,
-        "x-dual-approval": false,
-        "x-actions": [
-          "k_staffAgency",
-          "k_staffProfile",
-          "k_staffToggle"
-        ],
-        "responses": {
-          "200": {
-            "description": "{ staff } (désactivation : sessions révoquées tout de suite)",
+            "description": "201 { staff, temp_password, must_change: true } (provisoire renvoyé une seule fois, jamais stocké en clair)",
             "content": {
               "application/json": {
                 "schema": {
@@ -9247,85 +9735,15 @@
         },
         "parameters": [
           {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/StepUp"
           }
         ],
         "requestBody": {
           "required": true,
-          "description": "{ agency_id?, profile?, active?, reason }",
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/rights/{type}/{id}/{perm}": {
-      "put": {
-        "tags": [
-          "GOZEN Admin : agences, postes, agents et sécurité"
-        ],
-        "summary": "PUT /v1/rights/{type}/{id}/{perm}",
-        "description": "Rôle : admin:rights ou agent:grade\n\nEntrée : { on } (type : agent, admin, pilote, client)\n\nSortie : { right, audit_id } (appliqué tout de suite, sessions concernées rafraîchies)\n\nErreurs : 403 GRANT_FORBIDDEN (hors hiérarchie, droit non possédé, soi-même)",
-        "operationId": "put_v1_rights_By_type_By_id_By_perm",
-        "x-role": "admin:rights ou agent:grade",
-        "x-idempotent": false,
-        "x-dual-approval": false,
-        "x-actions": [
-          "rl_tog"
-        ],
-        "responses": {
-          "200": {
-            "description": "{ right, audit_id } (appliqué tout de suite, sessions concernées rafraîchies)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object"
-                }
-              }
-            }
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "parameters": [
-          {
-            "name": "type",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "perm",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "description": "{ on } (type : agent, admin, pilote, client)",
+          "description": "en-tête X-Step-Up ; { type, name, phone, email?, slot, post_label, agency_id, chef_id?, profile? }",
           "content": {
             "application/json": {
               "schema": {

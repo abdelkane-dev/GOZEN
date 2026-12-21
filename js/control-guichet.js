@@ -182,7 +182,7 @@ PAGES.a_zen = () => {
   const found = q.length ? pool.filter(p => (p.name || '').toLowerCase().includes(q) || p.id.toLowerCase() === q || (dg.length >= 2 && (p.phone || '').replace(/\D/g, '').includes(dg))) : pool.slice().sort((a, b) => lastBuy(b.id) - lastBuy(a.id));
   const sel = z.pid && byId(S.partners, z.pid); const pack = byId(S.settings.packs, z.pack) || S.settings.packs[1];
   const reqs = S.rechargeReq.filter(r => r.status === 'pending' && inScope(r.agency));
-  const hist = S.tx.filter(t => t.type === 'zen_buy' && t.by && (k.role === 'admin' || t.by === currentActor().name)).slice(0, 8);
+  const hist = S.tx.filter(t => t.type === 'zen_buy' && t.by && ((k.role === 'admin' && (typeof gzsActing !== 'function' || !gzsActing() || inScope(t.agency || byId(S.partners, t.partnerId)?.agency))) || t.by === currentActor().name)).slice(0, 8);
   const given = zwNum(z.given); const change = given - pack.price;
   const cur = z.step === 4 ? 4 : sel ? Math.max(2, z.step) : 1;
   const steps = [['p', 'Pilote'], ['m', 'Montant'], ['c', 'Confirmation'], ['r', 'Reçu']];

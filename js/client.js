@@ -150,7 +150,7 @@ function auStep(scr) {
   const flow = au().intent === 'login' ? FLOW_OLD : FLOW_NEW; const i = flow.indexOf(scr);
   return i < 0 ? null : { i: i + 1, n: flow.length, name: STEP_NAME[scr] };
 }
-const auProg = (scr, light) => { const st = auStep(scr); if (!st) return '<span></span>'; return `<div class="gz-au-prog ${light ? 'light' : ''}"><small aria-hidden="true">Étape ${st.i} sur ${st.n} · ${st.name}</small><span class="gz-au-bar" role="progressbar" aria-label="Étape ${st.i} sur ${st.n} : ${st.name}" aria-valuemin="1" aria-valuemax="${st.n}" aria-valuenow="${st.i}"><i style="transform:scaleX(${(st.i / st.n).toFixed(3)})"></i></span></div>`; };
+const auProg = (scr, light) => { const st = auStep(scr); if (!st) return '<span></span>'; return `<div class="gz-au-prog ${light ? 'light' : ''}"><small aria-hidden="true">Étape ${st.i} sur ${st.n} · ${esc(st.name)}</small><span class="gz-au-bar" role="progressbar" aria-label="Étape ${st.i} sur ${st.n} : ${esc(st.name)}" aria-valuemin="1" aria-valuemax="${st.n}" aria-valuenow="${st.i}"><i style="transform:scaleX(${(st.i / st.n).toFixed(3)})"></i></span></div>`; };
 const auBack = scr => ({ lang: 'welcome', login: au().intent === 'new' ? 'lang' : 'welcome', otp: 'login', signup: 'otp', perms: 'signup', terms: 'perms', pin: 'terms', bio: 'pin', unlock: 'login' }[scr] || 'welcome');
 function auShell(scr, inner, cta = '', opts = {}) {
   const back = opts.noBack ? '<span class="gz-icbtn ghost"></span>' : `<button class="gz-icbtn" data-a="c_auGo" data-s="${opts.back || auBack(scr)}" aria-label="Retour">${ic('back')}</button>`;
@@ -295,7 +295,7 @@ function finishLogin(id, how) {
   const lang = au().lang; u.auth = { phone: '', otp: '', lang }; u.signup = null;
   S.sec.sessions.unshift({ id: seq('SE'), who: client().name, app: 'GOZEN Client', device: (phoneMode() ? 'Téléphone' : 'Navigateur') + ' · Bamako', ts: now(), method: 'Code SMS + ' + how });
   const p = profOf(); if (p.logins) p.logins.unshift({ ts: now(), how, ok: true, place: 'Bamako' });
-  commit(); toast('client', `Bienvenue ${esc(client().name.split(' ')[0])}. Session sécurisée.`);
+  commit(); toast('client', `Bienvenue ${client().name.split(' ')[0]}. Session sécurisée.`);
 }
 function clientLogin(id) { finishLogin(id, bioName() === 'Face ID' ? 'Face ID' : 'Empreinte'); }
 
@@ -333,20 +333,20 @@ function orderCard(m) {
 }
 function cServices() {
   return statusBar() + `<main class="gz-view" data-key="c-svc">${backHead('Tous les services')}<div class="pad"><p class="gz-sub">Le prix dépend de la distance. Vous voyez le prix exact avant de valider. Aucun frais caché.</p>
-  <div class="gz-list">${Object.entries(SERVICES).map(([k, s]) => `<button class="gz-row" data-a="c_start" data-svc="${k}"><span class="gz-row-ic">${ic(s.icon)}</span><span class="grow"><b>${s.name}</b><span>${s.desc}</span></span><span class="gz-row-r">Prix selon<br>la distance</span></button>`).join('')}</div>${simNote()}<div class="gz-end"></div></div></main>`;
+  <div class="gz-list">${Object.entries(SERVICES).map(([k, s]) => `<button class="gz-row" data-a="c_start" data-svc="${k}"><span class="gz-row-ic">${ic(s.icon)}</span><span class="grow"><b>${esc(s.name)}</b><span>${esc(s.desc)}</span></span><span class="gz-row-r">Prix selon<br>la distance</span></button>`).join('')}</div>${simNote()}<div class="gz-end"></div></div></main>`;
 }
 
 /* ---------- commande en 8 étapes ---------- */
 function cOrder() {
   const d = C().draft; const st = d.step; const svc = SERVICES[d.service];
-  const head = `<header class="gz-bar"><button class="gz-icbtn" data-a="c_back" aria-label="Étape précédente">${ic('back')}</button><div class="gz-bar-t col0"><small class="num">Étape ${st} sur 8 · ${svc.name}</small><span>${['Choisissez un service', 'Où récupérer ?', 'Où aller ?', 'Informations utiles', 'Type de transport', 'Estimation du prix', 'Moyen de paiement', 'Vérifiez et confirmez'][st - 1]}</span></div><button class="gz-icbtn" data-a="c_go" data-s="home" aria-label="Fermer">${ic('x')}</button></header>
+  const head = `<header class="gz-bar"><button class="gz-icbtn" data-a="c_back" aria-label="Étape précédente">${ic('back')}</button><div class="gz-bar-t col0"><small class="num">Étape ${st} sur 8 · ${esc(svc.name)}</small><span>${['Choisissez un service', 'Où récupérer ?', 'Où aller ?', 'Informations utiles', 'Type de transport', 'Estimation du prix', 'Moyen de paiement', 'Vérifiez et confirmez'][st - 1]}</span></div><button class="gz-icbtn" data-a="c_go" data-s="home" aria-label="Fermer">${ic('x')}</button></header>
   <div class="gz-progress" aria-hidden="true"><i style="transform:scaleX(${st / 8})"></i></div>`;
   let body = '', cta = 'Continuer', ctaDis = false;
   const opt = (on, act, attrs, icon, title, sub, right = '') => `<button class="gz-opt" role="radio" aria-checked="${on}" data-a="${act}" ${attrs}>${icon}<span class="grow"><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</span>${right}<span class="radio"></span></button>`;
   const ico = n => `<span class="gz-row-ic">${ic(n)}</span>`;
   const grp = (h, lbl, cls = '') => `<div class="gz-optlist ${cls}" role="radiogroup" aria-label="${lbl}">${h}</div>`;
   const trip = d.from && d.to ? `<div class="gz-trip"><span class="gz-trip-r"><i class="a"></i>${zoneName(d.from)}<em aria-hidden="true">→</em><i class="b"></i>${zoneName(d.to)}</span>${amt(quote(d.service, d.from, d.to, d.veh, d.promo || '').total)}</div>` : '';
-  if (st === 1) body = grp(Object.entries(SERVICES).map(([k, s]) => `<button class="gz-svcopt" role="radio" aria-checked="${d.service === k}" data-a="c_set" data-k="service" data-v="${k}"><span class="gz-row-ic">${ic(s.icon)}</span><b>${s.name}</b><span>${s.desc}</span><span class="gz-svc-ck" aria-hidden="true">${d.service === k ? ic('check', 'sm') : ''}</span></button>`).join(''), 'Service', 'grid');
+  if (st === 1) body = grp(Object.entries(SERVICES).map(([k, s]) => `<button class="gz-svcopt" role="radio" aria-checked="${d.service === k}" data-a="c_set" data-k="service" data-v="${k}"><span class="gz-row-ic">${ic(s.icon)}</span><b>${esc(s.name)}</b><span>${esc(s.desc)}</span><span class="gz-svc-ck" aria-hidden="true">${d.service === k ? ic('check', 'sm') : ''}</span></button>`).join(''), 'Service', 'grid');
   if (st === 2 || st === 3) {
     const qk = st === 2 ? 'searchF' : 'search'; const q = (C()[qk] || '').trim().toLowerCase(); const ref = st === 2 ? 'aci' : d.from; const key = st === 2 ? 'from' : 'to';
     const served = Object.entries(ZONES).filter(([k]) => S.settings.served[k] && k !== (st === 3 ? d.from : ''));
@@ -407,7 +407,7 @@ function cOrder() {
   }
   if (st === 8) {
     const q = quote(d.service, d.from, d.to, d.veh, d.promo || '');
-    body = `<div class="gz-ticket"><div class="gz-ticket-h"><span class="gz-row-ic">${ic(svc.icon)}</span><div class="grow"><b>${svc.name}</b><span>${VEHICLES[d.veh].name}</span></div><span class="gz-tag red">${km(q.km)}</span></div>
+    body = `<div class="gz-ticket"><div class="gz-ticket-h"><span class="gz-row-ic">${ic(svc.icon)}</span><div class="grow"><b>${esc(svc.name)}</b><span>${VEHICLES[d.veh].name}</span></div><span class="gz-tag red">${km(q.km)}</span></div>
     <div class="gz-route"><div><i class="a"></i><span><small>Collecte</small><b>${zoneName(d.from)}</b></span></div><div><i class="b"></i><span><small>Destination</small><b>${zoneName(d.to)}</b></span></div></div>
     <div class="gz-perf"></div>${svc.person ? '' : `<div class="kv"><span>Destinataire</span><b>${esc(d.recName || '—')}</b></div>`}<div class="kv"><span>Paiement</span><b class="gz-kvpay">${payLogo(d.pay)}${PAYMENTS[d.pay].name}</b></div><div class="kv"><span>Dont frais LigdiCash</span><b class="num">${fcfa(dcashFee(q.total))}</b></div><div class="kv total"><span>Total à payer</span>${amt(q.total, 'lg')}</div></div>
     ${escrowBox(null, true)}<p class="gz-fine">En confirmant, vous acceptez les conditions de transport GOZEN. Annulation sans frais GOZEN tant qu’aucun pilote n’a accepté : seuls les frais de paiement LigdiCash (${fcfa(dcashFee(q.total))}) ne sont pas remboursables.</p>`;
@@ -429,7 +429,7 @@ function cTrack() {
     return statusBar('red') + redHead('Recherche en cours', 'c_go', 'home', `<span class="gz-idchip num">${m.id}</span>`) + `<main class="gz-view gz-wait" data-key="c-wait">
     <div class="gz-radar" aria-hidden="true"><span></span><span></span><span></span><div class="gz-radar-core">${ic(svc.icon, 'lg')}</div></div>
     <h1 class="gz-h1 c">Recherche d’un pilote</h1><p class="gz-sub c">Votre demande est envoyée aux pilotes vérifiés autour de ${zoneName(m.from)}. En général moins de 2 minutes.</p>
-    <div class="gz-card"><div class="gz-route"><div><i class="a"></i><span><small>Collecte</small><b>${zoneName(m.from)}</b></span></div><div><i class="b"></i><span><small>Destination</small><b>${zoneName(m.to)}</b></span></div></div><div class="kv"><span>${svc.name}</span><b class="num">${fcfa(m.price)}</b></div><div class="kv"><span>Paiement</span><b class="gz-kvpay">${payLogo(m.payment)}${payName(m.payment)}</b></div></div>
+    <div class="gz-card"><div class="gz-route"><div><i class="a"></i><span><small>Collecte</small><b>${zoneName(m.from)}</b></span></div><div><i class="b"></i><span><small>Destination</small><b>${zoneName(m.to)}</b></span></div></div><div class="kv"><span>${esc(svc.name)}</span><b class="num">${fcfa(m.price)}</b></div><div class="kv"><span>Paiement</span><b class="gz-kvpay">${payLogo(m.payment)}${payName(m.payment)}</b></div></div>
     ${escrowBox(m)}<div class="hint">${ic('info', 'sm')}<span>Démo : ouvrez <b>GOZEN Pilote</b> et acceptez la mission ${m.id}, ou laissez un pilote de démonstration la prendre.</span></div>
     <button class="btn gz-btn dark block" data-a="c_botAccept" data-id="${m.id}">Laisser un pilote de démo accepter</button>
     <button class="btn gz-btn outline block" data-a="c_cancel" data-id="${m.id}">Annuler la commande</button><div class="gz-end s"></div></main>`;
@@ -449,7 +449,7 @@ function cTrack() {
   <section class="gz-dsheet" data-sheet="peek" data-state="${isOpen ? 'open' : 'closed'}" data-toggle="c_trk" aria-label="Détails du suivi">
     <div class="gz-dsheet-grab" data-drag data-a="c_trk" role="button" tabindex="0" aria-label="${isOpen ? 'Réduire les détails' : 'Afficher les détails'}" aria-expanded="${isOpen}"><i></i></div>
     <div class="gz-dsheet-in" data-key="c-track-in">
-      <div class="gz-tk-hero" data-drag><div class="grow"><span class="gz-tk-st">${title}</span><b class="gz-tk-eta num"><span data-eta="${m.id}">${etaMin(r)} min</span></b></div>
+      <div class="gz-tk-hero" data-drag><div class="grow"><span class="gz-tk-st">${esc(title)}</span><b class="gz-tk-eta num"><span data-eta="${m.id}">${etaMin(r)} min</span></b></div>
         <div class="gz-tk-arr"><small>Restant</small><b class="num" data-km="${m.id}">${km(r)}</b></div></div>
       <ol class="gz-tk-seg" aria-label="Avancement : ${segs[Math.max(0, tr)]}">${segs.map((l, i) => `<li class="${i < tr ? 'done' : i === tr ? 'cur' : ''}"${i === tr ? ' aria-current="step"' : ''}><span class="gz-tk-bar"><i${i === tr && legOn ? ` data-prog="${m.id}" style="width:${Math.round(m.progress * 100)}%"` : ''}></i></span><span class="gz-tk-lbl">${l}</span></li>`).join('')}</ol>
       <div class="gz-tk-drv"><div class="gz-tk-av" aria-hidden="true">${initials(p.name)}<i>${ic('moto', 'sm')}</i></div>
@@ -526,7 +526,7 @@ function cAddrSheet() {
   return `${sheetHead(f.id ? 'pen' : 'pin', f.id ? 'Modifier l’adresse' : 'Nouvelle adresse')}<div class="gz-aform">
   <div class="field"><label id="ad-kl">Type d’adresse</label><div class="gz-kchips" role="radiogroup" aria-labelledby="ad-kl">${kinds.map(([k, i, l]) => `<button role="radio" aria-checked="${f.kind === k}" data-a="c_adSet" data-k="kind" data-v="${k}">${ic(i, 'sm')}<span>${l}</span></button>`).join('')}</div></div>
   ${f.kind === 'other' ? cpfield('ad-n', 'Nom du lieu', 'ui.client.ad.name', f.name, 'placeholder="Ex. Chez maman, Salle de sport" maxlength="30" autocomplete="off"') : ''}
-  <div class="field"><label id="ad-zl">Quartier</label><div class="gz-zchips" role="radiogroup" aria-labelledby="ad-zl">${Object.entries(ZONES).filter(([k]) => S.settings.served[k]).map(([k, z]) => `<button role="radio" aria-checked="${f.z === k}" data-a="c_adSet" data-k="z" data-v="${k}">${z.name}</button>`).join('')}</div></div>
+  <div class="field"><label id="ad-zl">Quartier</label><div class="gz-zchips" role="radiogroup" aria-labelledby="ad-zl">${Object.entries(ZONES).filter(([k]) => S.settings.served[k]).map(([k, z]) => `<button role="radio" aria-checked="${f.z === k}" data-a="c_adSet" data-k="z" data-v="${k}">${esc(z.name)}</button>`).join('')}</div></div>
   ${cpfield('ad-d', 'Précisions pour le pilote', 'ui.client.ad.d', f.d, 'placeholder="Rue, porte, repère connu" maxlength="60" autocomplete="off"')}
   <div class="gz-note">${ic('pin', 'sm')}<span>Position précise : le pilote voit le point exact sur la carte au moment de la course (simulé).</span></div></div>${fieldErr(f.err)}
   <button class="btn gz-btn red block" data-a="c_adSave">${f.id ? 'Enregistrer les changements' : 'Enregistrer l’adresse'}</button>

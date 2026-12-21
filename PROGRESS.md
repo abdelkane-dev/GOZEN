@@ -177,3 +177,9 @@ Reste à faire :
 - [x] Postes et comptes, hiérarchie, identifiant changé une fois, demandes au supérieur, tâches par personne (`js/gz-staffctl.js`).
 - [x] Admin : Agents et postes, « Agir dans cette agence », création d'agences.
 - [x] Tablette et PC, défauts de carte corrigés (`css/gz-tablet.css`).
+
+## 21/12/2026 — Bloc 9
+- [x] Parcours d'entrée Client/Pilote premium, biométrie redessinée.
+- [x] Organigramme (Arbre, Liste, Par agence), « + » sur l'arbre, identité de rôle et carte de compte.
+- [x] Garde central de sécurité (257 règles), 30 tests d'attaque refusés, correctifs de l'audit.
+- [ ] Côté serveur (production) : refaire tous ces contrôles dans l'API (voir docs/backend/api.md section 16).

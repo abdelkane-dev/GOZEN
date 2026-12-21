@@ -209,6 +209,8 @@ Six types de comptes d’agence, chacun avec son accueil, sa couleur et **seulem
 
 **Hiérarchie** : Admin › Directeur d’agence › Chef d’équipe › membres. Chacun voit et gère seulement les personnes sous lui (Équipe › Postes et comptes ; Admin › Personnes › Agents et postes) : créer un poste (mot de passe provisoire montré une seule fois), suspendre, changer de poste ou d’équipe, donner ou retirer des tâches, toujours avec un motif journalisé. Chaque personne change son identifiant et son mot de passe **une seule fois** ; ensuite, demande motivée à son supérieur. L’Admin peut « Agir dans cette agence » (bandeau rouge, actions à son nom) et créer, modifier, fermer une agence. Console utilisable sur tablette (menu en rail d’icônes, cibles de 44 px).
 
+**Sécurité de la console** : un garde central revérifie chaque action (poste, niveau, agence, cible) ; tout refus est journalisé. Les remboursements suivent une séparation des tâches (support propose, chef ou directeur valide, guichet verse). Organigramme en Arbre, Liste ou Par agence.
+
 <details>
 <summary><b>Parcours de connexion</b></summary>
 
