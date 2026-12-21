@@ -74,15 +74,14 @@ PAGES.d_roles = () => {
     ${panel('Niveaux des administrateurs', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Niveau</th><th>Personnes</th><th>Pages ouvertes</th></tr></thead><tbody>${Object.entries(ADM_LEVELS).map(([k, L]) => `<tr${k === lv ? ' class="rl-me"' : ''}><td><b>${L.n}</b><br><span class="tiny">${L.d}</span></td><td>${ADMIN_TEAM.filter(x => x[2] === k).map(x => esc(x[1])).join('<br>')}</td><td>${L.pages[0] === '*' ? '<span class="chip ok">Toutes</span>' : `<span class="num">${L.pages.length}</span> sur ${all.length}`}</td></tr>`).join('')}</tbody></table></div>`)}
     ${panel('Grades des agents', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Grade</th><th>Périmètre</th><th>Agents</th></tr></thead><tbody>${Object.entries(AGT_GRADES).map(([k, G]) => `<tr><td><b>${G.n}</b></td><td>${G.d}</td><td>${(S.staff || []).filter(x => agtGrade(x.email) === k).map(x => esc(x.name)).join(', ') || '—'}</td></tr>`).join('')}</tbody></table></div><p class="tiny">Le poste (caisse, dossiers, accueil, terrain) limite encore les pages de chaque agent.</p>`)}</div>
     <div class="cx-col">${panel('Les lois de la plateforme', rlLaws())}${panel('Agences (vue administration)', rlTree())}
-    ${lv !== 'super' ? panel('Ce que votre niveau n’ouvre pas', rlChips(all.filter(p => !admCan(me, p)), 'off')) : ''}</div></div>`;
+</div></div>`;
 };
 PAGES.a_rights = () => {
   const k = K(); const st = (S.staff || []).find(x => x.email === k.email) || {}; const g = agtGrade(k.email);
   const pages = AGENT_NAV.map(x => x[0]).filter((p, i, a) => a.indexOf(p) === i && p !== 'a_rights');
   return head('Mes droits', `${esc(st.name || '')} · ${AGT_GRADES[g].n} · ${esc(st.post || '')} · ${esc(agencyName(k.agency))}`) +
     `<div class="cx-grid g-21"><div class="cx-col">${panel('Ce que je peux ouvrir', rlChips(pages.filter(p => canAccess(p)), 'ok'))}
-    ${panel('Ce qui m’est fermé', rlChips(pages.filter(p => !canAccess(p)), 'off') + `<p class="tiny">Toute l’administration GOZEN m’est fermée. Pour un besoin hors de mes droits, je transmets à mon responsable.</p>`)}
-    ${panel('Qui gère quoi', rlPyramid())}</div><div class="cx-col">${panel('Les lois de la plateforme', rlLaws())}${panel('Mon agence', rlTree())}</div></div>`;
+</div><div class="cx-col">${panel('Les lois de la plateforme', rlLaws())}${panel('Mon agence', rlTree())}</div></div>`;
 };
 
 /* ======================= Droits individuels : un interrupteur par droit ======================= */
@@ -169,7 +168,7 @@ function rlManagerHTML(title, sub) {
     <div class="rl-list">${list.map(([id, n, s]) => `<button class="cx-li${sel && sel[0] === id ? ' on' : ''}" data-a="rl_sel" data-id="${esc(id)}" aria-pressed="${!!(sel && sel[0] === id)}"><span class="avatar sm">${initials(n)}</span><span class="grow"><b>${esc(n)}</b><span>${esc(s)}</span></span>${ic('chev', 'sm')}</button>`).join('') || cxEmpty('search', 'Personne trouvée', 'Aucun compte de votre périmètre ne correspond.')}</div>`;
   let right = cxEmpty('users', 'Choisissez une personne', 'Ses droits s’affichent ici, un interrupteur par droit.');
   if (sel) {
-    const perms = rlPerms(t); const nOn = perms.filter(([p]) => rlHas(t, sel[0], p)).length;
+    const perms = rlPerms(t).filter(([p]) => rlCanGrant(t, sel[0], p)); /* Bloc 11 : un droit que je ne possède pas n'apparaît pas */ const nOn = perms.filter(([p]) => rlHas(t, sel[0], p)).length;
     right = `<div class="rl-who"><span class="avatar">${initials(sel[1])}</span><span class="grow"><b>${esc(sel[1])}</b><span>${esc(sel[2])}</span></span><span class="chip ${nOn ? 'ok' : 'off'}"><span class="num">${nOn}</span> sur ${perms.length} actifs</span></div>
       <div class="rl-rows">${perms.map(([p, l]) => { const on = rlHas(t, sel[0], p); const can = rlCanGrant(t, sel[0], p); const ov = rlGet(t, sel[0], p) !== undefined;
         return `<div class="rl-row${can ? '' : ' is-ro'}"><span class="grow"><b>${esc(l)}</b><span>${!can ? 'Vous ne possédez pas ce droit : vous ne pouvez pas l’accorder' : ov ? 'Modifié à la main · journalisé' : (t === 'agent' || t === 'admin') ? 'Selon le poste et le niveau' : 'Par défaut'}</span></span><button class="toggle" role="switch" aria-checked="${on}" aria-label="${esc(l)}" data-a="rl_tog" data-t="${t}" data-id="${esc(sel[0])}" data-p="${p}"${can ? '' : ' disabled'}></button></div>`; }).join('')}</div>

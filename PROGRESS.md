@@ -189,3 +189,10 @@ Reste à faire :
 - [x] Désencombrement : doublons, actions rapides de remplissage, tuiles et graphiques en double
 - [x] Planning H24 en vrai calendrier
 - [x] Pages métier, organigramme, Argent, identité de compte affinés
+
+## Bloc 11 (21/12/2026)
+- [x] Masquer tout ce qui n'est pas autorisé (gz-hide.js), droits non possédés invisibles
+- [x] Menus triés par fréquence des tâches de chaque poste
+- [x] Mon profil : compte bancaire vérifié, notifications de paie, bulletins
+- [x] Menu de gauche dépliable (rubriques → pages), session et poste rappelés en bas du menu
+- [x] Liste « À faire maintenant » alignée (colonnes fixes)

@@ -11,9 +11,10 @@ const gzmNice = max => { const p = Math.pow(10, Math.floor(Math.log10(max / 3)))
 /* compte personnel de l'agent (renseigné dans sa fiche) : on ne montre jamais le numéro entier */
 function gzmAcct(email) {
   const x = (S.staff || []).find(s => s.email === email) || {}; const h = gzmHash(email);
-  const kind = (x.payAccount && x.payAccount.kind) || ['Orange Money', 'Moov Money', 'Wave', 'Compte bancaire'][h % 4];
-  const n = String(1000 + (h % 9000)); const tail = x.payAccount && x.payAccount.tail ? x.payAccount.tail : (kind === 'Compte bancaire' ? n : n.slice(0, 2) + ' ' + n.slice(2));
-  return { kind, tail, label: kind + ' ·· ' + tail };
+  /* Bloc 11 : la paie va toujours sur un compte bancaire enregistré par l'entreprise (banques fictivement attribuées) */
+  const kind = (x.payAccount && x.payAccount.bank) || GZM_BANKS[h % GZM_BANKS.length];
+  const tail = String(1000 + (h % 9000));
+  return { kind, tail, label: kind + ' ·· ' + tail, rib: 'ML' + String(10 + (h % 89)) + ' •••• •••• ' + tail };
 }
 
 /* ======================================================================
@@ -125,14 +126,37 @@ function gzmPayroll(email) {
   const paidNow = !!T.pay[trMonth() + ':' + email]; const next = new Date(d0.getFullYear(), d0.getMonth() + (paidNow ? 1 : 0), 28);
   return { amount, acct, hist, paidNow, next };
 }
+/* Bloc 11 : « Mon profil » — aucun argent sur la plateforme. On y voit son identité, le compte bancaire
+   enregistré par l'entreprise, les avis de paiement et les bulletins (brut, retenues, net), et les annonces. */
+const GZM_BANKS = ['Ecobank Mali', 'BDM-SA', 'BNDA', 'Orabank Mali', 'Coris Bank Mali', 'BMS-SA'];
+function gzmSlip(net) {
+  const brut = Math.round(net * 1.16 / 500) * 500; const inps = Math.round(brut * 0.036); const amo = Math.round(brut * 0.0306);
+  return { brut, inps, amo, its: Math.max(0, brut - net - inps - amo), net };
+}
 PAGES.a_wallet = () => {
-  const k = K(); const W = gzmPayroll(k.email); const nm = (currentActor() || {}).name || '';
-  const nextTxt = W.next.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
-  return head('Mon salaire', 'Votre paie est versée directement sur votre compte personnel', demoNote) +
-    `<section class="cx-panel gzm-pay"><div class="gzm-pay-hero"><span class="gzm-pay-ic">${ic('cash')}</span><div class="grow"><span class="gzm-pay-eyebrow">Prochain versement</span><b class="num gzm-pay-amt">${fcfa(W.amount)}</b><p>Prévu autour du ${nextTxt}${W.paidNow ? ' · la paie de ce mois est déjà versée' : ''}</p></div>
-      <div class="gzm-pay-to"><span>Versé sur votre compte personnel</span><b>${esc(W.acct.label)}</b><small>Compte renseigné dans votre fiche${nm ? ', ' + esc(nm) : ''}</small></div></div>
-      <p class="gzm-pay-info">${ic('shield', 'sm')}<span>GOZEN ne garde aucun solde à votre nom. Pour changer de compte de versement, demandez à l’administration.</span></p></section>` +
-    panel('Salaires versés', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Paie de</th><th>Compte de destination</th><th class="r">Montant</th><th>Statut</th></tr></thead><tbody>${W.hist.map(r => `<tr><td class="num nw">${dmy(r.ts)}</td><td>${esc(r.month)}</td><td>${esc(r.acct)}</td><td class="r num"><b>${fcfa(r.amount)}</b></td><td><span class="chip ok">Versé</span></td></tr>`).join('')}</tbody></table></div>`, { flush: true });
+  const k = K(); const W = gzmPayroll(k.email); const st = (S.staff || []).find(x => x.email === k.email) || {};
+  const nm = st.name || (currentActor() || {}).name || ''; const sup = st.chef ? ((S.staff || []).find(x => x.email === st.chef) || {}).name : null;
+  const type = typeof gzrType === 'function' ? gzrType(k.email) : null; const role = type && typeof gzrName === 'function' ? gzrName(type, k.email) : (st.post || 'Agent');
+  const nextTxt = W.next.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }); const sl = gzmSlip(W.amount); const last = W.hist[0];
+  const notes = [
+    ...W.hist.slice(0, 3).map(r => ({ ts: r.ts, ic: 'cash', t: `Salaire de ${r.month} versé`, s: `${fcfa(r.amount)} net sur votre compte ${W.acct.label}` })),
+    ...(S.audit || []).filter(a => /^Annonce envoyée/.test(a.action)).slice(0, 3).map(a => ({ ts: a.ts, ic: 'bell', t: 'Annonce de la direction', s: a.action.replace(/^Annonce envoyée[^:]*:\s*/, '') })),
+    { ts: now() - 3 * 86400000, ic: 'doc', t: `Bulletin de ${last ? last.month : 'paie'} disponible`, s: 'Consultable ci-dessous, sur cette page' },
+    { ts: now() - 6 * 86400000, ic: 'shield', t: 'Rappel sécurité', s: 'Ne communiquez jamais votre mot de passe ni votre code, même à un collègue.' },
+  ].sort((a, b) => b.ts - a.ts);
+  const row = (l, v, c = '') => `<div class="gzm-sl-r${c}"><span>${l}</span><b class="num">${v}</b></div>`;
+  return head('Mon profil', `${esc(role)} · ${esc(agencyName(k.agency))}`, demoNote) +
+    `<div class="gzm-prof"><div class="gzm-prof-main">
+      <section class="cx-panel gzm-id"><span class="avatar lg">${initials(nm)}</span><div class="grow"><b>${esc(nm)}</b><span>${esc(role)} · ${esc(agencyName(k.agency))}</span></div>
+        <dl class="gzm-id-kv"><div><dt>Matricule</dt><dd class="num">${esc(st.id || '—')}</dd></div><div><dt>Supérieur direct</dt><dd>${esc(sup || (type === 'dir' ? 'Administration GOZEN' : '—'))}</dd></div><div><dt>Courriel</dt><dd>${esc(k.email)}</dd></div></dl></section>
+      ${panel('Notifications', `<ol class="gzm-notes">${notes.map(n => `<li><span class="gzm-note-ic">${ic(n.ic, 'sm')}</span><div class="grow"><b>${esc(n.t)}</b><span>${esc(n.s)}</span></div><time class="num">${dmy(n.ts)}</time></li>`).join('')}</ol>`, { flush: true })}
+      ${panel('Bulletins de paie', `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Paie de</th><th>Versée le</th><th>Compte</th><th class="r">Net versé</th><th>État</th></tr></thead><tbody>${W.hist.map(r => `<tr><td>${esc(r.month)}</td><td class="num nw">${dmy(r.ts)}</td><td>${esc(W.acct.label)}</td><td class="r num">${fcfa(r.amount)}</td><td><span class="chip ok">Versée</span></td></tr>`).join('')}</tbody></table></div>`, { flush: true })}
+    </div><div class="gzm-prof-side">
+      ${panel('Compte de versement', `<div class="gzm-bank"><span class="gzm-bank-ic">${ic('building', 'sm')}</span><div class="grow"><b>${esc(W.acct.kind)}</b><span class="num">${esc(W.acct.rib)}</span></div><span class="chip ok">Vérifié</span></div>
+        <p class="gzm-fine">Enregistré par les ressources humaines au nom de ${esc(nm)}. Le salaire arrive directement sur ce compte : GOZEN ne garde aucun argent à votre nom. Pour changer de compte, remettez un nouveau RIB au service du personnel.</p>`)}
+      ${panel(last ? 'Dernier bulletin · ' + last.month : 'Bulletin', `<div class="gzm-sl">${row('Salaire brut', fcfa(sl.brut))}${row('Retraite (INPS)', '− ' + fcfa(sl.inps))}${row('Assurance maladie (AMO)', '− ' + fcfa(sl.amo))}${row('Impôt sur le salaire (ITS)', '− ' + fcfa(sl.its))}${row('Net versé', fcfa(sl.net), ' is-net')}</div>
+        <p class="gzm-fine">Prochain versement prévu autour du ${nextTxt}.</p>`)}
+    </div></div>`;
 };
 
 /* retrait de l'ancien portefeuille agent : l'action reste connue (routes API) mais ne fait rien et n'apparaît plus */
@@ -175,6 +199,6 @@ Object.assign(A, {
 
 /* navigation et aide clavier : « Mon salaire » */
 (() => {
-  const ren = l => { if (Array.isArray(l)) for (const it of l) { if (Array.isArray(it) && it[0] === 'a_wallet' && typeof it[2] === 'string') it[2] = 'Mon salaire'; else if (Array.isArray(it)) ren(it); } };
-  try { if (typeof AGENT_NAV !== 'undefined') ren(AGENT_NAV); if (typeof AGENT_GROUPS !== 'undefined') for (const g of AGENT_GROUPS) ren(g[1]); if (typeof KEYS_HELP !== 'undefined') for (const r of KEYS_HELP) if (r[1] === 'Portefeuille ou trésorerie') r[1] = 'Mon salaire ou trésorerie'; } catch (e) { /* navigation facultative */ }
+  const ren = l => { if (Array.isArray(l)) for (const it of l) { if (Array.isArray(it) && it[0] === 'a_wallet' && typeof it[2] === 'string') it[2] = 'Mon profil'; else if (Array.isArray(it)) ren(it); } };
+  try { if (typeof AGENT_NAV !== 'undefined') ren(AGENT_NAV); if (typeof AGENT_GROUPS !== 'undefined') for (const g of AGENT_GROUPS) ren(g[1]); if (typeof KEYS_HELP !== 'undefined') for (const r of KEYS_HELP) if (r[1] === 'Portefeuille ou trésorerie') r[1] = 'Mon profil ou trésorerie'; } catch (e) { /* navigation facultative */ }
 })();

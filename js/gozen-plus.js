@@ -793,7 +793,7 @@ const SECTIONS = {
     ['Pilotes', 'users', [['a_dossiers', 'Dossiers à vérifier'], ['a_onboard', 'Inscrire un pilote'], ['a_fiche', 'Chercher un client ou pilote']]],
     ['Problèmes', 'help', [['a_disputes', 'Litiges'], ['a_tickets', 'Réclamations'], ['a_guide', 'Que faire si…']]],
     ['Caisse', 'cash', [['a_zen', 'Vendre des Zen'], ['a_cash', 'Caisse du jour']]],
-    ['Mon compte', 'user', [['a_wallet', 'Mon salaire'], ['a_team', 'Mon équipe'], ['a_rights', 'Mes droits']]],
+    ['Mon compte', 'user', [['a_wallet', 'Mon profil'], ['a_team', 'Mon équipe'], ['a_rights', 'Mes droits']]],
   ],
   admin: [
     ['Accueil', 'grid', [['d_home', 'Vue du jour'], ['d_approvals', 'À valider'], ['d_analytics', 'Statistiques']]],
@@ -875,6 +875,20 @@ for (const key of Object.keys(NAV_TABS)) delete NAV_TABS[key]; /* anciens onglet
       const ids = new Set(cur[2].map(x => x[0]));
       h = h.replace(/<div class="adm-act-b">([\s\S]*?)<\/div><\/div>/, (m, inner) => `<div class="adm-act-b">${inner.replace(/<button class="btn[^"]*" data-a="k_page" data-p="([a-z_]+)"[^>]*>[\s\S]*?<\/button>/g, () => '')}</div></div>`);
       const tab = cur[2].find(x => x[0] === page); h = h.replace(/<div class="cx-crumb">[\s\S]*?<\/b><\/div>/, `<div class="cx-crumb"><span>${cur[0]}</span>${ic('chev', 'sm')}<b>${tab ? tab[1] : cur[0]}</b></div>`); }
+    /* Bloc 11 : menu dépliable — chaque rubrique s'ouvre sur ses sous-pages (chevron), la rubrique en cours est ouverte */
+    if (!k.navMini) {
+      const fold = k.navFold || {}; const t = document.createElement('template'); t.innerHTML = h;
+      for (const s of secList(sp)) {
+        const tabs = secTabs(s); if (tabs.length < 2) continue;
+        const btn = t.content.querySelector(`.cx-nav .cx-navi[data-p="${tabs[0][0]}"]`); if (!btn) continue;
+        const open = fold[s[0]] !== undefined ? fold[s[0]] : cur === s;
+        const wrap = document.createElement('div'); wrap.className = 'gzn-sec' + (open ? ' is-open' : '');
+        btn.replaceWith(wrap); wrap.appendChild(btn);
+        wrap.insertAdjacentHTML('beforeend', `<button class="gzn-fold" data-a="k_navFold" data-v="${esc(s[0])}" aria-expanded="${open}" aria-label="${open ? 'Replier' : 'Déplier'} ${esc(s[0])}">${ic('chev', 'sm')}</button>` +
+          (open ? `<div class="gzn-sub" role="group" aria-label="${esc(s[0])}">${tabs.map(([id, l]) => `<button class="gzn-subi" data-a="k_page" data-p="${id}"${id === page ? ' aria-current="page"' : ''}><span>${esc(l)}</span>${n[id] ? `<span class="cnt num">${n[id]}</span>` : ''}</button>`).join('')}</div>` : ''));
+      }
+      h = t.innerHTML;
+    }
     /* Bloc 10 : les liens vers une autre page doublent le menu ; un bandeau sans action réelle disparaît */
     h = h.replace(/<div class="adm-act-b">([\s\S]*?)<\/div><\/div>/, (m, inner) => `<div class="adm-act-b">${inner.replace(/<button class="btn[^"]*" data-a="k_page" data-p="[a-z_]+"[^>]*>[\s\S]*?<\/button>/g, '')}</div></div>`)
       .replace(/<div class="adm-act" role="region" aria-label="Actions principales">(?:(?!<div class="adm-act")[\s\S])*?<div class="adm-act-b">\s*<\/div><\/div>/, '');
@@ -916,3 +930,7 @@ function agTodo() {
   };
   PAGES.a_home.gzpSec = true;
 }
+
+/* Bloc 11 : plier / déplier une rubrique du menu latéral (état d'affichage seulement) */
+Object.assign(A, { k_navFold: d => { const k = K(); const sp = k.role === 'admin' && !k.asAgency ? 'admin' : 'agent'; const s = secList(sp).find(x => x[0] === d.v); if (!s) return;
+  const cur = secOf(k.page); const f = k.navFold = k.navFold || {}; const open = f[s[0]] !== undefined ? f[s[0]] : cur === s; f[s[0]] = !open; commit(); } });

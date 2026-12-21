@@ -9,50 +9,55 @@
    Maquette · données simulées (toutes les personnes et montants sont fictifs). */
 
 /* ---------- 1. menus par type de compte ---------- */
+/* Bloc 11 : ordre selon la fréquence réelle des tâches (simulation 20 M de comptes, js/load-report.js) :
+   vente de Zen et file du guichet, suivi de commande et réclamations, courses sans pilote et missions,
+   puis validations du chef. Ce qui revient le plus est en haut ; le début et la fin de poste (une fois par jour)
+   vont dans « Mon compte ». */
 const GZ_MENU = {
   dir: [
-    ['Accueil', 'grid', [['a_home', 'Vue du jour'], ['a_brief', 'Bilan de l’agence'], ['a_shift', 'Début et fin de poste']]],
+    ['Accueil', 'grid', [['a_home', 'Vue du jour'], ['a_brief', 'Bilan de l’agence']]],
     ['Validations', 'check', [['a_approve', 'À valider'], ['a_cash', 'Caisse de l’agence']]],
+    ['Activité', 'map', [['a_tickets', 'Réclamations'], ['a_disputes', 'Litiges'], ['a_ops', 'Courses en cours'], ['a_map', 'Carte en direct'], ['a_dossiers', 'Dossiers pilotes'], ['a_motos', 'Motos']]],
+    ['Équipe', 'users', [['a_planning', 'Planning H24'], ['a_perf', 'Performance'], ['a_posts', 'Postes et comptes'], ['a_team', 'Droits de l’équipe']]],
     ['Objectifs et rapports', 'chart', [['a_goals', 'Objectifs du mois'], ['a_reports', 'Rapports à envoyer']]],
-    ['Équipe', 'users', [['a_posts', 'Postes et comptes'], ['a_team', 'Droits de l’équipe'], ['a_planning', 'Planning H24'], ['a_perf', 'Performance']]],
-    ['Activité', 'map', [['a_map', 'Carte en direct'], ['a_ops', 'Courses en cours'], ['a_dossiers', 'Dossiers pilotes'], ['a_disputes', 'Litiges'], ['a_tickets', 'Réclamations'], ['a_motos', 'Motos']]],
-    ['Mon compte', 'user', [['a_fiche', 'Chercher une personne'], ['a_guide', 'Que faire si…'], ['a_wallet', 'Mon salaire'], ['a_rights', 'Mes droits']]],
+    ['Mon compte', 'user', [['a_wallet', 'Mon profil'], ['a_shift', 'Début et fin de poste'], ['a_fiche', 'Chercher une personne'], ['a_guide', 'Que faire si…'], ['a_rights', 'Mes droits']]],
   ],
   chef: [
-    ['Accueil', 'grid', [['a_home', 'Vue du jour'], ['a_teamtasks', 'Tâches de l’équipe'], ['a_handover', 'Passation de service'], ['a_shift', 'Début et fin de poste']]],
-    ['Équipe', 'users', [['a_planning', 'Planning H24'], ['a_perf', 'Performance'], ['a_posts', 'Postes et comptes'], ['a_team', 'Droits de l’équipe']]],
+    ['Accueil', 'grid', [['a_home', 'Vue du jour'], ['a_teamtasks', 'Tâches de l’équipe'], ['a_handover', 'Passation de service']]],
     ['Validations', 'check', [['a_approve', 'À valider'], ['a_refunds', 'Remboursements à verser'], ['a_cash', 'Caisse du jour']]],
-    ['Guichet et pilotes', 'idcard', [['a_flow', 'Mon guichet'], ['a_desk', 'Clients et commandes'], ['a_zen', 'Vendre des Zen'], ['a_dossiers', 'Dossiers pilotes'], ['a_vcheck', 'Contrôle du véhicule']]],
-    ['Terrain et support', 'map', [['a_map', 'Carte en direct'], ['a_ops', 'Courses en cours'], ['a_crash', 'Accidents et constats'], ['a_disputes', 'Litiges'], ['a_tickets', 'Réclamations']]],
-    ['Mon compte', 'user', [['a_fiche', 'Chercher une personne'], ['a_guide', 'Que faire si…'], ['a_wallet', 'Mon salaire'], ['a_rights', 'Mes droits']]],
+    ['Guichet et pilotes', 'idcard', [['a_flow', 'File du guichet'], ['a_zen', 'Vendre des Zen'], ['a_desk', 'Clients et commandes'], ['a_dossiers', 'Dossiers pilotes'], ['a_vcheck', 'Contrôle du véhicule']]],
+    ['Terrain et support', 'map', [['a_tickets', 'Réclamations'], ['a_ops', 'Courses en cours'], ['a_map', 'Carte en direct'], ['a_disputes', 'Litiges'], ['a_crash', 'Accidents et constats']]],
+    ['Équipe', 'users', [['a_planning', 'Planning H24'], ['a_perf', 'Performance'], ['a_posts', 'Postes et comptes'], ['a_team', 'Droits de l’équipe']]],
+    ['Mon compte', 'user', [['a_wallet', 'Mon profil'], ['a_shift', 'Début et fin de poste'], ['a_fiche', 'Chercher une personne'], ['a_guide', 'Que faire si…'], ['a_rights', 'Mes droits']]],
   ],
   cash: [
-    ['Accueil', 'grid', [['a_home', 'Vue du jour'], ['a_flow', 'Mon guichet'], ['a_desk', 'Clients et commandes'], ['a_shift', 'Début et fin de poste']]],
-    ['Clients', 'user', [['a_newclient', 'Créer un compte client'], ['a_fiche', 'Chercher un client']]],
+    ['Accueil', 'grid', [['a_home', 'Vue du jour']]],
+    ['Guichet', 'desk', [['a_flow', 'File du guichet'], ['a_zen', 'Vendre des Zen'], ['a_desk', 'Clients et commandes']]],
     ['Colis et objets', 'box', [['a_parcels', 'Colis à retirer'], ['a_lost', 'Objets trouvés']]],
-    ['Caisse', 'cash', [['a_zen', 'Vendre des Zen'], ['a_refunds', 'Remboursements à verser'], ['a_cash', 'Caisse du jour'], ['a_receipts', 'Reçus']]],
-    ['Mon compte', 'user', [['a_wallet', 'Mon salaire'], ['a_rights', 'Mes droits'], ['a_guide', 'Que faire si…']]],
+    ['Caisse', 'cash', [['a_cash', 'Caisse du jour'], ['a_refunds', 'Remboursements à verser'], ['a_receipts', 'Reçus']]],
+    ['Clients', 'user', [['a_fiche', 'Chercher un client'], ['a_newclient', 'Créer un compte client']]],
+    ['Mon compte', 'user', [['a_wallet', 'Mon profil'], ['a_shift', 'Début et fin de poste'], ['a_rights', 'Mes droits'], ['a_guide', 'Que faire si…']]],
   ],
   onboard: [
-    ['Accueil', 'grid', [['a_home', 'Vue du jour'], ['a_shift', 'Début et fin de poste'], ['a_fiche', 'Chercher un pilote']]],
-    ['Inscriptions', 'idcard', [['a_dossiers', 'Dossiers à vérifier'], ['a_onboard', 'Inscrire et planifier'], ['a_training', 'Formation d’accueil']]],
+    ['Accueil', 'grid', [['a_home', 'Vue du jour']]],
+    ['Inscriptions', 'idcard', [['a_dossiers', 'Dossiers à vérifier'], ['a_onboard', 'Inscrire et planifier'], ['a_fiche', 'Chercher un pilote'], ['a_training', 'Formation d’accueil']]],
     ['Véhicules et matériel', 'moto', [['a_vcheck', 'Contrôle du véhicule'], ['a_kit', 'Remise du matériel']]],
     ['Suivi des pilotes', 'users', [['a_expiry', 'Pièces qui expirent'], ['a_suspend', 'Suspensions et retours']]],
-    ['Mon compte', 'user', [['a_wallet', 'Mon salaire'], ['a_rights', 'Mes droits'], ['a_guide', 'Que faire si…']]],
+    ['Mon compte', 'user', [['a_wallet', 'Mon profil'], ['a_shift', 'Début et fin de poste'], ['a_rights', 'Mes droits'], ['a_guide', 'Que faire si…']]],
   ],
   ops: [
-    ['Accueil', 'grid', [['a_home', 'Vue du jour'], ['a_shift', 'Début et fin de poste'], ['a_fiche', 'Chercher un pilote']]],
-    ['En direct', 'map', [['a_map', 'Carte en direct'], ['a_ops', 'Courses et incidents'], ['a_hot', 'Points chauds']]],
+    ['Accueil', 'grid', [['a_home', 'Vue du jour']]],
+    ['En direct', 'map', [['a_ops', 'Courses et incidents'], ['a_map', 'Carte en direct'], ['a_idle', 'Pilotes à appeler'], ['a_hot', 'Points chauds']]],
+    ['Sur la route', 'route', [['a_crash', 'Accidents et constats'], ['a_inspect', 'Contrôles sur la route']]],
     ['Flotte', 'moto', [['a_motos', 'Motos et locations'], ['a_repairs', 'Entretien et pannes']]],
-    ['Sur la route', 'route', [['a_crash', 'Accidents et constats'], ['a_inspect', 'Contrôles sur la route'], ['a_idle', 'Pilotes à appeler']]],
-    ['Mon compte', 'user', [['a_wallet', 'Mon salaire'], ['a_rights', 'Mes droits'], ['a_guide', 'Que faire si…']]],
+    ['Mon compte', 'user', [['a_wallet', 'Mon profil'], ['a_shift', 'Début et fin de poste'], ['a_fiche', 'Chercher un pilote'], ['a_rights', 'Mes droits'], ['a_guide', 'Que faire si…']]],
   ],
   support: [
-    ['Accueil', 'grid', [['a_home', 'Vue du jour'], ['a_callbacks', 'Rappels à faire'], ['a_shift', 'Début et fin de poste']]],
-    ['Litiges', 'help', [['a_disputes', 'Litiges'], ['a_tickets', 'Réclamations'], ['a_offers', 'Remboursements à proposer']]],
+    ['Accueil', 'grid', [['a_home', 'Vue du jour'], ['a_callbacks', 'Rappels à faire']]],
+    ['Réclamations', 'help', [['a_tickets', 'Réclamations'], ['a_offers', 'Remboursements à proposer'], ['a_disputes', 'Litiges']]],
     ['Qualité', 'star', [['a_reviews', 'Notes basses'], ['a_flagged', 'Pilotes signalés']]],
-    ['Outils', 'chat', [['a_replies', 'Réponses rapides'], ['a_lost', 'Objets perdus'], ['a_fiche', 'Chercher une personne'], ['a_guide', 'Que faire si…']]],
-    ['Mon compte', 'user', [['a_wallet', 'Mon salaire'], ['a_rights', 'Mes droits']]],
+    ['Outils', 'chat', [['a_fiche', 'Chercher une personne'], ['a_replies', 'Réponses rapides'], ['a_lost', 'Objets perdus'], ['a_guide', 'Que faire si…']]],
+    ['Mon compte', 'user', [['a_wallet', 'Mon profil'], ['a_shift', 'Début et fin de poste'], ['a_rights', 'Mes droits']]],
   ],
 };
 window.GZ_MENU = GZ_MENU;

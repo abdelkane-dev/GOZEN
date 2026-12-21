@@ -4,8 +4,8 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 
 - Routes du contrat : **270** (35 idempotentes 🔁, 15 en double validation 🔐).
 - Routes par public : 110 Client et Pilote, 71 Agent, 89 Admin.
-- Actions `data-a` trouvées dans la maquette : **492**.
-- Servies par au moins une route : **306** · locales, sans serveur seulement : **186** · **non couvertes : 0**.
+- Actions `data-a` trouvées dans la maquette : **493**.
+- Servies par au moins une route : **306** · locales, sans serveur seulement : **187** · **non couvertes : 0**.
 
 ## client-v3.js
 
@@ -424,6 +424,7 @@ Fichier généré par `node tools/build-api.mjs` depuis `api.md` et `js/*.js`. N
 | `k_ecoSave` | `PUT /admin/v1/finance/assumptions` 🔐 |
 | `k_finPer` | `GET /admin/v1/finance/pnl?period=day\|week\|month\|year` 🔐 |
 | `k_mxFsTog` | locale, sans serveur (navigation et feuilles) |
+| `k_navFold` | locale, sans serveur (navigation et feuilles) |
 | `k_nightForce` | `PUT /admin/v1/pricing/night` 🔐 |
 | `k_nightOn` | `PUT /admin/v1/pricing/night` 🔐 |
 | `k_nightRisk` | `PUT /admin/v1/pricing/night` 🔐 |

@@ -461,3 +461,16 @@ Format : une entrée par décision, datée, avec la raison.
   - graphiques et tuiles en double retirés.
 - Planning H24 refait en vrai calendrier de semaine (`css/gz-pro-cal.css`). Aucune nouvelle action.
 - Identité par type de compte : liseré, onglet actif et anneau d'avatar à la couleur du poste (`--gzr`).
+
+## 21/12/2026 — Bloc 11 : on ne voit que ce qu'on a le droit de faire
+- `js/gz-hide.js` : après chaque rendu de la console, tout bouton, onglet ou lien qu'un compte n'a pas le droit d'utiliser est retiré de l'écran (même règle que le garde central `GZG2_POLICY`), au lieu d'être grisé. Toute tentative passée par le code reste refusée, journalisée et signalée.
+- Pages de droits :
+  - plus de « Ce qui m'est fermé », de « Ce que votre niveau n'ouvre pas » ni de pyramide des niveaux supérieurs ;
+  - un chef ne voit que les droits qu'il peut accorder.
+- Menus de chaque poste triés selon la fréquence des tâches dans la simulation de 20 M de comptes (vente de Zen et file du guichet, réclamations, courses, validations). « Début et fin de poste » (une fois par jour) passe dans « Mon compte ».
+- « Mon salaire » devient « Mon profil » :
+  - identité, compte bancaire enregistré par les RH (vérifié, en lecture seule) ;
+  - notifications (salaire versé, annonces, rappels) et bulletins (brut, INPS, AMO, ITS, net) ;
+  - aucun argent ni retrait sur la plateforme.
+- Menu de gauche dépliable : chaque rubrique s'ouvre et se referme d'un clic (flèche), ses pages apparaissent dessous et s'ouvrent directement. La rubrique de la page en cours est ouverte par défaut ; le choix ouvert/fermé est gardé. Raison : le menu paraissait vide et obligeait à passer par les onglets.
+- Piège noté : après toute modification de `js/` ou `css/`, reconstruire le registre (`node tools/build-manifest.mjs`), sinon le bouclier voit un « fichier modifié » et la session tourne en boucle (test staffctl/t2).

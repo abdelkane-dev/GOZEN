@@ -137,7 +137,7 @@ function gzg2PlanT(d, a) {
 
 const GZG2_POLICY = {
   /* navigation, affichage, filtres, feuilles : sans condition sensible */
-  ...Object.fromEntries(['k_page', 'k_nav', 'k_bell', 'k_theme', 'k_close', 'k_f', 'k_tkf', 'k_dst', 'k_utab', 'k_agTab', 'k_deskTab', 'k_gTab', 'k_gGo',
+  ...Object.fromEntries(['k_page', 'k_nav', 'k_navFold', 'k_bell', 'k_theme', 'k_close', 'k_f', 'k_tkf', 'k_dst', 'k_utab', 'k_agTab', 'k_deskTab', 'k_gTab', 'k_gGo',
     'k_print', 'k_toast', 'k_zoom', 'k_mxBack', 'k_mxChip', 'k_mxFit', 'k_mxFollow', 'k_mxFs', 'k_mxFsTog', 'k_perOpen', 'k_perPick', 'k_perApply', 'k_repPer',
     'k_finPer', 'k_qSet', 'k_qChk', 'k_qPhoto', 'k_lock', 'k_unlock', 'k_logout', 'k_space', 'k_fs', 'k_auF', 'k_keys', 'k_vKind', 'k_vPrio', 'k_pack', 'k_obNew',
     'k_qrOpen', 'k_qrDemo', 'k_tBack', 'k_tNext', 'g_issue', 'g_zPack', 'g_zMethod', 'g_zStep', 'g_zNew', 'gzr_acct', 'gzs_form', 'gzs_fset', 'gzs_onceClose',
